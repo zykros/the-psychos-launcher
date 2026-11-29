@@ -170,7 +170,7 @@
         <g fill="#0e0b14"><rect x="33" y="20" width="1" height="1"/><rect x="36" y="20" width="1" height="1"/><rect x="33" y="22" width="4" height="1"/></g>
       </svg>
       <h1>Same mods as your friends. <em>Every time.</em></h1>
-      <p>Add a pack once. Press Play and everything is matched for you.</p>
+      <p>Join once with a friend's invite link. Press Play and everything is matched for you.</p>
     </section>
 
     <section class="card">
@@ -181,14 +181,15 @@
           <rect x="16" y="6" width="12" height="12" fill="#201a2b" stroke="#8a5cff"/>
           <path fill="#b6ff3c" d="M21 9h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
         </svg>
-        <p><b>No packs yet</b></p>
-        <p class="dim small">Paste the address a friend sent you.</p>
+        <p><b>Nothing joined yet</b></p>
+        <p class="dim small">Paste the invite link a friend sent you.</p>
       </div>
       <div class="row add">
-        <input type="text" id="join-url" placeholder="Pack address" autocomplete="off" aria-label="Pack address">
-        <button id="join-btn">Add pack</button>
+        <input type="text" id="join-url" placeholder="Invite link from your friend" autocomplete="off" aria-label="Invite link from your friend">
+        <button id="join-btn">Join</button>
       </div>
       <div class="msg bad" id="join-msg" hidden></div>
+      <p class="dim small" style="margin:10px 0 0">Only join people you trust: mods are programs that run on your computer.</p>
     </section>
 
     <section class="card" id="job" hidden>
@@ -204,7 +205,7 @@
           <rect x="4" y="4" width="32" height="32" rx="10" fill="#201a2b" stroke="#2d2540" stroke-width="1"/>
           <path stroke="#ff3d81" d="M18 22a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-1.500 1.500"/><path stroke="#ff3d81" d="M22 18a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l1.500-1.500"/>
         </svg>
-        <b>Add</b><span>Paste your friend's address</span>
+        <b>Join</b><span>Paste your friend's invite link</span>
       </div>
       <div class="step">
         <svg viewBox="0 0 40 40" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -222,28 +223,6 @@
       </div>
     </div>
 
-    <section class="card">
-      <details>
-        <summary>Good to know &amp; settings</summary>
-        <div class="inner">
-          <p class="dim small" style="margin:0 0 12px">
-            Your packs are synced every time you open The Psychos, and the app keeps itself up to date.
-            Each pack gets its own game folder, so your own mods and worlds are never touched.
-            <span id="gtk-portable" hidden>Play opens The Psychos' own copy of the official Minecraft Launcher (downloaded
-            from Mojang the first time) with your pack ready. Sign in there once, then press Play. It is separate from any
-            Minecraft Launcher you already have.</span>
-            <span id="gtk-handoff">Play adds a profile with the pack's name to the official Minecraft Launcher, where you
-            log in and start the game as usual. Close the Minecraft Launcher before pressing Play, or it may overwrite the
-            new profile.</span>
-            Only add packs from people you trust: mods are programs.
-          </p>
-          <label class="field" id="mc-dir-field"><span>Minecraft Launcher data folder</span>
-            <div class="row"><input type="text" id="mc-dir"><button id="mc-dir-save">Save</button></div>
-          </label>
-        </div>
-      </details>
-      <div class="msg warn small" id="mc-dir-msg" hidden></div>
-    </section>
   </div>
 
   <!-- ================= SHARE ================= -->
@@ -442,11 +421,11 @@ function renderPacks() {
   for (const p of state.packs) {
     const play = el('button', { className: 'primary big', disabled: state.job.running }, '▶ Play');
     const sync = el('button', { className: 'ghost', textContent: 'Sync only', disabled: state.job.running });
-    const rm = el('button', { className: 'ghost', textContent: 'Remove', disabled: state.job.running });
+    const rm = el('button', { className: 'ghost', textContent: 'Leave', disabled: state.job.running });
     play.onclick = () => start(p.id, true);
     sync.onclick = () => start(p.id, false);
     rm.onclick = async () => {
-      if (confirm('Stop following "' + p.name + '"? Its game folder is kept on disk.')) {
+      if (confirm('Leave "' + p.name + '"? Its game folder is kept on disk.')) {
         await api('remove', { id: p.id }); refresh();
       }
     };
@@ -477,13 +456,6 @@ async function start(id, launch) {
   try { await api('play', { id, launch }); } catch (e) { alert(e.message); }
   refresh();
 }
-// Which Minecraft Launcher Play hands over to: The Psychos' own copy on
-// Windows, the installed one elsewhere.
-function renderMode() {
-  $('gtk-portable').hidden = !state.portable; $('gtk-handoff').hidden = state.portable;
-  $('mc-dir-field').hidden = state.portable;
-}
-
 $('join-btn').onclick = async () => {
   show($('join-msg'), '');
   try { await api('join', { url: $('join-url').value }); $('join-url').value = ''; }
@@ -491,12 +463,6 @@ $('join-btn').onclick = async () => {
   refresh();
 };
 $('join-url').onkeydown = e => { if (e.key === 'Enter') $('join-btn').click(); };
-$('mc-dir-save').onclick = async () => {
-  try { await api('minecraft-dir', { dir: $('mc-dir').value }); hostLoaded = false; show($('mc-dir-msg'), ''); }
-  catch (e) { show($('mc-dir-msg'), e.message, 'warn small'); }
-  refresh();
-};
-
 // ---- share tab ----
 function pickVersion(id) {
   const v = state.versions.find(v => v.id === id);
@@ -578,7 +544,7 @@ function renderShare() {
   const sig = 'on' + state.shareURLs.join();
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
-  box.replaceChildren(el('div', { className: 'msg' }, el('span', { className: 'live', textContent: 'Live. Send your friends this address:' })));
+  box.replaceChildren(el('div', { className: 'msg' }, el('span', { className: 'live', textContent: 'Live. Send your friends this invite link:' })));
   for (const u of state.shareURLs) {
     const copy = el('button', { textContent: 'Copy' });
     copy.onclick = () => navigator.clipboard.writeText(u).then(() => { copy.textContent = 'Copied'; });
@@ -672,10 +638,6 @@ async function refresh() {
   try { state = await api('state'); }
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;
-  if (document.activeElement !== $('mc-dir')) $('mc-dir').value = state.minecraftDir;
-  renderMode();
-  if (!state.minecraftDirFound && !state.portable)
-    show($('mc-dir-msg'), 'Minecraft Launcher folder not found. Run the launcher once, or set its folder under “Good to know & settings”.', 'warn small');
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
   renderPacks(); renderJob(); renderShare(); renderServer();
 }

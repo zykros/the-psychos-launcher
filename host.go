@@ -125,7 +125,7 @@ func shareHandler(c HostConfig, s *Scanner) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		fmt.Fprintf(w, "%s pack %q. Paste this address into the Play tab of %s.\n", appName, c.Name, appName)
+		fmt.Fprintf(w, "%s invite link for %q. Paste this address into the Play tab of %s and press Join.\n", appName, c.Name, appName)
 	})
 	return mux
 }

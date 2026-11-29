@@ -442,16 +442,6 @@ func (a *App) uiHandler(token string) http.Handler {
 		go func() { time.Sleep(300 * time.Millisecond); a.requestQuit() }() // let the reply go out first
 		return nil, nil
 	})
-	api("minecraft-dir", func(b map[string]any) (any, error) {
-		d := strings.TrimSpace(str(b, "dir"))
-		if st, err := os.Stat(d); err != nil || !st.IsDir() {
-			return nil, errors.New("that folder does not exist")
-		}
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		a.set.MinecraftDir = d
-		return nil, a.save()
-	})
 	api("server/start", func(b map[string]any) (any, error) {
 		if agreed, _ := b["eula"].(bool); agreed {
 			a.mu.Lock()

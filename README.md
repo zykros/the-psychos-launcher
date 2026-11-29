@@ -2,7 +2,7 @@
 
 A small Minecraft launcher companion that keeps your friends' mods identical to yours.
 
-You share the mods folder you play with. Friends paste one address into The Psychos and press **Sync & Play**: it downloads whatever changed, removes what you removed, installs the matching mod loader, and adds a ready-to-play profile to the official Minecraft Launcher. Next time you add or update a mod, they press Play again and get it.
+You share the mods folder you play with. Friends paste your invite link into The Psychos, press **Join**, then **Play**: it downloads whatever changed, removes what you removed, installs the matching mod loader, and adds a ready-to-play profile to the official Minecraft Launcher. Next time you add or update a mod, they press Play again and get it.
 
 It is one Windows program with no installer and no dependencies. It opens in its own window (using the Edge engine that comes with Windows); closing the window closes the launcher. If neither Edge nor Chrome is installed, it opens in your default browser instead, and the **Quit** link at the bottom closes it.
 
@@ -40,13 +40,13 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 
 ## For friends
 
-1. Run The Psychos, paste the address into **Add pack**.
-2. Close the Minecraft Launcher, then press **Sync & Play**.
-3. In the Minecraft Launcher, the profile named after the pack is selected. Press Play.
+1. Run The Psychos, paste the invite link into the Play tab and press **Join**.
+2. Press **Play**. The Minecraft Launcher opens with the pack ready.
+3. Sign in there the first time, then press Play.
 
-Opening The Psychos also syncs every pack you have added, so mods are current before you reach the Minecraft Launcher. If the host is not sharing at that moment, it says so and keeps the mods from the last sync.
+Opening The Psychos also syncs everything you have joined, so mods are current before you reach the Minecraft Launcher. If the host is not sharing at that moment, it says so and keeps the mods from the last sync.
 
-Only add packs from people you trust. Mods are programs that run on your computer.
+Only join people you trust. Mods are programs that run on your computer.
 
 The download is unsigned, so Windows shows a warning the first time: choose *More info → Run anyway*.
 
