@@ -744,7 +744,7 @@ func (a *App) state() map[string]any {
 		srvDir = filepath.Join(a.dir, "server", a.set.Host.ID)
 	}
 	server := map[string]any{
-		"status": srvStatus, "log": srvLog, "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
+		"status": srvStatus, "log": srvLog, "online": len(a.server.onlineNames()), "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
 		"props":   readServerProps(srvDir, a.set.Host.Name),
 		"backups": listBackups(srvDir), "backupBusy": a.backupBusy, "backupError": a.backupError,
 		"discordSet": a.set.DiscordWebhook != "", "discordHint": discordHint(a.set.DiscordWebhook), "discordError": a.discord.status(),
@@ -1013,6 +1013,18 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		openFolder(backupsDir(dir))
 		return nil, nil
+	})
+	api("server/players", func(map[string]any) (any, error) { return a.players() })
+	api("server/player", func(b map[string]any) (any, error) {
+		note, err := a.playerAction(str(b, "name"), str(b, "action"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"note": note}, nil
+	})
+	api("server/whitelist", func(b map[string]any) (any, error) {
+		on, _ := b["on"].(bool)
+		return nil, a.setWhitelist(on)
 	})
 	api("server/command", func(b map[string]any) (any, error) { return nil, a.serverCommand(str(b, "command")) })
 	api("server/mods", func(map[string]any) (any, error) {

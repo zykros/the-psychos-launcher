@@ -139,6 +139,19 @@
   .modrow .what b { display: block; font-size: 14px; }
   .modrow .what span { color: var(--dim); }
   .modrow button { flex: none; padding: 6px 12px; font-size: 13px; }
+  .subtabs { display: inline-flex; padding: 4px; margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
+  .subtabs button { border: 0; background: none; color: var(--dim); border-radius: 999px; padding: 6px 16px; font-weight: 600; }
+  .subtabs button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .player { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--raised); margin-bottom: 6px; }
+  .player .who { flex: 1 1 170px; min-width: 0; }
+  .player .who b { font-size: 15px; overflow-wrap: anywhere; }
+  .player .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
+  .player.on .dot { background: var(--lime); box-shadow: 0 0 8px rgba(182, 255, 60, .6); }
+  .player .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .player .acts button { padding: 5px 11px; font-size: 13px; }
+  .player .acts button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
+  .chip.warnc { color: var(--warn); border-color: rgba(255, 190, 80, .4); } .chip.badc { color: var(--bad); border-color: var(--bad); }
   .modsearch { display: flex; gap: 8px; margin-top: 8px; }
   .modsearch input { flex: 1; min-width: 0; }
   dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
@@ -421,6 +434,38 @@
       <div class="msg bad" id="srv-msg" hidden></div>
     </section>
 
+    <div class="subtabs" role="tablist">
+      <button id="sub-main" class="on">Server</button>
+      <button id="sub-players">Players</button>
+    </div>
+
+    <div id="srv-players" hidden>
+    <section class="card">
+      <h2>Players <span class="dim small" id="pl-count" style="font-weight:400"></span></h2>
+      <p class="dim small" id="pl-hint" style="margin:0 0 10px"></p>
+      <div class="msg" id="pl-msg" hidden style="margin:0 0 10px"></div>
+      <div id="pl-list"></div>
+      <div class="empty dim" id="pl-none" hidden><p>Nobody has joined yet. Players appear here once they connect.</p></div>
+    </section>
+    <section class="card">
+      <h2>Someone who has not joined yet</h2>
+      <p class="dim small" style="margin:0 0 8px">Type their Minecraft name to whitelist, op or ban them ahead of time. The server has to be running.</p>
+      <div class="modsearch" style="flex-wrap:wrap">
+        <input type="text" id="pl-name" maxlength="16" placeholder="Minecraft name" autocomplete="off" spellcheck="false" aria-label="Minecraft name" style="flex:1 1 180px">
+        <button data-act="whitelist" class="pl-add">Whitelist</button>
+        <button data-act="op" class="pl-add">Make operator</button>
+        <button data-act="ban" class="pl-add">Ban</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Whitelist</h2>
+      <label class="field"><input type="checkbox" id="pl-wl">Only whitelisted players can join</label>
+      <p class="dim small" style="margin:0">Turning this on while the server runs also removes anyone online who is not on the list, so whitelist your friends (and yourself) first.</p>
+    </section>
+    </div>
+
+    <div id="srv-main">
+
     <section class="card">
       <h2>World backups
         <button class="ghost icon" id="bk-open" style="margin-left:auto" data-tip="Open the backups folder" aria-label="Open the backups folder"></button></h2>
@@ -506,6 +551,7 @@
         </div>
       </details>
     </section>
+    </div>
   </div>
 
   <footer>
@@ -1066,6 +1112,8 @@ function renderServer() {
   $('srv-pack').textContent = !s.configured ? 'Set up your pack on the Share tab first (press "Scan my mods" there).'
     : s.fabric ? 'Runs your pack: ' + s.pack + '.'
     : 'Your pack is ' + s.pack + '. The server feature supports Fabric packs only for now.';
+  $('sub-players').textContent = s.online ? `Players (${s.online})` : 'Players';
+  if (subTab === 'players' && !$('view-server').hidden) loadPlayers();
   const stopped = s.status === 'stopped';
   $('srv-eula-field').hidden = s.eula;
   $('srv-start').hidden = !stopped; $('srv-stop').hidden = stopped;
@@ -1088,6 +1136,71 @@ function renderServer() {
     srvLoaded = true;
   }
 }
+// ---- players ----
+let subTab = 'main', players = null, playersSig = '';
+function setSubTab(name) {
+  subTab = name;
+  $('sub-main').classList.toggle('on', name === 'main'); $('sub-players').classList.toggle('on', name === 'players');
+  $('srv-main').hidden = name !== 'main'; $('srv-players').hidden = name !== 'players';
+  if (name === 'players') loadPlayers();
+}
+$('sub-main').onclick = () => setSubTab('main');
+$('sub-players').onclick = () => setSubTab('players');
+async function loadPlayers() {
+  try { players = await api('server/players'); }
+  catch (e) { players = null; playersSig = ''; $('pl-list').replaceChildren(); $('pl-none').hidden = true; show($('pl-hint'), e.message, 'dim small'); return; }
+  renderPlayers();
+}
+async function playerDo(name, action, ask) {
+  if (ask && !confirm(ask)) return;
+  try { const r = await api('server/player', { name, action }); show($('pl-msg'), r.note, 'good'); }
+  catch (e) { show($('pl-msg'), e.message, 'bad'); }
+  playersSig = '';
+  loadPlayers();
+}
+function renderPlayers() {
+  const sig = JSON.stringify(players);
+  if (sig === playersSig) return; // keep buttons still under the pointer
+  playersSig = sig;
+  const run = players.running, list = players.players;
+  const on = list.filter(p => p.online).length;
+  $('pl-count').textContent = list.length ? `${on} online · ${list.length} known` : '';
+  show($('pl-hint'), run ? '' : 'The server is not running. You can still reset a player; start the server to kick, ban, op or whitelist.', 'dim small');
+  $('pl-none').hidden = list.length > 0;
+  if (document.activeElement !== $('pl-wl')) $('pl-wl').checked = players.whitelist;
+  for (const b of document.querySelectorAll('.pl-add')) b.disabled = !run;
+  $('pl-list').replaceChildren(...list.map(p => {
+    const btn = (label, action, o = {}) => {
+      const b = el('button', { textContent: label, disabled: !run && action !== 'reset', className: o.danger ? 'danger' : '' });
+      b.onclick = () => playerDo(p.name, action, o.ask);
+      return b;
+    };
+    const chips = [];
+    if (p.op) chips.push(el('span', { className: 'chip ok', textContent: 'operator' }));
+    if (p.whitelisted) chips.push(el('span', { className: 'chip', textContent: 'whitelisted' }));
+    if (p.banned) chips.push(el('span', { className: 'chip badc', textContent: 'banned' }));
+    chips.push(el('span', { className: 'chip', textContent: p.online ? 'online now' : p.lastSeen ? 'last played ' + ago(p.lastSeen) : 'no saved progress' }));
+    const acts = [];
+    if (p.online) acts.push(btn('Kick', 'kick'));
+    acts.push(p.op ? btn('Remove operator', 'deop') : btn('Make operator', 'op'));
+    acts.push(p.whitelisted ? btn('Un-whitelist', 'unwhitelist') : btn('Whitelist', 'whitelist'));
+    acts.push(p.banned ? btn('Unban', 'unban') : btn('Ban', 'ban', { danger: true, ask: `Ban ${p.name}? They are removed now and cannot join until you unban them.` }));
+    if (p.hasData) acts.push(btn('Reset', 'reset', { danger: true, ask: `Reset ${p.name}?\n\nTheir inventory, ender chest, position, experience, statistics and advancements on this server are deleted for good, and they start over the next time they join.` + (p.online ? ' They are online and will be kicked first.' : '') + '\n\nThings they built stay. A backup from before this still contains their progress.' }));
+    return el('div', { className: 'player' + (p.online ? ' on' : '') }, el('span', { className: 'dot' }),
+      el('div', { className: 'who' }, el('b', { textContent: p.name }), el('div', { className: 'chips' }, ...chips)),
+      el('div', { className: 'acts' }, ...acts));
+  }));
+}
+for (const b of document.querySelectorAll('.pl-add')) b.onclick = () => {
+  const name = $('pl-name').value.trim();
+  if (!name) { show($('pl-msg'), 'Type a Minecraft name first.', 'bad'); return; }
+  playerDo(name, b.dataset.act, b.dataset.act === 'ban' ? `Ban ${name}? They cannot join until you unban them.` : '').then(() => { $('pl-name').value = ''; });
+};
+$('pl-wl').onchange = async e => {
+  try { await api('server/whitelist', { on: e.target.checked }); show($('pl-msg'), e.target.checked ? 'Whitelist on: only whitelisted players can join.' : 'Whitelist off: anyone with the address can join.', 'good'); }
+  catch (err) { show($('pl-msg'), err.message, 'bad'); }
+  e.target.blur(); playersSig = ''; loadPlayers();
+};
 $('srv-start').onclick = async e => {
   show($('srv-msg'), '');
   if (!state.server.eula && !$('srv-eula').checked) { show($('srv-msg'), 'Tick the Minecraft EULA box first.', 'bad'); return; }

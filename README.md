@@ -68,6 +68,14 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 - **Stop server** saves and stops the server, and stops sharing with it. (Closing The Psychos does the same.)
 - **World backups**: while the server runs, the world is backed up automatically (every hour by default; the interval can be changed or turned off), and **Back up now** makes one on demand. Each backup is a zip in the server folder's `backups`; the newest 3 are kept. The running server is told to finish saving first, so a backup is a consistent copy. **Restore** next to a backup puts the world back to it: the server has to be stopped, and the world being replaced is kept beside it as `<world>-before-restore` (one copy) in case you change your mind.
 
+## Players
+
+The Server tab has a **Players** view beside the server's own settings. It lists everyone the server knows: who is online now, who has played, and who is an operator, whitelisted or banned.
+
+- **Kick**, **Ban / Unban**, **Make / Remove operator** and **Whitelist / Un-whitelist** are typed into the running server for you, so the server has to be running. The box below the list does the same for someone who has not joined yet.
+- **Reset** deletes one player's saved progress on this server (inventory, ender chest, position, experience, statistics, advancements), so they start over the next time they join. It works with the server stopped too; a player who is online is kicked first. What they built stays, and an earlier backup still holds their progress.
+- **Only whitelisted players can join** switches the whitelist on or off. Turned on while the server runs, it also removes anyone online who is not on the list, so whitelist your friends and yourself first.
+
 ## For friends
 
 1. Run The Psychos. On the Play tab enter the host's **IP**, leave **Share port** (25580) and **Server port** (25565) alone unless the host said otherwise, and press **Join**.

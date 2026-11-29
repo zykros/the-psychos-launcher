@@ -39,8 +39,9 @@ type serverProc struct {
 	cmd    *exec.Cmd
 	done   chan struct{}
 
-	started time.Time // when the server last came up
-	saves   int       // how many times it has reported saving the world
+	online  map[string]bool // players in the game right now
+	started time.Time       // when the server last came up
+	saves   int             // how many times it has reported saving the world
 }
 
 func (s *serverProc) log(format string, a ...any) {
@@ -493,6 +494,12 @@ func (a *App) runServer(java, jar, dir string, memoryMB int) error {
 			s.log("%s", line)
 			if e := watcher.parse(line); e != nil {
 				a.toDiscord(*e)
+				s.mu.Lock()
+				s.online = map[string]bool{}
+				for n := range watcher.online {
+					s.online[n] = true
+				}
+				s.mu.Unlock()
 			}
 			if serverReady.MatchString(line) {
 				s.mu.Lock()
@@ -522,7 +529,7 @@ func (a *App) runServer(java, jar, dir string, memoryMB int) error {
 		}
 		s.mu.Lock()
 		wasUp := s.status == serverRunning || s.status == serverStopping
-		s.status, s.cmd, s.stdin = serverStopped, nil, nil
+		s.status, s.cmd, s.stdin, s.online = serverStopped, nil, nil, nil
 		s.mu.Unlock()
 		if wasUp {
 			a.toDiscord(gameEvent{Text: "🔴 The server has stopped"})
