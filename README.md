@@ -64,6 +64,7 @@ The Psychos checks this repository's GitHub releases when it opens and every few
 - When it finds a newer version, it downloads it (a small progress bar shows at the bottom), restarts itself into the new version in the same window, and deletes the old program file.
 - If you are sharing or running the Minecraft server at that moment, it does not restart on its own: the bottom of the window shows **Restart to update**, and you choose when.
 - The download is checked against the release's `SHA256SUMS.txt` and test-run before it is used; if anything fails, the current version keeps running.
+- If the new version cannot be started after the swap (antivirus software sometimes blocks a freshly downloaded program), the previous version is put back.
 - Set the environment variable `MODSYNC_NO_UPDATE=1` to stop it updating by itself (the link still works).
 
 To ship an update to everyone, run the **Release** workflow with a version one higher than the last. The release must be publicly downloadable, so the repository has to be public.
@@ -89,7 +90,7 @@ go test ./...
 go build -o thepsychos .
 ```
 
-The icon is drawn by `tools/make_icon.py`, which writes `icon.ico` and `rsrc_windows_amd64.syso` (the icon packed for the Windows build). Run it again after changing the design.
+`tools/make_icon.py` draws the icon (`icon.ico`) and packs it, together with the name, author and version Windows shows under Properties → Details, into `rsrc_windows_amd64.syso` for the Windows build. Run it again after changing the design; the release workflow runs it with `--version` to stamp each release.
 
 The Go module and a few internal file names keep the working name `modsync`.
 

@@ -60,6 +60,9 @@ jobs:
           # self-update compares against.
           if [[ -n "$VERSION" ]]; then FLAGS="$FLAGS -X main.version=$VERSION"; fi
           build() { GOOS=$1 GOARCH=$2 CGO_ENABLED=0 go build -trimpath -ldflags "$FLAGS" -o "dist/$3" .; }
+          # Stamp this version into the details Windows shows for the program
+          # (Properties -> Details), alongside the icon.
+          if [[ -n "$VERSION" ]]; then python3 tools/make_icon.py --version "$VERSION"; fi
           # -H=windowsgui: a windowed program, so no console window appears.
           FLAGS="$FLAGS -H=windowsgui"
           build windows amd64 ThePsychos-windows.exe

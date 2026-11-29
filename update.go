@@ -251,6 +251,18 @@ func swapUpdate(exe, newPath string) error {
 	return nil
 }
 
+// undoSwap puts the previous build back after an update that could not be
+// started, for instance because antivirus software removed or blocked the
+// new file. Without this the launcher would be left with no program at all.
+func undoSwap(exe string) error {
+	old := oldBuildPath(exe)
+	if !fileExists(old) {
+		return errors.New("the previous version is no longer there")
+	}
+	os.Remove(exe)
+	return os.Rename(old, exe)
+}
+
 // removeOldBuild deletes the build this one replaced, retrying while the
 // previous launcher is still on its way out.
 func removeOldBuild() {
@@ -395,13 +407,23 @@ func (a *App) restartIntoUpdate() {
 	if hasWindow {
 		mode = "takeover"
 	}
+	// If the new build cannot be started or never comes up, go back to the
+	// previous one rather than leave a launcher that will not open.
+	keepOld := func(why string) {
+		msg := why + ", so the previous version was kept. Antivirus software sometimes blocks a freshly downloaded program; if this repeats, allow The Psychos in it"
+		if err := undoSwap(exe); err != nil {
+			msg = why + ", and the previous version could not be put back (" + err.Error() + "). Download The Psychos again"
+		}
+		fail(errors.New(msg))
+	}
 	cmd := exec.Command(exe)
 	cmd.Env = append(os.Environ(), "MODSYNC_RESTART="+mode)
 	if err := cmd.Start(); err != nil {
-		fail(fmt.Errorf("the new version is installed but could not be started (%v); close and reopen %s", err, appName))
+		keepOld("the new version could not be started")
 		return
 	}
-	go cmd.Wait()
+	exited := make(chan struct{})
+	go func() { cmd.Wait(); close(exited) }()
 	// The new build announces itself by rewriting running.json.
 	next := ""
 	for i := 0; i < 80 && next == ""; i++ {
@@ -411,7 +433,12 @@ func (a *App) restartIntoUpdate() {
 		}
 	}
 	if next == "" {
-		fail(fmt.Errorf("the new version is installed but did not start; close and reopen %s", appName))
+		cmd.Process.Kill()
+		select { // the file cannot be replaced while it is still running
+		case <-exited:
+		case <-time.After(5 * time.Second):
+		}
+		keepOld("the new version did not start")
 		return
 	}
 	a.setUpdate(func(u *updateState) { u.RestartURL = next })

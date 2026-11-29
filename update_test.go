@@ -128,6 +128,18 @@ func TestSelfUpdate(t *testing.T) {
 	if b, _ := os.ReadFile(oldBuildPath(exe)); string(b) != "old build" || exists(newPath) {
 		t.Fatal("the previous build should be moved aside (for the new one to delete) and the download consumed")
 	}
+	// An update that then cannot be started is undone: the previous build
+	// goes back in place.
+	if err := undoSwap(exe); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "old build" || exists(oldBuildPath(exe)) {
+		t.Fatal("undoing an update should restore the previous build")
+	}
+	os.Remove(exe) // as if antivirus had deleted the new file and nothing was kept
+	if err := undoSwap(exe); err == nil {
+		t.Fatal("undo with nothing to restore should say so")
+	}
 	if newBuildPath(`C:\x\ThePsychos-windows.exe`) != `C:\x\ThePsychos-windows.new.exe` || newBuildPath("/x/launcher") != "/x/launcher.new" {
 		t.Fatal("download file naming is off")
 	}
