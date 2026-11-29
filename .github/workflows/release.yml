@@ -1,6 +1,6 @@
 name: Release
 
-# Builds The Psychos launcher for every platform.
+# Builds The Psychos launcher for Windows.
 #
 # To publish a release, either:
 #   - run this workflow by hand from the Actions tab and enter a version
@@ -61,9 +61,6 @@ jobs:
           if [[ -n "$VERSION" ]]; then FLAGS="$FLAGS -X main.version=$VERSION"; fi
           build() { GOOS=$1 GOARCH=$2 CGO_ENABLED=0 go build -trimpath -ldflags "$FLAGS" -o "dist/$3" .; }
           build windows amd64 ThePsychos-windows.exe
-          build darwin arm64 ThePsychos-mac-apple-silicon
-          build darwin amd64 ThePsychos-mac-intel
-          build linux amd64 ThePsychos-linux
           (cd dist && sha256sum ThePsychos-* > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:

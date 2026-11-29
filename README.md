@@ -4,14 +4,13 @@ A small Minecraft launcher companion that keeps your friends' mods identical to 
 
 You share the mods folder you play with. Friends paste one address into The Psychos and press **Sync & Play**: it downloads whatever changed, removes what you removed, installs the matching mod loader, and adds a ready-to-play profile to the official Minecraft Launcher. Next time you add or update a mod, they press Play again and get it.
 
-It is one program with no installer and no dependencies. Running it opens its window in your browser.
+It is one Windows program with no installer and no dependencies. Running it opens its window in your browser.
 
 ## What it does and does not do
 
 - It **does not replace the Minecraft Launcher or handle your Microsoft login**. It prepares everything and hands over to Mojang's official launcher, where friends sign in with their own account and the game starts as usual. Everyone needs to own Minecraft: Java Edition.
-- **On Windows**, The Psychos downloads its own copy of Mojang's official launcher on first use and keeps it, with its own data, in the settings folder under `minecraft-launcher`. Friends do not need the Minecraft Launcher installed; they sign in once in that copy and press Play. It is always used on Windows, even if another Minecraft Launcher is installed, and is kept separate from it.
+- The Psychos downloads its own copy of Mojang's official launcher on first use and keeps it, with its own data, in the settings folder under `minecraft-launcher`. Friends do not need the Minecraft Launcher installed; they sign in once in that copy and press Play. It is always used, even if another Minecraft Launcher is installed, and is kept separate from it.
 - **Memory is set automatically.** Each friend's profile gets about half of that computer's RAM, between 2 GB and 8 GB, instead of the Minecraft Launcher's 2 GB default. Java arguments someone sets on the profile by hand are left alone.
-- **On macOS and Linux**, Mojang offers no standalone launcher download, so it uses the installed Minecraft Launcher.
 - Each pack gets its **own game folder** (`instances/<pack>` under the launcher's settings folder), so a friend's existing mods, worlds and settings are never touched.
 - Mods that exist on Modrinth are downloaded from Modrinth's CDN; anything else comes straight from you. Every file is checked against a SHA-512 hash before it is kept.
 - Supports Fabric, Quilt, Forge, NeoForge and vanilla. Fabric and Quilt are installed directly. Forge and NeoForge are installed by running their official installer, which needs Java. If none is found on the computer, The Psychos downloads Mojang's own Java for that Minecraft version. Nobody has to install Java themselves.
@@ -49,7 +48,7 @@ Opening The Psychos also syncs every pack you have added, so mods are current be
 
 Only add packs from people you trust. Mods are programs that run on your computer.
 
-Unsigned downloads trigger a warning the first time: on Windows choose *More info → Run anyway*; on macOS right-click the file and choose *Open* (and run `chmod +x` on it first if needed).
+The download is unsigned, so Windows shows a warning the first time: choose *More info → Run anyway*.
 
 ## Updates
 
@@ -80,6 +79,6 @@ go build -o thepsychos .
 
 The Go module and a few internal file names keep the working name `modsync`.
 
-Running the **Release** workflow from the Actions tab with a version such as `1.2.3` (or pushing a tag named `v1.2.3`) makes GitHub Actions build Windows, macOS and Linux binaries and attach them to a release.
+Running the **Release** workflow from the Actions tab with a version such as `1.2.3` (or pushing a tag named `v1.2.3`) makes GitHub Actions build the Windows program and attach it to a release.
 
 Not affiliated with Mojang or Microsoft.
