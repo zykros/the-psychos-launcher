@@ -74,10 +74,13 @@ func playerFiles(world, uuid string) []string {
 	if !uuidRe.MatchString(uuid) {
 		return nil
 	}
+	// Every file named after the player: the game's own (.dat, .dat_old,
+	// .json) and the ones mods keep beside them under the same name.
 	for _, dir := range playerDataDirs(world) {
-		for _, ext := range []string{".dat", ".dat_old", ".json"} {
-			if p := filepath.Join(dir, uuid+ext); fileExists(p) {
-				out = append(out, p)
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if e.Type().IsRegular() && strings.HasPrefix(strings.ToLower(e.Name()), uuid) {
+				out = append(out, filepath.Join(dir, e.Name()))
 			}
 		}
 	}
@@ -221,7 +224,7 @@ func (a *App) playerAction(name, action string) (string, error) {
 	return fmt.Sprintf(c[1], name), nil
 }
 
-// resetPlayer deletes a player's saved progress (inventory, position,
+// resetPlayer removes a player's saved progress (inventory, position,
 // statistics, advancements), so they start over the next time they join.
 // Someone who is online is kicked first: the server saves a player as they
 // leave, which would otherwise put the progress straight back.
@@ -234,6 +237,9 @@ func (a *App) resetPlayer(dir, name string) (string, error) {
 	}
 	if uuid == "" {
 		return "", fmt.Errorf("%s has not played on this server, so there is nothing to reset", name)
+	}
+	if status, _ := a.server.snapshot(); status == serverStarting || status == serverStopping {
+		return "", errors.New("wait for the server to finish starting or stopping")
 	}
 	if a.server.onlineNames()[name] {
 		if err := a.serverCommand(fmt.Sprintf("kick %s Your progress is being reset by the host", name)); err != nil {
@@ -252,12 +258,23 @@ func (a *App) resetPlayer(dir, name string) (string, error) {
 	if len(files) == 0 {
 		return "", fmt.Errorf("%s has no saved progress to reset", name)
 	}
+	// Moved aside rather than deleted, so a reset can be undone by hand.
+	world := filepath.Join(dir, worldName(dir))
+	keep := filepath.Join(dir, "player-resets", name+"-"+time.Now().Format("2006-01-02_15.04.05"))
 	for _, f := range files {
-		if err := os.Remove(f); err != nil {
+		rel, err := filepath.Rel(world, f)
+		if err != nil {
+			return "", err
+		}
+		dst := filepath.Join(keep, rel)
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return "", err
+		}
+		if err := os.Rename(f, dst); err != nil {
 			return "", err
 		}
 	}
-	return fmt.Sprintf("Reset %s: they start fresh the next time they join.", name), nil
+	return fmt.Sprintf("Reset %s: they start fresh the next time they join. Their old files were moved to player-resets in the server folder.", name), nil
 }
 
 // setWhitelist turns "only whitelisted players may join" on or off.

@@ -16,7 +16,7 @@ func TestPlayers(t *testing.T) {
 	write(t, filepath.Join(dir, "ops.json"), `[{"name":"Steve","uuid":"`+steve+`","level":4}]`)
 	write(t, filepath.Join(dir, "banned-players.json"), `[{"name":"Griefer","uuid":"33333333-3333-3333-3333-333333333333"}]`)
 	write(t, filepath.Join(dir, "whitelist.json"), `[{"name":"Alex","uuid":"`+alex+`"}]`)
-	for _, f := range []string{"playerdata/" + steve + ".dat", "playerdata/" + steve + ".dat_old", "stats/" + steve + ".json", "advancements/" + steve + ".json", "playerdata/" + alex + ".dat"} {
+	for _, f := range []string{"playerdata/" + steve + ".dat", "playerdata/" + steve + ".dat_old", "stats/" + steve + ".json", "advancements/" + steve + ".json", "playerdata/" + steve + ".cosarmor", "playerdata/" + alex + ".dat"} {
 		write(t, filepath.Join(dir, "myworld", f), "x")
 	}
 
@@ -49,6 +49,9 @@ func TestPlayers(t *testing.T) {
 	}
 	if left, _ := filepath.Glob(filepath.Join(dir, "myworld", "*", steve+"*")); len(left) != 0 {
 		t.Fatalf("left %v", left)
+	}
+	if kept, _ := filepath.Glob(filepath.Join(dir, "player-resets", "Steve-*", "*", steve+"*")); len(kept) != 5 {
+		t.Fatalf("the old files should be kept aside: %v", kept)
 	}
 	if !exists(filepath.Join(dir, "myworld", "playerdata", alex+".dat")) {
 		t.Fatal("another player's progress was deleted")

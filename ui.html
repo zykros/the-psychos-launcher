@@ -1165,7 +1165,7 @@ function renderPlayers() {
   const run = players.running, list = players.players;
   const on = list.filter(p => p.online).length;
   $('pl-count').textContent = list.length ? `${on} online · ${list.length} known` : '';
-  show($('pl-hint'), run ? '' : 'The server is not running. You can still reset a player; start the server to kick, ban, op or whitelist.', 'dim small');
+  show($('pl-hint'), run ? '' : 'The server is not running. You can still reset a character; start the server to kick, ban, op or whitelist.', 'dim small');
   $('pl-none').hidden = list.length > 0;
   if (document.activeElement !== $('pl-wl')) $('pl-wl').checked = players.whitelist;
   for (const b of document.querySelectorAll('.pl-add')) b.disabled = !run;
@@ -1185,7 +1185,7 @@ function renderPlayers() {
     acts.push(p.op ? btn('Remove operator', 'deop') : btn('Make operator', 'op'));
     acts.push(p.whitelisted ? btn('Un-whitelist', 'unwhitelist') : btn('Whitelist', 'whitelist'));
     acts.push(p.banned ? btn('Unban', 'unban') : btn('Ban', 'ban', { danger: true, ask: `Ban ${p.name}? They are removed now and cannot join until you unban them.` }));
-    if (p.hasData) acts.push(btn('Reset', 'reset', { danger: true, ask: `Reset ${p.name}?\n\nTheir inventory, ender chest, position, experience, statistics and advancements on this server are deleted for good, and they start over the next time they join.` + (p.online ? ' They are online and will be kicked first.' : '') + '\n\nThings they built stay. A backup from before this still contains their progress.' }));
+    if (p.uuid && (p.hasData || p.online)) acts.push(btn('Reset character', 'reset', { danger: true, ask: `Reset ${p.name}'s character?\n\nTheir inventory, ender chest, position, experience, statistics and advancements on this server are removed, and they start over the next time they join. Use this when a player's data is corrupted and they cannot join.` + (p.online ? ' They are online and will be kicked first.' : '') + '\n\nThings they built stay. The old files are moved to "player-resets" in the server folder, not deleted.' }));
     return el('div', { className: 'player' + (p.online ? ' on' : '') }, el('span', { className: 'dot' }),
       el('div', { className: 'who' }, el('b', { textContent: p.name }), el('div', { className: 'chips' }, ...chips)),
       el('div', { className: 'acts' }, ...acts));
