@@ -210,7 +210,9 @@ func readProfiles(mcDir string) []LauncherProfile {
 // launcher, leaving every other profile and setting untouched. With
 // selectIt the profile also becomes the launcher's pre-selected one;
 // without it, a profile that is already correct is not rewritten at all.
-func writeProfile(mcDir string, pack *Pack, gameDir string, selectIt bool) error {
+// memoryMB, when above zero, sets how much memory the game gets, unless the
+// player has put their own Java arguments on the profile.
+func writeProfile(mcDir string, pack *Pack, gameDir string, memoryMB int, selectIt bool) error {
 	wrote := false
 	for i, name := range profileFiles {
 		p := filepath.Join(mcDir, name)
@@ -238,9 +240,17 @@ func writeProfile(mcDir string, pack *Pack, gameDir string, selectIt bool) error
 			prof = map[string]any{"created": now, "icon": "Crafting_Table", "type": "custom"}
 			profiles[key] = prof
 		}
-		if !selectIt && prof["name"] == pack.Name && prof["gameDir"] == gameDir && prof["lastVersionId"] == pack.VersionID {
+		oldArgs, _ := prof["javaArgs"].(string)
+		newArgs := oldArgs
+		if memoryMB > 0 && (oldArgs == "" || strings.HasSuffix(oldArgs, javaTuning)) {
+			newArgs = javaArgsFor(memoryMB)
+		}
+		if !selectIt && prof["name"] == pack.Name && prof["gameDir"] == gameDir && prof["lastVersionId"] == pack.VersionID && newArgs == oldArgs {
 			wrote = true
 			continue
+		}
+		if newArgs != "" {
+			prof["javaArgs"] = newArgs
 		}
 		prof["name"] = pack.Name
 		prof["gameDir"] = gameDir

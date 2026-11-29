@@ -173,7 +173,12 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 	if err := ensureLoader(mcDir, pack, java, func(s string) { pr.log("%s", s) }); err != nil {
 		return nil, err
 	}
-	if err := writeProfile(mcDir, pack, dir, selectIt); err != nil {
+	total := physicalMemoryMB()
+	memory := gameMemoryMB(total)
+	if memory > 0 {
+		pr.log("Giving Minecraft %.1f GB of memory (this computer has %.0f GB)", float64(memory)/1024, float64(total)/1024)
+	}
+	if err := writeProfile(mcDir, pack, dir, memory, selectIt); err != nil {
 		return nil, err
 	}
 	a.mu.Lock()

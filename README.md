@@ -10,6 +10,7 @@ It is one program with no installer and no dependencies. Running it opens its wi
 
 - It **does not replace the Minecraft Launcher or handle your Microsoft login**. It prepares everything and hands over to Mojang's official launcher, where friends sign in with their own account and the game starts as usual. Everyone needs to own Minecraft: Java Edition.
 - **On Windows**, The Psychos downloads its own copy of Mojang's official launcher on first use and keeps it, with its own data, in the settings folder under `minecraft-launcher`. Friends do not need the Minecraft Launcher installed; they sign in once in that copy and press Play. It is always used on Windows, even if another Minecraft Launcher is installed, and is kept separate from it.
+- **Memory is set automatically.** Each friend's profile gets about half of that computer's RAM, between 2 GB and 8 GB, instead of the Minecraft Launcher's 2 GB default. Java arguments someone sets on the profile by hand are left alone.
 - **On macOS and Linux**, Mojang offers no standalone launcher download, so it uses the installed Minecraft Launcher.
 - Each pack gets its **own game folder** (`instances/<pack>` under the launcher's settings folder), so a friend's existing mods, worlds and settings are never touched.
 - Mods that exist on Modrinth are downloaded from Modrinth's CDN; anything else comes straight from you. Every file is checked against a SHA-512 hash before it is kept.

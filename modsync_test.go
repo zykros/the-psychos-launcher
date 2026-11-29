@@ -206,12 +206,12 @@ func TestWriteProfilePreservesOthers(t *testing.T) {
 		`{"profiles":{"abc":{"name":"Mine","lastVersionId":"1.20.1","custom":12345678901234567890}},"settings":{"keepLauncherOpen":true},"version":3}`)
 	pack := &Pack{ID: "p1", Name: "Friends", VersionID: "fabric-loader-0.16.9-1.21.1"}
 	for i := 0; i < 2; i++ {
-		if err := writeProfile(mc, pack, "/games/p1", true); err != nil {
+		if err := writeProfile(mc, pack, "/games/p1", 6144, true); err != nil {
 			t.Fatal(err)
 		}
 	}
 	out := read(t, filepath.Join(mc, "launcher_profiles.json"))
-	for _, want := range []string{`"Mine"`, `12345678901234567890`, `"keepLauncherOpen": true`, `"modsync-p1"`, `"gameDir": "/games/p1"`, `"lastVersionId": "fabric-loader-0.16.9-1.21.1"`} {
+	for _, want := range []string{`"Mine"`, `12345678901234567890`, `"keepLauncherOpen": true`, `"modsync-p1"`, `"gameDir": "/games/p1"`, `"lastVersionId": "fabric-loader-0.16.9-1.21.1"`, `"javaArgs": "-Xmx6144M -XX:+Unlock`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("profiles file lost or lacks %s:\n%s", want, out)
 		}
@@ -361,5 +361,44 @@ func TestEnsureJava(t *testing.T) {
 	}
 	if _, err := ensureJava(root, "9.9", Progress{}); err == nil {
 		t.Error("an unknown Minecraft version should fail")
+	}
+}
+
+func TestGameMemory(t *testing.T) {
+	cases := map[int]int{ // installed MB (as computers report it) -> MB for Minecraft
+		0: 0, 3000: 1280, 4000: 2048, 6100: 3072, 8100: 4096, 12200: 6144, 16300: 8192, 32600: 8192, 65000: 8192,
+	}
+	for total, want := range cases {
+		if got := gameMemoryMB(total); got != want {
+			t.Errorf("gameMemoryMB(%d) = %d, want %d", total, got, want)
+		}
+	}
+	if physicalMemoryMB() < 512 {
+		t.Errorf("could not read this computer's memory: %d MB", physicalMemoryMB())
+	}
+
+	// The amount follows the computer, but a player's own Java arguments
+	// are left alone.
+	mc := t.TempDir()
+	pack := &Pack{ID: "m1", Name: "Mem", VersionID: "1.21.1"}
+	profile := func() string { return read(t, filepath.Join(mc, "launcher_profiles.json")) }
+	writeProfile(mc, pack, "/g", 4096, false)
+	if !strings.Contains(profile(), "-Xmx4096M ") {
+		t.Fatal("memory not set on a new profile")
+	}
+	writeProfile(mc, pack, "/g", 8192, false) // e.g. after a RAM upgrade
+	if !strings.Contains(profile(), "-Xmx8192M ") {
+		t.Fatal("memory not updated when the computer changed")
+	}
+	write(t, filepath.Join(mc, "launcher_profiles.json"), strings.Replace(profile(), javaArgsFor(8192), "-Xmx12G -Dmine=1", 1))
+	writeProfile(mc, pack, "/g", 8192, true)
+	if !strings.Contains(profile(), "-Xmx12G -Dmine=1") {
+		t.Fatal("a player's own Java arguments must be kept")
+	}
+	writeProfile(mc, pack, "/g", 0, true) // memory unknown: nothing is added
+	mc2 := t.TempDir()
+	writeProfile(mc2, pack, "/g", 0, true)
+	if strings.Contains(read(t, filepath.Join(mc2, "launcher_profiles.json")), "javaArgs") {
+		t.Fatal("unknown memory should leave the launcher default")
 	}
 }
