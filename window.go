@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -107,14 +108,41 @@ func (a *App) showExisting() bool {
 	if !ok {
 		return false
 	}
-	req, _ := http.NewRequest("POST", info.URL+"/api/show", bytes.NewReader([]byte("{}")))
-	req.Header.Set("X-Token", info.Token)
-	resp, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
-	if err != nil {
+	client := &http.Client{Timeout: 3 * time.Second}
+	call := func(method, path string, out any) bool {
+		req, _ := http.NewRequest(method, info.URL+path, bytes.NewReader([]byte("{}")))
+		req.Header.Set("X-Token", info.Token)
+		resp, err := client.Do(req)
+		if err != nil {
+			return false
+		}
+		defer resp.Body.Close()
+		if out != nil {
+			json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(out)
+		}
+		return resp.StatusCode == 200
+	}
+	var st struct {
+		Version string `json:"version"`
+	}
+	if !call("GET", "/api/state", &st) {
 		return false // stale file from a launcher that is gone
 	}
-	resp.Body.Close()
-	return resp.StatusCode == 200
+	// An older launcher still running (perhaps left behind, with no window)
+	// must not capture this start: ask it to quit and take over.
+	theirs, okT := parseVersion(st.Version)
+	ours, okO := parseVersion(version)
+	if okT && okO && versionLess(theirs, ours) {
+		call("POST", "/api/quit", nil)
+		for i := 0; i < 80; i++ { // it may need a moment to stop a server cleanly
+			time.Sleep(250 * time.Millisecond)
+			if !call("GET", "/api/state", nil) {
+				break
+			}
+		}
+		return false
+	}
+	return call("POST", "/api/show", nil)
 }
 
 func (a *App) writeRunning(info runningInfo) {

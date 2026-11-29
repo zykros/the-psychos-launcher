@@ -932,3 +932,40 @@ func TestJoinByAddress(t *testing.T) {
 		t.Error("server port should be read from server.properties")
 	}
 }
+
+// Starting the launcher while another copy runs: the same version just
+// shows its window; an older copy is told to quit so the new one takes over.
+func TestSecondLaunch(t *testing.T) {
+	run := func(theirVersion string) (handedOff bool, shown, quit int) {
+		alive := true
+		mux := http.NewServeMux()
+		mux.HandleFunc("/api/state", func(w http.ResponseWriter, r *http.Request) {
+			if !alive || r.Header.Get("X-Token") != "tok" {
+				http.Error(w, "gone", 503)
+				return
+			}
+			fmt.Fprintf(w, `{"version":%q}`, theirVersion)
+		})
+		mux.HandleFunc("/api/show", func(w http.ResponseWriter, r *http.Request) { shown++; w.Write([]byte("{}")) })
+		mux.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) { quit++; alive = false; w.Write([]byte("{}")) })
+		srv := httptest.NewServer(mux)
+		defer srv.Close()
+		a := &App{dir: t.TempDir(), scanner: NewScanner()}
+		a.writeRunning(runningInfo{URL: srv.URL, Token: "tok"})
+		return a.showExisting(), shown, quit
+	}
+	if handed, shown, quit := run(version); !handed || shown != 1 || quit != 0 {
+		t.Fatalf("same version: handed=%v shown=%d quit=%d", handed, shown, quit)
+	}
+	if handed, shown, quit := run("0.0.1"); handed || shown != 0 || quit != 1 {
+		t.Fatalf("older copy should be told to quit: handed=%v shown=%d quit=%d", handed, shown, quit)
+	}
+	if handed, shown, quit := run("99.0.0"); !handed || shown != 1 || quit != 0 {
+		t.Fatalf("a newer copy keeps running and shows its window: handed=%v shown=%d quit=%d", handed, shown, quit)
+	}
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.writeRunning(runningInfo{URL: "http://127.0.0.1:9", Token: "x"})
+	if a.showExisting() {
+		t.Fatal("a stale record of a launcher that is gone must be ignored")
+	}
+}
