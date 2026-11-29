@@ -612,7 +612,8 @@ function renderShare() {
   box.hidden = !state.sharing;
   if (!state.sharing) { box.dataset.sig = ''; return; }
   const sharePort = state.host.port, gamePort = state.server.port;
-  const sig = 'on' + state.shareIPs.join() + sharePort + gamePort;
+  const pub = state.publicIP, local = state.shareIPs[0];
+  const sig = 'on' + state.shareIPs.join() + sharePort + gamePort + pub + state.publicIPChecked;
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.replaceChildren(el('div', { className: 'msg' }, el('span', { className: 'live', textContent: 'Live. Give your friends these three things to enter:' })));
@@ -626,10 +627,18 @@ function renderShare() {
     t.append(el('b', { textContent: value }));
     return t;
   };
-  for (const ip of state.shareIPs.length ? state.shareIPs : ['(no network address found)'])
-    box.append(el('div', { className: 'give' }, tile('IP', ip, state.shareIPs.length > 0), tile('Share port', sharePort), tile('Server port', gamePort)));
-  box.append(el('p', { className: 'dim small', style: 'margin:8px 0 0',
-    textContent: 'The IP shown is for friends on your network. Friends elsewhere need your public IP instead (search “what is my IP”), with both ports forwarded on your router.' }));
+  // The public address is what friends on other networks need; until it is
+  // known (or if it cannot be found) the local one is shown.
+  const ip = pub || local;
+  const label = pub ? 'IP (public)' : state.publicIPChecked ? 'IP (this network only)' : 'IP (finding your public IP…)';
+  box.append(el('div', { className: 'give' }, tile(label, ip || '(no network address found)', !!ip), tile('Share port', sharePort), tile('Server port', gamePort)));
+  const note = text => box.append(el('p', { className: 'dim small', style: 'margin:8px 0 0', textContent: text }));
+  if (pub) {
+    note(`For this to work from outside, forward ports ${sharePort} and ${gamePort} on your router to this computer` + (local ? ` (${local})` : '') + '.');
+    if (local) note(`Friends on your own network use ${local} instead of the public IP.`);
+  } else if (state.publicIPChecked) {
+    note('Your public IP could not be looked up, so this is your local address. Friends elsewhere need your public IP (search “what is my IP”), with both ports forwarded on your router.');
+  }
 }
 
 // ---- server tab ----

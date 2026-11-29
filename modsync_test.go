@@ -969,3 +969,43 @@ func TestSecondLaunch(t *testing.T) {
 		t.Fatal("a stale record of a launcher that is gone must be ignored")
 	}
 }
+
+func TestPublicIPLookup(t *testing.T) {
+	reply := "203.0.113.7\n"
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hits++; w.Write([]byte(reply)) }))
+	defer srv.Close()
+	dead := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Error(w, "down", 500) }))
+	defer dead.Close()
+	old := publicIPServices
+	defer func() { publicIPServices = old }()
+
+	publicIPServices = []string{dead.URL, srv.URL} // the second service is used when the first fails
+	if ip := lookupPublicIP(); ip != "203.0.113.7" {
+		t.Fatalf("lookup = %q", ip)
+	}
+	// Anything that is not a public IPv4 address is not shown to the host.
+	for _, bad := range []string{"<html>blocked</html>", "192.168.1.20", "127.0.0.1", "0.0.0.0", "2001:db8::1", ""} {
+		reply = bad
+		if ip := lookupPublicIP(); ip != "" {
+			t.Errorf("reply %q should be rejected, got %q", bad, ip)
+		}
+	}
+
+	// Sharing triggers one lookup; a failed later lookup keeps the last address.
+	reply = "203.0.113.7"
+	publicIPServices = []string{srv.URL}
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.refreshPublicIP()
+	before := hits
+	a.refreshPublicIP() // too soon: no second request
+	if a.publicIP != "203.0.113.7" || !a.publicIPChecked || hits != before {
+		t.Fatalf("public IP %q checked=%v hits %d->%d", a.publicIP, a.publicIPChecked, before, hits)
+	}
+	a.publicIPAt = time.Now().Add(-time.Hour)
+	reply = "nope"
+	a.refreshPublicIP()
+	if a.publicIP != "203.0.113.7" {
+		t.Fatal("a failed refresh should keep the last known address")
+	}
+}

@@ -75,6 +75,11 @@ type App struct {
 	share   *http.Server
 	sharing *HostConfig
 
+	publicIP        string // this computer's public address, looked up while sharing
+	publicIPAt      time.Time
+	publicIPBusy    bool
+	publicIPChecked bool
+
 	quit       chan struct{} // closed when the launcher should exit
 	quitting   bool
 	windowURL  string
@@ -408,7 +413,27 @@ func (a *App) startShare(c HostConfig) error {
 	a.share, a.sharing, a.set.Host = srv, &c, c
 	a.save()
 	a.mu.Unlock()
+	go a.refreshPublicIP()
 	return nil
+}
+
+// refreshPublicIP finds the address friends on other networks need, and
+// keeps the last known one if a later lookup fails.
+func (a *App) refreshPublicIP() {
+	a.mu.Lock()
+	if a.publicIPBusy || time.Since(a.publicIPAt) < 10*time.Minute {
+		a.mu.Unlock()
+		return
+	}
+	a.publicIPBusy = true
+	a.mu.Unlock()
+	ip := lookupPublicIP()
+	a.mu.Lock()
+	a.publicIPBusy, a.publicIPAt, a.publicIPChecked = false, time.Now(), true
+	if ip != "" {
+		a.publicIP = ip
+	}
+	a.mu.Unlock()
 }
 
 func (a *App) stopShare() {
@@ -473,6 +498,9 @@ func (a *App) state() map[string]any {
 			urls = append(urls, ip)
 		}
 	}
+	if a.sharing != nil && !a.publicIPBusy && time.Since(a.publicIPAt) > 10*time.Minute {
+		go a.refreshPublicIP() // an IP can change during a long session
+	}
 	packs := append([]JoinedPack{}, a.set.Packs...)
 	sort.Slice(packs, func(i, j int) bool { return packs[i].Name < packs[j].Name })
 	j := a.job
@@ -497,6 +525,7 @@ func (a *App) state() map[string]any {
 		"version":  version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
 		"versions": append([]VersionInfo{}, listVersions(mc)...), "profiles": append([]LauncherProfile{}, readProfiles(mc)...),
 		"host": host, "sharing": a.sharing != nil, "shareIPs": urls,
+		"publicIP": a.publicIP, "publicIPChecked": a.publicIPChecked,
 		"packs": packs, "job": j,
 	}
 }

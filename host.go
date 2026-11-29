@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 // HostConfig is what the person sharing their mods chooses.
@@ -174,6 +175,32 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return out.Close()
+}
+
+// Services that reply with the caller's public IP address as plain text.
+// Asked only while sharing, so the host can be shown the address friends on
+// other networks need. Overridable in tests.
+var publicIPServices = []string{"https://api.ipify.org", "https://checkip.amazonaws.com"}
+
+// lookupPublicIP returns this computer's public IPv4 address, or "" when it
+// cannot be found out.
+func lookupPublicIP() string {
+	client := &http.Client{Timeout: 6 * time.Second}
+	for _, u := range publicIPServices {
+		req, _ := http.NewRequest("GET", u, nil)
+		req.Header.Set("User-Agent", userAgent)
+		resp, err := client.Do(req)
+		if err != nil {
+			continue
+		}
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
+		resp.Body.Close()
+		ip := net.ParseIP(strings.TrimSpace(string(body)))
+		if resp.StatusCode == 200 && ip != nil && ip.To4() != nil && !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsUnspecified() {
+			return ip.String()
+		}
+	}
+	return ""
 }
 
 // lanAddresses lists this machine's non-loopback IPv4 addresses.

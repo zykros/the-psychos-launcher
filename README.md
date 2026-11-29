@@ -24,7 +24,7 @@ To share a folder you already play from instead:
 1. Run The Psychos and open **Share my mods**.
 2. Pick the launcher profile or installed version you play with. The loader and versions fill in.
 3. Press **Check my mods** to see what will be shared, then choose one way to share:
-   - **Share live from this computer**: friends always get what is in your folder right now, while The Psychos is open. It shows the three things to give your friends: your **IP**, the **Share port** (25580) and the **Server port** (25565). The IP shown works for friends on your network; friends elsewhere need your public IP, with both ports forwarded on your router (or a tunnel/VPN such as Tailscale or playit.gg).
+   - **Share live from this computer**: friends always get what is in your folder right now, while The Psychos is open. It shows the three things to give your friends: your **IP**, the **Share port** (25580) and the **Server port** (25565). The IP shown is your public one, which is what friends on other networks need; it is looked up from a public "what is my IP" service when you start sharing. For it to work from outside, forward both ports on your router to your computer (or use a tunnel/VPN such as Tailscale or playit.gg). Friends on your own network use the local address shown underneath.
    - **Publish a copy to a website**: exports `pack.json` plus the mods that are not on Modrinth. Upload that folder anywhere that serves files (GitHub Pages works) and share its address. Export again after changing mods.
 
 Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. Nothing else in your game folder (worlds, screenshots, options, accounts) is ever readable through the share.
