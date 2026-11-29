@@ -165,6 +165,17 @@ func TestShareAndSync(t *testing.T) {
 		t.Fatalf("corrupted mod not repaired: %+v", res)
 	}
 
+	// Repair fetches everything again, including configs the player changed,
+	// and leaves the player's own extra mods alone.
+	pk, bs, _ := fetchPack(srv.URL + "/pack.json")
+	rres, err := syncInstanceOpt(pk, bs, inst, Progress{}, true)
+	if err != nil || rres.Downloaded != len(pk.Files) || rres.Unchanged != 0 {
+		t.Fatalf("repair: %+v %v", rres, err)
+	}
+	if read(t, filepath.Join(inst, "config", "alpha.toml")) == "x=player" || !exists(filepath.Join(inst, "mods", "minimap.jar")) {
+		t.Fatal("repair should restore the host's config and keep the player's own mods")
+	}
+
 	// Strict packs move extra mods aside.
 	cfg.Strict = true
 	srv2 := httptest.NewServer(shareHandler(cfg, sc))
@@ -313,7 +324,7 @@ func TestPortableLauncher(t *testing.T) {
 	if !a.portable() {
 		t.Fatal("the portable launcher should always be used where supported")
 	}
-	if _, err := a.syncPack(jp.ID, true, Progress{}); err != nil {
+	if _, err := a.syncPack(jp.ID, true, false, Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	profiles := read(t, filepath.Join(portableData(a.portableDir()), "launcher_profiles.json"))
@@ -876,7 +887,7 @@ func TestJoinByAddress(t *testing.T) {
 	if jp.Host != "127.0.0.1" || jp.ServerAddr != "127.0.0.1:25565" {
 		t.Fatalf("unexpected join record: %+v", jp)
 	}
-	if _, err := a.syncPack(jp.ID, true, Progress{}); err != nil {
+	if _, err := a.syncPack(jp.ID, true, false, Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	if got := serverEntry(a, jp.ID); got != "Addr -> 127.0.0.1:25565" {
@@ -889,13 +900,13 @@ func TestJoinByAddress(t *testing.T) {
 	// A different server port is spelled out; an empty one adds no server.
 	b := newFriend()
 	jp, _ = b.joinAddress("127.0.0.1", port, 25570)
-	b.syncPack(jp.ID, true, Progress{})
+	b.syncPack(jp.ID, true, false, Progress{})
 	if got := serverEntry(b, jp.ID); got != "Addr -> 127.0.0.1:25570" {
 		t.Fatalf("server entry = %q", got)
 	}
 	c := newFriend()
 	jp, _ = c.joinAddress("127.0.0.1", port, 0)
-	c.syncPack(jp.ID, true, Progress{})
+	c.syncPack(jp.ID, true, false, Progress{})
 	if exists(filepath.Join(c.instanceDir(jp.ID), "servers.dat")) {
 		t.Fatal("no server port means no server entry")
 	}
@@ -918,7 +929,7 @@ func TestJoinByAddress(t *testing.T) {
 	port2, _ := strconv.Atoi(p2)
 	e := newFriend()
 	jp, _ = e.joinAddress("127.0.0.1", port2, 25565)
-	e.syncPack(jp.ID, true, Progress{})
+	e.syncPack(jp.ID, true, false, Progress{})
 	if got := serverEntry(e, jp.ID); got != "Addr -> play.example.com | Addr (local network) -> 127.0.0.1:25565" {
 		t.Fatalf("server entries = %q", got)
 	}
@@ -1152,7 +1163,7 @@ func TestHostOfflineAndResume(t *testing.T) {
 	share.Close() // the host goes away before the first sync
 
 	// Never synced: there is nothing to play with, and the message is plain.
-	_, err = friend.play(id, true, Progress{})
+	_, err = friend.play(id, true, false, Progress{})
 	if err == nil || !strings.Contains(err.Error(), "127.0.0.1 on share port "+portText+" is not answering") || strings.Contains(err.Error(), "dial tcp") {
 		t.Fatalf("want a plain offline message, got %v", err)
 	}
@@ -1166,12 +1177,12 @@ func TestHostOfflineAndResume(t *testing.T) {
 	}
 	share2.Listener = l
 	share2.Start()
-	if _, err := friend.syncPack(id, true, Progress{}); err != nil {
+	if _, err := friend.syncPack(id, true, false, Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	share2.Close()
 	for _, launch := range []bool{true, false} {
-		note, err := friend.play(id, launch, Progress{})
+		note, err := friend.play(id, launch, false, Progress{})
 		if err == nil || !strings.Contains(err.Error(), "nothing was synced") {
 			t.Fatalf("play(launch=%v) with the host offline must fail: %q, %v", launch, note, err)
 		}

@@ -1,0 +1,451 @@
+package main
+
+import (
+	"bytes"
+	"crypto/sha512"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Managing the host's own pack from the Share tab: finding newer versions
+// of its mods on Modrinth, and adding mods (with what they require) by
+// searching Modrinth. Everything is looked up for the pack's own Minecraft
+// version and mod loader.
+
+var modFileRe = regexp.MustCompile(`^[^/\\:*?"<>|]{1,180}\.jar$`)
+
+// modSourceOK says where mods may be downloaded from: the Modrinth CDN.
+// (A variable so tests can point it at a stand-in.)
+var modSourceOK = trustedURL
+
+// modLoaders lists the loader names to ask Modrinth for. Quilt runs Fabric mods too.
+func modLoaders(loader string) []string {
+	if loader == "quilt" {
+		return []string{"quilt", "fabric"}
+	}
+	return []string{loader}
+}
+
+type mrFileInfo struct {
+	URL      string            `json:"url"`
+	Filename string            `json:"filename"`
+	Primary  bool              `json:"primary"`
+	Size     int64             `json:"size"`
+	Hashes   map[string]string `json:"hashes"`
+}
+
+type mrVersion struct {
+	ID            string       `json:"id"`
+	ProjectID     string       `json:"project_id"`
+	Name          string       `json:"name"`
+	VersionNumber string       `json:"version_number"`
+	VersionType   string       `json:"version_type"`
+	Published     time.Time    `json:"date_published"`
+	Files         []mrFileInfo `json:"files"`
+	Dependencies  []struct {
+		ProjectID string `json:"project_id"`
+		VersionID string `json:"version_id"`
+		Type      string `json:"dependency_type"`
+	} `json:"dependencies"`
+}
+
+func (v *mrVersion) file() *mrFileInfo {
+	for i := range v.Files {
+		if v.Files[i].Primary {
+			return &v.Files[i]
+		}
+	}
+	if len(v.Files) > 0 {
+		return &v.Files[0]
+	}
+	return nil
+}
+
+func (a *App) modrinth(method, path string, body, out any) error {
+	api := a.scanner.ModrinthAPI
+	if api == "" {
+		return errors.New("Modrinth lookups are switched off")
+	}
+	var rd io.Reader
+	if body != nil {
+		data, _ := json.Marshal(body)
+		rd = bytes.NewReader(data)
+	}
+	req, err := http.NewRequest(method, api+path, rd)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", userAgent)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	if err != nil {
+		return errors.New("could not reach Modrinth")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("Modrinth answered %s", resp.Status)
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 64<<20)).Decode(out)
+}
+
+// hostMods returns the host's pack settings and its mod files by SHA-1.
+func (a *App) hostMods() (HostConfig, map[string]PackFile, error) {
+	a.mu.Lock()
+	c := a.set.Host
+	a.mu.Unlock()
+	if c.GameDir == "" || c.Loader == "" || c.Minecraft == "" {
+		return c, nil, errors.New("set up your pack first (pick what you play, or import a .mrpack)")
+	}
+	if c.Loader == "vanilla" {
+		return c, nil, errors.New("this pack has no mod loader, so it cannot use mods")
+	}
+	files, err := a.scanner.Scan(c.GameDir, []string{"mods"})
+	if err != nil {
+		return c, nil, err
+	}
+	bySHA1 := map[string]PackFile{}
+	for _, f := range files {
+		bySHA1[f.SHA1] = f
+	}
+	return c, bySHA1, nil
+}
+
+func sha1List(m map[string]PackFile) []string {
+	out := make([]string, 0, len(m))
+	for h := range m {
+		out = append(out, h)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ModUpdate is a newer version of one of the host's mods.
+type ModUpdate struct {
+	File    string `json:"file"`    // the jar in the pack now
+	From    string `json:"from"`    // its version
+	To      string `json:"to"`      // the newer version
+	NewFile string `json:"newFile"` // the jar that would replace it
+	Size    int64  `json:"size"`
+
+	url, sha512 string
+}
+
+// modUpdates asks Modrinth which of the pack's mods have a newer version for
+// the pack's Minecraft version and loader.
+func (a *App) modUpdates() ([]ModUpdate, error) {
+	c, mods, err := a.hostMods()
+	if err != nil {
+		return nil, err
+	}
+	hashes := sha1List(mods)
+	out := []ModUpdate{}
+	if len(hashes) == 0 {
+		return out, nil
+	}
+	var current, latest map[string]mrVersion
+	if err := a.modrinth("POST", "/v2/version_files", map[string]any{"hashes": hashes, "algorithm": "sha1"}, &current); err != nil {
+		return nil, err
+	}
+	if err := a.modrinth("POST", "/v2/version_files/update", map[string]any{
+		"hashes": hashes, "algorithm": "sha1", "loaders": modLoaders(c.Loader), "game_versions": []string{c.Minecraft}}, &latest); err != nil {
+		return nil, err
+	}
+	for h, newer := range latest {
+		cur, ok := current[h]
+		f := newer.file()
+		if !ok || f == nil || newer.ID == cur.ID || !newer.Published.After(cur.Published) {
+			continue
+		}
+		if !modSourceOK(f.URL) || !modFileRe.MatchString(f.Filename) || len(f.Hashes["sha512"]) != 128 {
+			continue
+		}
+		out = append(out, ModUpdate{File: strings.TrimPrefix(mods[h].Path, "mods/"), From: cur.VersionNumber, To: newer.VersionNumber,
+			NewFile: f.Filename, Size: f.Size, url: f.URL, sha512: f.Hashes["sha512"]})
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].File) < strings.ToLower(out[j].File) })
+	a.mu.Lock()
+	a.modUpdateCache = out
+	a.mu.Unlock()
+	return out, nil
+}
+
+// downloadMod fetches a mod jar into the pack's mods folder, keeping it only
+// if it matches the hash Modrinth gave for it.
+func downloadMod(gameDir, name, src, wantSHA512 string) error {
+	if !modSourceOK(src) || !modFileRe.MatchString(name) {
+		return fmt.Errorf("%s is not something this can safely download", name)
+	}
+	dir := filepath.Join(gameDir, "mods")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	resp, err := httpGet(src)
+	if err != nil {
+		return fmt.Errorf("could not download %s: %w", name, err)
+	}
+	defer resp.Body.Close()
+	tmp := filepath.Join(dir, name+".part")
+	out, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	h := sha512.New()
+	_, err = io.Copy(io.MultiWriter(out, h), io.LimitReader(resp.Body, 512<<20))
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil && hex.EncodeToString(h.Sum(nil)) != wantSHA512 {
+		err = fmt.Errorf("%s did not match what Modrinth lists (corrupt download)", name)
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, filepath.Join(dir, name))
+}
+
+// applyModUpdates replaces the named mods (all found updates when files is
+// empty) with their newer versions. It returns what it updated.
+func (a *App) applyModUpdates(files []string, pr Progress) ([]string, error) {
+	a.mu.Lock()
+	known := append([]ModUpdate{}, a.modUpdateCache...)
+	gameDir := a.set.Host.GameDir
+	a.mu.Unlock()
+	want := map[string]bool{}
+	for _, f := range files {
+		want[f] = true
+	}
+	var done []string
+	var todo []ModUpdate
+	for _, u := range known {
+		if len(files) == 0 || want[u.File] {
+			todo = append(todo, u)
+		}
+	}
+	if len(todo) == 0 {
+		return nil, errors.New("check for updates first")
+	}
+	if pr.Step != nil {
+		pr.Step(0, len(todo))
+	}
+	for i, u := range todo {
+		old := filepath.Join(gameDir, "mods", u.File)
+		if !modFileRe.MatchString(u.File) || !fileExists(old) {
+			continue // changed since the check
+		}
+		if err := downloadMod(gameDir, u.NewFile, u.url, u.sha512); err != nil {
+			return done, err
+		}
+		if u.NewFile != u.File {
+			os.Remove(old)
+		}
+		pr.log("Updated %s: %s → %s", u.File, u.From, u.To)
+		done = append(done, u.NewFile)
+		if pr.Step != nil {
+			pr.Step(i+1, len(todo))
+		}
+	}
+	a.mu.Lock()
+	a.modUpdateCache = nil
+	a.mu.Unlock()
+	return done, nil
+}
+
+// ModHit is one Modrinth search result.
+type ModHit struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Downloads   int64  `json:"downloads"`
+	Icon        string `json:"icon"`
+	Installed   bool   `json:"installed"`
+}
+
+// installedProjects maps the Modrinth project of each mod in the pack to its file.
+func (a *App) installedProjects(mods map[string]PackFile) (map[string]string, error) {
+	out := map[string]string{}
+	hashes := sha1List(mods)
+	if len(hashes) == 0 {
+		return out, nil
+	}
+	var current map[string]mrVersion
+	if err := a.modrinth("POST", "/v2/version_files", map[string]any{"hashes": hashes, "algorithm": "sha1"}, &current); err != nil {
+		return nil, err
+	}
+	for h, v := range current {
+		out[v.ProjectID] = strings.TrimPrefix(mods[h].Path, "mods/")
+	}
+	return out, nil
+}
+
+// searchMods looks for mods on Modrinth that fit the pack.
+func (a *App) searchMods(query string) ([]ModHit, error) {
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return []ModHit{}, nil
+	}
+	c, mods, err := a.hostMods()
+	if err != nil {
+		return nil, err
+	}
+	installed, err := a.installedProjects(mods)
+	if err != nil {
+		return nil, err
+	}
+	var loaderFacet []string
+	for _, l := range modLoaders(c.Loader) {
+		loaderFacet = append(loaderFacet, "categories:"+l)
+	}
+	facets, _ := json.Marshal([][]string{{"project_type:mod"}, loaderFacet, {"versions:" + c.Minecraft}})
+	var res struct {
+		Hits []struct {
+			ProjectID   string `json:"project_id"`
+			Title       string `json:"title"`
+			Description string `json:"description"`
+			Downloads   int64  `json:"downloads"`
+			IconURL     string `json:"icon_url"`
+		} `json:"hits"`
+	}
+	q := url.Values{"query": {query}, "limit": {"12"}, "index": {"relevance"}, "facets": {string(facets)}}
+	if err := a.modrinth("GET", "/v2/search?"+q.Encode(), nil, &res); err != nil {
+		return nil, err
+	}
+	out := []ModHit{}
+	for _, h := range res.Hits {
+		hit := ModHit{ID: h.ProjectID, Title: h.Title, Description: h.Description, Downloads: h.Downloads}
+		if trustedURL(h.IconURL) {
+			hit.Icon = h.IconURL
+		}
+		_, hit.Installed = installed[h.ProjectID]
+		out = append(out, hit)
+	}
+	return out, nil
+}
+
+var projectIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// bestVersion picks the newest version of a project for the pack, preferring
+// full releases over betas and alphas.
+func (a *App) bestVersion(project string, c HostConfig) (*mrVersion, error) {
+	loaders, _ := json.Marshal(modLoaders(c.Loader))
+	games, _ := json.Marshal([]string{c.Minecraft})
+	var versions []mrVersion
+	q := url.Values{"loaders": {string(loaders)}, "game_versions": {string(games)}}
+	if err := a.modrinth("GET", "/v2/project/"+project+"/version?"+q.Encode(), nil, &versions); err != nil {
+		return nil, err
+	}
+	var best *mrVersion
+	for i := range versions {
+		v := &versions[i]
+		if v.file() == nil {
+			continue
+		}
+		if best == nil || (v.VersionType == "release" && best.VersionType != "release") ||
+			(v.VersionType == best.VersionType && v.Published.After(best.Published)) {
+			best = v
+		}
+	}
+	if best == nil {
+		return nil, fmt.Errorf("it has no version for %s %s", c.Loader, c.Minecraft)
+	}
+	return best, nil
+}
+
+// addMod downloads a Modrinth mod into the pack, along with every mod it
+// requires that the pack does not already have. It returns the files added.
+func (a *App) addMod(project string, pr Progress) ([]string, error) {
+	if !projectIDRe.MatchString(project) {
+		return nil, errors.New("unknown mod")
+	}
+	c, mods, err := a.hostMods()
+	if err != nil {
+		return nil, err
+	}
+	installed, err := a.installedProjects(mods)
+	if err != nil {
+		return nil, err
+	}
+	if f, ok := installed[project]; ok {
+		return nil, fmt.Errorf("that mod is already in your pack (%s)", f)
+	}
+	// Work out everything needed before downloading anything.
+	var plan []*mrVersion
+	planned := map[string]bool{}
+	var resolve func(id string, depth int) error
+	resolve = func(id string, depth int) error {
+		if planned[id] || installed[id] != "" {
+			return nil
+		}
+		if depth > 5 || len(plan) >= 25 {
+			return errors.New("this mod needs an unusually long chain of other mods; add it by hand")
+		}
+		planned[id] = true
+		v, err := a.bestVersion(id, c)
+		if err != nil {
+			if depth == 0 {
+				return err
+			}
+			return fmt.Errorf("a mod it requires (%s) is not available: %w", id, err)
+		}
+		plan = append(plan, v)
+		for _, d := range v.Dependencies {
+			if d.Type != "required" {
+				continue
+			}
+			dep := d.ProjectID
+			if dep == "" && projectIDRe.MatchString(d.VersionID) {
+				var dv mrVersion
+				if err := a.modrinth("GET", "/v2/version/"+d.VersionID, nil, &dv); err != nil {
+					return err
+				}
+				dep = dv.ProjectID
+			}
+			if !projectIDRe.MatchString(dep) {
+				continue
+			}
+			if err := resolve(dep, depth+1); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := resolve(project, 0); err != nil {
+		return nil, err
+	}
+	var added []string
+	if pr.Step != nil {
+		pr.Step(0, len(plan))
+	}
+	for i, v := range plan {
+		f := v.file()
+		if len(f.Hashes["sha512"]) != 128 {
+			return added, fmt.Errorf("%s cannot be verified, so it was not added", f.Filename)
+		}
+		if err := downloadMod(c.GameDir, f.Filename, f.URL, f.Hashes["sha512"]); err != nil {
+			return added, err
+		}
+		what := "Added"
+		if i > 0 {
+			what = "Added (required)"
+		}
+		pr.log("%s %s %s", what, f.Filename, v.VersionNumber)
+		added = append(added, f.Filename)
+		if pr.Step != nil {
+			pr.Step(i+1, len(plan))
+		}
+	}
+	return added, nil
+}

@@ -65,7 +65,10 @@ type settings struct {
 	// server runs: 0 = the default (hourly), negative = never.
 	ServerBackupMinutes int             `json:"serverBackupMinutes,omitempty"`
 	ServerMods          map[string]bool `json:"serverMods,omitempty"` // the host's own include/exclude choices
-	Packs               []JoinedPack    `json:"packs"`
+	// ShortcutsMade is set once the desktop and Start menu shortcuts have
+	// been made, so deleting one does not bring it back.
+	ShortcutsMade bool         `json:"shortcutsMade,omitempty"`
+	Packs         []JoinedPack `json:"packs"`
 }
 
 type job struct {
@@ -105,8 +108,9 @@ type App struct {
 	hadWindow bool // a window has connected at least once
 	started   time.Time
 
-	serverStatus map[string]*ServerStatus // per joined pack, for the Play tab
-	discord      discordRelay
+	serverStatus   map[string]*ServerStatus // per joined pack, for the Play tab
+	modUpdateCache []ModUpdate              // from the last "check for updates"
+	discord        discordRelay
 
 	backupBusy    bool
 	backupError   string
@@ -258,7 +262,7 @@ func countMods(p *Pack) int {
 
 // syncPack brings one joined pack fully up to date: files, mod loader and
 // launcher profile.
-func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
+func (a *App) syncPack(id string, selectIt, repair bool, pr Progress) (*Pack, error) {
 	a.mu.Lock()
 	var url, friendServer string
 	for _, p := range a.set.Packs {
@@ -288,7 +292,7 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 		return nil, errors.New("that address now serves a different pack; remove it and add it again if you trust it")
 	}
 	dir := a.instanceDir(pack.ID)
-	res, err := syncInstance(pack, base, dir, pr)
+	res, err := syncInstanceOpt(pack, base, dir, pr, repair)
 	if err != nil {
 		return nil, err
 	}
@@ -362,13 +366,16 @@ func (a *App) prepareLauncher(pack *Pack, gameDir string, selectIt bool, pr Prog
 }
 
 // play syncs a joined pack and (optionally) opens the Minecraft Launcher.
-func (a *App) play(id string, launch bool, pr Progress) (string, error) {
-	pack, err := a.syncPack(id, true, pr)
+func (a *App) play(id string, launch, repair bool, pr Progress) (string, error) {
+	pack, err := a.syncPack(id, true, repair, pr)
 	// A host that cannot be reached is a failure, not something to play
 	// past: starting anyway would hide that the mods were not checked and
 	// may no longer match the host's.
 	if err != nil {
 		return "", err
+	}
+	if repair {
+		return "Repaired: every file of this pack was downloaded again.", nil
 	}
 	if !launch {
 		return "Synced.", nil
@@ -431,7 +438,7 @@ func (a *App) autoSync(pr Progress) (string, error) {
 	var failed []string
 	for _, p := range packs {
 		pr.log("== %s ==", p.Name)
-		if _, err := a.syncPack(p.ID, false, pr); err != nil {
+		if _, err := a.syncPack(p.ID, false, false, pr); err != nil {
 			pr.log("Failed: %v", err)
 			msg := err.Error()
 			if errors.Is(err, errUnreachable) {
@@ -637,6 +644,43 @@ func (a *App) stopShare() {
 
 // ---- local UI ----
 
+// crashDir is the game folder to look in for a pack's crash reports.
+func (a *App) crashDir(id string) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if id == "host" {
+		return a.set.Host.GameDir
+	}
+	for _, p := range a.set.Packs {
+		if p.ID == id {
+			return a.instanceDir(id)
+		}
+	}
+	return ""
+}
+
+func plural(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return fmt.Sprintf("%d %ss", n, word)
+}
+
+// modsChangedNote ends a note about changed mods with who gets them when.
+func (a *App) modsChangedNote(note string) string {
+	a.mu.Lock()
+	sharing := a.sharing != nil
+	a.mu.Unlock()
+	srv, _ := a.server.snapshot()
+	if sharing {
+		note += " Friends get the change on their next sync."
+	}
+	if srv != "stopped" && srv != "" {
+		note += " Restart your server so it uses the same mods."
+	}
+	return note
+}
+
 func (a *App) startJob(title string, fn func(Progress) (string, error)) error {
 	a.mu.Lock()
 	if a.job.Running {
@@ -709,7 +753,20 @@ func (a *App) state() map[string]any {
 		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
 		"pack": fmt.Sprintf("%s (%s %s)", a.set.Host.Name, a.set.Host.Loader, a.set.Host.Minecraft), "fabric": a.set.Host.Loader == "fabric",
 	}
+	crashes := map[string]*CrashInfo{}
+	for _, p := range packs {
+		if c := crashInfo(a.instanceDir(p.ID)); c != nil {
+			crashes[p.ID] = c
+		}
+	}
+	if a.set.Host.GameDir != "" && a.set.Host.Loader != "" {
+		if c := crashInfo(a.set.Host.GameDir); c != nil {
+			crashes["host"] = c
+		}
+	}
 	return map[string]any{
+		"crashes":      crashes,
+		"shortcuts":    shortcutsSupported,
 		"hostLook":     hostLook(host.GameDir),
 		"serverStatus": a.statusCopy(),
 		"update":       a.update,
@@ -1083,7 +1140,89 @@ func (a *App) uiHandler(token string) http.Handler {
 	api("play", func(b map[string]any) (any, error) {
 		id := str(b, "id")
 		launch, _ := b["launch"].(bool)
-		return nil, a.startJob("Syncing", func(pr Progress) (string, error) { return a.play(id, launch, pr) })
+		repair, _ := b["repair"].(bool)
+		title := "Syncing"
+		if repair {
+			title, launch = "Repairing", false
+		}
+		return nil, a.startJob(title, func(pr Progress) (string, error) { return a.play(id, launch, repair, pr) })
+	})
+	// The newest crash report of a joined pack, or of the host's own ("host").
+	api("crash", func(b map[string]any) (any, error) {
+		dir := a.crashDir(str(b, "id"))
+		if dir == "" {
+			return nil, errors.New("unknown pack")
+		}
+		if open, _ := b["open"].(bool); open {
+			if p, _ := latestCrash(dir); p != "" {
+				openFolder(filepath.Dir(p))
+			}
+			return nil, nil
+		}
+		rep, err := readCrash(dir)
+		if err != nil {
+			return nil, errors.New("there is no crash report for this pack")
+		}
+		return rep, nil
+	})
+	api("shortcuts", func(map[string]any) (any, error) {
+		if !shortcutsSupported {
+			return nil, errors.New("shortcuts are only made on Windows")
+		}
+		exe, err := os.Executable()
+		if err != nil {
+			return nil, err
+		}
+		if err := makeShortcuts(exe); err != nil {
+			return nil, fmt.Errorf("could not make the shortcuts: %w", err)
+		}
+		return nil, nil
+	})
+	// Managing the host's mods from the Share tab.
+	api("host/mod-updates", func(b map[string]any) (any, error) {
+		if _, err := hostCfg(b); err != nil {
+			return nil, err
+		}
+		return a.modUpdates()
+	})
+	api("host/mod-update", func(b map[string]any) (any, error) {
+		var files []string
+		raw, _ := b["files"].([]any)
+		for _, f := range raw {
+			if s, ok := f.(string); ok {
+				files = append(files, s)
+			}
+		}
+		return nil, a.startJob("Updating mods", func(pr Progress) (string, error) {
+			done, err := a.applyModUpdates(files, pr)
+			if err != nil {
+				return "", err
+			}
+			return a.modsChangedNote(fmt.Sprintf("Updated %s.", plural(len(done), "mod"))), nil
+		})
+	})
+	api("host/mod-search", func(b map[string]any) (any, error) {
+		if _, err := hostCfg(b); err != nil {
+			return nil, err
+		}
+		return a.searchMods(str(b, "query"))
+	})
+	api("host/mod-add", func(b map[string]any) (any, error) {
+		if _, err := hostCfg(b); err != nil {
+			return nil, err
+		}
+		id := str(b, "id")
+		return nil, a.startJob("Adding mod", func(pr Progress) (string, error) {
+			added, err := a.addMod(id, pr)
+			if err != nil {
+				return "", err
+			}
+			note := "Added " + added[0]
+			if len(added) > 1 {
+				note += fmt.Sprintf(" and %s it requires", plural(len(added)-1, "mod"))
+			}
+			return a.modsChangedNote(note + "."), nil
+		})
 	})
 	api("host/preview", func(b map[string]any) (any, error) {
 		c, err := hostCfg(b)
@@ -1237,12 +1376,34 @@ func (a *App) runUI(open bool) error {
 		}
 		go a.watchWindow()
 	}
+	go a.firstRunShortcuts()
 	go a.watchForUpdates()
 	go a.watchBackups()
 	go a.watchServers()
 	<-a.quit
 	a.shutdown()
 	return nil
+}
+
+// firstRunShortcuts makes the desktop and Start menu shortcuts the first
+// time a released build runs. Only once: a shortcut the player deleted
+// stays deleted.
+func (a *App) firstRunShortcuts() {
+	a.mu.Lock()
+	made := a.set.ShortcutsMade
+	a.mu.Unlock()
+	if made || !shortcutsSupported || os.Getenv("MODSYNC_HOME") != "" {
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	makeShortcuts(exe) // best effort; the footer link can make them again
+	a.mu.Lock()
+	a.set.ShortcutsMade = true
+	a.save()
+	a.mu.Unlock()
 }
 
 // showWindow opens the interface; when its app window is closed, the

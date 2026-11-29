@@ -79,6 +79,13 @@ type SyncResult struct {
 // removes files the host dropped. Files the player added themselves are
 // kept unless the pack is strict.
 func syncInstance(pack *Pack, base, dir string, pr Progress) (SyncResult, error) {
+	return syncInstanceOpt(pack, base, dir, pr, false)
+}
+
+// syncInstanceOpt is syncInstance with a repair option: when repair is set
+// every file of the pack is fetched again, whatever is on disk, which also
+// puts back the host's versions of configs the player changed.
+func syncInstanceOpt(pack *Pack, base, dir string, pr Progress, repair bool) (SyncResult, error) {
 	var res SyncResult
 	if err := os.MkdirAll(filepath.Join(dir, "mods"), 0o755); err != nil {
 		return res, err
@@ -115,7 +122,7 @@ func syncInstance(pack *Pack, base, dir string, pr Progress) (SyncResult, error)
 			// player's own tweaks survive until then.
 			need = state.Files[f.Path] != f.SHA512
 		}
-		if need {
+		if need || repair {
 			todo = append(todo, f)
 		} else {
 			state.Files[f.Path] = f.SHA512

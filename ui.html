@@ -129,6 +129,23 @@
   @media (max-width: 560px) { .give { grid-template-columns: 1fr 1fr; } .give .tile:first-child { grid-column: 1 / -1; } }
 
   .msg { margin-top: 10px; overflow-wrap: anywhere; }
+  .chip.crash { color: var(--warn); border-color: rgba(255, 190, 80, .4); cursor: pointer; font: inherit; font-size: 12px; background: var(--bg); padding: 2px 9px; }
+  .chip.crash:hover { color: var(--text); }
+  /* mods: updates and search results */
+  .modrow { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-top: 1px solid var(--line); }
+  .modrow:first-child { border-top: 0; }
+  .modrow img, .modrow .noicon { width: 36px; height: 36px; border-radius: 8px; flex: none; background: var(--raised); }
+  .modrow .what { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+  .modrow .what b { display: block; font-size: 14px; }
+  .modrow .what span { color: var(--dim); }
+  .modrow button { flex: none; padding: 6px 12px; font-size: 13px; }
+  .modsearch { display: flex; gap: 8px; margin-top: 8px; }
+  .modsearch input { flex: 1; min-width: 0; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+    width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+  dialog::backdrop { background: rgba(8, 6, 12, .7); }
+  dialog h2 { margin-top: 0; }
+  dialog pre { max-height: 46vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.500px; }
   .msg.bad { color: var(--bad); } .msg.good { color: var(--lime); } .msg.warn { color: var(--warn); }
 
   /* progress */
@@ -279,6 +296,7 @@
       <div class="row">
         <button class="primary" id="h-import">Choose .mrpack file</button>
         <button id="h-play" hidden>▶ Play my pack</button>
+        <button class="chip crash" id="h-crash" hidden></button>
         <input type="file" id="h-import-file" accept=".mrpack,.zip" hidden>
       </div>
       <div id="hjob" hidden style="margin-top:14px">
@@ -339,9 +357,26 @@
     </section>
 
     <section class="card">
-      <h2><span class="num">2</span>Check your mods</h2>
-      <button id="h-preview">Scan my mods</button>
+      <h2><span class="num">2</span>Your mods</h2>
+      <div class="row">
+        <button id="h-preview">Scan my mods</button>
+        <button id="h-updates">Check for updates</button>
+      </div>
       <div id="h-preview-out"></div>
+      <div id="h-upd-out" hidden>
+        <div class="row" style="margin-top:12px"><b id="h-upd-title" style="margin-right:auto"></b><button class="primary" id="h-upd-all" hidden>Update all</button></div>
+        <div class="modlist" id="h-upd-list" style="margin-top:8px" hidden></div>
+      </div>
+      <div class="extra" style="margin-top:16px">
+        <div class="extra-head"><b>Add a mod</b></div>
+        <p class="dim small" style="margin:4px 0 0">Search <span id="h-mod-for">Modrinth</span>. Mods it requires are added with it.</p>
+        <div class="modsearch">
+          <input type="text" id="h-mod-q" placeholder="e.g. minimap, sodium, waystones" autocomplete="off" spellcheck="false" aria-label="Search for a mod">
+          <button id="h-mod-search">Search</button>
+        </div>
+        <div class="msg dim small" id="h-mod-msg" hidden></div>
+        <div class="modlist" id="h-mod-hits" style="margin-top:8px" hidden></div>
+      </div>
     </section>
 
     <section class="card">
@@ -476,9 +511,21 @@
   <footer>
     <div><span id="ver"></span> · <span id="upd-text"></span> <button class="ghost link" id="upd-btn"></button></div>
     <div class="bar" id="upd-bar" hidden><i></i></div>
-    <div>not affiliated with Mojang or Microsoft · <button class="ghost link" id="quit-btn">Quit</button></div>
+    <div>not affiliated with Mojang or Microsoft · <button class="ghost link" id="sc-btn" hidden>Add desktop shortcut</button><span id="sc-sep" hidden> · </span><button class="ghost link" id="quit-btn">Quit</button></div>
     <div>Created by: Zavi</div>
   </footer>
+
+  <dialog id="crash">
+    <h2>Minecraft crashed</h2>
+    <p class="dim small" id="crash-what" style="margin:0 0 10px"></p>
+    <pre id="crash-text"></pre>
+    <p class="dim small" style="margin:10px 0">This is the part that usually says what went wrong. Copy the full report to send it to whoever is helping you.</p>
+    <div class="row">
+      <button class="primary" id="crash-copy">Copy full report</button>
+      <button id="crash-open">Open crash folder</button>
+      <button class="ghost" id="crash-close" style="margin-left:auto">Close</button>
+    </div>
+  </dialog>
 </main>
 
 <script>
@@ -555,7 +602,7 @@ $('tab-server').onclick = () => setTab('server');
 // ---- play tab ----
 let packsSig = '';
 function renderPacks() {
-  const sig = JSON.stringify([state.packs.map(p => [p.id, p.name, p.host, p.loader, p.minecraft, p.mods, p.lastSync && ago(p.lastSync)]), state.job.running, state.serverStatus]);
+  const sig = JSON.stringify([state.packs.map(p => [p.id, p.name, p.host, p.loader, p.minecraft, p.mods, p.lastSync && ago(p.lastSync), recentCrash(p.id) && ago(recentCrash(p.id).at)]), state.job.running, state.serverStatus]);
   if (sig === packsSig) return; // avoid rebuilding buttons under the pointer every second
   packsSig = sig;
   const box = $('packs');
@@ -576,6 +623,16 @@ function renderPacks() {
       '<path d="M2.500 5.500A1.500 1.500 0 0 1 4 4h3.600l1.800 2H16a1.500 1.500 0 0 1 1.500 1.500v7A1.500 1.500 0 0 1 16 16H4a1.500 1.500 0 0 1-1.500-1.500z"/>');
     const rm = icon('Leave this pack (its files stay on your computer)',
       '<path d="M8 3.500H5A1.500 1.500 0 0 0 3.500 5v10A1.500 1.500 0 0 0 5 16.500h3"/><path d="M12.500 13.500 16 10l-3.500-3.500"/><path d="M16 10H7.500"/>');
+    const repair = icon('Repair: download all of this pack again',
+      '<path d="M12.200 3.300a4 4 0 0 0-4.900 5.300l-4.200 4.200a1.600 1.600 0 0 0 2.300 2.300l4.200-4.200a4 4 0 0 0 5.300-4.900l-2.400 2.400-2.100-.600-.600-2.100z"/>');
+    repair.onclick = async () => {
+      if (!confirm('Repair "' + p.name + '"?\n\nEvery mod and config of this pack is downloaded again from the host. Settings you changed in its config files go back to the host\'s. Your worlds, your own extra mods and your game options are kept.')) return;
+      try { await api('play', { id: p.id, repair: true }); } catch (e) { alert(e.message); }
+      refresh();
+    };
+    const crashed = recentCrash(p.id);
+    const crashChip = crashed ? el('button', { className: 'chip crash', textContent: 'crashed ' + ago(crashed.at) + ' · what happened?' }) : null;
+    if (crashChip) crashChip.onclick = () => showCrash(p.id, p.name);
     folder.disabled = false; // looking at the folder is always fine
     folder.onclick = async () => { try { await api('open', { id: p.id }); } catch (e) { alert(e.message); } };
     play.onclick = () => start(p.id, true);
@@ -606,10 +663,37 @@ function renderPacks() {
           ...(p.host ? [el('span', { className: 'chip', textContent: p.host })] : []),
           el('span', { className: 'chip', textContent: p.loader + ' ' + p.minecraft }),
           el('span', { className: 'chip', textContent: p.mods + ' mods' }),
-          el('span', { className: 'chip' + (p.lastSync ? ' ok' : ''), textContent: p.lastSync ? 'synced ' + ago(p.lastSync) : 'not synced yet' }))),
-      el('div', { className: 'row' }, play, sync, folder, rm)));
+          el('span', { className: 'chip' + (p.lastSync ? ' ok' : ''), textContent: p.lastSync ? 'synced ' + ago(p.lastSync) : 'not synced yet' }),
+          ...(crashChip ? [crashChip] : []))),
+      el('div', { className: 'row' }, play, sync, repair, folder, rm)));
   }
 }
+// A crash report from the last week (older ones are no longer news).
+function recentCrash(id) {
+  const c = state.crashes[id];
+  return c && Date.now() - new Date(c.at) < 7 * 86400e3 ? c : null;
+}
+let crashFull = '', crashId = '';
+async function showCrash(id, name) {
+  let r;
+  try { r = await api('crash', { id }); } catch (e) { alert(e.message); return; }
+  crashFull = r.text; crashId = id;
+  $('crash-what').textContent = `${name} · ${ago(r.at)} · ${r.file}`;
+  $('crash-text').textContent = r.summary;
+  $('crash-copy').textContent = 'Copy full report';
+  $('crash').showModal();
+}
+$('h-crash').onclick = () => showCrash('host', 'Your pack');
+$('crash-close').onclick = () => $('crash').close();
+$('crash-open').onclick = () => api('crash', { id: crashId, open: true }).catch(e => alert(e.message));
+$('crash-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(crashFull); $('crash-copy').textContent = 'Copied ✓'; }
+  catch (e) { $('crash-copy').textContent = 'Could not copy; use Open crash folder'; }
+};
+$('sc-btn').onclick = async () => {
+  try { await api('shortcuts', {}); $('sc-btn').textContent = 'Shortcuts added ✓'; }
+  catch (e) { alert(e.message); }
+};
 // The current task (a sync, a pack install, getting ready to play) is shown
 // on the Play tab and, with the same content, on the Share tab.
 let lastJobRunning = false;
@@ -627,10 +711,13 @@ function renderJob() {
     if (log.textContent !== text) { log.textContent = text; log.scrollTop = log.scrollHeight; }
   }
   // A finished pack install changed the host's settings: show them.
-  if (lastJobRunning && !j.running) { hostLoaded = false; srvLoaded = false; }
+  if (lastJobRunning && !j.running) { hostLoaded = false; srvLoaded = false; modsJobDone(); }
   lastJobRunning = j.running;
   $('h-import').disabled = $('h-play').disabled = j.running;
   $('h-play').hidden = !state.server.configured;
+  const hc = recentCrash('host');
+  $('h-crash').hidden = !hc;
+  if (hc) $('h-crash').textContent = 'crashed ' + ago(hc.at) + ' · what happened?';
 }
 async function start(id, launch) {
   try { await api('play', { id, launch }); } catch (e) { alert(e.message); }
@@ -715,6 +802,74 @@ $('h-preview').onclick = e => {
       tile(r.onModrinth, 'from Modrinth'), tile(r.files - r.onModrinth, 'from you'));
   }).then(() => { if (!$('h-msg').hidden) out.replaceChildren(); });
 };
+// ---- the host's mods: updates and adding from Modrinth ----
+function modJobStarted() { refresh().then(() => $('hjob').scrollIntoView({ block: 'nearest', behavior: 'smooth' })); }
+let modUpdates = null;
+function renderModUpdates() {
+  const box = $('h-upd-out'), list = $('h-upd-list');
+  box.hidden = modUpdates === null;
+  if (modUpdates === null) return;
+  const n = modUpdates.length;
+  $('h-upd-title').textContent = n ? (n === 1 ? '1 of your mods has a newer version' : n + ' of your mods have newer versions') : 'All your mods are up to date ✓';
+  $('h-upd-all').hidden = n < 2;
+  list.hidden = !n;
+  list.replaceChildren(...modUpdates.map(u => {
+    const b = el('button', { textContent: 'Update', disabled: state.job.running });
+    b.onclick = () => updateMods([u.file]);
+    return el('div', { className: 'modrow' },
+      el('div', { className: 'what' }, el('b', { textContent: u.file }), el('span', { textContent: `${u.from} → ${u.to} · ${fmtBytes(u.size)}` })), b);
+  }));
+}
+async function updateMods(files) {
+  show($('h-msg'), '');
+  try { await api('host/mod-update', { files }); modUpdates = null; renderModUpdates(); modJobStarted(); }
+  catch (e) { show($('h-msg'), e.message, 'bad'); }
+}
+$('h-upd-all').onclick = () => updateMods([]);
+$('h-updates').onclick = e => {
+  modUpdates = null; renderModUpdates();
+  e.target.textContent = 'Checking…';
+  hostAction(e.target, 'host/mod-updates', {}, r => { modUpdates = r; renderModUpdates(); })
+    .then(() => { e.target.textContent = 'Check for updates'; });
+};
+let modHits = null, modQuery = '';
+function renderModHits() {
+  const list = $('h-mod-hits');
+  list.hidden = !modHits || !modHits.length;
+  if (!modHits) return;
+  show($('h-mod-msg'), modHits.length ? '' : `Nothing found for "${modQuery}" that works with your pack.`, 'dim small');
+  list.replaceChildren(...modHits.map(h => {
+    const b = el('button', { textContent: h.installed ? 'In your pack ✓' : 'Add', disabled: h.installed || state.job.running });
+    b.onclick = async () => {
+      show($('h-msg'), '');
+      try { await api('host/mod-add', { host: hostForm(), id: h.id }); h.installed = true; renderModHits(); modJobStarted(); }
+      catch (e) { show($('h-msg'), e.message, 'bad'); }
+    };
+    const pic = h.icon ? el('img', { src: h.icon, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }) : el('div', { className: 'noicon' });
+    return el('div', { className: 'modrow' }, pic,
+      el('div', { className: 'what' }, el('b', { textContent: h.title }),
+        el('span', { textContent: h.description + ' · ' + h.downloads.toLocaleString() + ' downloads' })), b);
+  }));
+}
+async function searchMods() {
+  const q = $('h-mod-q').value.trim();
+  if (!q) return;
+  modQuery = q;
+  show($('h-mod-msg'), 'Searching…', 'dim small');
+  const btn = $('h-mod-search');
+  btn.disabled = true;
+  try { modHits = await api('host/mod-search', { host: hostForm(), query: q }); renderModHits(); }
+  catch (e) { modHits = null; $('h-mod-hits').hidden = true; show($('h-mod-msg'), e.message, 'bad'); }
+  btn.disabled = false;
+}
+$('h-mod-search').onclick = searchMods;
+$('h-mod-q').onkeydown = e => { if (e.key === 'Enter') searchMods(); };
+// When a mod job ends, the lists are out of date: search again (to mark
+// what is now in the pack) and drop the old update list.
+function modsJobDone() {
+  if (modHits && modQuery && !$('view-share').hidden) searchMods();
+  renderModUpdates();
+}
 // Folder buttons on the Share tab.
 const folderIcon = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5.500A1.500 1.500 0 0 1 4 4h3.600l1.800 2H16a1.500 1.500 0 0 1 1.500 1.500v7A1.500 1.500 0 0 1 16 16H4a1.500 1.500 0 0 1-1.500-1.500z"/></svg>';
 for (const [id, what] of [['h-open-pack', 'pack'], ['h-open-rp', 'resourcepacks'], ['h-open-sp', 'shaderpacks']]) {
@@ -1032,6 +1187,7 @@ async function refresh() {
   try { state = await api('state'); }
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;
+  $('sc-btn').hidden = $('sc-sep').hidden = !state.shortcuts;
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
   renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook(); renderBackups(); renderDiscord();
 }

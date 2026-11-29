@@ -31,6 +31,13 @@ Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. 
 
 **Resource packs and shaders** each have their own box on the Share tab, with a folder button that opens the right folder (creating it if needed). Put the `.zip` files there and tick **Share with friends**. Friends then get the files, and whatever you have switched on in your own game is switched on in theirs: the resource packs enabled under Options → Resource Packs, and the shader selected in Iris (or Oculus on Forge). That happens when your choice changes; a friend who later turns something off keeps it off until you change yours again. The folder button next to **Pick what you play** opens the pack folder itself.
 
+**Your mods** (step 2 on the Share tab) keeps the pack current without leaving the launcher:
+
+- **Check for updates** asks Modrinth which of your mods have a newer version for your Minecraft version and loader, and lists them. **Update** replaces one, **Update all** replaces every one. Mods that are not from Modrinth are left alone.
+- **Add a mod** searches Modrinth for mods that fit your pack. **Add** downloads the newest release into your `mods` folder, together with any mods it requires that you do not have yet.
+
+Every download is checked against the hash Modrinth lists for it, and only Modrinth's own download server is used. While you are sharing, friends get the change on their next sync; a running server needs a restart to pick it up.
+
 **Exact match** moves any extra mods a friend added into `mods-removed`. Without it, friends keep their own client-side extras (minimaps and so on) alongside yours.
 
 ## Discord
@@ -68,6 +75,12 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 3. Sign in there the first time, then press Play.
 
 Opening The Psychos also syncs everything you have joined, so mods are current before you reach the Minecraft Launcher. If the host cannot be reached, that sync and **Play** both fail with a message saying so, rather than quietly carrying on with mods that may be out of date. The files from the last sync are left in place.
+
+The small buttons beside **Play** sync without starting the game, **repair** the pack, open its folder, and leave it. Repair downloads every mod and config of the pack again from the host. Use it when the game misbehaves after you changed something; it puts the pack's config files back to the host's, and keeps your worlds, your own extra mods and your game options.
+
+If Minecraft crashed in the last week, the pack shows **crashed … · what happened?**. That opens the part of the newest crash report that usually names the cause, with a button to copy the whole report for whoever is helping you.
+
+The first time it runs, The Psychos puts a shortcut on your desktop and in the Start menu. Delete them if you do not want them; **Add desktop shortcut** at the bottom of the window makes them again. They point at wherever the program is, so make them again if you move it.
 
 Only join people you trust. Mods are programs that run on your computer.
 

@@ -10,7 +10,7 @@ import (
 )
 
 // version is replaced at release build time with the release tag's version.
-var version = "0.14.0"
+var version = "0.15.0"
 
 // appName is the name shown to people; internal identifiers stay "modsync".
 const appName = "The Psychos"
@@ -117,7 +117,7 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		note, err := a.play(jp.ID, args[0] == "play", cliProgress)
+		note, err := a.play(jp.ID, args[0] == "play", false, cliProgress)
 		if err != nil {
 			return err
 		}
