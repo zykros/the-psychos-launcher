@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -46,7 +47,10 @@ type JoinedPack struct {
 }
 
 type settings struct {
-	MinecraftDir string     `json:"minecraftDir"`
+	MinecraftDir string `json:"minecraftDir"`
+	// ShareOnStart remembers that the host was sharing, so sharing comes
+	// back by itself after the launcher restarts (for an update, say).
+	ShareOnStart bool       `json:"shareOnStart,omitempty"`
 	Host         HostConfig `json:"host"`
 	// Minecraft server run by the host.
 	ServerEULA     bool            `json:"serverEula,omitempty"`     // the host agreed to the Minecraft EULA
@@ -251,6 +255,15 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 	}
 	pr.log("Checking %s", url)
 	pack, base, err := fetchPack(url)
+	if errors.Is(err, errUnreachable) {
+		// Say it in plain words; the technical reason goes to the details log.
+		pr.log("%v", err)
+		where := url
+		if u, perr := neturl.Parse(url); perr == nil {
+			where = u.Hostname() + " on share port " + u.Port()
+		}
+		return nil, fmt.Errorf("%w: %s is not answering. The host may not be sharing right now (their launcher has to be open with sharing started), or their port is not reachable from here", errUnreachable, where)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -330,6 +343,26 @@ func (a *App) prepareLauncher(pack *Pack, gameDir string, selectIt bool, pr Prog
 // play syncs a joined pack and (optionally) opens the Minecraft Launcher.
 func (a *App) play(id string, launch bool, pr Progress) (string, error) {
 	pack, err := a.syncPack(id, true, pr)
+	if errors.Is(err, errUnreachable) && launch {
+		// The host being offline should not stop anyone playing: the mods
+		// and the launcher profile from the last sync are still there.
+		a.mu.Lock()
+		name, synced := "", false
+		for _, p := range a.set.Packs {
+			if p.ID == id {
+				name, synced = p.Name, p.LastSync != ""
+			}
+		}
+		a.mu.Unlock()
+		if synced {
+			pr.log("Host is offline. Starting with the mods from the last sync.")
+			note, lerr := a.openLauncher(name, pr)
+			if lerr != nil {
+				return "", lerr
+			}
+			return "The host could not be reached, so your mods were not checked for changes. " + note, nil
+		}
+	}
 	if err != nil {
 		return "", err
 	}
@@ -432,6 +465,7 @@ func (a *App) startShare(c HostConfig) error {
 	go srv.Serve(ln)
 	a.mu.Lock()
 	a.share, a.sharing, a.set.Host = srv, &c, c
+	a.set.ShareOnStart = true
 	a.save()
 	a.mu.Unlock()
 	go a.refreshPublicIP()
@@ -453,6 +487,21 @@ func (a *App) advertisedServer() string {
 		return ""
 	}
 	return net.JoinHostPort(ip, strconv.Itoa(serverPort(filepath.Join(a.dir, "server", id))))
+}
+
+// resumeSharing starts sharing again if the host was sharing when the
+// launcher last closed. Without this, every restart (including the ones
+// updates cause) would silently leave friends unable to sync.
+func (a *App) resumeSharing() {
+	a.mu.Lock()
+	c, want := a.set.Host, a.set.ShareOnStart
+	a.mu.Unlock()
+	if !want || c.GameDir == "" {
+		return
+	}
+	if err := a.startShare(c); err != nil {
+		fmt.Println("Could not resume sharing:", err)
+	}
 }
 
 // refreshPublicIP finds the address friends on other networks need, and
@@ -864,7 +913,13 @@ func (a *App) uiHandler(token string) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"ok":true}`))
 	})
-	api("host/stop", func(map[string]any) (any, error) { a.stopShare(); return nil, nil })
+	api("host/stop", func(map[string]any) (any, error) {
+		a.stopShare()
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.set.ShareOnStart = false // stopped on purpose: stay stopped next time
+		return nil, a.save()
+	})
 	api("host/export", func(b map[string]any) (any, error) {
 		c, err := hostCfg(b)
 		if err != nil {
@@ -919,6 +974,7 @@ func (a *App) runUI(open bool) error {
 	a.writeRunning(runningInfo{URL: base, Token: token})
 	fmt.Println(appName + " is running at:")
 	fmt.Println("  " + url)
+	a.resumeSharing()
 	if len(a.set.Packs) > 0 {
 		a.startJob("Syncing", a.autoSync)
 	}

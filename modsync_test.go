@@ -1114,3 +1114,96 @@ func TestServerProperties(t *testing.T) {
 		t.Errorf("a name must be kept to one line: %q, %v", multi.Name, err)
 	}
 }
+
+// A host that goes offline must not stop friends from playing, and sharing
+// must come back after the launcher restarts.
+func TestHostOfflineAndResume(t *testing.T) {
+	hostDir := t.TempDir()
+	write(t, filepath.Join(hostDir, "mods", "a.jar"), "a")
+	sc := NewScanner()
+	sc.ModrinthAPI = ""
+	cfg := HostConfig{Name: "Off", GameDir: hostDir, Loader: "vanilla", Minecraft: "1.21.1"}
+	if err := cfg.normalize(); err != nil {
+		t.Fatal(err)
+	}
+	share := httptest.NewServer(shareHandler(cfg, sc))
+	_, portText, _ := net.SplitHostPort(strings.TrimPrefix(share.URL, "http://"))
+	port, _ := strconv.Atoi(portText)
+
+	friend := &App{dir: t.TempDir(), scanner: sc}
+	friend.set.MinecraftDir = t.TempDir()
+	jp, err := friend.joinAddress("127.0.0.1", port, 25565)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := jp.ID
+	share.Close() // the host goes away before the first sync
+
+	// Never synced: there is nothing to play with, and the message is plain.
+	_, err = friend.play(id, true, Progress{})
+	if err == nil || !strings.Contains(err.Error(), "127.0.0.1 on share port "+portText+" is not answering") || strings.Contains(err.Error(), "dial tcp") {
+		t.Fatalf("want a plain offline message, got %v", err)
+	}
+
+	// Synced once, then offline: Play still goes ahead with what is there.
+	share2 := httptest.NewUnstartedServer(shareHandler(cfg, sc))
+	l, lerr := net.Listen("tcp", "127.0.0.1:"+portText)
+	if lerr != nil {
+		t.Skip("port was taken again:", lerr)
+	}
+	share2.Listener = l
+	share2.Start()
+	if _, err := friend.syncPack(id, true, Progress{}); err != nil {
+		t.Fatal(err)
+	}
+	share2.Close()
+	var logged []string
+	note, err := friend.play(id, true, Progress{Log: func(s string) { logged = append(logged, s) }})
+	if err != nil || !strings.Contains(note, "could not be reached") {
+		t.Fatalf("offline play should go ahead with a note: %q, %v", note, err)
+	}
+	if !strings.Contains(strings.Join(logged, "\n"), "Starting with the mods from the last sync") {
+		t.Errorf("log should say what happened: %v", logged)
+	}
+	if _, err := friend.play(id, false, Progress{}); err == nil {
+		t.Error("a sync on its own should still report that the host is offline")
+	}
+
+	// Sharing is remembered across restarts until stopped on purpose.
+	oldServices := publicIPServices
+	publicIPServices = nil // no outside lookups from a test
+	defer func() { publicIPServices = oldServices }()
+	home := t.TempDir()
+	h := &App{dir: home, scanner: sc}
+	cfg.Port = port
+	if err := h.startShare(cfg); err != nil {
+		t.Fatal(err)
+	}
+	h.shutdown() // the launcher closes (or restarts for an update)
+	h2 := newAppAt(home)
+	h2.resumeSharing()
+	if h2.sharing == nil {
+		t.Fatal("sharing should resume after a restart")
+	}
+	if _, _, err := fetchPack(fmt.Sprintf("http://127.0.0.1:%d", port)); err != nil {
+		t.Fatalf("resumed share is not answering: %v", err)
+	}
+	h2.stopShare()
+	h2.set.ShareOnStart = false
+	h2.save()
+	h3 := newAppAt(home)
+	h3.resumeSharing()
+	if h3.sharing != nil {
+		h3.stopShare()
+		t.Fatal("sharing stopped on purpose must stay stopped")
+	}
+}
+
+func newAppAt(dir string) *App {
+	a := &App{dir: dir, scanner: NewScanner()}
+	a.scanner.ModrinthAPI = ""
+	if data, err := os.ReadFile(filepath.Join(dir, "settings.json")); err == nil {
+		json.Unmarshal(data, &a.set)
+	}
+	return a
+}
