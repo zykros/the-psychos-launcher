@@ -34,9 +34,13 @@ type JoinedPack struct {
 }
 
 type settings struct {
-	MinecraftDir string       `json:"minecraftDir"`
-	Host         HostConfig   `json:"host"`
-	Packs        []JoinedPack `json:"packs"`
+	MinecraftDir string     `json:"minecraftDir"`
+	Host         HostConfig `json:"host"`
+	// Minecraft server run by the host.
+	ServerEULA     bool            `json:"serverEula,omitempty"`     // the host agreed to the Minecraft EULA
+	ServerMemoryMB int             `json:"serverMemoryMB,omitempty"` // 0 = choose from the computer's RAM
+	ServerMods     map[string]bool `json:"serverMods,omitempty"`     // the host's own include/exclude choices
+	Packs          []JoinedPack    `json:"packs"`
 }
 
 type job struct {
@@ -58,6 +62,9 @@ type App struct {
 	job     job
 	share   *http.Server
 	sharing *HostConfig
+
+	server      serverProc
+	serverSides map[string]string // Modrinth's server-side answer per mod hash
 }
 
 // portable reports whether Play uses this app's private copy of the
@@ -180,6 +187,12 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 	}
 	if err := writeProfile(mcDir, pack, dir, memory, selectIt); err != nil {
 		return nil, err
+	}
+	if pack.ServerAddress != "" {
+		// Put the host's Minecraft server in this pack's multiplayer list.
+		if err := upsertServerEntry(filepath.Join(dir, "servers.dat"), pack.Name, pack.ServerAddress); err != nil {
+			pr.log("Could not add the server to the multiplayer list: %v", err)
+		}
 	}
 	a.mu.Lock()
 	jp := a.remember(pack, url)
@@ -344,7 +357,20 @@ func (a *App) state() map[string]any {
 	j := a.job
 	j.Log = append([]string{}, j.Log...)
 	_, mcErr := os.Stat(mc)
+	srvStatus, srvLog := a.server.snapshot()
+	total := physicalMemoryMB()
+	srvDir := ""
+	if a.set.Host.ID != "" {
+		srvDir = filepath.Join(a.dir, "server", a.set.Host.ID)
+	}
+	server := map[string]any{
+		"status": srvStatus, "log": srvLog, "eula": a.set.ServerEULA, "dir": srvDir,
+		"memoryMB": a.set.ServerMemoryMB, "autoMemoryMB": serverMemoryMB(total), "computerMB": total,
+		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
+		"pack": fmt.Sprintf("%s (%s %s)", a.set.Host.Name, a.set.Host.Loader, a.set.Host.Minecraft), "fabric": a.set.Host.Loader == "fabric",
+	}
 	return map[string]any{
+		"server":   server,
 		"portable": portableSupported,
 		"version":  version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
 		"versions": append([]VersionInfo{}, listVersions(mc)...), "profiles": append([]LauncherProfile{}, readProfiles(mc)...),
@@ -395,6 +421,7 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		a.mu.Lock()
 		c.ID = a.set.Host.ID // the id is stable so friends keep following the same pack
+		c.ServerAddress = a.set.Host.ServerAddress
 		a.mu.Unlock()
 		err := c.normalize()
 		if err == nil {
@@ -415,6 +442,78 @@ func (a *App) uiHandler(token string) http.Handler {
 		defer a.mu.Unlock()
 		a.set.MinecraftDir = d
 		return nil, a.save()
+	})
+	api("server/start", func(b map[string]any) (any, error) {
+		if agreed, _ := b["eula"].(bool); agreed {
+			a.mu.Lock()
+			a.set.ServerEULA = true
+			a.save()
+			a.mu.Unlock()
+		}
+		return nil, a.startServer()
+	})
+	api("server/stop", func(map[string]any) (any, error) { a.stopServer(); return nil, nil })
+	api("server/command", func(b map[string]any) (any, error) { return nil, a.serverCommand(str(b, "command")) })
+	api("server/mods", func(map[string]any) (any, error) {
+		mods, _, err := a.serverMods()
+		if mods == nil {
+			mods = []ServerMod{}
+		}
+		return mods, err
+	})
+	api("server/mod", func(b map[string]any) (any, error) {
+		file := str(b, "file")
+		include, _ := b["include"].(bool)
+		auto, _ := b["auto"].(bool)
+		if file == "" || strings.ContainsAny(file, `/\`) {
+			return nil, errors.New("bad mod name")
+		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.set.ServerMods == nil {
+			a.set.ServerMods = map[string]bool{}
+		}
+		if include == auto {
+			delete(a.set.ServerMods, file) // back to the automatic choice
+		} else {
+			a.set.ServerMods[file] = include
+		}
+		return nil, a.save()
+	})
+	api("server/settings", func(b map[string]any) (any, error) {
+		addr := strings.TrimSpace(str(b, "address"))
+		if !validServerAddress(addr) {
+			return nil, errors.New("that does not look like a server address (for example play.example.com or 203.0.113.5:25565)")
+		}
+		mem, _ := b["memoryMB"].(float64)
+		if mem != 0 && (mem < 1024 || mem > 65536) {
+			return nil, errors.New("memory must be between 1024 and 65536 MB, or empty for automatic")
+		}
+		a.mu.Lock()
+		a.set.Host.ServerAddress, a.set.ServerMemoryMB = addr, int(mem)
+		err := a.save()
+		var live *HostConfig
+		if a.sharing != nil {
+			c := *a.sharing
+			c.ServerAddress = addr
+			live = &c
+		}
+		a.mu.Unlock()
+		if err == nil && live != nil {
+			err = a.startShare(*live) // friends get the new address on their next sync
+		}
+		return nil, err
+	})
+	api("server/open", func(map[string]any) (any, error) {
+		dir := a.serverDir()
+		if dir == "" {
+			return nil, errors.New("there is no server folder yet")
+		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, err
+		}
+		openFolder(dir)
+		return nil, nil
 	})
 	api("join", func(b map[string]any) (any, error) { return a.join(str(b, "url")) })
 	api("remove", func(b map[string]any) (any, error) {

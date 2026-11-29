@@ -29,14 +29,16 @@ var syncableDirs = []string{"mods", "config", "resourcepacks", "shaderpacks"}
 
 // Pack is the manifest a host publishes and a client syncs against.
 type Pack struct {
-	Format        int        `json:"format"`
-	ID            string     `json:"id"`
-	Name          string     `json:"name"`
-	Minecraft     string     `json:"minecraft"`
-	Loader        string     `json:"loader"` // fabric | quilt | forge | neoforge | vanilla
-	LoaderVersion string     `json:"loaderVersion,omitempty"`
-	VersionID     string     `json:"versionId"` // id under .minecraft/versions
-	Strict        bool       `json:"strict"`    // remove mods the host does not have
+	Format        int    `json:"format"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Minecraft     string `json:"minecraft"`
+	Loader        string `json:"loader"` // fabric | quilt | forge | neoforge | vanilla
+	LoaderVersion string `json:"loaderVersion,omitempty"`
+	VersionID     string `json:"versionId"` // id under .minecraft/versions
+	Strict        bool   `json:"strict"`    // remove mods the host does not have
+	// ServerAddress, when set, is added to friends' multiplayer list.
+	ServerAddress string     `json:"serverAddress,omitempty"`
 	Files         []PackFile `json:"files"`
 }
 
@@ -80,6 +82,9 @@ func (p *Pack) validate() error {
 	}
 	if p.VersionID != "" && !isSafeName(p.VersionID) {
 		return errors.New("pack has an invalid version id")
+	}
+	if !validServerAddress(p.ServerAddress) {
+		return errors.New("pack has an invalid server address")
 	}
 	seen := map[string]bool{}
 	for _, f := range p.Files {

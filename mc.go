@@ -508,6 +508,22 @@ func launchOfficialLauncher() error {
 	return errors.New("could not find the Minecraft Launcher")
 }
 
+// openFolder shows a folder in the system's file manager.
+func openFolder(dir string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("explorer.exe", dir)
+	case "darwin":
+		cmd = exec.Command("open", dir)
+	default:
+		cmd = exec.Command("xdg-open", dir)
+	}
+	if cmd.Start() == nil {
+		go cmd.Wait()
+	}
+}
+
 func openBrowser(url string) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {

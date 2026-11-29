@@ -1,0 +1,531 @@
+package main
+
+import (
+	"archive/zip"
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Running a Minecraft multiplayer server for the host's own pack. The
+// server lives in its own folder (world, settings, logs), gets the pack's
+// mods minus the client-only ones, and runs on Mojang's Java.
+
+const (
+	serverStopped  = "stopped"
+	serverStarting = "starting"
+	serverRunning  = "running"
+	serverStopping = "stopping"
+)
+
+type serverProc struct {
+	mu     sync.Mutex
+	status string
+	lines  []string
+	stdin  io.WriteCloser
+	cmd    *exec.Cmd
+	done   chan struct{}
+}
+
+func (s *serverProc) log(format string, a ...any) {
+	line := fmt.Sprintf(format, a...)
+	s.mu.Lock()
+	s.lines = append(s.lines, line)
+	if len(s.lines) > 600 {
+		s.lines = s.lines[len(s.lines)-600:]
+	}
+	s.mu.Unlock()
+}
+
+func (s *serverProc) snapshot() (string, []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st := s.status
+	if st == "" {
+		st = serverStopped
+	}
+	return st, append([]string{}, s.lines...)
+}
+
+// serverMemoryMB is the default memory for the server: a quarter of the
+// computer's RAM (the host usually plays on the same machine), 2 to 6 GB.
+func serverMemoryMB(totalMB int) int {
+	mb := (totalMB/4 + 256) / 512 * 512
+	if mb < 2048 {
+		mb = 2048
+	}
+	if mb > 6144 {
+		mb = 6144
+	}
+	return mb
+}
+
+// ---- which mods go on the server ----
+
+// ServerMod is one of the host's mods and whether the server gets it.
+type ServerMod struct {
+	File    string `json:"file"`
+	Include bool   `json:"include"`
+	Auto    bool   `json:"auto"`   // what The Psychos would choose by itself
+	Reason  string `json:"reason"` // why it is left out, or a hint that it might need to be
+}
+
+// modEnvironment reads a Fabric mod's own declaration of where it runs:
+// "client", "server", or "*" for both (also when it cannot be read).
+func modEnvironment(jar string) string {
+	zr, err := zip.OpenReader(jar)
+	if err != nil {
+		return "*"
+	}
+	defer zr.Close()
+	for _, f := range zr.File {
+		if f.Name != "fabric.mod.json" && f.Name != "quilt.mod.json" {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return "*"
+		}
+		data, _ := io.ReadAll(io.LimitReader(rc, 4<<20))
+		rc.Close()
+		var meta struct {
+			Environment string `json:"environment"`
+		}
+		// Some mods ship slightly invalid JSON; fall back to a plain search.
+		if json.Unmarshal(data, &meta) != nil {
+			if m := regexp.MustCompile(`"environment"\s*:\s*"(\w+|\*)"`).FindSubmatch(data); m != nil {
+				meta.Environment = string(m[1])
+			}
+		}
+		if meta.Environment == "client" || meta.Environment == "server" {
+			return meta.Environment
+		}
+		return "*"
+	}
+	return "*"
+}
+
+// modrinthServerSides asks Modrinth, for jars it knows, whether the project
+// works on servers. It returns sha1 -> "required" | "optional" | "unsupported".
+func modrinthServerSides(api string, sha1s []string) map[string]string {
+	out := map[string]string{}
+	if api == "" || len(sha1s) == 0 {
+		return out
+	}
+	client := &http.Client{Timeout: 30 * time.Second}
+	do := func(req *http.Request, v any) bool {
+		req.Header.Set("User-Agent", userAgent)
+		resp, err := client.Do(req)
+		if err != nil {
+			return false
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode == 200 && json.NewDecoder(io.LimitReader(resp.Body, 64<<20)).Decode(v) == nil
+	}
+	body, _ := json.Marshal(map[string]any{"hashes": sha1s, "algorithm": "sha1"})
+	req, _ := http.NewRequest("POST", api+"/v2/version_files", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	var versions map[string]struct {
+		ProjectID string `json:"project_id"`
+	}
+	if !do(req, &versions) {
+		return out
+	}
+	var ids []string
+	seen := map[string]bool{}
+	for _, v := range versions {
+		if v.ProjectID != "" && !seen[v.ProjectID] {
+			seen[v.ProjectID] = true
+			ids = append(ids, v.ProjectID)
+		}
+	}
+	sides := map[string]string{}
+	for len(ids) > 0 {
+		n := min(len(ids), 100)
+		q, _ := json.Marshal(ids[:n])
+		ids = ids[n:]
+		req, _ := http.NewRequest("GET", api+"/v2/projects", nil)
+		req.URL.RawQuery = "ids=" + strings.ReplaceAll(string(q), `"`, "%22")
+		var projects []struct {
+			ID         string `json:"id"`
+			ServerSide string `json:"server_side"`
+		}
+		if do(req, &projects) {
+			for _, p := range projects {
+				sides[p.ID] = p.ServerSide
+			}
+		}
+	}
+	for h, v := range versions {
+		if s := sides[v.ProjectID]; s != "" {
+			out[h] = s
+		}
+	}
+	return out
+}
+
+// serverMods lists the host's mods with the decision for each.
+func (a *App) serverMods() ([]ServerMod, []PackFile, error) {
+	a.mu.Lock()
+	c := a.set.Host
+	overrides := map[string]bool{}
+	for k, v := range a.set.ServerMods {
+		overrides[k] = v
+	}
+	a.mu.Unlock()
+	if c.GameDir == "" {
+		return nil, nil, errors.New("set up your pack on the Share tab first")
+	}
+	files, err := a.scanner.Scan(c.GameDir, []string{"mods", "config"})
+	if err != nil {
+		return nil, nil, err
+	}
+	var hashes []string
+	for _, f := range files {
+		if strings.HasPrefix(f.Path, "mods/") {
+			hashes = append(hashes, f.SHA1)
+		}
+	}
+	a.mu.Lock()
+	if a.serverSides == nil {
+		a.serverSides = map[string]string{}
+	}
+	var unknown []string
+	for _, h := range hashes {
+		if _, ok := a.serverSides[h]; !ok {
+			unknown = append(unknown, h)
+		}
+	}
+	a.mu.Unlock()
+	if len(unknown) > 0 {
+		got := modrinthServerSides(a.scanner.ModrinthAPI, unknown)
+		a.mu.Lock()
+		for _, h := range unknown {
+			a.serverSides[h] = got[h] // "" remembers that Modrinth had no answer
+		}
+		a.mu.Unlock()
+	}
+	var mods []ServerMod
+	for _, f := range files {
+		if !strings.HasPrefix(f.Path, "mods/") {
+			continue
+		}
+		m := ServerMod{File: strings.TrimPrefix(f.Path, "mods/"), Auto: true}
+		a.mu.Lock()
+		side := a.serverSides[f.SHA1]
+		a.mu.Unlock()
+		switch {
+		case modEnvironment(filepath.Join(c.GameDir, filepath.FromSlash(f.Path))) == "client":
+			m.Auto, m.Reason = false, "client-only (says so itself)"
+		case side == "unsupported":
+			// Modrinth's label is only a hint: it is often set on library
+			// mods that other mods need on the server, so the mod stays on.
+			m.Reason = "Modrinth lists it as client-only"
+		}
+		m.Include = m.Auto
+		if v, ok := overrides[m.File]; ok {
+			m.Include = v
+		}
+		mods = append(mods, m)
+	}
+	sort.Slice(mods, func(i, j int) bool { return strings.ToLower(mods[i].File) < strings.ToLower(mods[j].File) })
+	return mods, files, nil
+}
+
+// mirrorToServer copies the chosen mods and the pack's config into the
+// server folder. mods/ is fully managed (extra jars are removed); a config
+// file is only replaced when the host's copy changed since the last copy,
+// so edits made for the server survive.
+func mirrorToServer(gameDir, serverDir string, files []PackFile, mods []ServerMod) (copied, removed int, err error) {
+	statePath := filepath.Join(serverDir, ".psychos-sync.json")
+	state := map[string]string{}
+	if data, err := os.ReadFile(statePath); err == nil {
+		json.Unmarshal(data, &state)
+	}
+	include := map[string]bool{}
+	for _, m := range mods {
+		include["mods/"+m.File] = m.Include
+	}
+	wantMods := map[string]bool{}
+	for _, f := range files {
+		isMod := strings.HasPrefix(f.Path, "mods/")
+		if isMod && !include[f.Path] {
+			continue
+		}
+		dst := filepath.Join(serverDir, filepath.FromSlash(f.Path))
+		need := !fileExists(dst)
+		if isMod {
+			wantMods[filepath.Base(dst)] = true
+			if !need {
+				_, h, _, herr := hashFile(dst)
+				need = herr != nil || h != f.SHA512
+			}
+		} else if !need {
+			need = state[f.Path] != f.SHA512
+		}
+		if need {
+			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+				return copied, removed, err
+			}
+			if err := copyFile(filepath.Join(gameDir, filepath.FromSlash(f.Path)), dst); err != nil {
+				return copied, removed, err
+			}
+			copied++
+		}
+		state[f.Path] = f.SHA512
+	}
+	entries, _ := os.ReadDir(filepath.Join(serverDir, "mods"))
+	for _, e := range entries {
+		if e.Type().IsRegular() && strings.HasSuffix(strings.ToLower(e.Name()), ".jar") && !wantMods[e.Name()] {
+			if os.Remove(filepath.Join(serverDir, "mods", e.Name())) == nil {
+				removed++
+			}
+		}
+	}
+	data, _ := json.Marshal(state)
+	return copied, removed, writeFileAtomic(statePath, data)
+}
+
+// ensureFabricServerJar downloads Fabric's server launcher for the pack's
+// versions. On first run that launcher fetches the Minecraft server itself.
+func ensureFabricServerJar(dir, mc, loader string) (string, error) {
+	if !isSafeName(mc) || !isSafeName(loader) {
+		return "", errors.New("bad Minecraft or loader version")
+	}
+	name := fmt.Sprintf("fabric-server-mc.%s-loader.%s.jar", mc, loader)
+	dst := filepath.Join(dir, name)
+	if fileExists(dst) {
+		return name, nil
+	}
+	var installers []struct {
+		Version string `json:"version"`
+		Stable  bool   `json:"stable"`
+	}
+	if err := fetchJSON(fabricMeta+"/v2/versions/installer", &installers); err != nil {
+		return "", fmt.Errorf("could not reach Fabric: %w", err)
+	}
+	installer := ""
+	for _, i := range installers {
+		if i.Stable && isSafeName(i.Version) {
+			installer = i.Version
+			break
+		}
+	}
+	if installer == "" {
+		return "", errors.New("Fabric lists no stable installer")
+	}
+	resp, err := httpGet(fabricMeta + fmt.Sprintf("/v2/versions/loader/%s/%s/%s/server/jar", mc, loader, installer))
+	if err != nil {
+		return "", fmt.Errorf("Fabric has no server for Minecraft %s with loader %s: %w", mc, loader, err)
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 50<<20))
+	if err != nil {
+		return "", err
+	}
+	if !bytes.HasPrefix(data, []byte("PK")) {
+		return "", errors.New("the Fabric server download was not a jar")
+	}
+	return name, writeFileAtomic(dst, data)
+}
+
+func (a *App) serverDir() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.set.Host.ID == "" {
+		return ""
+	}
+	return filepath.Join(a.dir, "server", a.set.Host.ID)
+}
+
+// startServer prepares and launches the server in the background; progress
+// and the server's own output go to the server console.
+func (a *App) startServer() error {
+	a.mu.Lock()
+	c := a.set.Host
+	eula := a.set.ServerEULA
+	memory := a.set.ServerMemoryMB
+	a.mu.Unlock()
+	if c.GameDir == "" || c.ID == "" {
+		return errors.New("set up your pack on the Share tab first")
+	}
+	if c.Loader != "fabric" {
+		return fmt.Errorf("the server feature supports Fabric packs only for now (this pack is %s)", c.Loader)
+	}
+	if !eula {
+		return errors.New("you need to agree to the Minecraft EULA first")
+	}
+	if memory < 1024 {
+		memory = serverMemoryMB(physicalMemoryMB())
+	}
+	s := &a.server
+	s.mu.Lock()
+	if s.status != "" && s.status != serverStopped {
+		s.mu.Unlock()
+		return errors.New("the server is already running")
+	}
+	s.status, s.lines = serverStarting, nil
+	s.mu.Unlock()
+	dir := a.serverDir()
+
+	fail := func(err error) {
+		s.log("Could not start: %v", err)
+		s.mu.Lock()
+		s.status = serverStopped
+		s.mu.Unlock()
+	}
+	go func() {
+		pr := Progress{Log: func(line string) { s.log("%s", line) }}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			fail(err)
+			return
+		}
+		s.log("Preparing the %s server (Minecraft %s, Fabric %s)", c.Name, c.Minecraft, c.LoaderVersion)
+		java, err := ensureJava(a.javaRoot(), c.Minecraft, pr)
+		if err != nil {
+			fail(err)
+			return
+		}
+		jar, err := ensureFabricServerJar(dir, c.Minecraft, c.LoaderVersion)
+		if err != nil {
+			fail(err)
+			return
+		}
+		mods, files, err := a.serverMods()
+		if err != nil {
+			fail(err)
+			return
+		}
+		copied, removed, err := mirrorToServer(c.GameDir, dir, files, mods)
+		if err != nil {
+			fail(err)
+			return
+		}
+		on := 0
+		for _, m := range mods {
+			if m.Include {
+				on++
+			}
+		}
+		s.log("Mods on the server: %d of %d (%d files copied, %d removed)", on, len(mods), copied, removed)
+		eulaText := "# Agreed to by the server owner in The Psychos launcher (https://aka.ms/MinecraftEULA)\neula=true\n"
+		if err := os.WriteFile(filepath.Join(dir, "eula.txt"), []byte(eulaText), 0o644); err != nil {
+			fail(err)
+			return
+		}
+		s.log("Starting the server with %.1f GB of memory", float64(memory)/1024)
+		if err := a.runServer(java, jar, dir, memory); err != nil {
+			fail(err)
+		}
+	}()
+	return nil
+}
+
+var serverReady = regexp.MustCompile(`Done \([\d.,]+s\)!`)
+
+// runServer starts the Java process and follows it until it exits.
+func (a *App) runServer(java, jar, dir string, memoryMB int) error {
+	s := &a.server
+	cmd := exec.Command(java, fmt.Sprintf("-Xmx%dM", memoryMB), fmt.Sprintf("-Xms%dM", memoryMB/2), "-jar", jar, "nogui")
+	cmd.Dir = dir
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	pr, pw := io.Pipe()
+	cmd.Stdout, cmd.Stderr = pw, pw
+	hideWindow(cmd)
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("could not start Java: %w", err)
+	}
+	s.mu.Lock()
+	s.cmd, s.stdin, s.done = cmd, stdin, make(chan struct{})
+	done := s.done
+	s.mu.Unlock()
+	go func() {
+		sc := bufio.NewScanner(pr)
+		sc.Buffer(make([]byte, 64<<10), 1<<20)
+		for sc.Scan() {
+			line := sc.Text()
+			s.log("%s", line)
+			if serverReady.MatchString(line) {
+				s.mu.Lock()
+				if s.status == serverStarting {
+					s.status = serverRunning
+				}
+				s.mu.Unlock()
+			}
+		}
+	}()
+	go func() {
+		err := cmd.Wait()
+		pw.Close()
+		if err != nil {
+			s.log("Server stopped (%v)", err)
+		} else {
+			s.log("Server stopped")
+		}
+		s.mu.Lock()
+		s.status, s.cmd, s.stdin = serverStopped, nil, nil
+		s.mu.Unlock()
+		close(done)
+	}()
+	return nil
+}
+
+// serverCommand types a line into the server console (for example "op Steve").
+func (a *App) serverCommand(line string) error {
+	line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "/"))
+	if line == "" || strings.ContainsAny(line, "\r\n") {
+		return errors.New("type a command first")
+	}
+	s := &a.server
+	s.mu.Lock()
+	stdin := s.stdin
+	s.mu.Unlock()
+	if stdin == nil {
+		return errors.New("the server is not running")
+	}
+	s.log("> %s", line)
+	_, err := io.WriteString(stdin, line+"\n")
+	return err
+}
+
+// stopServer asks the server to save and stop, and only kills it if it has
+// not gone after a generous wait.
+func (a *App) stopServer() {
+	s := &a.server
+	s.mu.Lock()
+	cmd, stdin, done := s.cmd, s.stdin, s.done
+	if cmd == nil {
+		s.mu.Unlock()
+		return
+	}
+	s.status = serverStopping
+	s.mu.Unlock()
+	io.WriteString(stdin, "stop\n")
+	go func() {
+		select {
+		case <-done:
+		case <-time.After(60 * time.Second):
+			s.log("The server did not stop in time; ending it")
+			cmd.Process.Kill()
+		}
+	}()
+}
+
+var serverAddressRe = regexp.MustCompile(`^[A-Za-z0-9.\-\[\]:]{1,255}$`)
+
+func validServerAddress(s string) bool { return s == "" || serverAddressRe.MatchString(s) }

@@ -130,6 +130,17 @@
   @media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
   .url { display: flex; gap: 8px; align-items: center; margin-top: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 6px 6px 6px 14px; }
   .url code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
+    background: var(--bg); border: 1px solid var(--line); color: var(--dim); }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pill.running { color: var(--lime); border-color: rgba(182, 255, 60, .4); }
+  .pill.starting, .pill.stopping { color: var(--warn); }
+  .console { max-height: 320px; min-height: 120px; color: var(--text); }
+  .modlist { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .modlist label { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
+  .modlist label:first-child { border-top: 0; }
+  .modlist label.off { color: var(--dim); }
+  .modlist .why { margin-left: auto; padding-left: 10px; color: var(--warn); font-size: 12px; white-space: nowrap; }
   footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 22px; }
 </style>
 </head>
@@ -144,6 +155,7 @@
     <nav>
       <button id="tab-play" class="on">Play</button>
       <button id="tab-share">Share</button>
+      <button id="tab-server">Server</button>
     </nav>
   </header>
 
@@ -297,6 +309,52 @@
     <div class="msg" id="h-msg" hidden></div>
   </div>
 
+  <!-- ================= SERVER ================= -->
+  <div id="view-server" hidden>
+    <section class="card">
+      <h2>Minecraft server <span class="pill" id="srv-pill">Stopped</span></h2>
+      <p class="dim small" style="margin:0 0 12px" id="srv-pack"></p>
+      <label class="field" id="srv-eula-field"><input type="checkbox" id="srv-eula">I agree to the
+        <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">Minecraft EULA</a>, which Mojang requires
+        from anyone running a server</label>
+      <div class="row">
+        <button class="primary big" id="srv-start">Start server</button>
+        <button id="srv-stop" hidden>Stop server</button>
+        <button class="ghost" id="srv-open">Open server folder</button>
+      </div>
+      <div class="msg bad" id="srv-msg" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>Console</h2>
+      <pre class="console" id="srv-log">The server's output appears here.</pre>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="srv-cmd" placeholder="Command, e.g. op YourName" autocomplete="off" aria-label="Server command">
+        <button id="srv-send">Send</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Settings</h2>
+      <label class="field"><span>Address friends connect to (added to their multiplayer list on their next sync)</span>
+        <input type="text" id="srv-address" placeholder="e.g. play.example.com or 203.0.113.5:25565" autocomplete="off" spellcheck="false"></label>
+      <label class="field" style="max-width:260px"><span id="srv-mem-label">Memory (MB)</span>
+        <input type="number" id="srv-mem" min="1024" max="65536" step="512" placeholder="Automatic"></label>
+      <div class="row"><button id="srv-save">Save</button><span class="dim small" id="srv-save-msg"></span></div>
+      <p class="dim small" style="margin:12px 0 0">The server keeps its world and settings in its own folder, separate from your
+        game. Friends outside your network need port 25565 forwarded on your router, or a tunnel. Port and other options are in
+        <b>server.properties</b> in the server folder after the first start.</p>
+      <details id="srv-mods-box">
+        <summary>Mods on the server</summary>
+        <div class="inner">
+          <p class="dim small" style="margin:0 0 8px">Mods that declare themselves client-only (shaders, menus and the like) are left off automatically.
+            If the server crashes on another mod, untick it here. Changes apply at the next start.</p>
+          <div class="modlist" id="srv-mods"><label>Reading your mods…</label></div>
+        </div>
+      </details>
+    </section>
+  </div>
+
   <footer><span id="ver"></span> · not affiliated with Mojang or Microsoft</footer>
 </main>
 
@@ -361,12 +419,15 @@ function avatar(seed) {
   return svg;
 }
 
-function setTab(share) {
-  $('view-play').hidden = share; $('view-share').hidden = !share;
-  $('tab-play').classList.toggle('on', !share); $('tab-share').classList.toggle('on', share);
+function setTab(name) {
+  for (const t of ['play', 'share', 'server']) {
+    $('view-' + t).hidden = t !== name;
+    $('tab-' + t).classList.toggle('on', t === name);
+  }
 }
-$('tab-play').onclick = () => setTab(false);
-$('tab-share').onclick = () => setTab(true);
+$('tab-play').onclick = () => setTab('play');
+$('tab-share').onclick = () => setTab('share');
+$('tab-server').onclick = () => setTab('server');
 
 // ---- play tab ----
 let packsSig = '';
@@ -525,6 +586,74 @@ function renderShare() {
   if (!state.shareURLs.length) box.append(el('div', { className: 'msg warn', textContent: 'No network address found on this computer.' }));
 }
 
+// ---- server tab ----
+let srvLoaded = false, srvLogText = null;
+function renderServer() {
+  const s = state.server;
+  const label = { stopped: 'Stopped', starting: 'Starting', running: 'Running', stopping: 'Stopping' }[s.status] || s.status;
+  const pill = $('srv-pill');
+  pill.textContent = label; pill.className = 'pill ' + s.status;
+  $('srv-pack').textContent = !s.configured ? 'Set up your pack on the Share tab first (press "Scan my mods" there).'
+    : s.fabric ? 'Runs your pack: ' + s.pack + '.'
+    : 'Your pack is ' + s.pack + '. The server feature supports Fabric packs only for now.';
+  const stopped = s.status === 'stopped';
+  $('srv-eula-field').hidden = s.eula;
+  $('srv-start').hidden = !stopped; $('srv-stop').hidden = stopped;
+  $('srv-start').disabled = !s.configured || !s.fabric;
+  $('srv-stop').disabled = s.status === 'stopping';
+  $('srv-send').disabled = $('srv-cmd').disabled = s.status !== 'running' && s.status !== 'starting';
+  const text = s.log.length ? s.log.join('\n') : "The server's output appears here.";
+  if (text !== srvLogText) {
+    const log = $('srv-log'), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+    log.textContent = srvLogText = text;
+    if (atEnd) log.scrollTop = log.scrollHeight;
+  }
+  $('srv-mem-label').textContent = 'Memory (MB). Automatic is ' + s.autoMemoryMB +
+    (s.computerMB ? ' on this ' + Math.round(s.computerMB / 1024) + ' GB computer' : '');
+  if (!srvLoaded) { $('srv-address').value = s.address || ''; $('srv-mem').value = s.memoryMB || ''; srvLoaded = true; }
+}
+$('srv-start').onclick = async e => {
+  show($('srv-msg'), '');
+  if (!state.server.eula && !$('srv-eula').checked) { show($('srv-msg'), 'Tick the Minecraft EULA box first.', 'bad'); return; }
+  e.target.disabled = true;
+  try { await api('server/start', { eula: $('srv-eula').checked }); } catch (err) { show($('srv-msg'), err.message, 'bad'); }
+  refresh();
+};
+$('srv-stop').onclick = async () => { await api('server/stop', {}); refresh(); };
+$('srv-open').onclick = async () => { try { await api('server/open', {}); } catch (err) { show($('srv-msg'), err.message, 'bad'); } };
+$('srv-send').onclick = async () => {
+  try { await api('server/command', { command: $('srv-cmd').value }); $('srv-cmd').value = ''; show($('srv-msg'), ''); }
+  catch (err) { show($('srv-msg'), err.message, 'bad'); }
+  refresh();
+};
+$('srv-cmd').onkeydown = e => { if (e.key === 'Enter') $('srv-send').click(); };
+$('srv-save').onclick = async () => {
+  const out = $('srv-save-msg');
+  try { await api('server/settings', { address: $('srv-address').value, memoryMB: +$('srv-mem').value || 0 }); out.textContent = 'Saved.'; out.className = 'small good msg'; }
+  catch (err) { out.textContent = err.message; out.className = 'small bad msg'; }
+  out.style.marginTop = '0';
+  refresh();
+};
+async function loadServerMods() {
+  const box = $('srv-mods');
+  let mods;
+  try { mods = await api('server/mods', {}); }
+  catch (err) { box.replaceChildren(el('label', { textContent: err.message })); return; }
+  box.replaceChildren();
+  if (!mods.length) box.append(el('label', { textContent: 'No mods found in your pack folder.' }));
+  for (const m of mods) {
+    const cb = el('input', { type: 'checkbox', checked: m.include });
+    const row = el('label', { className: m.include ? '' : 'off' }, cb, m.file);
+    if (m.reason) row.append(el('span', { className: 'why', textContent: m.reason }));
+    cb.onchange = async () => {
+      row.className = cb.checked ? '' : 'off';
+      try { await api('server/mod', { file: m.file, include: cb.checked, auto: m.auto }); } catch (err) { alert(err.message); }
+    };
+    box.append(row);
+  }
+}
+$('srv-mods-box').ontoggle = e => { if (e.target.open) loadServerMods(); };
+
 async function refresh() {
   try { state = await api('state'); }
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
@@ -534,7 +663,7 @@ async function refresh() {
   if (!state.minecraftDirFound && !state.portable)
     show($('mc-dir-msg'), 'Minecraft Launcher folder not found. Run the launcher once, or set its folder under “Good to know & settings”.', 'warn small');
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
-  renderPacks(); renderJob(); renderShare();
+  renderPacks(); renderJob(); renderShare(); renderServer();
 }
 refresh();
 setInterval(refresh, 1000);

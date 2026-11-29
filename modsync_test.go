@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
@@ -12,6 +13,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func write(t *testing.T, p, content string) {
@@ -404,5 +406,205 @@ func TestGameMemory(t *testing.T) {
 	writeProfile(mc2, pack, "/g", 0, true)
 	if strings.Contains(read(t, filepath.Join(mc2, "launcher_profiles.json")), "javaArgs") {
 		t.Fatal("unknown memory should leave the launcher default")
+	}
+}
+
+func TestServerList(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "servers.dat")
+	// A new list is created when there is none.
+	if err := upsertServerEntry(path, "The Psychos", "play.example.com"); err != nil {
+		t.Fatal(err)
+	}
+	root, err := nbtDecode([]byte(read(t, path)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := root.Value.([]nbtTag)[0].Value.(nbtListValue).Items
+	if len(entries) != 1 {
+		t.Fatalf("want 1 server, got %d", len(entries))
+	}
+
+	// An existing list with every kind of value keeps all of it; our entry
+	// goes first and a friend's own entries stay.
+	existing := nbtTag{Type: nbtCompound, Value: []nbtTag{
+		{nbtInt, "version", int32(3)},
+		{nbtList, "servers", nbtListValue{Elem: nbtCompound, Items: []any{
+			[]nbtTag{{nbtString, "name", "Friend's own"}, {nbtString, "ip", "10.0.0.9"}, {nbtByte, "acceptTextures", int8(1)},
+				{nbtString, "icon", strings.Repeat("A", 70000)[:60000]}, {nbtLong, "seen", int64(1) << 40}, {nbtDouble, "d", 1.5},
+				{nbtIntArray, "ia", []int32{1, -2}}, {nbtLongArray, "la", []int64{7}}, {nbtByteArray, "ba", []byte{1, 2, 3}},
+				{nbtFloat, "f", float32(2.5)}, {nbtShort, "s", int16(-3)}},
+		}}},
+	}}
+	before := nbtEncode(existing)
+	again, err := nbtDecode(before)
+	if err != nil || string(nbtEncode(again)) != string(before) {
+		t.Fatalf("decode/encode must reproduce the file exactly: %v", err)
+	}
+	os.WriteFile(path, before, 0o644)
+	if err := upsertServerEntry(path, "The Psychos", "play.example.com"); err != nil {
+		t.Fatal(err)
+	}
+	root, _ = nbtDecode([]byte(read(t, path)))
+	tags := root.Value.([]nbtTag)
+	list := tags[1].Value.(nbtListValue).Items
+	if tags[0].Value != int32(3) || len(list) != 2 || list[0].([]nbtTag)[0].Value != "The Psychos" || len(list[1].([]nbtTag)) != 11 {
+		t.Fatalf("existing data was not preserved: %d entries", len(list))
+	}
+	// Same address again: the file is not rewritten. New address: updated in place.
+	stamp := read(t, path)
+	upsertServerEntry(path, "The Psychos", "play.example.com")
+	if read(t, path) != stamp {
+		t.Fatal("unchanged address should not rewrite the file")
+	}
+	upsertServerEntry(path, "The Psychos", "203.0.113.5:25570")
+	root, _ = nbtDecode([]byte(read(t, path)))
+	list = root.Value.([]nbtTag)[1].Value.(nbtListValue).Items
+	if len(list) != 2 || list[0].([]nbtTag)[1].Value != "203.0.113.5:25570" {
+		t.Fatal("address not updated in place")
+	}
+	// A file we do not understand is left exactly as it was.
+	os.WriteFile(path, []byte("\x1f\x8bnot plain nbt"), 0o644)
+	if err := upsertServerEntry(path, "X", "a.b"); err == nil || read(t, path) != "\x1f\x8bnot plain nbt" {
+		t.Fatal("an unreadable server list must not be touched")
+	}
+	for _, bad := range []string{"has space", "a;b", "evil\n", strings.Repeat("a", 300)} {
+		if validServerAddress(bad) {
+			t.Errorf("address %q should be rejected", bad)
+		}
+	}
+}
+
+func TestServerModsAndMirror(t *testing.T) {
+	jar := func(p, metaName, meta string) {
+		t.Helper()
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		f, _ := os.Create(p)
+		zw := zip.NewWriter(f)
+		if metaName != "" {
+			w, _ := zw.Create(metaName)
+			w.Write([]byte(meta))
+		}
+		w, _ := zw.Create("pad.txt")
+		w.Write([]byte(p))
+		zw.Close()
+		f.Close()
+	}
+	game, srv := t.TempDir(), t.TempDir()
+	jar(filepath.Join(game, "mods", "both.jar"), "fabric.mod.json", `{"id":"both","environment":"*"}`)
+	jar(filepath.Join(game, "mods", "minimap.jar"), "fabric.mod.json", `{"id":"map","environment":"client"}`)
+	jar(filepath.Join(game, "mods", "sloppy.jar"), "fabric.mod.json", "{\"id\":\"x\", \"description\":\"line\nbreak\", \"environment\": \"client\"}")
+	jar(filepath.Join(game, "mods", "noinfo.jar"), "", "")
+	jar(filepath.Join(game, "mods", "shader.jar"), "fabric.mod.json", `{"id":"shader"}`)
+	write(t, filepath.Join(game, "config", "a.toml"), "host=1")
+
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.scanner.ModrinthAPI = ""
+	a.set.Host = HostConfig{ID: "p1", GameDir: game, Loader: "fabric", Minecraft: "1.21.1", LoaderVersion: "0.16.9"}
+	a.set.ServerMods = map[string]bool{"shader.jar": false, "minimap.jar": true} // the host's own choices win
+	mods, files, err := a.serverMods()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]ServerMod{}
+	for _, m := range mods {
+		got[m.File] = m
+	}
+	if !got["both.jar"].Include || !got["noinfo.jar"].Include {
+		t.Error("ordinary mods belong on the server")
+	}
+	if got["sloppy.jar"].Include || got["sloppy.jar"].Reason == "" || got["minimap.jar"].Auto {
+		t.Errorf("client-only mods should be left off by default: %+v %+v", got["sloppy.jar"], got["minimap.jar"])
+	}
+	if !got["minimap.jar"].Include || got["shader.jar"].Include {
+		t.Error("the host's overrides should win over the automatic choice")
+	}
+
+	write(t, filepath.Join(srv, "mods", "stale.jar"), "old")
+	write(t, filepath.Join(srv, "world", "level.dat"), "world")
+	copied, removed, err := mirrorToServer(game, srv, files, mods)
+	if err != nil || copied != 4 || removed != 1 {
+		t.Fatalf("mirror: copied=%d removed=%d err=%v", copied, removed, err)
+	}
+	for _, f := range []string{"mods/both.jar", "mods/noinfo.jar", "mods/minimap.jar", "config/a.toml", "world/level.dat"} {
+		if !exists(filepath.Join(srv, f)) {
+			t.Errorf("%s should be on the server", f)
+		}
+	}
+	for _, f := range []string{"mods/sloppy.jar", "mods/shader.jar", "mods/stale.jar"} {
+		if exists(filepath.Join(srv, f)) {
+			t.Errorf("%s should not be on the server", f)
+		}
+	}
+	// A config edited for the server is kept until the host's copy changes.
+	write(t, filepath.Join(srv, "config", "a.toml"), "server=1")
+	if c, _, _ := mirrorToServer(game, srv, files, mods); c != 0 || read(t, filepath.Join(srv, "config", "a.toml")) != "server=1" {
+		t.Fatal("server-side config edits should survive")
+	}
+	write(t, filepath.Join(game, "config", "a.toml"), "host=2")
+	mods, files, _ = a.serverMods()
+	mirrorToServer(game, srv, files, mods)
+	if read(t, filepath.Join(srv, "config", "a.toml")) != "host=2" {
+		t.Fatal("a changed host config should reach the server")
+	}
+
+	// Starting needs the EULA and a Fabric pack.
+	if err := a.startServer(); err == nil || !strings.Contains(err.Error(), "EULA") {
+		t.Fatalf("starting without the EULA must be refused, got %v", err)
+	}
+	a.set.ServerEULA, a.set.Host.Loader = true, "forge"
+	if err := a.startServer(); err == nil || !strings.Contains(err.Error(), "Fabric") {
+		t.Fatalf("non-Fabric packs must be refused clearly, got %v", err)
+	}
+	if serverMemoryMB(16300) != 4096 || serverMemoryMB(8100) != 2048 || serverMemoryMB(65000) != 6144 || serverMemoryMB(0) != 2048 {
+		t.Error("server memory defaults are off")
+	}
+}
+
+// Drives the server process control with a stand-in "java" script: status
+// changes, console output, typed commands and a clean stop.
+func TestServerProcessControl(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script as the stand-in server")
+	}
+	dir := t.TempDir()
+	fake := filepath.Join(dir, "java")
+	script := "#!/bin/sh\necho \"args: $*\"\necho '[Server thread/INFO]: Done (3.21s)! For help, type \"help\"'\n" +
+		"while read line; do echo \"got: $line\"; [ \"$line\" = stop ] && { echo 'Saving worlds'; exit 0; }; done\n"
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	waitFor := func(what string, ok func(status string, log string) bool) {
+		t.Helper()
+		for i := 0; i < 100; i++ {
+			st, lines := a.server.snapshot()
+			if ok(st, strings.Join(lines, "\n")) {
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		st, lines := a.server.snapshot()
+		t.Fatalf("timed out waiting for %s (status %s):\n%s", what, st, strings.Join(lines, "\n"))
+	}
+	if err := a.serverCommand("list"); err == nil {
+		t.Fatal("commands need a running server")
+	}
+	a.server.status = serverStarting
+	if err := a.runServer(fake, "server.jar", dir, 4096); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("the server to report ready", func(st, log string) bool {
+		return st == serverRunning && strings.Contains(log, "args: -Xmx4096M -Xms2048M -jar server.jar nogui")
+	})
+	if err := a.serverCommand("/op Steve"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("the command to reach the server", func(_, log string) bool { return strings.Contains(log, "got: op Steve") })
+	a.stopServer()
+	waitFor("a clean stop", func(st, log string) bool {
+		return st == serverStopped && strings.Contains(log, "Saving worlds") && strings.Contains(log, "Server stopped")
+	})
+	if err := a.serverCommand("list"); err == nil {
+		t.Fatal("commands should be refused once stopped")
 	}
 }

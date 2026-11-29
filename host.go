@@ -25,6 +25,7 @@ type HostConfig struct {
 	Dirs          []string `json:"dirs"`
 	Strict        bool     `json:"strict"`
 	Port          int      `json:"port"`
+	ServerAddress string   `json:"serverAddress,omitempty"` // Minecraft server friends should join
 }
 
 func (c *HostConfig) normalize() error {
@@ -77,7 +78,7 @@ func buildPack(c *HostConfig, s *Scanner) (*Pack, error) {
 		files = []PackFile{}
 	}
 	return &Pack{Format: 1, ID: c.ID, Name: c.Name, Minecraft: c.Minecraft, Loader: c.Loader,
-		LoaderVersion: c.LoaderVersion, VersionID: c.VersionID, Strict: c.Strict, Files: files}, nil
+		LoaderVersion: c.LoaderVersion, VersionID: c.VersionID, Strict: c.Strict, ServerAddress: c.ServerAddress, Files: files}, nil
 }
 
 // shareHandler serves a live view of the host's folders: the manifest is

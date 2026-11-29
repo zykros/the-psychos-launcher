@@ -28,6 +28,17 @@ Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. 
 
 **Exact match** moves any extra mods a friend added into `mods-removed`. Without it, friends keep their own client-side extras (minimaps and so on) alongside yours.
 
+## Running a Minecraft server
+
+The **Server** tab starts a multiplayer server for the pack you set up on the Share tab (Fabric packs only for now).
+
+- **Start server** downloads Fabric's server and Mojang's Java if needed, copies your pack's mods and config into a separate server folder, and runs it. The console shows the server's output and takes commands such as `op YourName`.
+- You must tick the **Minecraft EULA** box once; Mojang requires that from whoever runs a server.
+- **Mods on the server** lists your mods. Those that declare themselves client-only are left off automatically; untick any other mod the server crashes on.
+- **Address friends connect to** is sent with the pack, and friends' launchers add it to their multiplayer list on the next sync.
+- The world, `server.properties` and logs live in the server folder (**Open server folder**), separate from your own game. Friends outside your network need port 25565 forwarded, or a tunnel.
+- Stop the server with **Stop server** before closing The Psychos, so the world is saved.
+
 ## For friends
 
 1. Run The Psychos, paste the address into **Add pack**.
