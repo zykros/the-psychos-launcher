@@ -78,8 +78,19 @@ func buildPack(c *HostConfig, s *Scanner) (*Pack, error) {
 	if files == nil {
 		files = []PackFile{}
 	}
-	return &Pack{Format: 1, ID: c.ID, Name: c.Name, Minecraft: c.Minecraft, Loader: c.Loader,
-		LoaderVersion: c.LoaderVersion, VersionID: c.VersionID, Strict: c.Strict, ServerAddress: c.ServerAddress, Files: files}, nil
+	pack := &Pack{Format: 1, ID: c.ID, Name: c.Name, Minecraft: c.Minecraft, Loader: c.Loader,
+		LoaderVersion: c.LoaderVersion, VersionID: c.VersionID, Strict: c.Strict, ServerAddress: c.ServerAddress, Files: files}
+	// Friends get switched on whatever the host has switched on, for the
+	// kinds of pack that are being shared.
+	for _, d := range c.Dirs {
+		switch d {
+		case "resourcepacks":
+			pack.ResourcePacks = activeResourcePacks(c.GameDir)
+		case "shaderpacks":
+			pack.ShaderPack, pack.ShadersOn = activeShader(c.GameDir)
+		}
+	}
+	return pack, nil
 }
 
 // shareHandler serves a live view of the host's folders: the manifest is

@@ -1203,3 +1203,114 @@ func newAppAt(dir string) *App {
 	}
 	return a
 }
+
+// Resource packs and the shader the host has switched on are switched on for
+// a friend too, once, without trampling the friend's own later choices.
+func TestSharedLookIsApplied(t *testing.T) {
+	host := t.TempDir()
+	write(t, filepath.Join(host, "mods", "a.jar"), "a")
+	write(t, filepath.Join(host, "resourcepacks", "Faithful 32x.zip"), "rp1")
+	write(t, filepath.Join(host, "resourcepacks", "Unused.zip"), "rp2")
+	write(t, filepath.Join(host, "resourcepacks", "FolderPack", "pack.mcmeta"), "{}")
+	write(t, filepath.Join(host, "shaderpacks", "Complementary.zip"), "sh1")
+	write(t, filepath.Join(host, "shaderpacks", "Other.zip"), "sh2")
+	write(t, filepath.Join(host, "options.txt"), "version:3955\r\nresourcePacks:[\"vanilla\",\"fabric\",\"file/FolderPack\",\"file/Gone.zip\",\"file/Faithful 32x.zip\"]\r\nfov:0.0\r\n")
+	write(t, filepath.Join(host, "config", "iris.properties"), "#Iris\nenableShaders=true\nshaderPack=Complementary.zip\n")
+
+	if got := activeResourcePacks(host); strings.Join(got, "|") != "file/FolderPack|file/Faithful 32x.zip" {
+		t.Fatalf("active resource packs = %v", got)
+	}
+	if name, on := activeShader(host); name != "Complementary.zip" || !on {
+		t.Fatalf("active shader = %q, %v", name, on)
+	}
+	look := hostLook(host)
+	if len(look["resourcePacks"].([]string)) != 3 || len(look["shaderPacks"].([]string)) != 2 {
+		t.Fatalf("hostLook = %v", look)
+	}
+
+	sc := NewScanner()
+	sc.ModrinthAPI = ""
+	cfg := HostConfig{Name: "Look", GameDir: host, Loader: "fabric", Minecraft: "1.21.1", LoaderVersion: "0.16.9",
+		VersionID: "fabric-loader-0.16.9-1.21.1", Dirs: []string{"resourcepacks", "shaderpacks"}}
+	if err := cfg.normalize(); err != nil {
+		t.Fatal(err)
+	}
+	pack, err := buildPack(&cfg, sc)
+	if err != nil || len(pack.ResourcePacks) != 2 || pack.ShaderPack != "Complementary.zip" || !pack.ShadersOn {
+		t.Fatalf("pack look: %+v, %v", pack, err)
+	}
+	// Not sharing those folders means not sending the choice either.
+	plain := cfg
+	plain.Dirs = []string{"mods"}
+	if p, _ := buildPack(&plain, sc); len(p.ResourcePacks) != 0 || p.ShaderPack != "" {
+		t.Fatalf("unshared folders must not be advertised: %+v", p)
+	}
+
+	srv := httptest.NewServer(shareHandler(cfg, sc))
+	defer srv.Close()
+	inst := t.TempDir()
+	sync := func() []string {
+		t.Helper()
+		p, base, err := fetchPack(srv.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := syncInstance(p, base, inst, Progress{}); err != nil {
+			t.Fatal(err)
+		}
+		return applyLook(inst, p)
+	}
+	rp := func() string {
+		v, _ := optionsLine(read(t, filepath.Join(inst, "options.txt")), "resourcePacks")
+		return v
+	}
+	shader := func() string { return read(t, filepath.Join(inst, "config", "iris.properties")) }
+
+	// A friend who has never started the game: files arrive and are switched on.
+	did := sync()
+	if rp() != `["vanilla","file/FolderPack","file/Faithful 32x.zip"]` {
+		t.Fatalf("resource packs after first sync: %s", rp())
+	}
+	if !strings.Contains(shader(), "shaderPack=Complementary.zip\n") || !strings.Contains(shader(), "enableShaders=true\n") {
+		t.Fatalf("shader config: %q", shader())
+	}
+	if len(did) != 2 {
+		t.Errorf("the sync log should mention both: %v", did)
+	}
+
+	// The friend rearranges things; a sync with nothing new on the host
+	// leaves their choices alone.
+	write(t, filepath.Join(inst, "options.txt"), "version:3955\nresourcePacks:[\"vanilla\",\"fabric\",\"file/Mine.zip\",\"file/FolderPack\"]\nfov:0.5\n")
+	write(t, filepath.Join(inst, "config", "iris.properties"), "enableShaders=false\nshaderPack=Complementary.zip\nother=1\n")
+	if did := sync(); len(did) != 0 || rp() != `["vanilla","fabric","file/Mine.zip","file/FolderPack"]` || !strings.Contains(shader(), "enableShaders=false") {
+		t.Fatalf("an unchanged host choice must not be re-applied: %v %s %q", did, rp(), shader())
+	}
+
+	// The host changes what is on: friends follow, keeping their own extras
+	// and every other setting.
+	write(t, filepath.Join(host, "options.txt"), "resourcePacks:[\"vanilla\",\"file/Unused.zip\"]\n")
+	write(t, filepath.Join(host, "config", "iris.properties"), "enableShaders=true\nshaderPack=Other.zip\n")
+	sync()
+	if rp() != `["vanilla","fabric","file/Mine.zip","file/Unused.zip"]` {
+		t.Fatalf("resource packs after the host changed theirs: %s", rp())
+	}
+	opts := read(t, filepath.Join(inst, "options.txt"))
+	if !strings.Contains(opts, "fov:0.5\n") || !strings.Contains(opts, "version:3955\n") {
+		t.Fatalf("other game options must be kept:\n%s", opts)
+	}
+	if !strings.Contains(shader(), "shaderPack=Other.zip\n") || !strings.Contains(shader(), "enableShaders=true\n") || !strings.Contains(shader(), "other=1\n") {
+		t.Fatalf("shader config after the host changed theirs: %q", shader())
+	}
+
+	// Names that could reach outside the folders are refused in a pack.
+	for _, bad := range []Pack{
+		{Format: 1, ID: "x", ResourcePacks: []string{"file/../../evil"}},
+		{Format: 1, ID: "x", ResourcePacks: []string{"vanilla"}},
+		{Format: 1, ID: "x", ShaderPack: "../evil.zip"},
+		{Format: 1, ID: "x", ShaderPack: "a/b.zip"},
+	} {
+		if bad.validate() == nil {
+			t.Errorf("pack %+v should be rejected", bad)
+		}
+	}
+}

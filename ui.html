@@ -78,7 +78,14 @@
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .row > input[type=text] { flex: 1 1 220px; }
   .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; }
-  .checks label { margin-right: 16px; white-space: nowrap; }
+  .checks label { margin-right: 16px; }
+  .extra { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: var(--raised); }
+  .extra-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .extra-head b { font-size: 15px; }
+  .extra-head label { margin: 0 auto 0 0; font-size: 14px; }
+  .extra p { margin: 6px 0 0; overflow-wrap: anywhere; }
+  .extra p:empty { display: none; }
+  h2 button.icon { font-weight: 400; }
 
   details { margin-top: 4px; }
   details > summary { cursor: pointer; color: var(--dim); font-size: 13px; font-weight: 600; list-style: none; padding: 6px 0;
@@ -273,12 +280,33 @@
     </section>
 
     <section class="card">
-      <h2><span class="num">1</span>Pick what you play</h2>
+      <h2><span class="num">1</span>Pick what you play
+        <button class="ghost icon" id="h-open-pack" style="margin-left:auto" data-tip="Open your pack folder" aria-label="Open your pack folder"></button></h2>
       <label class="field" id="profile-field"><span>Your launcher profile</span>
         <select id="h-profile"></select></label>
       <label class="field"><span>Installed version</span>
         <select id="h-version"></select></label>
       <label class="field"><span>Pack name your friends will see</span><input type="text" id="h-name" maxlength="60" placeholder="The Psychos"></label>
+      <div class="extra checks">
+        <div class="extra-head">
+          <b>Resource packs</b>
+          <label><input type="checkbox" value="resourcepacks">Share with friends</label>
+          <button class="ghost icon" id="h-open-rp" data-tip="Open your resource packs folder" aria-label="Open your resource packs folder"></button>
+        </div>
+        <p class="dim small">Put resource pack <b>.zip</b> files in that folder. The ones you have switched on in Minecraft
+          (Options → Resource Packs) are switched on for your friends automatically.</p>
+        <p class="small" id="h-rp-status"></p>
+      </div>
+      <div class="extra checks">
+        <div class="extra-head">
+          <b>Shaders</b>
+          <label><input type="checkbox" value="shaderpacks">Share with friends</label>
+          <button class="ghost icon" id="h-open-sp" data-tip="Open your shader packs folder" aria-label="Open your shader packs folder"></button>
+        </div>
+        <p class="dim small">Put shader pack <b>.zip</b> files in that folder. The shader you have selected in the game is
+          selected for your friends automatically. Shaders need a shader mod in the pack (Iris, or Oculus on Forge).</p>
+        <p class="small" id="h-sp-status"></p>
+      </div>
       <details id="h-advanced">
         <summary>More options</summary>
         <div class="inner">
@@ -291,10 +319,7 @@
             <label class="field"><span>Loader version</span><input type="text" id="h-lv" placeholder="0.16.9"></label>
           </div>
           <div class="checks field">
-            <span class="dim small" style="display:block;margin-bottom:4px">Also share (mods are always shared)</span>
-            <label><input type="checkbox" value="config">config</label>
-            <label><input type="checkbox" value="resourcepacks">resource packs</label>
-            <label><input type="checkbox" value="shaderpacks">shader packs</label>
+            <label><input type="checkbox" value="config">Also share the config folder (mod settings)</label>
           </div>
           <label class="field"><input type="checkbox" id="h-strict">Exact match: move friends' extra mods out of the way</label>
           <label class="field" style="max-width:160px"><span>Port</span><input type="number" id="h-port" min="1024" max="65535"></label>
@@ -372,8 +397,8 @@
       <label class="field"><input type="checkbox" id="sp-pvp">Players can hurt each other (PvP)</label>
       <label class="field"><span>Server address override (optional). Leave empty and friends' multiplayer list gets your public IP and server port automatically.</span>
         <input type="text" id="srv-address" placeholder="Only if the server is somewhere else, e.g. play.example.com" autocomplete="off" spellcheck="false"></label>
-      <label class="field" style="max-width:260px"><span id="srv-mem-label">Memory (MB)</span>
-        <input type="number" id="srv-mem" min="1024" max="65536" step="512" placeholder="Automatic"></label>
+      <label class="field" style="max-width:260px"><span id="srv-mem-label">Memory (GB)</span>
+        <input type="number" id="srv-mem" min="1" max="64" step="0.5" placeholder="Automatic"></label>
       <div class="row"><button id="srv-save">Save</button><span class="dim small" id="srv-save-msg"></span></div>
       <p class="dim small" style="margin:12px 0 0">These are saved into <b>server.properties</b> in the server folder and take
         effect the next time the server starts. Every other setting in that file is left as it is, and
@@ -619,6 +644,27 @@ $('h-preview').onclick = e => {
       tile(r.onModrinth, 'from Modrinth'), tile(r.files - r.onModrinth, 'from you'));
   }).then(() => { if (!$('h-msg').hidden) out.replaceChildren(); });
 };
+// Folder buttons on the Share tab.
+const folderIcon = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5.500A1.500 1.500 0 0 1 4 4h3.600l1.800 2H16a1.500 1.500 0 0 1 1.500 1.500v7A1.500 1.500 0 0 1 16 16H4a1.500 1.500 0 0 1-1.500-1.500z"/></svg>';
+for (const [id, what] of [['h-open-pack', 'pack'], ['h-open-rp', 'resourcepacks'], ['h-open-sp', 'shaderpacks']]) {
+  $(id).innerHTML = folderIcon;
+  $(id).onclick = async e => {
+    e.preventDefault();
+    try { await api('host/open', { dir: $('h-dir').value.trim(), what }); show($('h-msg'), ''); }
+    catch (err) { show($('h-msg'), err.message, 'bad'); $('h-msg').scrollIntoView({ block: 'nearest' }); }
+  };
+}
+// What is in the host's resource pack and shader folders, and what is on.
+function renderLook() {
+  const l = state.hostLook, names = a => a.join(', ');
+  const rp = l.resourcePacks.length === 0 ? 'Nothing in the folder yet.'
+    : `${l.resourcePacks.length} in the folder. ` + (l.activeResourcePacks.length ? 'On in your game: ' + names(l.activeResourcePacks) + '.' : 'None switched on in your game yet, so friends get the files but nothing is switched on.');
+  const sp = l.shaderPacks.length === 0 ? 'Nothing in the folder yet.'
+    : `${l.shaderPacks.length} in the folder. ` + (l.activeShader ? `Selected in your game: ${l.activeShader}` + (l.shadersOn ? '.' : ' (shaders are switched off).') : 'None selected in your game yet, so friends get the files but no shader is selected.');
+  if ($('h-rp-status').textContent !== rp) $('h-rp-status').textContent = rp;
+  if ($('h-sp-status').textContent !== sp) $('h-sp-status').textContent = sp;
+}
+
 $('h-import').onclick = () => $('h-import-file').click();
 $('h-import-file').onchange = async e => {
   const file = e.target.files[0];
@@ -700,10 +746,10 @@ function renderServer() {
     log.textContent = srvLogText = text;
     if (atEnd) log.scrollTop = log.scrollHeight;
   }
-  $('srv-mem-label').textContent = 'Memory (MB). Automatic is ' + s.autoMemoryMB +
+  $('srv-mem-label').textContent = 'Memory (GB). Automatic is ' + +(s.autoMemoryMB / 1024).toFixed(1) + ' GB' +
     (s.computerMB ? ' on this ' + Math.round(s.computerMB / 1024) + ' GB computer' : '');
   if (!srvLoaded) {
-    $('srv-address').value = s.address || ''; $('srv-mem').value = s.memoryMB || '';
+    $('srv-address').value = s.address || ''; $('srv-mem').value = s.memoryMB ? +(s.memoryMB / 1024).toFixed(2) : '';
     const p = s.props;
     $('sp-name').value = p.name; $('sp-port').value = p.port; $('sp-max').value = p.maxPlayers;
     $('sp-diff').value = p.difficulty; $('sp-mode').value = p.gameMode; $('sp-pvp').checked = p.pvp;
@@ -727,7 +773,7 @@ $('srv-send').onclick = async () => {
 $('srv-cmd').onkeydown = e => { if (e.key === 'Enter') $('srv-send').click(); };
 $('srv-save').onclick = async () => {
   const out = $('srv-save-msg');
-  try { await api('server/settings', { address: $('srv-address').value, memoryMB: +$('srv-mem').value || 0, props: {
+  try { await api('server/settings', { address: $('srv-address').value, memoryMB: Math.round((+$('srv-mem').value || 0) * 1024), props: {
       name: $('sp-name').value, port: +$('sp-port').value || 0, maxPlayers: +$('sp-max').value || 0,
       difficulty: $('sp-diff').value, gameMode: $('sp-mode').value, pvp: $('sp-pvp').checked } });
     out.textContent = state.server.status === 'stopped' ? 'Saved.' : 'Saved. Restart the server for it to take effect.'; out.className = 'small good msg'; }
@@ -808,7 +854,7 @@ async function refresh() {
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
-  renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate();
+  renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook();
 }
 refresh();
 setInterval(refresh, 1000);

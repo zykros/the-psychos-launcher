@@ -38,7 +38,13 @@ type Pack struct {
 	VersionID     string `json:"versionId"` // id under .minecraft/versions
 	Strict        bool   `json:"strict"`    // remove mods the host does not have
 	// ServerAddress, when set, is added to friends' multiplayer list.
-	ServerAddress string     `json:"serverAddress,omitempty"`
+	ServerAddress string `json:"serverAddress,omitempty"`
+	// What the host has switched on in their own game, for friends' games
+	// to match: resource packs (as "file/<name>", in the game's order) and
+	// the selected shader pack.
+	ResourcePacks []string   `json:"resourcePacks,omitempty"`
+	ShaderPack    string     `json:"shaderPack,omitempty"`
+	ShadersOn     bool       `json:"shadersOn,omitempty"`
 	Files         []PackFile `json:"files"`
 }
 
@@ -85,6 +91,14 @@ func (p *Pack) validate() error {
 	}
 	if !validServerAddress(p.ServerAddress) {
 		return errors.New("pack has an invalid server address")
+	}
+	if len(p.ResourcePacks) > 100 || (p.ShaderPack != "" && !shaderNameRe.MatchString(p.ShaderPack)) {
+		return errors.New("pack has invalid resource pack or shader settings")
+	}
+	for _, e := range p.ResourcePacks {
+		if !resourcePackEntryRe.MatchString(e) {
+			return errors.New("pack has invalid resource pack or shader settings")
+		}
 	}
 	seen := map[string]bool{}
 	for _, f := range p.Files {

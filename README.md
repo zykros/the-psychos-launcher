@@ -29,6 +29,8 @@ To share a folder you already play from instead:
 
 Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. Nothing else in your game folder (worlds, screenshots, options, accounts) is ever readable through the share.
 
+**Resource packs and shaders** each have their own box on the Share tab, with a folder button that opens the right folder (creating it if needed). Put the `.zip` files there and tick **Share with friends**. Friends then get the files, and whatever you have switched on in your own game is switched on in theirs: the resource packs enabled under Options → Resource Packs, and the shader selected in Iris (or Oculus on Forge). That happens when your choice changes; a friend who later turns something off keeps it off until you change yours again. The folder button next to **Pick what you play** opens the pack folder itself.
+
 **Exact match** moves any extra mods a friend added into `mods-removed`. Without it, friends keep their own client-side extras (minimaps and so on) alongside yours.
 
 ## Running a Minecraft server

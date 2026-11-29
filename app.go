@@ -277,6 +277,9 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 		return nil, err
 	}
 	pr.log("Mods in sync: %d downloaded, %d removed, %d already up to date", res.Downloaded, res.Removed, res.Unchanged)
+	for _, line := range applyLook(dir, pack) {
+		pr.log("%s", line)
+	}
 	if err := a.prepareLauncher(pack, dir, selectIt, pr); err != nil {
 		return nil, err
 	}
@@ -587,6 +590,7 @@ func (a *App) state() map[string]any {
 		"pack": fmt.Sprintf("%s (%s %s)", a.set.Host.Name, a.set.Host.Loader, a.set.Host.Minecraft), "fabric": a.set.Host.Loader == "fabric",
 	}
 	return map[string]any{
+		"hostLook": hostLook(host.GameDir),
 		"update":   a.update,
 		"server":   server,
 		"portable": portableSupported,
@@ -739,7 +743,7 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		mem, _ := b["memoryMB"].(float64)
 		if mem != 0 && (mem < 1024 || mem > 65536) {
-			return nil, errors.New("memory must be between 1024 and 65536 MB, or empty for automatic")
+			return nil, errors.New("memory must be between 1 and 64 GB, or empty for automatic")
 		}
 		// The game settings live in the server's own server.properties.
 		if raw, ok := b["props"]; ok {
@@ -858,6 +862,26 @@ func (a *App) uiHandler(token string) http.Handler {
 			return nil, err
 		}
 		return nil, a.startShare(c)
+	})
+	// Open the host's pack folder, or its resource pack / shader pack folder
+	// (created if it is not there yet, so there is somewhere to put files).
+	api("host/open", func(b map[string]any) (any, error) {
+		dir := strings.TrimSpace(str(b, "dir"))
+		if st, err := os.Stat(dir); dir == "" || err != nil || !st.IsDir() {
+			return nil, errors.New("choose your game folder first (under More options), or import a .mrpack")
+		}
+		switch what := str(b, "what"); what {
+		case "pack":
+		case "resourcepacks", "shaderpacks":
+			dir = filepath.Join(dir, what)
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				return nil, err
+			}
+		default:
+			return nil, errors.New("bad request")
+		}
+		openFolder(dir)
+		return nil, nil
 	})
 	api("host/play", func(map[string]any) (any, error) { return nil, a.startJob("Starting", a.playHost) })
 	// A .mrpack upload arrives as the raw file, not JSON.

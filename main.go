@@ -10,7 +10,7 @@ import (
 )
 
 // version is replaced at release build time with the release tag's version.
-var version = "0.9.9"
+var version = "0.10.0"
 
 // appName is the name shown to people; internal identifiers stay "modsync".
 const appName = "The Psychos"
