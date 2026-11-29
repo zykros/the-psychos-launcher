@@ -77,6 +77,7 @@ func TestShareAndSync(t *testing.T) {
 	write(t, filepath.Join(hostDir, "mods", "notes.txt"), "not a mod")
 	write(t, filepath.Join(hostDir, "mods", "old.jar.disabled"), "off")
 	write(t, filepath.Join(hostDir, "config", "alpha.toml"), "x=1")
+	write(t, filepath.Join(hostDir, "config", "example.json.disabled"), "{}")
 	write(t, filepath.Join(hostDir, "saves", "world", "level.dat"), "secret")
 
 	sc := NewScanner()
@@ -103,8 +104,11 @@ func TestShareAndSync(t *testing.T) {
 	}
 
 	res := sync()
-	if res.Downloaded != 3 {
-		t.Fatalf("first sync downloaded %d, want 3", res.Downloaded)
+	if res.Downloaded != 4 {
+		t.Fatalf("first sync downloaded %d, want 4", res.Downloaded)
+	}
+	if !exists(filepath.Join(inst, "config", "example.json.disabled")) {
+		t.Fatal("config files are shared whatever their name; only mods are limited to jars")
 	}
 	if read(t, filepath.Join(inst, "mods", "beta mod+1.jar")) != "beta" || read(t, filepath.Join(inst, "config", "alpha.toml")) != "x=1" {
 		t.Fatal("files not synced")
@@ -121,7 +125,7 @@ func TestShareAndSync(t *testing.T) {
 		}
 	}
 
-	if res := sync(); res.Downloaded != 0 || res.Unchanged != 3 {
+	if res := sync(); res.Downloaded != 0 || res.Unchanged != 4 {
 		t.Fatalf("second sync should be a no-op, got %+v", res)
 	}
 

@@ -153,8 +153,7 @@ func NewScanner() *Scanner {
 
 func skipFile(name string) bool {
 	l := strings.ToLower(name)
-	return strings.HasPrefix(name, ".") || strings.HasSuffix(l, ".disabled") ||
-		strings.HasSuffix(l, ".tmp") || strings.HasSuffix(l, ".part") || l == "desktop.ini" || l == "thumbs.db"
+	return strings.HasPrefix(name, ".") || strings.HasSuffix(l, ".tmp") || strings.HasSuffix(l, ".part") || l == "desktop.ini" || l == "thumbs.db"
 }
 
 // Scan lists every shareable file under the chosen dirs of gameDir.
