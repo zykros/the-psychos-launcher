@@ -155,7 +155,7 @@ func TestAutoSync(t *testing.T) {
 	a.set.Packs = append(a.set.Packs, JoinedPack{ID: "gone", Name: "Gone", URL: "http://127.0.0.1:1/pack.json"})
 
 	note, err := a.autoSync(Progress{})
-	if err != nil || !strings.Contains(note, "Host offline for Gone") || !strings.Contains(note, "1 up to date") {
+	if err == nil || !strings.Contains(err.Error(), "Gone: ") || !strings.Contains(err.Error(), "may be out of date") || strings.Contains(err.Error(), "Live: ") {
 		t.Fatalf("autoSync: %q, %v", note, err)
 	}
 	mod := filepath.Join(a.instanceDir(id), "mods", "a.jar")
@@ -164,6 +164,9 @@ func TestAutoSync(t *testing.T) {
 	}
 	profiles := filepath.Join(mc, "launcher_profiles.json")
 	before := read(t, profiles)
+
+	// With only reachable hosts left, the startup sync succeeds again.
+	a.set.Packs = a.set.Packs[:1]
 
 	// Host changes a mod; reopening the app picks it up without touching an
 	// already-correct launcher profile.
@@ -178,10 +181,11 @@ func TestAutoSync(t *testing.T) {
 		t.Fatal("auto-sync should not rewrite an unchanged launcher profile")
 	}
 
-	// Host goes offline: mods stay, and it is not an error.
+	// Host goes offline: the mods stay as they were, and it is reported as
+	// a failure so nobody assumes they are current.
 	srv.Close()
 	note, err = a.autoSync(Progress{})
-	if err != nil || !strings.Contains(note, "Host offline for") || read(t, mod) != "a2!" {
-		t.Fatalf("offline autoSync: %q, %v", note, err)
+	if err == nil || !strings.Contains(err.Error(), "Live: ") || read(t, mod) != "a2!" {
+		t.Fatalf("offline autoSync should fail and keep the mods: %q, %v", note, err)
 	}
 }

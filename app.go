@@ -77,6 +77,7 @@ type App struct {
 	scanner *Scanner
 	job     job
 	share   *http.Server
+	shareLn net.Listener
 	sharing *HostConfig
 
 	publicIP        string // this computer's public address, looked up while sharing
@@ -262,7 +263,7 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 		if u, perr := neturl.Parse(url); perr == nil {
 			where = u.Hostname() + " on share port " + u.Port()
 		}
-		return nil, fmt.Errorf("%w: %s is not answering. The host may not be sharing right now (their launcher has to be open with sharing started), or their port is not reachable from here", errUnreachable, where)
+		return nil, fmt.Errorf("%w: %s is not answering, so nothing was synced. The host may not be sharing right now (their launcher has to be open with sharing started), or their port is not reachable from here", errUnreachable, where)
 	}
 	if err != nil {
 		return nil, err
@@ -343,26 +344,9 @@ func (a *App) prepareLauncher(pack *Pack, gameDir string, selectIt bool, pr Prog
 // play syncs a joined pack and (optionally) opens the Minecraft Launcher.
 func (a *App) play(id string, launch bool, pr Progress) (string, error) {
 	pack, err := a.syncPack(id, true, pr)
-	if errors.Is(err, errUnreachable) && launch {
-		// The host being offline should not stop anyone playing: the mods
-		// and the launcher profile from the last sync are still there.
-		a.mu.Lock()
-		name, synced := "", false
-		for _, p := range a.set.Packs {
-			if p.ID == id {
-				name, synced = p.Name, p.LastSync != ""
-			}
-		}
-		a.mu.Unlock()
-		if synced {
-			pr.log("Host is offline. Starting with the mods from the last sync.")
-			note, lerr := a.openLauncher(name, pr)
-			if lerr != nil {
-				return "", lerr
-			}
-			return "The host could not be reached, so your mods were not checked for changes. " + note, nil
-		}
-	}
+	// A host that cannot be reached is a failure, not something to play
+	// past: starting anyway would hide that the mods were not checked and
+	// may no longer match the host's.
 	if err != nil {
 		return "", err
 	}
@@ -418,38 +402,28 @@ func (a *App) openLauncher(packName string, pr Progress) (string, error) {
 }
 
 // autoSync brings every joined pack up to date, as done when the app opens.
-// A host that is not sharing right now is reported, not treated as a failure.
+// A host that is not sharing right now is reported as a failure, so nobody
+// plays on without knowing their mods were not checked.
 func (a *App) autoSync(pr Progress) (string, error) {
 	a.mu.Lock()
 	packs := append([]JoinedPack{}, a.set.Packs...)
 	a.mu.Unlock()
-	var offline, failed []string
-	synced := 0
+	var failed []string
 	for _, p := range packs {
 		pr.log("== %s ==", p.Name)
-		_, err := a.syncPack(p.ID, false, pr)
-		switch {
-		case err == nil:
-			synced++
-		case errors.Is(err, errUnreachable):
-			pr.log("Host is offline. Keeping the mods from the last sync.")
-			offline = append(offline, p.Name)
-		default:
+		if _, err := a.syncPack(p.ID, false, pr); err != nil {
 			pr.log("Failed: %v", err)
-			failed = append(failed, p.Name+": "+err.Error())
+			msg := err.Error()
+			if errors.Is(err, errUnreachable) {
+				msg += ". Your mods were not checked and may be out of date"
+			}
+			failed = append(failed, p.Name+": "+msg)
 		}
 	}
 	if len(failed) > 0 {
 		return "", errors.New(strings.Join(failed, "\n"))
 	}
-	note := "Everything is up to date."
-	if len(offline) > 0 {
-		note = fmt.Sprintf("Host offline for %s. Using the mods from the last sync.", strings.Join(offline, ", "))
-		if synced > 0 {
-			note = fmt.Sprintf("%d up to date. %s", synced, note)
-		}
-	}
-	return note, nil
+	return "Everything is up to date.", nil
 }
 
 func (a *App) startShare(c HostConfig) error {
@@ -464,7 +438,7 @@ func (a *App) startShare(c HostConfig) error {
 	srv := &http.Server{Handler: shareHandler(c, a.scanner, a.advertisedServer), ReadHeaderTimeout: 15 * time.Second}
 	go srv.Serve(ln)
 	a.mu.Lock()
-	a.share, a.sharing, a.set.Host = srv, &c, c
+	a.share, a.shareLn, a.sharing, a.set.Host = srv, ln, &c, c
 	a.set.ShareOnStart = true
 	a.save()
 	a.mu.Unlock()
@@ -525,9 +499,15 @@ func (a *App) refreshPublicIP() {
 
 func (a *App) stopShare() {
 	a.mu.Lock()
-	srv := a.share
-	a.share, a.sharing = nil, nil
+	srv, ln := a.share, a.shareLn
+	a.share, a.shareLn, a.sharing = nil, nil, nil
 	a.mu.Unlock()
+	if ln != nil {
+		// Closed directly as well: a server stopped before it has begun
+		// serving does not yet know about its listener and would leave the
+		// port taken.
+		ln.Close()
+	}
 	if srv != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()

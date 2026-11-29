@@ -1115,8 +1115,8 @@ func TestServerProperties(t *testing.T) {
 	}
 }
 
-// A host that goes offline must not stop friends from playing, and sharing
-// must come back after the launcher restarts.
+// A host that goes offline is reported as a failure, and sharing comes back
+// after the launcher restarts.
 func TestHostOfflineAndResume(t *testing.T) {
 	hostDir := t.TempDir()
 	write(t, filepath.Join(hostDir, "mods", "a.jar"), "a")
@@ -1145,7 +1145,8 @@ func TestHostOfflineAndResume(t *testing.T) {
 		t.Fatalf("want a plain offline message, got %v", err)
 	}
 
-	// Synced once, then offline: Play still goes ahead with what is there.
+	// Synced once, then offline: Play still fails, so nobody plays on
+	// without knowing their mods were not checked.
 	share2 := httptest.NewUnstartedServer(shareHandler(cfg, sc))
 	l, lerr := net.Listen("tcp", "127.0.0.1:"+portText)
 	if lerr != nil {
@@ -1157,16 +1158,11 @@ func TestHostOfflineAndResume(t *testing.T) {
 		t.Fatal(err)
 	}
 	share2.Close()
-	var logged []string
-	note, err := friend.play(id, true, Progress{Log: func(s string) { logged = append(logged, s) }})
-	if err != nil || !strings.Contains(note, "could not be reached") {
-		t.Fatalf("offline play should go ahead with a note: %q, %v", note, err)
-	}
-	if !strings.Contains(strings.Join(logged, "\n"), "Starting with the mods from the last sync") {
-		t.Errorf("log should say what happened: %v", logged)
-	}
-	if _, err := friend.play(id, false, Progress{}); err == nil {
-		t.Error("a sync on its own should still report that the host is offline")
+	for _, launch := range []bool{true, false} {
+		note, err := friend.play(id, launch, Progress{})
+		if err == nil || !strings.Contains(err.Error(), "nothing was synced") {
+			t.Fatalf("play(launch=%v) with the host offline must fail: %q, %v", launch, note, err)
+		}
 	}
 
 	// Sharing is remembered across restarts until stopped on purpose.

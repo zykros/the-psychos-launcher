@@ -49,7 +49,7 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 2. Press **Play**. The Minecraft Launcher opens with the pack ready.
 3. Sign in there the first time, then press Play.
 
-Opening The Psychos also syncs everything you have joined, so mods are current before you reach the Minecraft Launcher. If the host is not sharing at that moment, it says so and keeps the mods from the last sync.
+Opening The Psychos also syncs everything you have joined, so mods are current before you reach the Minecraft Launcher. If the host cannot be reached, that sync and **Play** both fail with a message saying so, rather than quietly carrying on with mods that may be out of date. The files from the last sync are left in place.
 
 Only join people you trust. Mods are programs that run on your computer.
 
