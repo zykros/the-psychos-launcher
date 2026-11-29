@@ -1,12 +1,23 @@
 name: Release
 
-# Builds The Psychos launcher for every platform. Push a tag like
-# "v0.5.0" to publish the binaries as a GitHub release, or run it by
-# hand from the Actions tab to get them as a workflow artifact.
+# Builds The Psychos launcher for every platform.
+#
+# To publish a release, either:
+#   - run this workflow by hand from the Actions tab and enter a version
+#     such as 0.5.0 (it creates the tag v0.5.0 and the release), or
+#   - push a tag such as v0.5.0, or publish a GitHub release with that tag.
+#
+# Run by hand with no version, it only builds and attaches the files to the
+# workflow run.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.5.0 (leave empty to only build)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -20,17 +31,34 @@ jobs:
         with:
           go-version: "1.22"
       - run: go vet ./... && go test ./...
+      - name: Work out the version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          elif [[ -n "$INPUT_VERSION" ]]; then
+            VERSION="${INPUT_VERSION#v}"
+            if gh release view "v$VERSION" >/dev/null 2>&1; then
+              echo "Release v$VERSION already exists; choose a higher version."; exit 1
+            fi
+          fi
+          if [[ -n "$VERSION" && ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version must look like 1.2.3"; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Build
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
           mkdir dist
           FLAGS="-s -w"
-          # A release build carries the tag's version, which is what the
-          # launcher's self-update compares against.
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-            [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must look like v1.2.3"; exit 1; }
-            FLAGS="$FLAGS -X main.version=$VERSION"
-          fi
+          # A release build carries its version, which is what the launcher's
+          # self-update compares against.
+          if [[ -n "$VERSION" ]]; then FLAGS="$FLAGS -X main.version=$VERSION"; fi
           build() { GOOS=$1 GOARCH=$2 CGO_ENABLED=0 go build -trimpath -ldflags "$FLAGS" -o "dist/$3" .; }
           build windows amd64 ThePsychos-windows.exe
           build darwin arm64 ThePsychos-mac-apple-silicon
@@ -42,14 +70,16 @@ jobs:
           name: ThePsychos
           path: dist/
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.ver.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          # Works whether the tag was pushed directly or the release was
-          # drafted on GitHub first (which creates the tag).
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          TAG="v$VERSION"
+          # Works whether the tag was pushed, the release was drafted on
+          # GitHub first, or this run was started by hand with a version.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --title "The Psychos ${GITHUB_REF_NAME#v}" --generate-notes
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "The Psychos $VERSION" --generate-notes
           fi
