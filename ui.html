@@ -130,13 +130,6 @@
   @media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
   .url { display: flex; gap: 8px; align-items: center; margin-top: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 6px 6px 6px 14px; }
   .url code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-family: ui-monospace, Menlo, Consolas, monospace; }
-  .acct { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-  .acct .info { flex: 1 1 200px; min-width: 0; }
-  .acct .info b { display: block; font-size: 16px; overflow-wrap: anywhere; }
-  .acct svg { width: 44px; height: 44px; flex: none; }
-  .code { font: 800 30px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .18em; color: var(--lime);
-    background: var(--bg); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 18px; display: inline-block; margin: 10px 0; }
-  a { color: var(--lime); }
   footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 22px; }
 </style>
 </head>
@@ -166,31 +159,6 @@
       </svg>
       <h1>Same mods as your friends. <em>Every time.</em></h1>
       <p>Add a pack once. Press Play and everything is matched for you.</p>
-    </section>
-
-    <section class="card" id="acct" hidden>
-      <div class="acct" id="acct-out" hidden>
-        <svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#201a2b" stroke="#2d2540"/>
-          <circle cx="22" cy="17" r="6" fill="#b6ff3c"/><path d="M11 34a11 9 0 0 1 22 0z" fill="#8a5cff"/></svg>
-        <div class="info"><b>Sign in to play</b><span class="dim small">Use the Microsoft account that owns Minecraft: Java Edition.</span></div>
-        <button class="primary" id="login-btn">Sign in with Microsoft</button>
-      </div>
-      <div id="acct-code" hidden>
-        <b>Finish signing in on Microsoft's site</b>
-        <div class="dim small">Open <a id="login-url" target="_blank" rel="noopener noreferrer"></a> and enter this code:</div>
-        <div class="code" id="login-code"></div>
-        <div class="row">
-          <button id="login-copy">Copy code</button>
-          <button class="ghost" id="login-cancel">Cancel</button>
-          <span class="dim small">Waiting for you to finish…</span>
-        </div>
-      </div>
-      <div class="acct" id="acct-in" hidden>
-        <span id="acct-avatar"></span>
-        <div class="info"><span class="dim small">Signed in as</span><b id="acct-name"></b></div>
-        <button class="ghost" id="logout-btn">Sign out</button>
-      </div>
-      <div class="msg bad" id="acct-msg" hidden></div>
     </section>
 
     <section class="card">
@@ -238,7 +206,7 @@
           <rect x="4" y="4" width="32" height="32" rx="10" fill="#201a2b" stroke="#2d2540"/>
           <path fill="#b6ff3c" d="M16 12.500v15a1 1 0 0 0 1.500.900l12-7.500a1 1 0 0 0 0-1.800l-12-7.500a1 1 0 0 0-1.500.900z"/>
         </svg>
-        <b>Play</b><span id="step-play">Start it from the Minecraft Launcher</span>
+        <b>Play</b><span>Press Play in the Minecraft Launcher</span>
       </div>
     </div>
 
@@ -255,22 +223,16 @@
             <span id="gtk-handoff">Play adds a profile with the pack's name to the official Minecraft Launcher, where you
             log in and start the game as usual. Close the Minecraft Launcher before pressing Play, or it may overwrite the
             new profile.</span>
-            <span id="gtk-standalone" hidden>Play downloads Minecraft, Java and the mod loader as needed and starts the game
-            directly. Your Microsoft password is only ever typed on Microsoft's own site.</span>
             Only add packs from people you trust: mods are programs.
           </p>
           <label class="field" id="mc-dir-field"><span>Minecraft Launcher data folder</span>
             <div class="row"><input type="text" id="mc-dir"><button id="mc-dir-save">Save</button></div>
           </label>
-          <div class="grid3">
-            <label class="field"><span>Memory for Minecraft (MB)</span><input type="number" id="set-mem" min="1024" max="65536" step="512"></label>
-            <label class="field" style="grid-column: span 2"><span>Microsoft app ID (leave empty unless you were given one)</span>
-              <input type="text" id="set-appid" autocomplete="off" spellcheck="false"></label>
+          <div id="set-installed-field" hidden>
+            <label class="field"><input type="checkbox" id="set-installed">Use the Minecraft Launcher already installed on
+              this computer instead of The Psychos' own copy</label>
+            <div class="msg" id="set-msg" hidden></div>
           </div>
-          <label class="field" id="set-installed-field" hidden><input type="checkbox" id="set-installed">Use the Minecraft Launcher
-            already installed on this computer instead of The Psychos' own copy</label>
-          <button id="set-save">Save settings</button>
-          <div class="msg" id="set-msg" hidden></div>
         </div>
       </details>
       <div class="msg warn small" id="mc-dir-msg" hidden></div>
@@ -414,16 +376,14 @@ $('tab-share').onclick = () => setTab(true);
 // ---- play tab ----
 let packsSig = '';
 function renderPacks() {
-  const needLogin = state.standalone && !state.account;
-  const sig = JSON.stringify([state.packs.map(p => [p.id, p.name, p.loader, p.minecraft, p.mods, p.lastSync && ago(p.lastSync)]), state.job.running, needLogin, state.gameRunning]);
+  const sig = JSON.stringify([state.packs.map(p => [p.id, p.name, p.loader, p.minecraft, p.mods, p.lastSync && ago(p.lastSync)]), state.job.running]);
   if (sig === packsSig) return; // avoid rebuilding buttons under the pointer every second
   packsSig = sig;
   const box = $('packs');
   box.replaceChildren();
   $('nopacks').hidden = state.packs.length > 0;
   for (const p of state.packs) {
-    const play = el('button', { className: 'primary big', disabled: state.job.running || needLogin || state.gameRunning,
-      title: needLogin ? 'Sign in with Microsoft first' : '' }, state.gameRunning ? 'Playing' : '▶ Play');
+    const play = el('button', { className: 'primary big', disabled: state.job.running }, '▶ Play');
     const sync = el('button', { className: 'ghost', textContent: 'Sync only', disabled: state.job.running });
     const rm = el('button', { className: 'ghost', textContent: 'Remove', disabled: state.job.running });
     play.onclick = () => start(p.id, true);
@@ -460,46 +420,16 @@ async function start(id, launch) {
   try { await api('play', { id, launch }); } catch (e) { alert(e.message); }
   refresh();
 }
-// ---- account (standalone mode) ----
-function renderAccount() {
-  $('acct').hidden = !state.standalone;
-  $('step-play').textContent = state.standalone ? 'Minecraft starts by itself' : 'Press Play in the Minecraft Launcher';
-  $('gtk-handoff').hidden = state.standalone || state.portable; $('gtk-standalone').hidden = !state.standalone;
-  $('gtk-portable').hidden = !state.portable;
-  $('mc-dir-field').hidden = state.standalone || state.portable;
+// Which Minecraft Launcher Play hands over to: The Psychos' own copy
+// (Windows) or the one installed on the computer.
+function renderMode() {
+  $('gtk-portable').hidden = !state.portable; $('gtk-handoff').hidden = state.portable;
+  $('mc-dir-field').hidden = state.portable;
   $('set-installed-field').hidden = !state.portableAvailable;
-  if (!state.standalone) return;
-  const login = state.login, pending = !!(login && login.pending);
-  $('acct-in').hidden = !state.account || pending;
-  $('acct-out').hidden = !!state.account || pending;
-  $('acct-code').hidden = !pending;
-  if (state.account && $('acct-name').textContent !== state.account.name) {
-    $('acct-name').textContent = state.account.name;
-    $('acct-avatar').replaceChildren(avatar(state.account.name));
-  }
-  if (pending && $('login-code').textContent !== login.userCode) {
-    $('login-code').textContent = login.userCode;
-    const a = $('login-url');
-    a.textContent = login.url.replace(/^https:\/\//, '');
-    a.href = login.url.startsWith('https://') ? login.url : '#';
-    $('login-copy').textContent = 'Copy code';
-  }
-  if (login && login.error) show($('acct-msg'), login.error, 'bad');
-  else if (pending || state.account) show($('acct-msg'), '');
 }
-$('login-btn').onclick = async e => {
-  e.target.disabled = true;
-  try { await api('login', {}); show($('acct-msg'), ''); } catch (err) { show($('acct-msg'), err.message, 'bad'); }
-  e.target.disabled = false;
-  refresh();
-};
-$('login-copy').onclick = e => navigator.clipboard.writeText($('login-code').textContent).then(() => { e.target.textContent = 'Copied'; });
-$('login-cancel').onclick = $('logout-btn').onclick = async () => { await api('logout', {}); refresh(); };
-$('set-save').onclick = async () => {
-  try {
-    await api('settings', { memoryMB: +$('set-mem').value, msClientId: $('set-appid').value, useInstalledLauncher: $('set-installed').checked });
-    show($('set-msg'), 'Saved.', 'good');
-  } catch (e) { show($('set-msg'), e.message, 'bad'); }
+$('set-installed').onchange = async e => {
+  try { await api('settings', { useInstalledLauncher: e.target.checked }); show($('set-msg'), 'Saved.', 'good'); }
+  catch (err) { show($('set-msg'), err.message, 'bad'); }
   refresh();
 };
 
@@ -611,9 +541,9 @@ async function refresh() {
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;
   if (document.activeElement !== $('mc-dir')) $('mc-dir').value = state.minecraftDir;
-  if (!settingsLoaded) { $('set-mem').value = state.memoryMB; $('set-appid').value = state.msClientId || ''; $('set-installed').checked = !!state.useInstalledLauncher; settingsLoaded = true; }
-  renderAccount();
-  if (!state.minecraftDirFound && !state.standalone && !state.portable)
+  if (!settingsLoaded) { $('set-installed').checked = !!state.useInstalledLauncher; settingsLoaded = true; }
+  renderMode();
+  if (!state.minecraftDirFound && !state.portable)
     show($('mc-dir-msg'), 'Minecraft Launcher folder not found. Run the launcher once, or set its folder under “Good to know & settings”.', 'warn small');
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
   renderPacks(); renderJob(); renderShare();

@@ -6,30 +6,14 @@ You share the mods folder you play with. Friends paste one address into The Psyc
 
 It is one program with no installer and no dependencies. Running it opens its window in your browser.
 
-## Two ways to start the game
-
-- **Standalone** (when the build has a Microsoft app ID, see below): friends sign in with Microsoft inside The Psychos, and it downloads Minecraft, Java and the mod loader and starts the game itself. Nothing else needs to be installed.
-- **Hand-off** (builds without an app ID): The Psychos prepares everything and adds a profile to the official Minecraft Launcher, where the game is started as usual.
-  - **On Windows**, The Psychos downloads its own copy of Mojang's official launcher on first use and keeps it, with its own data, in the settings folder under `minecraft-launcher`. Friends do not need the Minecraft Launcher installed; they sign in once in that copy and press Play. Tick **Use the Minecraft Launcher already installed on this computer** in settings to use an installed launcher instead.
-  - **On macOS and Linux**, it uses the installed Minecraft Launcher.
-
-### Getting a Microsoft app ID
-
-Signing players in requires an application ID registered with Microsoft and approved by Mojang. This is a one-time step for whoever publishes the launcher:
-
-1. In the [Azure portal](https://portal.azure.com), open **App registrations → New registration**. Choose **Personal Microsoft accounts only**. No redirect URI is needed.
-2. In the new app, open **Authentication** and set **Allow public client flows** to **Yes**.
-3. Copy the **Application (client) ID**.
-4. Ask Mojang to allow that ID to use the Minecraft API through their app review form (currently at https://aka.ms/mce-reviewappid). Until they approve it, sign-in fails at the last step with a message saying so.
-5. Add the ID as a repository variable named `MS_CLIENT_ID` (GitHub: **Settings → Secrets and variables → Actions → Variables**). Release builds then include it. To try it before a release, paste it under **Good to know & settings → Microsoft app ID**.
-
-The ID is not a secret. Sign-in uses Microsoft's device code flow: the player types a short code on microsoft.com, so no password ever passes through The Psychos. The resulting session is stored in `account.json` in the launcher's settings folder, readable only by that user. Players must own Minecraft: Java Edition.
-
 ## What it does and does not do
 
+- It **does not replace the Minecraft Launcher or handle your Microsoft login**. It prepares everything and hands over to Mojang's official launcher, where friends sign in with their own account and the game starts as usual. Everyone needs to own Minecraft: Java Edition.
+- **On Windows**, The Psychos downloads its own copy of Mojang's official launcher on first use and keeps it, with its own data, in the settings folder under `minecraft-launcher`. Friends do not need the Minecraft Launcher installed; they sign in once in that copy and press Play. A checkbox under **Good to know & settings** switches to an already installed launcher instead.
+- **On macOS and Linux**, it uses the installed Minecraft Launcher.
 - Each pack gets its **own game folder** (`instances/<pack>` under the launcher's settings folder), so a friend's existing mods, worlds and settings are never touched.
 - Mods that exist on Modrinth are downloaded from Modrinth's CDN; anything else comes straight from you. Every file is checked against a SHA-512 hash before it is kept.
-- Supports Fabric, Quilt, Forge, NeoForge and vanilla. Fabric and Quilt are installed directly. Forge and NeoForge are installed by running their official installer, which needs Java (standalone mode downloads Mojang's own Java for this; hand-off mode uses the one the Minecraft Launcher already downloaded, when found).
+- Supports Fabric, Quilt, Forge, NeoForge and vanilla. Fabric and Quilt are installed directly. Forge and NeoForge are installed by running their official installer, which needs Java. If none is found on the computer, The Psychos downloads Mojang's own Java for that Minecraft version. Nobody has to install Java themselves.
 
 ## For the host (you)
 

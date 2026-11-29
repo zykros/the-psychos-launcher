@@ -21,8 +21,6 @@ jobs:
           go-version: "1.22"
       - run: go vet ./... && go test ./...
       - name: Build
-        env:
-          MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
         run: |
           mkdir dist
           FLAGS="-s -w"
@@ -33,9 +31,6 @@ jobs:
             [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must look like v1.2.3"; exit 1; }
             FLAGS="$FLAGS -X main.version=$VERSION"
           fi
-          # The Microsoft app ID (public, not a secret) switches the launcher
-          # to standalone mode. Set it as the repository variable MS_CLIENT_ID.
-          if [[ -n "$MS_CLIENT_ID" ]]; then FLAGS="$FLAGS -X main.msClientID=$MS_CLIENT_ID"; fi
           build() { GOOS=$1 GOARCH=$2 CGO_ENABLED=0 go build -trimpath -ldflags "$FLAGS" -o "dist/$3" .; }
           build windows amd64 ThePsychos-windows.exe
           build darwin arm64 ThePsychos-mac-apple-silicon

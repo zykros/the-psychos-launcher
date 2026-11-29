@@ -1,11 +1,15 @@
 package main
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -244,43 +248,6 @@ func TestExport(t *testing.T) {
 	}
 }
 
-func TestMavenPathAndRules(t *testing.T) {
-	cases := map[string]string{
-		"net.fabricmc:fabric-loader:0.16.9":        "net/fabricmc/fabric-loader/0.16.9/fabric-loader-0.16.9.jar",
-		"org.lwjgl:lwjgl:3.3.3:natives-linux":      "org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-linux.jar",
-		"net.minecraft:client:1.20.1:mappings@txt": "net/minecraft/client/1.20.1/client-1.20.1-mappings.txt",
-	}
-	for in, want := range cases {
-		if got, err := mavenPath(in); err != nil || got != want {
-			t.Errorf("mavenPath(%q) = %q, %v", in, got, err)
-		}
-	}
-	for _, bad := range []string{"a:b", "..:x:1", "a:../../x:1", "a:b:c:d:e", "a:b:1/../../2"} {
-		if p, err := mavenPath(bad); err == nil {
-			t.Errorf("mavenPath(%q) should fail, got %q", bad, p)
-		}
-	}
-	var rules []rule
-	json.Unmarshal([]byte(`[{"action":"allow"},{"action":"disallow","os":{"name":"`+osName()+`"}}]`), &rules)
-	if rulesAllow(rules) {
-		t.Error("a disallow rule for this OS should win")
-	}
-	json.Unmarshal([]byte(`[{"action":"allow","os":{"name":"not-this-os"}}]`), &rules)
-	if rulesAllow(rules) {
-		t.Error("an allow rule for another OS should not apply")
-	}
-	json.Unmarshal([]byte(`[{"action":"allow","features":{"is_demo_user":true}}]`), &rules)
-	if rulesAllow(rules) {
-		t.Error("feature-gated entries are never enabled")
-	}
-	args := expandArgs([]json.RawMessage{json.RawMessage(`"--a"`),
-		json.RawMessage(`{"rules":[{"action":"allow","features":{"is_demo_user":true}}],"value":"--demo"}`),
-		json.RawMessage(`{"rules":[{"action":"allow","os":{"name":"` + osName() + `"}}],"value":["--b","--c"]}`)})
-	if strings.Join(args, " ") != "--a --b --c" {
-		t.Errorf("expandArgs = %v", args)
-	}
-}
-
 func TestPortableLauncher(t *testing.T) {
 	program := "MZ" + strings.Repeat("x", 600<<10)
 	serve := program
@@ -339,13 +306,66 @@ func TestPortableLauncher(t *testing.T) {
 		t.Fatalf("the player's own launcher folder must stay untouched, found %v", entries)
 	}
 
-	// Opting out, or having a Microsoft app ID, turns portable mode off.
+	// Opting out switches back to the installed launcher.
 	a.set.UseInstalledLauncher = true
 	if a.portable() {
 		t.Fatal("opt-out should disable portable mode")
 	}
-	a.set.UseInstalledLauncher, a.set.MSClientID = false, "some-app-id"
-	if a.portable() {
-		t.Fatal("standalone mode should take precedence over portable mode")
+}
+
+func TestEnsureJava(t *testing.T) {
+	javaBin, lib := "#!java", "lib-bytes"
+	sum := func(s string) string { h := sha1.Sum([]byte(s)); return hex.EncodeToString(h[:]) }
+	exeRel := "bin/java"
+	switch runtime.GOOS {
+	case "windows":
+		exeRel = "bin/java.exe"
+	case "darwin":
+		exeRel = "jre.bundle/Contents/Home/bin/java"
+	}
+	hits := 0
+	mux := http.NewServeMux()
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	mux.HandleFunc("/versions", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"versions":[{"id":"1.21.1","url":"%s/1.21.1.json"},{"id":"1.0","url":"%s/1.0.json"}]}`, srv.URL, srv.URL)
+	})
+	mux.HandleFunc("/1.21.1.json", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"javaVersion":{"component":"java-runtime-delta","majorVersion":21}}`))
+	})
+	mux.HandleFunc("/1.0.json", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) })
+	mux.HandleFunc("/runtimes", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"plat":{"java-runtime-delta":[{"manifest":{"url":"%s/manifest","sha1":"m1"}}],"jre-legacy":[]}}`, srv.URL)
+	})
+	mux.HandleFunc("/manifest", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"files":{"lib":{"type":"directory"},
+			"%s":{"type":"file","executable":true,"downloads":{"raw":{"url":"%s/f/java","sha1":"%s"}}},
+			"lib/rt.bin":{"type":"file","downloads":{"raw":{"url":"%s/f/lib","sha1":"%s"}}}}}`, exeRel, srv.URL, sum(javaBin), srv.URL, sum(lib))
+	})
+	mux.HandleFunc("/f/java", func(w http.ResponseWriter, r *http.Request) { hits++; w.Write([]byte(javaBin)) })
+	mux.HandleFunc("/f/lib", func(w http.ResponseWriter, r *http.Request) { hits++; w.Write([]byte(lib)) })
+	oldV, oldR, oldP := versionManifestURL, javaRuntimesURL, javaPlatform
+	versionManifestURL, javaRuntimesURL, javaPlatform = srv.URL+"/versions", srv.URL+"/runtimes", "plat"
+	defer func() { versionManifestURL, javaRuntimesURL, javaPlatform = oldV, oldR, oldP }()
+
+	root := t.TempDir()
+	exe, err := ensureJava(root, "1.21.1", Progress{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read(t, exe) != javaBin || read(t, filepath.Join(root, "java-runtime-delta", "lib", "rt.bin")) != lib {
+		t.Fatal("runtime files not downloaded")
+	}
+	if st, _ := os.Stat(exe); runtime.GOOS != "windows" && st.Mode()&0o100 == 0 {
+		t.Error("java should be executable")
+	}
+	if _, err := ensureJava(root, "1.21.1", Progress{}); err != nil || hits != 2 {
+		t.Fatalf("a complete runtime should not be downloaded again (hits=%d, err=%v)", hits, err)
+	}
+	if _, err := ensureJava(root, "1.0", Progress{}); err == nil {
+		t.Error("a version with no Java for this platform should fail clearly")
+	}
+	if _, err := ensureJava(root, "9.9", Progress{}); err == nil {
+		t.Error("an unknown Minecraft version should fail")
 	}
 }
