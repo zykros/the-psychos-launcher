@@ -43,6 +43,13 @@ func TestPlayers(t *testing.T) {
 		t.Fatal("a bad name should be refused")
 	}
 
+	if _, err := a.teleport("Steve", "Alex"); err == nil || !strings.Contains(err.Error(), "not running") {
+		t.Fatalf("teleport while stopped: %v", err)
+	}
+	if _, err := a.teleport("Steve", "Steve"); err == nil {
+		t.Fatal("a player cannot be teleported to themselves")
+	}
+
 	// Reset removes only that player's files.
 	if _, err := a.playerAction("steve", "reset"); err != nil {
 		t.Fatal(err)

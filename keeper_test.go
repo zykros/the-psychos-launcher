@@ -97,6 +97,13 @@ func TestServerOutlivesLauncher(t *testing.T) {
 	}
 	// Who is online is asked afresh, so someone who joined in between is known.
 	waitFor(t, "the player list", func() bool { n := second.server.onlineNames(); return n["Zavi"] && n["Alex_99"] })
+	if note, err := second.teleport("Zavi", "Alex_99"); err != nil || note != "Teleported Zavi to Alex_99." {
+		t.Fatalf("teleport: %q %v", note, err)
+	}
+	waitFor(t, "the teleport to arrive", func() bool { return strings.Contains(console(second), "got tp Zavi Alex_99") })
+	if _, err := second.teleport("Zavi", "Nobody"); err == nil {
+		t.Fatal("teleporting to someone who is not online should be refused")
+	}
 	if err := second.startServer(); err == nil {
 		t.Fatal("starting a second server over the running one should be refused")
 	}

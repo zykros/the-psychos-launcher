@@ -1017,7 +1017,13 @@ func (a *App) uiHandler(token string) http.Handler {
 	})
 	api("server/players", func(map[string]any) (any, error) { return a.players() })
 	api("server/player", func(b map[string]any) (any, error) {
-		note, err := a.playerAction(str(b, "name"), str(b, "action"))
+		var note string
+		var err error
+		if str(b, "action") == "tp" {
+			note, err = a.teleport(str(b, "name"), str(b, "to"))
+		} else {
+			note, err = a.playerAction(str(b, "name"), str(b, "action"))
+		}
 		if err != nil {
 			return nil, err
 		}

@@ -150,6 +150,7 @@
   .player.on .dot { background: var(--lime); box-shadow: 0 0 8px rgba(182, 255, 60, .6); }
   .player .acts { display: flex; gap: 6px; flex-wrap: wrap; }
   .player .acts button { padding: 5px 11px; font-size: 13px; }
+  .player .acts select.tp { width: auto; padding: 5px 28px 5px 11px; font-size: 13px; font-weight: 600; }
   .player .acts button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .chip.warnc { color: var(--warn); border-color: rgba(255, 190, 80, .4); } .chip.badc { color: var(--bad); border-color: var(--bad); }
   .modsearch { display: flex; gap: 8px; margin-top: 8px; }
@@ -1151,9 +1152,9 @@ async function loadPlayers() {
   catch (e) { players = null; playersSig = ''; $('pl-list').replaceChildren(); $('pl-none').hidden = true; show($('pl-hint'), e.message, 'dim small'); return; }
   renderPlayers();
 }
-async function playerDo(name, action, ask) {
+async function playerDo(name, action, ask, to) {
   if (ask && !confirm(ask)) return;
-  try { const r = await api('server/player', { name, action }); show($('pl-msg'), r.note, 'good'); }
+  try { const r = await api('server/player', { name, action, to }); show($('pl-msg'), r.note, 'good'); }
   catch (e) { show($('pl-msg'), e.message, 'bad'); }
   playersSig = '';
   loadPlayers();
@@ -1181,6 +1182,22 @@ function renderPlayers() {
     if (p.banned) chips.push(el('span', { className: 'chip badc', textContent: 'banned' }));
     chips.push(el('span', { className: 'chip', textContent: p.online ? 'online now' : p.lastSeen ? 'last played ' + ago(p.lastSeen) : 'no saved progress' }));
     const acts = [];
+    // Teleporting needs two people in the game: send this player to
+    // another, or bring another to this one.
+    const others = list.filter(o => o.online && o.name !== p.name);
+    if (p.online && others.length && run) {
+      const sel = el('select', { className: 'tp', ariaLabel: 'Teleport ' + p.name });
+      sel.append(el('option', { value: '', textContent: 'Teleport…' }));
+      const group = (label, make) => {
+        const g = el('optgroup', { label });
+        for (const o of others) g.append(el('option', { value: make(o.name), textContent: o.name }));
+        sel.append(g);
+      };
+      group(`Send ${p.name} to`, n => p.name + ' ' + n);
+      group(`Bring to ${p.name}`, n => n + ' ' + p.name);
+      sel.onchange = () => { const [who, to] = sel.value.split(' '); if (who) playerDo(who, 'tp', '', to); sel.value = ''; };
+      acts.push(sel);
+    }
     if (p.online) acts.push(btn('Kick', 'kick'));
     acts.push(p.op ? btn('Remove operator', 'deop') : btn('Make operator', 'op'));
     acts.push(p.whitelisted ? btn('Un-whitelist', 'unwhitelist') : btn('Whitelist', 'whitelist'));

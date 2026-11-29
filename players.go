@@ -224,6 +224,26 @@ func (a *App) playerAction(name, action string) (string, error) {
 	return fmt.Sprintf(c[1], name), nil
 }
 
+// teleport moves one online player to where another is.
+func (a *App) teleport(who, to string) (string, error) {
+	if !playerNameRe.MatchString(who) || !playerNameRe.MatchString(to) || who == to {
+		return "", errors.New("choose two different players")
+	}
+	if status, _ := a.server.snapshot(); status != serverRunning {
+		return "", errors.New("the server is not running")
+	}
+	online := a.server.onlineNames()
+	for _, n := range []string{who, to} {
+		if !online[n] {
+			return "", fmt.Errorf("%s is not online", n)
+		}
+	}
+	if err := a.serverCommand(fmt.Sprintf("tp %s %s", who, to)); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Teleported %s to %s.", who, to), nil
+}
+
 // resetPlayer removes a player's saved progress (inventory, position,
 // statistics, advancements), so they start over the next time they join.
 // Someone who is online is kicked first: the server saves a player as they

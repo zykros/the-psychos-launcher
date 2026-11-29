@@ -73,6 +73,7 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 The Server tab has a **Players** view beside the server's own settings. It lists everyone the server knows: who is online now, who has played, and who is an operator, whitelisted or banned.
 
 - **Kick**, **Ban / Unban**, **Make / Remove operator** and **Whitelist / Un-whitelist** are typed into the running server for you, so the server has to be running. The box below the list does the same for someone who has not joined yet.
+- **Teleport…** appears on a player's row when at least two people are in the game: send that player to another, or bring another to them.
 - **Reset character** removes one player's saved progress on this server (inventory, ender chest, position, experience, statistics, advancements, and files mods keep under the player's name), so they start over the next time they join. This is the fix when a player's data is corrupted and they cannot join. It works with the server stopped too; a player who is online is kicked first. What they built stays. The old files are moved to `player-resets` in the server folder rather than deleted.
 - **Only whitelisted players can join** switches the whitelist on or off. Turned on while the server runs, it also removes anyone online who is not on the list, so whitelist your friends and yourself first.
 
