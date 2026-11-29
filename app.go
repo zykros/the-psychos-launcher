@@ -754,6 +754,7 @@ func (a *App) uiHandler(token string) http.Handler {
 		go a.backupNow()
 		return nil, nil
 	})
+	api("server/restore", func(b map[string]any) (any, error) { return nil, a.restoreBackup(str(b, "name")) })
 	api("server/backup-every", func(b map[string]any) (any, error) {
 		every, _ := b["minutes"].(float64)
 		a.mu.Lock()

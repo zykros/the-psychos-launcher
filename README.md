@@ -45,7 +45,7 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 - **Settings** covers the server name, port, max players, difficulty, game mode and PvP. They are saved into `server.properties`, which the launcher creates before the first start; every other line in that file is left alone. `server-ip` there is meant to stay empty.
 - The world, `server.properties` and logs live in the server folder (**Open server folder**), separate from your own game. Friends outside your network need the server port forwarded, or a tunnel.
 - **Stop server** saves and stops the server, and stops sharing with it. (Closing The Psychos does the same.)
-- **World backups**: while the server runs, the world is backed up automatically (every hour by default; the interval can be changed or turned off), and **Back up now** makes one on demand. Each backup is a zip in the server folder's `backups`; the newest 3 are kept. The running server is told to finish saving first, so a backup is a consistent copy. To restore one, stop the server, replace the world folder with the one from the zip, and start again.
+- **World backups**: while the server runs, the world is backed up automatically (every hour by default; the interval can be changed or turned off), and **Back up now** makes one on demand. Each backup is a zip in the server folder's `backups`; the newest 3 are kept. The running server is told to finish saving first, so a backup is a consistent copy. **Restore** next to a backup puts the world back to it: the server has to be stopped, and the world being replaced is kept beside it as `<world>-before-restore` (one copy) in case you change your mind.
 
 ## For friends
 

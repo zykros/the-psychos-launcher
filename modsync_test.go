@@ -1489,3 +1489,89 @@ func TestBackupOfRunningServer(t *testing.T) {
 		t.Fatal("the interval should count from the newest backup")
 	}
 }
+
+func TestRestoreBackup(t *testing.T) {
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.set.Host.ID = "r1"
+	dir := a.serverDir()
+	world := filepath.Join(dir, "world")
+	write(t, filepath.Join(world, "level.dat"), "day 1")
+	write(t, filepath.Join(world, "region", "r.0.0.mca"), "old chunks")
+	write(t, filepath.Join(world, "session.lock"), "lock")
+	name, err := zipWorld(dir, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Time passes: the world changes after the backup.
+	write(t, filepath.Join(world, "level.dat"), "day 50")
+	write(t, filepath.Join(world, "region", "r.1.1.mca"), "new chunks")
+	os.Remove(filepath.Join(world, "region", "r.0.0.mca"))
+
+	// Not while the server runs.
+	a.server.status = serverRunning
+	if err := a.restoreBackup(name); err == nil || !strings.Contains(err.Error(), "stop the server") {
+		t.Fatalf("restore with the server running must be refused, got %v", err)
+	}
+	a.server.status = serverStopped
+	if err := a.restoreBackup("nope.zip"); err == nil {
+		t.Fatal("an unknown backup must be refused")
+	}
+	if err := a.restoreBackup("../../etc/passwd"); err == nil {
+		t.Fatal("a name outside the backups folder must be refused")
+	}
+
+	if err := a.restoreBackup(name); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, filepath.Join(world, "level.dat")) != "day 1" || read(t, filepath.Join(world, "region", "r.0.0.mca")) != "old chunks" {
+		t.Fatal("the world was not put back to the backup")
+	}
+	if exists(filepath.Join(world, "region", "r.1.1.mca")) {
+		t.Fatal("files newer than the backup should be gone from the restored world")
+	}
+	// What was replaced is kept, so the restore can be undone.
+	aside := world + "-before-restore"
+	if read(t, filepath.Join(aside, "level.dat")) != "day 50" || !exists(filepath.Join(aside, "region", "r.1.1.mca")) {
+		t.Fatal("the replaced world should be kept as world-before-restore")
+	}
+	if exists(filepath.Join(dir, ".restore-tmp")) {
+		t.Fatal("no temporary folder should be left behind")
+	}
+	_, lines := a.server.snapshot()
+	if !strings.Contains(strings.Join(lines, "\n"), "Restored the world from "+name) {
+		t.Errorf("the console should record the restore: %v", lines)
+	}
+
+	// A second restore replaces the kept copy rather than piling them up.
+	write(t, filepath.Join(world, "level.dat"), "day 2")
+	if err := a.restoreBackup(name); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, filepath.Join(aside, "level.dat")) != "day 2" {
+		t.Fatal("the kept copy should be the world most recently replaced")
+	}
+
+	// A zip that is not one of ours, or that reaches outside, changes nothing.
+	bad := func(file string, entries map[string]string) {
+		t.Helper()
+		f, _ := os.Create(filepath.Join(backupsDir(dir), file))
+		zw := zip.NewWriter(f)
+		for n, body := range entries {
+			w, _ := zw.Create(n)
+			w.Write([]byte(body))
+		}
+		zw.Close()
+		f.Close()
+		before := read(t, filepath.Join(world, "level.dat"))
+		if err := a.restoreBackup(file); err == nil {
+			t.Errorf("%s should be refused", file)
+		}
+		if read(t, filepath.Join(world, "level.dat")) != before || exists(filepath.Join(filepath.Dir(dir), "escaped.txt")) {
+			t.Errorf("%s: a refused restore must leave the world alone and write nothing outside", file)
+		}
+	}
+	bad("escape.zip", map[string]string{"world/../../escaped.txt": "x"})
+	bad("two-tops.zip", map[string]string{"world/level.dat": "a", "other/level.dat": "b"})
+	bad("flat.zip", map[string]string{"level.dat": "a"})
+	bad("empty.zip", nil)
+}

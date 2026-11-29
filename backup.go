@@ -232,3 +232,114 @@ func (a *App) watchBackups() {
 		}
 	}
 }
+
+// restoreBackup puts the world back to how it was in the named backup. The
+// server must be stopped. The world being replaced is not thrown away: it
+// is kept next to it as "<world>-before-restore" (one copy, replaced by the
+// next restore), so a restore can itself be undone by hand.
+func (a *App) restoreBackup(name string) error {
+	dir := a.serverDir()
+	if dir == "" {
+		return errors.New("set up your pack on the Share tab first")
+	}
+	if status, _ := a.server.snapshot(); status != serverStopped {
+		return errors.New("stop the server before restoring a backup")
+	}
+	known := false
+	for _, b := range listBackups(dir) {
+		known = known || b.Name == name
+	}
+	if !known {
+		return errors.New("that backup is no longer there")
+	}
+	a.mu.Lock()
+	if a.backupBusy {
+		a.mu.Unlock()
+		return errors.New("a backup is being made or restored; try again in a moment")
+	}
+	a.backupBusy, a.backupError = true, ""
+	a.mu.Unlock()
+	err := restoreWorld(dir, name)
+	a.mu.Lock()
+	a.backupBusy = false
+	if err != nil {
+		a.backupError = err.Error()
+	}
+	a.mu.Unlock()
+	if err != nil {
+		a.server.log("Restore failed: %v", err)
+		return err
+	}
+	a.server.log("Restored the world from %s. The world it replaced is kept as %s-before-restore.", name, worldName(dir))
+	return nil
+}
+
+// restoreWorld unpacks a backup beside the world and then swaps the two, so
+// a backup that turns out to be unreadable never costs the current world.
+func restoreWorld(serverDir, name string) error {
+	zr, err := zip.OpenReader(filepath.Join(backupsDir(serverDir), name))
+	if err != nil {
+		return fmt.Errorf("that backup could not be opened: %w", err)
+	}
+	defer zr.Close()
+	tmp := filepath.Join(serverDir, ".restore-tmp")
+	os.RemoveAll(tmp)
+	defer os.RemoveAll(tmp)
+
+	// A backup holds one folder: the world, under the name it had then.
+	top := ""
+	var budget int64 = 64 << 30
+	for _, f := range zr.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		first, _, ok := strings.Cut(f.Name, "/")
+		if !ok || !safeRel(f.Name) || !isSafeName(first) || (top != "" && first != top) {
+			return errors.New("that file is not a world backup made by The Psychos")
+		}
+		top = first
+		dst := filepath.Join(tmp, filepath.FromSlash(f.Name))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return err
+		}
+		in, err := f.Open()
+		if err != nil {
+			return fmt.Errorf("the backup is damaged: %w", err)
+		}
+		out, err := os.Create(dst)
+		var n int64
+		if err == nil {
+			n, err = io.Copy(out, io.LimitReader(in, budget+1))
+			if cerr := out.Close(); err == nil {
+				err = cerr
+			}
+		}
+		in.Close()
+		if budget -= n; err == nil && budget < 0 {
+			err = errors.New("the backup is unreasonably large")
+		}
+		if err != nil {
+			return fmt.Errorf("the backup could not be unpacked: %w", err)
+		}
+		os.Chtimes(dst, f.Modified, f.Modified)
+	}
+	if top == "" {
+		return errors.New("that backup is empty")
+	}
+
+	world := filepath.Join(serverDir, worldName(serverDir))
+	aside := world + "-before-restore"
+	if _, err := os.Stat(world); err == nil {
+		if err := os.RemoveAll(aside); err != nil {
+			return err
+		}
+		if err := os.Rename(world, aside); err != nil {
+			return fmt.Errorf("the current world could not be moved aside (is something still using it?): %w", err)
+		}
+	}
+	if err := os.Rename(filepath.Join(tmp, top), world); err != nil {
+		os.Rename(aside, world) // put the current world back
+		return err
+	}
+	return nil
+}
