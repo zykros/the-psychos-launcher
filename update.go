@@ -18,8 +18,9 @@ import (
 	"time"
 )
 
-// Self-update: on startup the launcher looks at this project's GitHub
-// releases and replaces itself when a newer one exists. Overridable in tests.
+// Self-update: the launcher looks at this project's GitHub releases and,
+// when a newer one exists, downloads it, swaps it in and restarts into it.
+// Overridable in tests.
 var (
 	releasesAPI    = "https://api.github.com/repos/zykros/the-psychos-launcher/releases?per_page=30"
 	downloadPrefix = "https://github.com/zykros/the-psychos-launcher/releases/download/"
@@ -130,17 +131,39 @@ func findUpdate(ctx context.Context, current string) (*updateInfo, error) {
 	return best, nil
 }
 
-// applyUpdate downloads the new build, checks it against the release's
-// checksum list, confirms it runs, then swaps it in for exe.
-func applyUpdate(exe string, info *updateInfo) error {
+// currentExe is the program file this launcher is running from.
+func currentExe() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	return exe, nil
+}
+
+func newBuildPath(exe string) string {
+	if strings.HasSuffix(strings.ToLower(exe), ".exe") {
+		return exe[:len(exe)-4] + ".new.exe"
+	}
+	return exe + ".new"
+}
+
+func oldBuildPath(exe string) string { return exe + ".old" }
+
+// downloadUpdate fetches the new build next to exe, checks it against the
+// release's checksum list and confirms it runs. progress is called as bytes
+// arrive (total is 0 when the size is unknown).
+func downloadUpdate(exe string, info *updateInfo, progress func(done, total int64)) (string, error) {
 	resp, err := httpGet(info.ChecksumsURL)
 	if err != nil {
-		return err
+		return "", err
 	}
 	sums, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	resp.Body.Close()
 	if err != nil {
-		return err
+		return "", err
 	}
 	want := ""
 	for _, line := range strings.Split(string(sums), "\n") {
@@ -150,43 +173,73 @@ func applyUpdate(exe string, info *updateInfo) error {
 		}
 	}
 	if len(want) != 64 {
-		return errors.New("release has no checksum for this platform")
+		return "", errors.New("release has no checksum for this platform")
 	}
 
-	newPath := exe + ".new"
-	if runtime.GOOS == "windows" {
-		newPath = strings.TrimSuffix(exe, ".exe") + ".new.exe"
-	}
-	defer os.Remove(newPath)
+	newPath := newBuildPath(exe)
 	resp, err = httpGet(info.BinaryURL)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer resp.Body.Close()
 	out, err := os.OpenFile(newPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
 	if err != nil {
-		return err
+		return "", err
 	}
 	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(out, h), io.LimitReader(resp.Body, 200<<20))
+	total := resp.ContentLength
+	if total < 0 {
+		total = 0 // size not announced
+	}
+	var done int64
+	buf := make([]byte, 128<<10)
+	for err == nil && done <= 200<<20 {
+		n, rerr := resp.Body.Read(buf)
+		if n > 0 {
+			h.Write(buf[:n])
+			if _, werr := out.Write(buf[:n]); werr != nil {
+				err = werr
+			}
+			done += int64(n)
+			if progress != nil {
+				progress(done, total)
+			}
+		}
+		if rerr == io.EOF {
+			break
+		}
+		if rerr != nil {
+			err = rerr
+		}
+	}
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
+	if err == nil && hex.EncodeToString(h.Sum(nil)) != want {
+		err = errors.New("downloaded update did not match its checksum")
+	}
+	if err == nil {
+		// Make sure the new build actually starts before trusting it.
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		got, rerr := exec.CommandContext(ctx, newPath, "version").Output()
+		cancel()
+		if rerr != nil || strings.TrimSpace(string(got)) != info.Version {
+			err = errors.New("downloaded update did not run correctly")
+		}
+	}
 	if err != nil {
-		return err
+		os.Remove(newPath)
+		return "", err
 	}
-	if hex.EncodeToString(h.Sum(nil)) != want {
-		return errors.New("downloaded update did not match its checksum")
-	}
-	// Make sure the new build actually starts before trusting it.
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	got, err := exec.CommandContext(ctx, newPath, "version").Output()
-	if err != nil || strings.TrimSpace(string(got)) != info.Version {
-		return errors.New("downloaded update did not run correctly")
-	}
-	// A running program can be renamed (even on Windows) but not overwritten.
-	old := exe + ".old"
+	return newPath, nil
+}
+
+// swapUpdate puts the downloaded build in place of the running one. A
+// running program cannot be deleted or overwritten on Windows, but it can be
+// renamed, so the old build is moved aside; the new build deletes it as soon
+// as this one has exited.
+func swapUpdate(exe, newPath string) error {
+	old := oldBuildPath(exe)
 	os.Remove(old)
 	if err := os.Rename(exe, old); err != nil {
 		return err
@@ -198,39 +251,189 @@ func applyUpdate(exe string, info *updateInfo) error {
 	return nil
 }
 
-// selfUpdate checks for a newer release and, if one installs cleanly, runs
-// it in place of this process. It returns true when the new build ran (and
-// has since exited). Any problem leaves the current build running.
-func selfUpdate(args []string) bool {
-	exe, err := os.Executable()
+// removeOldBuild deletes the build this one replaced, retrying while the
+// previous launcher is still on its way out.
+func removeOldBuild() {
+	exe, err := currentExe()
 	if err != nil {
-		return false
+		return
 	}
-	if real, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = real
+	os.Remove(newBuildPath(exe)) // a download that was interrupted
+	old := oldBuildPath(exe)
+	for i := 0; i < 240; i++ {
+		if err := os.Remove(old); err == nil || os.IsNotExist(err) {
+			return
+		}
+		time.Sleep(500 * time.Millisecond)
 	}
-	os.Remove(exe + ".old") // left over from a previous update
-	if os.Getenv("MODSYNC_NO_UPDATE") != "" {
-		return false
+}
+
+// updateState is what the window shows at the bottom of the page.
+type updateState struct {
+	Status     string `json:"status"` // "", checking, current, available, downloading, ready, restarting, error
+	Latest     string `json:"latest,omitempty"`
+	Done       int64  `json:"done"`
+	Total      int64  `json:"total"`
+	Error      string `json:"error,omitempty"`
+	RestartURL string `json:"restartUrl,omitempty"` // where the window should go once the new build is up
+}
+
+func (a *App) setUpdate(fn func(u *updateState)) {
+	a.mu.Lock()
+	fn(&a.update)
+	a.mu.Unlock()
+}
+
+// checkForUpdate looks for a newer release. With install it also downloads
+// it and, unless something is being hosted, restarts into it; otherwise the
+// update waits (status "ready") until the player chooses to restart.
+func (a *App) checkForUpdate(install bool) {
+	a.mu.Lock()
+	if a.updateBusy {
+		a.mu.Unlock()
+		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	a.updateBusy = true
+	ready := a.update.Status == "ready" && a.updateFile != ""
+	a.mu.Unlock()
+	defer func() {
+		a.mu.Lock()
+		a.updateBusy = false
+		a.mu.Unlock()
+	}()
+	if ready { // already downloaded; nothing to look up again
+		return
+	}
+
+	a.setUpdate(func(u *updateState) { *u = updateState{Status: "checking"} })
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	info, err := findUpdate(ctx, version)
 	cancel()
-	if err != nil || info == nil {
-		return false
+	if err != nil {
+		a.setUpdate(func(u *updateState) {
+			*u = updateState{Status: "error", Error: "Could not check for updates: " + err.Error()}
+		})
+		return
 	}
-	fmt.Printf("Updating %s from %s to %s...\n", appName, version, info.Version)
-	if err := applyUpdate(exe, info); err != nil {
-		fmt.Println("Update skipped:", err)
-		return false
+	if info == nil {
+		a.setUpdate(func(u *updateState) { *u = updateState{Status: "current"} })
+		return
 	}
-	cmd := exec.Command(exe, args...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	cmd.Env = append(os.Environ(), "MODSYNC_NO_UPDATE=1") // one update per launch
+	if !install {
+		a.setUpdate(func(u *updateState) { *u = updateState{Status: "available", Latest: info.Version} })
+		return
+	}
+	exe, err := currentExe()
+	if err == nil {
+		a.setUpdate(func(u *updateState) { *u = updateState{Status: "downloading", Latest: info.Version} })
+		var newPath string
+		newPath, err = downloadUpdate(exe, info, func(done, total int64) {
+			a.setUpdate(func(u *updateState) { u.Done, u.Total = done, total })
+		})
+		if err == nil {
+			a.mu.Lock()
+			a.updateFile = newPath
+			a.update = updateState{Status: "ready", Latest: info.Version}
+			a.mu.Unlock()
+		}
+	}
+	if err != nil {
+		a.setUpdate(func(u *updateState) {
+			*u = updateState{Status: "error", Latest: info.Version, Error: "Update failed: " + err.Error()}
+		})
+		return
+	}
+	// Restart once nothing is in the way. A sync that is just finishing is
+	// worth waiting for; sharing or a running server is the player's call,
+	// so then the update stays ready with a Restart button.
+	for i := 0; i < 180; i++ {
+		status, _ := a.server.snapshot()
+		a.mu.Lock()
+		hosting, syncing := a.sharing != nil || status != serverStopped, a.job.Running
+		a.mu.Unlock()
+		if hosting {
+			return
+		}
+		if !syncing {
+			a.restartIntoUpdate()
+			return
+		}
+		time.Sleep(time.Second)
+	}
+}
+
+// restartIntoUpdate swaps in the downloaded build, starts it, hands the
+// window over to it and quits this one.
+func (a *App) restartIntoUpdate() {
+	a.mu.Lock()
+	newPath, latest := a.updateFile, a.update.Latest
+	hasWindow := a.windows > 0
+	ownURL := a.windowURL
+	if newPath == "" || a.update.Status != "ready" {
+		a.mu.Unlock()
+		return
+	}
+	a.update = updateState{Status: "restarting", Latest: latest}
+	a.updateFile = ""
+	a.mu.Unlock()
+	fail := func(err error) {
+		a.setUpdate(func(u *updateState) {
+			*u = updateState{Status: "error", Latest: latest, Error: "Update failed: " + err.Error()}
+		})
+	}
+	exe, err := currentExe()
+	if err == nil {
+		err = swapUpdate(exe, newPath)
+	}
+	if err != nil {
+		fail(err)
+		return
+	}
+	// The new build takes over this window when there is one, and opens its
+	// own otherwise.
+	mode := "window"
+	if hasWindow {
+		mode = "takeover"
+	}
+	cmd := exec.Command(exe)
+	cmd.Env = append(os.Environ(), "MODSYNC_RESTART="+mode)
 	if err := cmd.Start(); err != nil {
-		fmt.Println("Updated. Close and reopen", appName, "to use the new version.")
-		return false
+		fail(fmt.Errorf("the new version is installed but could not be started (%v); close and reopen %s", err, appName))
+		return
 	}
-	cmd.Wait()
-	return true
+	go cmd.Wait()
+	// The new build announces itself by rewriting running.json.
+	next := ""
+	for i := 0; i < 80 && next == ""; i++ {
+		time.Sleep(250 * time.Millisecond)
+		if info, ok := a.readRunning(); ok && info.URL+"/#"+info.Token != ownURL {
+			next = info.URL + "/#" + info.Token
+		}
+	}
+	if next == "" {
+		fail(fmt.Errorf("the new version is installed but did not start; close and reopen %s", appName))
+		return
+	}
+	a.setUpdate(func(u *updateState) { u.RestartURL = next })
+	// The window moving over to the new build ends this one; quit regardless
+	// after a moment in case there was no window to move.
+	time.Sleep(10 * time.Second)
+	a.requestQuit()
+}
+
+// watchForUpdates keeps the launcher current by itself: it checks at startup
+// and every few hours while left open, installing what it finds.
+func (a *App) watchForUpdates() {
+	if os.Getenv("MODSYNC_NO_UPDATE") != "" {
+		return
+	}
+	for {
+		a.mu.Lock()
+		idle := a.update.Status == "" || a.update.Status == "current" || a.update.Status == "error"
+		a.mu.Unlock()
+		if idle {
+			a.checkForUpdate(true)
+		}
+		time.Sleep(3 * time.Hour)
+	}
 }

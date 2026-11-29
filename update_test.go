@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -77,7 +78,10 @@ func TestSelfUpdate(t *testing.T) {
 	}
 	mux.HandleFunc("/releases", func(w http.ResponseWriter, r *http.Request) { json.NewEncoder(w).Encode(releases) })
 	served := newBin
-	mux.HandleFunc("/dl/v9.9.9/bin", func(w http.ResponseWriter, r *http.Request) { w.Write(served) })
+	mux.HandleFunc("/dl/v9.9.9/bin", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", strconv.Itoa(len(served)))
+		w.Write(served)
+	})
 	mux.HandleFunc("/dl/v9.9.9/sums", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(sums)) })
 
 	info, err := findUpdate(context.Background(), "0.2.0")
@@ -91,26 +95,41 @@ func TestSelfUpdate(t *testing.T) {
 	exe := filepath.Join(dir, "launcher")
 	os.WriteFile(exe, []byte("old build"), 0o755)
 
-	// A tampered download is rejected and the current build is left alone.
+	// A tampered download is rejected and nothing is left behind.
 	served = append([]byte{}, newBin...)
 	served[len(served)/2] ^= 0xff
-	if err := applyUpdate(exe, info); err == nil || !strings.Contains(err.Error(), "checksum") {
+	if _, err := downloadUpdate(exe, info, nil); err == nil || !strings.Contains(err.Error(), "checksum") {
 		t.Fatalf("tampered update should fail the checksum, got %v", err)
 	}
-	if b, _ := os.ReadFile(exe); string(b) != "old build" {
-		t.Fatal("failed update must not touch the current build")
+	if b, _ := os.ReadFile(exe); string(b) != "old build" || exists(newBuildPath(exe)) {
+		t.Fatal("a failed update must not touch the current build or leave a partial download")
 	}
 
 	served = newBin
-	if err := applyUpdate(exe, info); err != nil {
+	var lastDone, lastTotal int64
+	calls := 0
+	newPath, err := downloadUpdate(exe, info, func(done, total int64) { calls++; lastDone, lastTotal = done, total })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls == 0 || lastDone != int64(len(newBin)) || lastTotal != int64(len(newBin)) {
+		t.Fatalf("progress should reach the full size: %d calls, %d of %d", calls, lastDone, lastTotal)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "old build" {
+		t.Fatal("downloading must not replace the running build yet")
+	}
+	if err := swapUpdate(exe, newPath); err != nil {
 		t.Fatal(err)
 	}
 	out, err := exec.Command(exe, "version").Output()
 	if err != nil || strings.TrimSpace(string(out)) != "9.9.9" {
 		t.Fatalf("updated build reports %q, %v", out, err)
 	}
-	if b, _ := os.ReadFile(exe + ".old"); string(b) != "old build" {
-		t.Fatal("previous build should be kept as .old until the next start")
+	if b, _ := os.ReadFile(oldBuildPath(exe)); string(b) != "old build" || exists(newPath) {
+		t.Fatal("the previous build should be moved aside (for the new one to delete) and the download consumed")
+	}
+	if newBuildPath(`C:\x\ThePsychos-windows.exe`) != `C:\x\ThePsychos-windows.new.exe` || newBuildPath("/x/launcher") != "/x/launcher.new" {
+		t.Fatal("download file naming is off")
 	}
 }
 

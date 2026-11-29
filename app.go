@@ -69,9 +69,13 @@ type App struct {
 	share   *http.Server
 	sharing *HostConfig
 
-	quit      chan struct{} // closed when the launcher should exit
-	quitting  bool
-	windowURL string
+	quit       chan struct{} // closed when the launcher should exit
+	quitting   bool
+	windowURL  string
+	update     updateState
+	updateBusy bool
+	updateFile string // a downloaded build waiting for a restart
+
 	windows   int  // windows currently connected
 	hadWindow bool // a window has connected at least once
 	started   time.Time
@@ -421,6 +425,7 @@ func (a *App) state() map[string]any {
 		"pack": fmt.Sprintf("%s (%s %s)", a.set.Host.Name, a.set.Host.Loader, a.set.Host.Minecraft), "fabric": a.set.Host.Loader == "fabric",
 	}
 	return map[string]any{
+		"update":   a.update,
 		"server":   server,
 		"portable": portableSupported,
 		"version":  version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
@@ -520,6 +525,8 @@ func (a *App) uiHandler(token string) http.Handler {
 		return c, err
 	}
 	api("state", func(map[string]any) (any, error) { return a.state(), nil })
+	api("update/check", func(map[string]any) (any, error) { go a.checkForUpdate(true); return nil, nil })
+	api("update/restart", func(map[string]any) (any, error) { go a.restartIntoUpdate(); return nil, nil })
 	api("show", func(map[string]any) (any, error) { a.showWindow(); return nil, nil })
 	api("quit", func(map[string]any) (any, error) {
 		go func() { time.Sleep(300 * time.Millisecond); a.requestQuit() }() // let the reply go out first
@@ -704,9 +711,15 @@ func (a *App) uiHandler(token string) http.Handler {
 }
 
 func (a *App) runUI(open bool) error {
-	if open && a.showExisting() {
+	// Set when a launcher that has just updated itself starts this build:
+	// "takeover" means its window will move over to us, "window" that we
+	// should open our own.
+	restart := os.Getenv("MODSYNC_RESTART")
+	os.Unsetenv("MODSYNC_RESTART")
+	if open && restart == "" && a.showExisting() {
 		return nil // already running: its window has been brought up
 	}
+	go removeOldBuild()
 	b := make([]byte, 16)
 	rand.Read(b)
 	token := hex.EncodeToString(b)
@@ -729,9 +742,12 @@ func (a *App) runUI(open bool) error {
 	}
 	go http.Serve(ln, a.uiHandler(token))
 	if open {
-		a.showWindow()
+		if restart != "takeover" {
+			a.showWindow()
+		}
 		go a.watchWindow()
 	}
+	go a.watchForUpdates()
 	<-a.quit
 	a.shutdown()
 	return nil

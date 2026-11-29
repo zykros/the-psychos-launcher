@@ -95,13 +95,16 @@ func (a *App) runningPath() string { return filepath.Join(a.dir, "running.json")
 
 // showExisting asks a launcher that is already running to bring up its
 // window, so starting The Psychos twice never leaves two copies fighting.
-func (a *App) showExisting() bool {
-	data, err := os.ReadFile(a.runningPath())
-	if err != nil {
-		return false
-	}
+func (a *App) readRunning() (runningInfo, bool) {
 	var info runningInfo
-	if json.Unmarshal(data, &info) != nil || !strings.HasPrefix(info.URL, "http://127.0.0.1:") {
+	data, err := os.ReadFile(a.runningPath())
+	ok := err == nil && json.Unmarshal(data, &info) == nil && strings.HasPrefix(info.URL, "http://127.0.0.1:")
+	return info, ok
+}
+
+func (a *App) showExisting() bool {
+	info, ok := a.readRunning()
+	if !ok {
 		return false
 	}
 	req, _ := http.NewRequest("POST", info.URL+"/api/show", bytes.NewReader([]byte("{}")))
@@ -135,5 +138,11 @@ func (a *App) shutdown() {
 		}
 	}
 	a.stopShare()
-	os.Remove(a.runningPath())
+	// After an update the file already describes the build that took over.
+	a.mu.Lock()
+	own := a.windowURL
+	a.mu.Unlock()
+	if info, ok := a.readRunning(); !ok || info.URL+"/#"+info.Token == own {
+		os.Remove(a.runningPath())
+	}
 }

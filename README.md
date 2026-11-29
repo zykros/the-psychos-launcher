@@ -56,9 +56,14 @@ The download is unsigned, so Windows shows a warning the first time: choose *Mor
 
 ## Updates
 
-When opened, The Psychos checks this repository's GitHub releases and replaces itself with the newest version before the window appears. The download is checked against the release's `SHA256SUMS.txt` and test-run before it is swapped in; if anything fails, the current version keeps running. Set the environment variable `MODSYNC_NO_UPDATE=1` to turn this off.
+The Psychos checks this repository's GitHub releases when it opens and every few hours after that. The bottom of the window shows the result, with a **Check for updates** link to look right away.
 
-To ship an update to everyone, push a tag one version higher than the last (for example `v0.6.0`). The release must be publicly downloadable, so the repository has to be public.
+- When it finds a newer version, it downloads it (a small progress bar shows at the bottom), restarts itself into the new version in the same window, and deletes the old program file.
+- If you are sharing or running the Minecraft server at that moment, it does not restart on its own: the bottom of the window shows **Restart to update**, and you choose when.
+- The download is checked against the release's `SHA256SUMS.txt` and test-run before it is used; if anything fails, the current version keeps running.
+- Set the environment variable `MODSYNC_NO_UPDATE=1` to stop it updating by itself (the link still works).
+
+To ship an update to everyone, run the **Release** workflow with a version one higher than the last. The release must be publicly downloadable, so the repository has to be public.
 
 ## Command line
 

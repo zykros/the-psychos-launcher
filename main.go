@@ -10,7 +10,7 @@ import (
 )
 
 // version is replaced at release build time with the release tag's version.
-var version = "0.7.0"
+var version = "0.8.0"
 
 // appName is the name shown to people; internal identifiers stay "modsync".
 const appName = "The Psychos"
@@ -31,8 +31,8 @@ Flags for share/export:
   -strict         friends' extra mods are moved out of the way
   -port N         port to share on (default 25580)
 
-Opening the app updates it to the newest release and syncs your packs.
-Set MODSYNC_NO_UPDATE=1 to keep the current version.
+Opening the app syncs your packs and updates it to the newest release.
+Set MODSYNC_NO_UPDATE=1 to stop it updating by itself.
 `
 
 func main() {
@@ -45,9 +45,6 @@ func main() {
 func run(args []string) error {
 	a := newApp()
 	if len(args) == 0 {
-		if selfUpdate(args) {
-			return nil
-		}
 		return a.runUI(true)
 	}
 	cliProgress := Progress{Log: func(s string) { fmt.Println(s) }}

@@ -141,7 +141,9 @@
   .modlist label:first-child { border-top: 0; }
   .modlist label.off { color: var(--dim); }
   .modlist .why { margin-left: auto; padding-left: 10px; color: var(--warn); font-size: 12px; white-space: nowrap; }
-  footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 22px; }
+  footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 22px; line-height: 2; }
+  footer .link { padding: 0 4px; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  footer .bar { height: 5px; max-width: 220px; margin: 2px auto 6px; }
 </style>
 </head>
 <body>
@@ -352,8 +354,11 @@
     </section>
   </div>
 
-  <footer><span id="ver"></span> · not affiliated with Mojang or Microsoft ·
-    <button class="ghost" id="quit-btn" style="padding:2px 8px;font-size:12px">Quit</button></footer>
+  <footer>
+    <div><span id="ver"></span> · <span id="upd-text"></span> <button class="ghost link" id="upd-btn"></button></div>
+    <div class="bar" id="upd-bar" hidden><i></i></div>
+    <div>not affiliated with Mojang or Microsoft · <button class="ghost link" id="quit-btn">Quit</button></div>
+  </footer>
 </main>
 
 <script>
@@ -669,6 +674,41 @@ async function loadServerMods() {
 }
 $('srv-mods-box').ontoggle = e => { if (e.target.open) loadServerMods(); };
 
+// ---- updates (bottom of the page) ----
+let updAction = 'update/check';
+function renderUpdate() {
+  const u = state.update, text = $('upd-text'), btn = $('upd-btn'), bar = $('upd-bar');
+  const pct = u.total ? Math.round(100 * u.done / u.total) : 0;
+  const view = {
+    '':          ['', 'Check for updates', 'update/check'],
+    checking:    ['Checking for updates…', '', ''],
+    current:     ['Up to date', 'Check again', 'update/check'],
+    available:   [`Version ${u.latest} is available`, 'Update now', 'update/check'],
+    downloading: [`Downloading version ${u.latest}` + (u.total ? ` (${pct}%)` : '…'), '', ''],
+    ready:       [`Version ${u.latest} is ready`, 'Restart to update', 'update/restart'],
+    restarting:  [`Restarting into version ${u.latest}…`, '', ''],
+    error:       [u.error || 'Update failed', 'Try again', 'update/check'],
+  }[u.status] || ['', 'Check for updates', 'update/check'];
+  text.textContent = view[0]; btn.textContent = view[1]; btn.hidden = !view[1]; updAction = view[2];
+  text.style.color = u.status === 'error' ? 'var(--bad)' : '';
+  const busy = u.status === 'downloading' || u.status === 'restarting';
+  bar.hidden = !busy;
+  bar.classList.toggle('busy', u.status === 'restarting' || (busy && !u.total));
+  bar.firstElementChild.style.width = u.status === 'downloading' && u.total ? pct + '%' : '';
+  // The new version is up: move this window over to it.
+  if (u.status === 'restarting' && u.restartUrl && u.restartUrl.startsWith('http://127.0.0.1:') && !hasQuit) {
+    hasQuit = true;
+    location.replace(u.restartUrl);
+    setTimeout(() => location.reload(), 300); // same page, new address: make sure it loads afresh
+  }
+}
+$('upd-btn').onclick = async () => {
+  if (updAction === 'update/restart' && (state.sharing || state.server.status !== 'stopped') &&
+      !confirm('Restart to update? Sharing stops and the Minecraft server is saved and stopped; start them again afterwards.')) return;
+  try { await api(updAction, {}); } catch (e) {}
+  refresh();
+};
+
 let hasQuit = false;
 $('quit-btn').onclick = async () => {
   const srv = state && state.server.status !== 'stopped';
@@ -687,7 +727,7 @@ async function refresh() {
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
-  renderPacks(); renderJob(); renderShare(); renderServer();
+  renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate();
 }
 refresh();
 setInterval(refresh, 1000);
