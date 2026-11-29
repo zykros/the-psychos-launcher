@@ -1260,7 +1260,7 @@ function renderUpdate() {
     available:   [`Version ${u.latest} is available`, 'Update now', 'update/check'],
     downloading: [`Downloading version ${u.latest}` + (u.total ? ` (${pct}%)` : '…'), '', ''],
     ready:       [`Version ${u.latest} is ready`, 'Restart to update', 'update/restart'],
-    restarting:  [(state.server.status !== 'stopped' ? 'Saving and stopping the server, then restarting' : 'Restarting') + ` into version ${u.latest}…`, '', ''],
+    restarting:  [`Restarting into version ${u.latest}…`, '', ''],
     error:       [u.error || 'Update failed', 'Try again', 'update/check'],
   }[u.status] || ['', 'Check for updates', 'update/check'];
   text.textContent = view[0]; btn.textContent = view[1]; btn.hidden = !view[1]; updAction = view[2];
@@ -1278,9 +1278,8 @@ function renderUpdate() {
 }
 $('upd-btn').onclick = async () => {
   if (updAction === 'update/restart' && (state.sharing || state.server.status !== 'stopped') &&
-      !confirm(state.server.status !== 'stopped'
-        ? 'Restart to update?\n\nThe Minecraft server is saved and restarted with the launcher, so players are disconnected for about a minute and can then rejoin. Sharing comes back by itself too.'
-        : 'Restart to update? Sharing pauses for a few seconds and comes back by itself.')) return;
+      !confirm('Restart to update?\n\n' + (state.server.status !== 'stopped' ? 'The Minecraft server keeps running and nobody is disconnected. ' : '') +
+        'Sharing pauses for a few seconds and comes back by itself.')) return;
   try { await api(updAction, {}); } catch (e) {}
   refresh();
 };

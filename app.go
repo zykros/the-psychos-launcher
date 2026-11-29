@@ -109,6 +109,7 @@ type App struct {
 	started   time.Time
 
 	serverStatus   map[string]*ServerStatus // per joined pack, for the Play tab
+	handover       bool                     // restarting into an update: leave the server running
 	modUpdateCache []ModUpdate              // from the last "check for updates"
 	discord        discordRelay
 
@@ -1378,17 +1379,17 @@ func (a *App) runUI(open bool) error {
 	fmt.Println(appName + " is running at:")
 	fmt.Println("  " + url)
 	a.resumeSharing()
-	if os.Getenv("MODSYNC_RESUME_SERVER") != "" {
-		// The server was running when the launcher updated itself.
-		os.Unsetenv("MODSYNC_RESUME_SERVER")
+	// A server left running by the launcher this one replaces (an update)
+	// is picked up again. A launcher from before servers could do that
+	// stopped its server and asks for it to be started again instead.
+	resumeServer := os.Getenv("MODSYNC_RESUME_SERVER") != ""
+	os.Unsetenv("MODSYNC_RESUME_SERVER")
+	if !a.reattachServer() && resumeServer {
 		go func() {
 			if err := a.startServer(); err != nil {
 				a.server.log("Could not start the server again after the update: %v", err)
 			}
 		}()
-	}
-	if len(a.set.Packs) > 0 {
-		a.startJob("Syncing", a.autoSync)
 	}
 	go http.Serve(ln, a.uiHandler(token))
 	if open {

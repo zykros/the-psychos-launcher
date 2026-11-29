@@ -240,7 +240,11 @@ func downloadUpdate(exe string, info *updateInfo, progress func(done, total int6
 // as this one has exited.
 func swapUpdate(exe, newPath string) error {
 	old := oldBuildPath(exe)
-	os.Remove(old)
+	if err := os.Remove(old); err != nil && !os.IsNotExist(err) {
+		// Still in use: a Minecraft server started two versions ago is
+		// still running from it. Move it out of the way under another name.
+		os.Rename(old, fmt.Sprintf("%s-%d", old, time.Now().Unix()))
+	}
 	if err := os.Rename(exe, old); err != nil {
 		return err
 	}
@@ -271,6 +275,11 @@ func removeOldBuild() {
 		return
 	}
 	os.Remove(newBuildPath(exe)) // a download that was interrupted
+	if stale, _ := filepath.Glob(oldBuildPath(exe) + "-*"); len(stale) > 0 {
+		for _, f := range stale {
+			os.Remove(f) // fails, harmlessly, while a server still runs from it
+		}
+	}
 	old := oldBuildPath(exe)
 	for i := 0; i < 240; i++ {
 		if err := os.Remove(old); err == nil || os.IsNotExist(err) {
@@ -393,15 +402,12 @@ func (a *App) restartIntoUpdate() {
 			*u = updateState{Status: "error", Latest: latest, Error: "Update failed: " + err.Error()}
 		})
 	}
-	// Whatever is being hosted comes back by itself in the new build. The
-	// Minecraft server cannot be handed from one launcher to the next, so
-	// it is saved and stopped here and started again there; sharing is
-	// stopped here so that the new build finds its port free.
-	hadServer, hadShare := a.pauseHosting(latest)
+	hadShare := a.pauseHosting()
 	resume := func() {
-		if hadServer {
-			a.startServer() // brings sharing back too
-		} else if hadShare {
+		a.mu.Lock()
+		a.handover = false
+		a.mu.Unlock()
+		if hadShare {
 			a.resumeSharing()
 		}
 	}
@@ -432,9 +438,6 @@ func (a *App) restartIntoUpdate() {
 	}
 	cmd := exec.Command(exe)
 	cmd.Env = append(os.Environ(), "MODSYNC_RESTART="+mode)
-	if hadServer {
-		cmd.Env = append(cmd.Env, "MODSYNC_RESUME_SERVER=1")
-	}
 	if err := cmd.Start(); err != nil {
 		keepOld("the new version could not be started")
 		return
@@ -465,30 +468,18 @@ func (a *App) restartIntoUpdate() {
 	a.requestQuit()
 }
 
-// pauseHosting stops the Minecraft server (telling players why) and the
-// share ahead of an update, without forgetting that they were on. It
-// reports what was running.
-func (a *App) pauseHosting(latest string) (hadServer, hadShare bool) {
+// pauseHosting gets hosting out of the way of an update, without
+// forgetting what was on. The Minecraft server is not touched: it runs in
+// its own helper process, carries on while the launcher restarts, and the
+// new launcher connects to it again. Only the share is stopped, so that the
+// new launcher finds its port free; it starts sharing again by itself.
+func (a *App) pauseHosting() (hadShare bool) {
 	a.mu.Lock()
 	hadShare = a.sharing != nil
+	a.handover = true
 	a.mu.Unlock()
-	a.server.mu.Lock()
-	done, status := a.server.done, a.server.status
-	hadServer = a.server.cmd != nil && (status == serverRunning || status == serverStarting)
-	a.server.mu.Unlock()
-	if hadServer {
-		if status == serverRunning {
-			a.serverCommand("say The server is restarting for a launcher update. It will be back in about a minute.")
-			time.Sleep(3 * time.Second) // long enough to be read
-		}
-		a.stopServer()
-		select {
-		case <-done:
-		case <-time.After(75 * time.Second):
-		}
-	}
-	a.stopShare() // ShareOnStart stays set, so the new build shares again
-	return hadServer, hadShare
+	a.stopShare() // ShareOnStart stays set
+	return hadShare
 }
 
 // watchForUpdates keeps the launcher current by itself: it checks at startup

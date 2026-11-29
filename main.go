@@ -10,7 +10,7 @@ import (
 )
 
 // version is replaced at release build time with the release tag's version.
-var version = "0.16.2"
+var version = "0.17.0"
 
 // appName is the name shown to people; internal identifiers stay "modsync".
 const appName = "The Psychos"
@@ -43,6 +43,9 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) == 1 && args[0] == "keeper" {
+		return runKeeper() // before anything else: it must not touch the launcher's own files
+	}
 	a := newApp()
 	if len(args) == 0 {
 		return a.runUI(true)

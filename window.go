@@ -156,9 +156,14 @@ func (a *App) writeRunning(info runningInfo) {
 func (a *App) shutdown() {
 	a.server.mu.Lock()
 	done := a.server.done
-	running := a.server.cmd != nil
+	running := a.server.keeper != nil
 	a.server.mu.Unlock()
-	if running {
+	a.mu.Lock()
+	handover := a.handover
+	a.mu.Unlock()
+	// When the launcher is only restarting into an update, the server is
+	// left running for the new launcher to pick up.
+	if running && !handover {
 		a.stopServer()
 		select {
 		case <-done:

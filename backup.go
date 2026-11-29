@@ -167,7 +167,7 @@ func (a *App) backupNow() error {
 		a.serverCommand("save-all flush")
 		for i := 0; i < 360; i++ {
 			s.mu.Lock()
-			done := s.saves > before || s.cmd == nil
+			done := s.saves > before || s.keeper == nil
 			s.mu.Unlock()
 			if done {
 				break

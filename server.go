@@ -2,7 +2,6 @@ package main
 
 import (
 	"archive/zip"
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -10,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -35,8 +33,7 @@ type serverProc struct {
 	mu     sync.Mutex
 	status string
 	lines  []string
-	stdin  io.WriteCloser
-	cmd    *exec.Cmd
+	keeper *keeperClient // the helper process running the server, while there is one
 	done   chan struct{}
 
 	online  map[string]bool // players in the game right now
@@ -381,6 +378,11 @@ func (a *App) startServer() error {
 		s.mu.Unlock()
 		return errors.New("the server is already running")
 	}
+	s.mu.Unlock()
+	if a.reattachServer() {
+		return nil // it was running all along, out of this launcher's sight
+	}
+	s.mu.Lock()
 	s.status, s.lines = serverStarting, nil
 	s.mu.Unlock()
 	dir := a.serverDir()
@@ -466,77 +468,137 @@ func (a *App) startServer() error {
 
 var serverReady = regexp.MustCompile(`Done \([\d.,]+s\)!`)
 
-// runServer starts the Java process and follows it until it exits.
+// runServer starts the server (in its keeper) and follows it until it exits.
 func (a *App) runServer(java, jar, dir string, memoryMB int) error {
-	s := &a.server
-	cmd := exec.Command(java, fmt.Sprintf("-Xmx%dM", memoryMB), fmt.Sprintf("-Xms%dM", memoryMB/2), "-jar", jar, "nogui")
-	cmd.Dir = dir
-	stdin, err := cmd.StdinPipe()
+	k, err := startKeeper(keeperSpec{Java: java, Jar: jar, Dir: dir, MemoryMB: memoryMB})
 	if err != nil {
 		return err
 	}
-	pr, pw := io.Pipe()
-	cmd.Stdout, cmd.Stderr = pw, pw
-	hideWindow(cmd)
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("could not start Java: %w", err)
+	a.followServer(k, -1, false)
+	return nil
+}
+
+// reattachServer connects to a server that is already running: one that a
+// previous launcher started and left running when it updated itself (or
+// crashed). It reports whether there was one.
+func (a *App) reattachServer() bool {
+	dir := a.serverDir()
+	if dir == "" {
+		return false
+	}
+	k, r := findKeeper(dir)
+	if k == nil || !r.Running {
+		return false
+	}
+	s := &a.server
+	// Show the recent console, without treating old lines as news.
+	tail := r.Lines
+	if len(tail) > 500 {
+		tail = tail[len(tail)-500:]
 	}
 	s.mu.Lock()
-	s.cmd, s.stdin, s.done = cmd, stdin, make(chan struct{})
-	done := s.done
+	s.lines = append([]string{"Connected again to the running server."}, tail...)
+	s.status = serverStarting
+	if r.Ready {
+		s.status = serverRunning
+		s.started, _ = time.Parse(time.RFC3339, r.ReadyAt)
+	}
+	s.mu.Unlock()
+	a.followServer(k, r.Next, r.Ready)
+	if r.Ready {
+		k.command("list") // its answer says who is online
+	}
+	return true
+}
+
+var listReplyRe = regexp.MustCompile(`^There are \d+ of a max(?: of)? \d+ players online: ?(.*)$`)
+
+// followServer reads the server's console from its keeper until the
+// server exits. after is the last line already seen.
+func (a *App) followServer(k *keeperClient, after int, ready bool) {
+	s := &a.server
+	done := make(chan struct{})
+	s.mu.Lock()
+	s.keeper, s.done = k, done
 	s.mu.Unlock()
 	go func() {
-		sc := bufio.NewScanner(pr)
-		sc.Buffer(make([]byte, 64<<10), 1<<20)
 		watcher := &chatWatcher{}
-		for sc.Scan() {
-			line := sc.Text()
-			s.log("%s", line)
-			if e := watcher.parse(line); e != nil {
-				a.toDiscord(*e)
-				s.mu.Lock()
-				s.online = map[string]bool{}
-				for n := range watcher.online {
-					s.online[n] = true
-				}
-				s.mu.Unlock()
+		setOnline := func() {
+			s.mu.Lock()
+			s.online = map[string]bool{}
+			for n := range watcher.online {
+				s.online[n] = true
 			}
-			if serverReady.MatchString(line) {
-				s.mu.Lock()
-				first := s.status == serverStarting
-				if first {
-					s.status, s.started = serverRunning, time.Now()
+			s.mu.Unlock()
+		}
+		exit, failures := "", 0
+		for {
+			r, err := k.lines(after, true)
+			if err != nil {
+				// The keeper only goes away when the server has.
+				if failures++; failures >= 5 {
+					exit = "lost contact with it"
+					break
 				}
-				s.mu.Unlock()
-				if first {
-					a.toDiscord(gameEvent{Text: "🟢 The server is online"})
+				time.Sleep(time.Second)
+				continue
+			}
+			failures = 0
+			after = r.Next
+			for _, line := range r.Lines {
+				s.log("%s", line)
+				if e := watcher.parse(line); e != nil {
+					a.toDiscord(*e)
+					setOnline()
+				}
+				if m := consoleLineRe.FindStringSubmatch(line); m != nil {
+					if l := listReplyRe.FindStringSubmatch(m[1]); l != nil {
+						watcher.online = map[string]bool{}
+						for _, n := range strings.Split(l[1], ",") {
+							if n = strings.TrimSpace(n); playerNameRe.MatchString(n) {
+								watcher.online[n] = true
+							}
+						}
+						setOnline()
+					}
+				}
+				if !ready && serverReady.MatchString(line) {
+					ready = true
+					s.mu.Lock()
+					first := s.status == serverStarting
+					if first {
+						s.status, s.started = serverRunning, time.Now()
+					}
+					s.mu.Unlock()
+					if first {
+						a.toDiscord(gameEvent{Text: "🟢 The server is online"})
+					}
+				}
+				if strings.Contains(line, "Saved the game") {
+					s.mu.Lock()
+					s.saves++
+					s.mu.Unlock()
 				}
 			}
-			if strings.Contains(line, "Saved the game") {
-				s.mu.Lock()
-				s.saves++
-				s.mu.Unlock()
+			if !r.Running {
+				exit = r.Exit
+				break
 			}
 		}
-	}()
-	go func() {
-		err := cmd.Wait()
-		pw.Close()
-		if err != nil {
-			s.log("Server stopped (%v)", err)
+		if exit != "" {
+			s.log("Server stopped (%s)", exit)
 		} else {
 			s.log("Server stopped")
 		}
 		s.mu.Lock()
 		wasUp := s.status == serverRunning || s.status == serverStopping
-		s.status, s.cmd, s.stdin, s.online = serverStopped, nil, nil, nil
+		s.status, s.keeper, s.online = serverStopped, nil, nil
 		s.mu.Unlock()
 		if wasUp {
 			a.toDiscord(gameEvent{Text: "🔴 The server has stopped"})
 		}
 		close(done)
 	}()
-	return nil
 }
 
 // serverCommand types a line into the server console (for example "op Steve").
@@ -547,35 +609,33 @@ func (a *App) serverCommand(line string) error {
 	}
 	s := &a.server
 	s.mu.Lock()
-	stdin := s.stdin
+	k := s.keeper
 	s.mu.Unlock()
-	if stdin == nil {
+	if k == nil {
 		return errors.New("the server is not running")
 	}
 	s.log("> %s", line)
-	_, err := io.WriteString(stdin, line+"\n")
-	return err
+	return k.command(line)
 }
 
-// stopServer asks the server to save and stop, and only kills it if it has
-// not gone after a generous wait.
+// stopServer asks the server to save and stop, and ends it if it does not.
 func (a *App) stopServer() {
 	s := &a.server
 	s.mu.Lock()
-	cmd, stdin, done := s.cmd, s.stdin, s.done
-	if cmd == nil {
+	k, done := s.keeper, s.done
+	if k == nil {
 		s.mu.Unlock()
 		return
 	}
 	s.status = serverStopping
 	s.mu.Unlock()
-	io.WriteString(stdin, "stop\n")
+	k.command("stop")
 	go func() {
 		select {
 		case <-done:
 		case <-time.After(60 * time.Second):
 			s.log("The server did not stop in time; ending it")
-			cmd.Process.Kill()
+			k.do("POST", "/kill", nil)
 		}
 	}()
 }

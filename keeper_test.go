@@ -1,0 +1,113 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+// The keeper is this program started again, so in tests the test binary
+// plays that part.
+func TestMain(m *testing.M) {
+	if len(os.Args) == 2 && os.Args[1] == "keeper" {
+		if err := runKeeper(); err != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+const fakeJava = `#!/bin/sh
+echo "[12:00:00] [Server thread/INFO]: Starting minecraft server"
+echo '[12:00:01] [Server thread/INFO]: Done (1.234s)! For help, type "help"'
+echo "[12:00:02] [Server thread/INFO]: Zavi joined the game"
+while read line; do
+  case "$line" in
+    stop) echo "[12:00:09] [Server thread/INFO]: Stopping the server"; exit 0;;
+    list) echo "[12:00:03] [Server thread/INFO]: There are 2 of a max of 20 players online: Zavi, Alex_99";;
+    *) echo "[12:00:04] [Server thread/INFO]: got $line";;
+  esac
+done
+`
+
+func waitFor(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	for i := 0; i < 150; i++ {
+		if ok() {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for %s", what)
+}
+
+// A server keeps running when the launcher that started it goes away, and
+// the next launcher picks it up where it was.
+func TestServerOutlivesLauncher(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script as the server")
+	}
+	home, game := t.TempDir(), t.TempDir()
+	java := filepath.Join(t.TempDir(), "java")
+	if err := os.WriteFile(java, []byte(fakeJava), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	newLauncher := func() *App {
+		a := &App{dir: home, scanner: NewScanner()}
+		a.set.Host = HostConfig{ID: "p1", GameDir: game, Loader: "fabric", Minecraft: "1.21.1"}
+		return a
+	}
+	status := func(a *App) string { s, _ := a.server.snapshot(); return s }
+	console := func(a *App) string { _, l := a.server.snapshot(); return strings.Join(l, "\n") }
+
+	first := newLauncher()
+	dir := first.serverDir()
+	os.MkdirAll(dir, 0o755)
+	if first.reattachServer() {
+		t.Fatal("nothing is running yet")
+	}
+	first.server.status = serverStarting // as startServer does
+	if err := first.runServer(java, "server.jar", dir, 1024); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the server to come up", func() bool { return status(first) == serverRunning })
+	waitFor(t, "the player to be seen", func() bool { return first.server.onlineNames()["Zavi"] })
+	if err := first.serverCommand("say hello"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the command to arrive", func() bool { return strings.Contains(console(first), "got say hello") })
+
+	// The first launcher goes away for an update: it must leave the server be.
+	first.handover = true
+	first.shutdown()
+	if _, r := findKeeper(dir); r == nil || !r.Running {
+		t.Fatal("the server was stopped by the launcher leaving")
+	}
+
+	second := newLauncher()
+	if !second.reattachServer() {
+		t.Fatal("the new launcher did not find the running server")
+	}
+	if status(second) != serverRunning || !strings.Contains(console(second), "got say hello") {
+		t.Fatalf("after reconnecting: %s\n%s", status(second), console(second))
+	}
+	// Who is online is asked afresh, so someone who joined in between is known.
+	waitFor(t, "the player list", func() bool { n := second.server.onlineNames(); return n["Zavi"] && n["Alex_99"] })
+	if err := second.startServer(); err == nil {
+		t.Fatal("starting a second server over the running one should be refused")
+	}
+
+	// An ordinary quit still stops the server.
+	second.shutdown()
+	if status(second) != serverStopped || !strings.Contains(console(second), "Stopping the server") {
+		t.Fatalf("after quitting: %s\n%s", status(second), console(second))
+	}
+	waitFor(t, "the helper to finish", func() bool { return !exists(keeperInfoPath(dir)) })
+	if err := second.serverCommand("list"); err == nil {
+		t.Fatal("commands should fail once the server has stopped")
+	}
+}
