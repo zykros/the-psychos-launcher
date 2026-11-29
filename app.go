@@ -769,6 +769,24 @@ func (a *App) uiHandler(token string) http.Handler {
 		num := func(k string) int { f, _ := b[k].(float64); return int(f) }
 		return a.joinAddress(str(b, "host"), num("sharePort"), num("serverPort"))
 	})
+	api("open", func(b map[string]any) (any, error) {
+		id := str(b, "id")
+		a.mu.Lock()
+		known := false
+		for _, p := range a.set.Packs {
+			known = known || p.ID == id
+		}
+		a.mu.Unlock()
+		if !known {
+			return nil, errors.New("unknown pack")
+		}
+		dir := a.instanceDir(id)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, err
+		}
+		openFolder(dir)
+		return nil, nil
+	})
 	api("remove", func(b map[string]any) (any, error) {
 		a.mu.Lock()
 		defer a.mu.Unlock()

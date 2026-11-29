@@ -59,6 +59,7 @@
     box-shadow: 0 6px 22px rgba(182, 255, 60, .22); display: inline-flex; align-items: center; gap: 8px; }
   button.ghost { background: none; border-color: transparent; color: var(--dim); padding: 9px 10px; }
   button.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--line); }
+  button.icon { padding: 7px; line-height: 0; }
   :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 
   input[type=text], input[type=number], select { font: inherit; width: 100%; min-width: 0; padding: 10px 12px; border-radius: 10px;
@@ -473,6 +474,10 @@ function renderPacks() {
     const play = el('button', { className: 'primary big', disabled: state.job.running }, '▶ Play');
     const sync = el('button', { className: 'ghost', textContent: 'Sync only', disabled: state.job.running });
     const rm = el('button', { className: 'ghost', textContent: 'Leave', disabled: state.job.running });
+    // A small folder button: opens this pack's game folder (mods, saves, screenshots).
+    const folder = el('button', { className: 'ghost icon', title: 'Open this pack\'s folder', ariaLabel: 'Open this pack\'s folder' });
+    folder.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.500h3.600l1.800 2h6.600a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500h-12a1.500 1.500 0 0 1-1.500-1.500z"/></svg>';
+    folder.onclick = async () => { try { await api('open', { id: p.id }); } catch (e) { alert(e.message); } };
     play.onclick = () => start(p.id, true);
     sync.onclick = () => start(p.id, false);
     rm.onclick = async () => {
@@ -489,7 +494,7 @@ function renderPacks() {
           el('span', { className: 'chip', textContent: p.loader + ' ' + p.minecraft }),
           el('span', { className: 'chip', textContent: p.mods + ' mods' }),
           el('span', { className: 'chip' + (p.lastSync ? ' ok' : ''), textContent: p.lastSync ? 'synced ' + ago(p.lastSync) : 'not synced yet' }))),
-      el('div', { className: 'row' }, play, sync, rm)));
+      el('div', { className: 'row' }, play, sync, rm, folder)));
   }
 }
 // The current task (a sync, a pack install, getting ready to play) is shown
