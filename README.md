@@ -39,7 +39,8 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 - You must tick the **Minecraft EULA** box once; Mojang requires that from whoever runs a server.
 - **Mods on the server** lists your mods. Those that declare themselves client-only are left off automatically; untick any other mod the server crashes on.
 - Friends' launchers add your server to their multiplayer list themselves, using the IP and server port they joined with. **Server address override** is only for a server that lives at a different address.
-- The world, `server.properties` and logs live in the server folder (**Open server folder**), separate from your own game. Friends outside your network need port 25565 forwarded, or a tunnel.
+- **Settings** covers the server name, port, max players, difficulty, game mode and PvP. They are saved into `server.properties`, which the launcher creates before the first start; every other line in that file is left alone. `server-ip` there is meant to stay empty.
+- The world, `server.properties` and logs live in the server folder (**Open server folder**), separate from your own game. Friends outside your network need the server port forwarded, or a tunnel.
 - Stop the server with **Stop server** before closing The Psychos, so the world is saved.
 
 ## For friends

@@ -1009,3 +1009,67 @@ func TestPublicIPLookup(t *testing.T) {
 		t.Fatal("a failed refresh should keep the last known address")
 	}
 }
+
+func TestServerProperties(t *testing.T) {
+	dir := t.TempDir()
+	// Before the first start the tab shows defaults named after the pack.
+	p := readServerProps(dir, "Slimes Adventure")
+	if p.Name != "Slimes Adventure" || p.Port != 25565 || p.MaxPlayers != 20 || p.Difficulty != "easy" || p.GameMode != "survival" || !p.PvP {
+		t.Fatalf("defaults: %+v", p)
+	}
+	// A new file leaves server-ip empty and is otherwise minimal, so the
+	// server fills in its own defaults for everything else.
+	if err := writeServerProps(dir, p); err != nil {
+		t.Fatal(err)
+	}
+	text := read(t, propsPath(dir))
+	for _, want := range []string{"server-ip=\n", "allow-flight=true\n", "motd=Slimes Adventure\n", "server-port=25565\n", "max-players=20\n", "pvp=true\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("new server.properties lacks %q:\n%s", want, text)
+		}
+	}
+
+	// An existing file (as the server writes it) keeps every other line,
+	// including ones the host changed by hand.
+	write(t, propsPath(dir), "#Minecraft server properties\r\n#Sun Nov 29\r\nallow-flight=false\r\nmotd=A Minecraft Server\r\nview-distance=12\r\nserver-ip=\r\nserver-port=25565\r\nlevel-seed=my seed = 5\r\npvp=true\r\n")
+	p = ServerProps{Name: "Café Ünïcode \\o/", Port: 25570, MaxPlayers: 8, Difficulty: "hard", GameMode: "creative", PvP: false}
+	if err := p.validate(25580); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeServerProps(dir, p); err != nil {
+		t.Fatal(err)
+	}
+	text = read(t, propsPath(dir))
+	for _, want := range []string{"#Sun Nov 29\n", "allow-flight=false\n", "view-distance=12\n", "server-ip=\n", "level-seed=my seed = 5\n",
+		"server-port=25570\n", "max-players=8\n", "difficulty=hard\n", "gamemode=creative\n", "pvp=false\n", `motd=Caf\u00e9 \u00dcn\u00efcode \\o/`} {
+		if !strings.Contains(text, want) {
+			t.Errorf("updated server.properties lacks %q:\n%s", want, text)
+		}
+	}
+	if strings.Count(text, "server-port=") != 1 || strings.Count(text, "pvp=") != 1 || strings.Contains(text, "\r") {
+		t.Errorf("settings should be replaced in place, once:\n%s", text)
+	}
+	if got := readServerProps(dir, "x"); got != p {
+		t.Fatalf("read back %+v, want %+v", got, p)
+	}
+	if serverPort(dir) != 25570 {
+		t.Error("the port shown to the host should follow the setting")
+	}
+
+	for _, bad := range []ServerProps{
+		{Name: "", Port: 25565, MaxPlayers: 20, Difficulty: "easy", GameMode: "survival"},
+		{Name: "x", Port: 80, MaxPlayers: 20, Difficulty: "easy", GameMode: "survival"},
+		{Name: "x", Port: 25580, MaxPlayers: 20, Difficulty: "easy", GameMode: "survival"}, // the share port
+		{Name: "x", Port: 25565, MaxPlayers: 0, Difficulty: "easy", GameMode: "survival"},
+		{Name: "x", Port: 25565, MaxPlayers: 20, Difficulty: "brutal", GameMode: "survival"},
+		{Name: "x", Port: 25565, MaxPlayers: 20, Difficulty: "easy", GameMode: "god"},
+	} {
+		if err := bad.validate(25580); err == nil {
+			t.Errorf("%+v should be refused", bad)
+		}
+	}
+	multi := ServerProps{Name: "two\nlines  here", Port: 25565, MaxPlayers: 20, Difficulty: "easy", GameMode: "survival"}
+	if err := multi.validate(25580); err != nil || multi.Name != "two lines here" {
+		t.Errorf("a name must be kept to one line: %q, %v", multi.Name, err)
+	}
+}

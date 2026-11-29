@@ -421,6 +421,14 @@ func (a *App) startServer() error {
 			}
 		}
 		s.log("Mods on the server: %d of %d (%d files copied, %d removed)", on, len(mods), copied, removed)
+		// A first start gets a ready-made server.properties; later starts
+		// keep whatever the host has set since.
+		if !fileExists(propsPath(dir)) {
+			if err := writeServerProps(dir, defaultServerProps(c.Name)); err != nil {
+				fail(err)
+				return
+			}
+		}
 		eulaText := "# Agreed to by the server owner in The Psychos launcher (https://aka.ms/MinecraftEULA)\neula=true\n"
 		if err := os.WriteFile(filepath.Join(dir, "eula.txt"), []byte(eulaText), 0o644); err != nil {
 			fail(err)

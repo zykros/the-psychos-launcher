@@ -139,6 +139,9 @@
   @media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
   .url { display: flex; gap: 8px; align-items: center; margin-top: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 6px 6px 6px 14px; }
   .url code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .propgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
+  .propgrid .wide { grid-column: 1 / -1; }
+  @media (max-width: 560px) { .propgrid { grid-template-columns: 1fr 1fr; } }
   .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
     background: var(--bg); border: 1px solid var(--line); color: var(--dim); }
   .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -348,14 +351,26 @@
 
     <section class="card">
       <h2>Settings</h2>
+      <div class="propgrid">
+        <label class="field wide"><span>Server name (shown in the multiplayer list)</span>
+          <input type="text" id="sp-name" maxlength="59" autocomplete="off"></label>
+        <label class="field"><span>Server port</span><input type="number" id="sp-port" min="1024" max="65535"></label>
+        <label class="field"><span>Max players</span><input type="number" id="sp-max" min="1" max="1000"></label>
+        <label class="field"><span>Difficulty</span>
+          <select id="sp-diff"><option>peaceful</option><option>easy</option><option>normal</option><option>hard</option></select></label>
+        <label class="field"><span>Game mode</span>
+          <select id="sp-mode"><option>survival</option><option>creative</option><option>adventure</option></select></label>
+      </div>
+      <label class="field"><input type="checkbox" id="sp-pvp">Players can hurt each other (PvP)</label>
       <label class="field"><span>Server address override (optional). Leave empty and friends' multiplayer list gets the IP and server port they joined with.</span>
         <input type="text" id="srv-address" placeholder="Only if the server is somewhere else, e.g. play.example.com" autocomplete="off" spellcheck="false"></label>
       <label class="field" style="max-width:260px"><span id="srv-mem-label">Memory (MB)</span>
         <input type="number" id="srv-mem" min="1024" max="65536" step="512" placeholder="Automatic"></label>
       <div class="row"><button id="srv-save">Save</button><span class="dim small" id="srv-save-msg"></span></div>
-      <p class="dim small" style="margin:12px 0 0">The server keeps its world and settings in its own folder, separate from your
-        game. Friends outside your network need port 25565 forwarded on your router, or a tunnel. Port and other options are in
-        <b>server.properties</b> in the server folder after the first start.</p>
+      <p class="dim small" style="margin:12px 0 0">These are saved into <b>server.properties</b> in the server folder and take
+        effect the next time the server starts. Every other setting in that file is left as it is, and
+        <b>server-ip</b> there is meant to stay empty. The server keeps its world and settings in its own folder, separate from
+        your game.</p>
       <details id="srv-mods-box">
         <summary>Mods on the server</summary>
         <div class="inner">
@@ -494,7 +509,7 @@ function renderJob() {
     if (log.textContent !== text) { log.textContent = text; log.scrollTop = log.scrollHeight; }
   }
   // A finished pack install changed the host's settings: show them.
-  if (lastJobRunning && !j.running) hostLoaded = false;
+  if (lastJobRunning && !j.running) { hostLoaded = false; srvLoaded = false; }
   lastJobRunning = j.running;
   $('h-import').disabled = $('h-play').disabled = j.running;
   $('h-play').hidden = !state.server.configured;
@@ -665,7 +680,13 @@ function renderServer() {
   }
   $('srv-mem-label').textContent = 'Memory (MB). Automatic is ' + s.autoMemoryMB +
     (s.computerMB ? ' on this ' + Math.round(s.computerMB / 1024) + ' GB computer' : '');
-  if (!srvLoaded) { $('srv-address').value = s.address || ''; $('srv-mem').value = s.memoryMB || ''; srvLoaded = true; }
+  if (!srvLoaded) {
+    $('srv-address').value = s.address || ''; $('srv-mem').value = s.memoryMB || '';
+    const p = s.props;
+    $('sp-name').value = p.name; $('sp-port').value = p.port; $('sp-max').value = p.maxPlayers;
+    $('sp-diff').value = p.difficulty; $('sp-mode').value = p.gameMode; $('sp-pvp').checked = p.pvp;
+    srvLoaded = true;
+  }
 }
 $('srv-start').onclick = async e => {
   show($('srv-msg'), '');
@@ -684,7 +705,10 @@ $('srv-send').onclick = async () => {
 $('srv-cmd').onkeydown = e => { if (e.key === 'Enter') $('srv-send').click(); };
 $('srv-save').onclick = async () => {
   const out = $('srv-save-msg');
-  try { await api('server/settings', { address: $('srv-address').value, memoryMB: +$('srv-mem').value || 0 }); out.textContent = 'Saved.'; out.className = 'small good msg'; }
+  try { await api('server/settings', { address: $('srv-address').value, memoryMB: +$('srv-mem').value || 0, props: {
+      name: $('sp-name').value, port: +$('sp-port').value || 0, maxPlayers: +$('sp-max').value || 0,
+      difficulty: $('sp-diff').value, gameMode: $('sp-mode').value, pvp: $('sp-pvp').checked } });
+    out.textContent = state.server.status === 'stopped' ? 'Saved.' : 'Saved. Restart the server for it to take effect.'; out.className = 'small good msg'; }
   catch (err) { out.textContent = err.message; out.className = 'small bad msg'; }
   out.style.marginTop = '0';
   refresh();

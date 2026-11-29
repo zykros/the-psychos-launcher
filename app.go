@@ -514,6 +514,7 @@ func (a *App) state() map[string]any {
 	}
 	server := map[string]any{
 		"status": srvStatus, "log": srvLog, "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
+		"props":    readServerProps(srvDir, a.set.Host.Name),
 		"memoryMB": a.set.ServerMemoryMB, "autoMemoryMB": serverMemoryMB(total), "computerMB": total,
 		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
 		"pack": fmt.Sprintf("%s (%s %s)", a.set.Host.Name, a.set.Host.Loader, a.set.Host.Minecraft), "fabric": a.set.Host.Loader == "fabric",
@@ -672,6 +673,30 @@ func (a *App) uiHandler(token string) http.Handler {
 		mem, _ := b["memoryMB"].(float64)
 		if mem != 0 && (mem < 1024 || mem > 65536) {
 			return nil, errors.New("memory must be between 1024 and 65536 MB, or empty for automatic")
+		}
+		// The game settings live in the server's own server.properties.
+		if raw, ok := b["props"]; ok {
+			var p ServerProps
+			data, _ := json.Marshal(raw)
+			if json.Unmarshal(data, &p) != nil {
+				return nil, errors.New("bad request")
+			}
+			a.mu.Lock()
+			sharePort := a.set.Host.Port
+			a.mu.Unlock()
+			if sharePort == 0 {
+				sharePort = 25580
+			}
+			if err := p.validate(sharePort); err != nil {
+				return nil, err
+			}
+			dir := a.serverDir()
+			if dir == "" {
+				return nil, errors.New("set up your pack on the Share tab first")
+			}
+			if err := writeServerProps(dir, p); err != nil {
+				return nil, err
+			}
 		}
 		a.mu.Lock()
 		a.set.Host.ServerAddress, a.set.ServerMemoryMB = addr, int(mem)
