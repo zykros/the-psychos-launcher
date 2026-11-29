@@ -438,6 +438,10 @@ func (a *App) startServer() error {
 			}
 		}
 		s.log("Mods on the server: %d of %d (%d files copied, %d removed)", on, len(mods), copied, removed)
+		// A server with no icon of its own gets The Psychos one.
+		if !fileExists(serverIconPath(dir)) {
+			writeFileAtomic(serverIconPath(dir), defaultServerIcon())
+		}
 		// A first start gets a ready-made server.properties; later starts
 		// keep whatever the host has set since.
 		if !fileExists(propsPath(dir)) {

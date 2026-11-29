@@ -2,11 +2,18 @@ package main
 
 import (
 	"archive/zip"
+	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha1"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -1574,4 +1581,128 @@ func TestRestoreBackup(t *testing.T) {
 	bad("two-tops.zip", map[string]string{"world/level.dat": "a", "other/level.dat": "b"})
 	bad("flat.zip", map[string]string{"level.dat": "a"})
 	bad("empty.zip", nil)
+}
+
+// fakeMinecraftServer answers the game's status query like a real server.
+func fakeMinecraftServer(t *testing.T, reply string) (addr string, stop func()) {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer c.Close()
+				c.SetDeadline(time.Now().Add(3 * time.Second))
+				r := bufio.NewReader(c)
+				n, err := readVarInt(r) // handshake
+				if err != nil {
+					return
+				}
+				hs := make([]byte, n)
+				if _, err := io.ReadFull(r, hs); err != nil || hs[0] != 0x00 || hs[len(hs)-1] != 0x01 {
+					return // not a status handshake
+				}
+				if n, _ := readVarInt(r); n != 1 { // status request
+					return
+				}
+				if id, _ := r.ReadByte(); id != 0x00 {
+					return
+				}
+				body := writeVarInt(nil, 0x00)
+				body = writeVarInt(body, int32(len(reply)))
+				body = append(body, reply...)
+				c.Write(append(writeVarInt(nil, int32(len(body))), body...))
+			}()
+		}
+	}()
+	return l.Addr().String(), func() { l.Close() }
+}
+
+func TestServerStatus(t *testing.T) {
+	iconPNG := base64.StdEncoding.EncodeToString(defaultServerIcon())
+	reply := `{"version":{"name":"1.21.1","protocol":767},"players":{"max":20,"online":3,"sample":[{"name":"Steve","id":"x"},{"name":"§aAlex","id":"y"}]},` +
+		`"description":{"text":"§6Psychos ","extra":[{"text":"SMP"},{"text":"\n  home of chaos","bold":true}]},"favicon":"data:image/png;base64,` + iconPNG + `"}`
+	addr, stop := fakeMinecraftServer(t, reply)
+	st, err := pingServer(addr, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.Online || st.Players != 3 || st.Max != 20 || strings.Join(st.Names, ",") != "Steve,Alex" || st.Motd != "Psychos SMP home of chaos" {
+		t.Fatalf("status = %+v", st)
+	}
+	if st.Icon != "data:image/png;base64,"+iconPNG {
+		t.Fatal("the server's icon should be passed through")
+	}
+
+	// A plain-text name, and an icon that is not a PNG data URL, which is dropped.
+	addr2, stop2 := fakeMinecraftServer(t, `{"players":{"max":8,"online":0},"description":"Just text","favicon":"javascript:alert(1)"}`)
+	defer stop2()
+	if st, err := pingServer(addr2, 2*time.Second); err != nil || st.Motd != "Just text" || st.Icon != "" || st.Players != 0 || st.Names == nil {
+		t.Fatalf("plain status = %+v, %v", st, err)
+	}
+
+	// Which addresses are tried, and in what order.
+	if got := statusAddresses(JoinedPack{ServerMain: "203.0.113.7:25565", ServerAddr: "192.168.0.170:25565"}); strings.Join(got, " ") != "192.168.0.170:25565 203.0.113.7:25565" {
+		t.Errorf("a LAN joiner should try the local address first: %v", got)
+	}
+	if got := statusAddresses(JoinedPack{ServerMain: "203.0.113.7:25565", ServerAddr: "203.0.113.7:25565"}); strings.Join(got, " ") != "203.0.113.7:25565" {
+		t.Errorf("addresses = %v", got)
+	}
+	if got := statusAddresses(JoinedPack{}); len(got) != 0 {
+		t.Errorf("no server port means nothing to ask: %v", got)
+	}
+
+	// The launcher's view: online via the second address, offline once it stops.
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.set.Packs = []JoinedPack{{ID: "p1", Name: "P", ServerMain: addr, ServerAddr: "127.0.0.1:1"}, {ID: "p2", Name: "No server"}}
+	a.refreshServerStatus()
+	if st := a.statusCopy(); !st["p1"].Online || st["p1"].Players != 3 || st["p1"].Address != addr {
+		t.Fatalf("launcher status = %+v", st)
+	} else if _, has := st["p2"]; has {
+		t.Fatal("a pack without a server should have no status")
+	}
+	stop()
+	a.refreshServerStatus()
+	if st := a.statusCopy()["p1"]; st.Online || st.Names == nil {
+		t.Fatalf("a stopped server should read offline: %+v", st)
+	}
+	if _, err := pingServer("127.0.0.1:1", time.Second); err == nil {
+		t.Fatal("nothing listening should be an error")
+	}
+}
+
+func TestServerIcon(t *testing.T) {
+	icon := defaultServerIcon()
+	if err := checkServerIcon(icon); err != nil {
+		t.Fatalf("the built-in icon must be valid: %v", err)
+	}
+	img, _ := png.Decode(bytes.NewReader(icon))
+	px := func(x, y int) color.NRGBA { return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA) }
+	if px(0, 0).A != 0 || px(32, 2) != (color.NRGBA{182, 255, 60, 255}) || px(14, 18) != (color.NRGBA{14, 11, 20, 255}) {
+		t.Fatalf("the built-in icon does not look like The Psychos face: corner %v, top %v, eye %v", px(0, 0), px(32, 2), px(14, 18))
+	}
+	big := image.NewNRGBA(image.Rect(0, 0, 128, 128))
+	var buf bytes.Buffer
+	png.Encode(&buf, big)
+	if checkServerIcon(buf.Bytes()) == nil || checkServerIcon([]byte("not a png")) == nil || checkServerIcon(nil) == nil {
+		t.Fatal("only a 64x64 PNG is a valid server icon")
+	}
+	dir := t.TempDir()
+	if !bytes.Equal(serverIcon(dir), icon) || !bytes.Equal(serverIcon(""), icon) {
+		t.Fatal("with no icon chosen the built-in one is used")
+	}
+	custom := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	custom.SetNRGBA(1, 1, color.NRGBA{255, 0, 0, 255})
+	buf.Reset()
+	png.Encode(&buf, custom)
+	os.WriteFile(serverIconPath(dir), buf.Bytes(), 0o644)
+	if !bytes.Equal(serverIcon(dir), buf.Bytes()) {
+		t.Fatal("the host's own icon should be used when there is one")
+	}
 }

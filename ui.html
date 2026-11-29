@@ -104,6 +104,13 @@
   .pack .avatar { width: 56px; height: 56px; border-radius: 12px; flex: none; }
   .pack .info { flex: 1 1 180px; min-width: 0; }
   .pack .name { font-weight: 800; font-size: 17px; overflow-wrap: anywhere; line-height: 1.25; }
+  .srvline { font-size: 13px; margin-top: 3px; color: var(--dim); display: flex; align-items: baseline; gap: 7px; overflow-wrap: anywhere; }
+  .srvline::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; transform: translateY(-1px); }
+  .srvline.on { color: var(--lime); }
+  .pack img.avatar { image-rendering: pixelated; background: var(--bg); }
+  .iconrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .iconrow > div { flex: 1 1 260px; min-width: 0; }
+  .iconrow img { flex: none; width: 64px; height: 64px; border-radius: 10px; border: 1px solid var(--line); image-rendering: pixelated; background: var(--bg); }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
   .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
   .chip.ok { color: var(--lime); border-color: rgba(182, 255, 60, .35); }
@@ -409,6 +416,19 @@
 
     <section class="card">
       <h2>Settings</h2>
+      <div class="iconrow">
+        <img id="si-img" alt="Server icon" width="64" height="64">
+        <div>
+          <div class="row">
+            <button id="si-choose">Choose server icon</button>
+            <button class="ghost" id="si-reset">Use The Psychos icon</button>
+            <input type="file" id="si-file" accept="image/*" hidden>
+          </div>
+          <div class="dim small" style="margin-top:6px">Shown next to your server in everyone's multiplayer list and on their Play
+            tab. Any picture works; it is cropped square and shrunk to 64×64. Takes effect at the next server start.</div>
+          <div class="msg" id="si-msg" hidden></div>
+        </div>
+      </div>
       <div class="propgrid">
         <label class="field wide"><span>Server name (shown in the multiplayer list)</span>
           <input type="text" id="sp-name" maxlength="59" autocomplete="off"></label>
@@ -522,7 +542,7 @@ $('tab-server').onclick = () => setTab('server');
 // ---- play tab ----
 let packsSig = '';
 function renderPacks() {
-  const sig = JSON.stringify([state.packs.map(p => [p.id, p.name, p.host, p.loader, p.minecraft, p.mods, p.lastSync && ago(p.lastSync)]), state.job.running]);
+  const sig = JSON.stringify([state.packs.map(p => [p.id, p.name, p.host, p.loader, p.minecraft, p.mods, p.lastSync && ago(p.lastSync)]), state.job.running, state.serverStatus]);
   if (sig === packsSig) return; // avoid rebuilding buttons under the pointer every second
   packsSig = sig;
   const box = $('packs');
@@ -552,10 +572,23 @@ function renderPacks() {
         await api('remove', { id: p.id }); refresh();
       }
     };
+    // The Minecraft server's status, when this pack has one: its own icon
+    // in place of the generated one, and who is playing.
+    const st = state.serverStatus[p.id];
+    let picture = avatar(p.id), statusLine = '';
+    if (st && st.online && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(st.icon || ''))
+      picture = el('img', { className: 'avatar', src: st.icon, alt: '' });
+    if (st) {
+      const who = st.names.length ? ': ' + st.names.join(', ') + (st.players > st.names.length ? ` and ${st.players - st.names.length} more` : '') : '';
+      statusLine = el('div', { className: 'srvline ' + (st.online ? 'on' : 'off') },
+        st.online ? `Server online · ${st.players} of ${st.max} playing${who}` : 'Server offline');
+      if (st.online && st.motd) statusLine.title = st.motd;
+    }
     box.append(el('div', { className: 'pack' },
-      avatar(p.id),
+      picture,
       el('div', { className: 'info' },
         el('div', { className: 'name', textContent: p.name }),
+        statusLine,
         el('div', { className: 'chips' },
           ...(p.host ? [el('span', { className: 'chip', textContent: p.host })] : []),
           el('span', { className: 'chip', textContent: p.loader + ' ' + p.minecraft }),
@@ -748,6 +781,36 @@ function renderShare() {
     note('Your public IP could not be looked up, so this is your local address. Friends elsewhere need your public IP (search “what is my IP”), with both ports forwarded on your router.');
   }
 }
+
+// ---- server icon ----
+let iconVersion = 0;
+function showServerIcon() { $('si-img').src = '/api/server/icon?t=' + token + '&v=' + (++iconVersion); }
+showServerIcon();
+$('si-choose').onclick = () => $('si-file').click();
+$('si-file').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    // Crop to the centre square and shrink to the 64x64 the game requires.
+    const bmp = await createImageBitmap(file).catch(() => { throw new Error('That file is not a picture this can read. Try a PNG or JPG.'); });
+    const side = Math.min(bmp.width, bmp.height);
+    const canvas = el('canvas', { width: 64, height: 64 });
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = side > 64; // keep small pixel art crisp
+    ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 64, 64);
+    const png = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    const r = await fetch('/api/server/icon', { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'image/png' }, body: png });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not save the icon');
+    show($('si-msg'), 'Icon saved. It shows in the game after the next server start.', 'good');
+  } catch (err) { show($('si-msg'), err.message || 'That file is not a picture this can read.', 'bad'); }
+  showServerIcon();
+};
+$('si-reset').onclick = async () => {
+  try { await api('server/icon-reset', {}); show($('si-msg'), 'Back to The Psychos icon.', 'good'); } catch (err) { show($('si-msg'), err.message, 'bad'); }
+  showServerIcon();
+};
 
 // ---- world backups ----
 let bkSig = '', bkEveryLoaded = false;

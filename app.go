@@ -44,6 +44,9 @@ type JoinedPack struct {
 	// host's Minecraft server is (address and server port), if anywhere.
 	Host       string `json:"host,omitempty"`
 	ServerAddr string `json:"serverAddr,omitempty"`
+	// ServerMain is the server address the host's launcher last sent (its
+	// public IP and port); the Play tab asks it for the server's status.
+	ServerMain string `json:"serverMain,omitempty"`
 }
 
 type settings struct {
@@ -98,6 +101,8 @@ type App struct {
 	windows   int  // windows currently connected
 	hadWindow bool // a window has connected at least once
 	started   time.Time
+
+	serverStatus map[string]*ServerStatus // per joined pack, for the Play tab
 
 	backupBusy    bool
 	backupError   string
@@ -307,6 +312,7 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 	}
 	a.mu.Lock()
 	jp := a.remember(pack, url)
+	jp.ServerMain = pack.ServerAddress
 	jp.LastSync = time.Now().Format(time.RFC3339)
 	a.save()
 	a.mu.Unlock()
@@ -488,6 +494,74 @@ func (a *App) resumeSharing() {
 	}
 }
 
+// statusAddresses lists where a joined pack's Minecraft server might answer,
+// most likely first: the address the player joined by when that is on the
+// local network (many routers cannot reach their own public IP from inside),
+// then the one the host's launcher sent.
+func statusAddresses(p JoinedPack) []string {
+	main, local := serverEntries(p.ServerMain, p.ServerAddr)
+	var out []string
+	for _, a := range []string{local, main} {
+		if a != "" {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+func (a *App) statusCopy() map[string]ServerStatus {
+	out := map[string]ServerStatus{}
+	for id, st := range a.serverStatus {
+		out[id] = *st
+	}
+	return out
+}
+
+// refreshServerStatus asks each joined pack's server how it is doing.
+func (a *App) refreshServerStatus() {
+	a.mu.Lock()
+	packs := append([]JoinedPack{}, a.set.Packs...)
+	a.mu.Unlock()
+	results := make([]*ServerStatus, len(packs))
+	var wg sync.WaitGroup
+	for i, p := range packs {
+		addrs := statusAddresses(p)
+		if len(addrs) == 0 {
+			continue // joined without a server port
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			results[i] = pingFirst(addrs, 3*time.Second)
+		}()
+	}
+	wg.Wait()
+	next := map[string]*ServerStatus{}
+	for i, p := range packs {
+		if results[i] != nil {
+			next[p.ID] = results[i]
+		}
+	}
+	a.mu.Lock()
+	a.serverStatus = next
+	a.mu.Unlock()
+}
+
+// watchServers keeps the Play tab's server status fresh while a window is
+// open to show it.
+func (a *App) watchServers() {
+	time.Sleep(2 * time.Second)
+	for {
+		a.mu.Lock()
+		watching := a.windows > 0
+		a.mu.Unlock()
+		if watching {
+			a.refreshServerStatus()
+		}
+		time.Sleep(15 * time.Second)
+	}
+}
+
 // backupMinutesShown turns the stored setting into what the tab shows:
 // minutes, or 0 for "off".
 func backupMinutesShown(stored int) int {
@@ -611,11 +685,12 @@ func (a *App) state() map[string]any {
 		"pack": fmt.Sprintf("%s (%s %s)", a.set.Host.Name, a.set.Host.Loader, a.set.Host.Minecraft), "fabric": a.set.Host.Loader == "fabric",
 	}
 	return map[string]any{
-		"hostLook": hostLook(host.GameDir),
-		"update":   a.update,
-		"server":   server,
-		"portable": portableSupported,
-		"version":  version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
+		"hostLook":     hostLook(host.GameDir),
+		"serverStatus": a.statusCopy(),
+		"update":       a.update,
+		"server":       server,
+		"portable":     portableSupported,
+		"version":      version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
 		"versions": append([]VersionInfo{}, listVersions(mc)...), "profiles": append([]LauncherProfile{}, readProfiles(mc)...),
 		"host": host, "sharing": a.sharing != nil, "shareIPs": urls,
 		"publicIP": a.publicIP, "publicIPChecked": a.publicIPChecked,
@@ -753,6 +828,62 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		go a.backupNow()
 		return nil, nil
+	})
+	// The server's icon: shown here, and by the game in the multiplayer list.
+	mux.HandleFunc("/api/server/icon", func(w http.ResponseWriter, r *http.Request) {
+		reply := func(status int, msg string) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			json.NewEncoder(w).Encode(map[string]string{"error": msg})
+		}
+		dir := a.serverDir()
+		switch r.Method {
+		case "GET": // an <img> cannot send headers, so the token is in the address
+			if subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("t")), []byte(token)) != 1 {
+				reply(403, "forbidden")
+				return
+			}
+			w.Header().Set("Content-Type", "image/png")
+			w.Header().Set("Cache-Control", "no-store")
+			w.Write(serverIcon(dir))
+		case "POST":
+			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(token)) != 1 {
+				reply(403, "forbidden")
+				return
+			}
+			if dir == "" {
+				reply(400, "set up your pack on the Share tab first")
+				return
+			}
+			data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 300<<10))
+			if err == nil {
+				err = checkServerIcon(data)
+			}
+			if err == nil {
+				err = os.MkdirAll(dir, 0o755)
+			}
+			if err == nil {
+				err = writeFileAtomic(serverIconPath(dir), data)
+			}
+			if err != nil {
+				reply(400, err.Error())
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.Write([]byte(`{"ok":true}`))
+		default:
+			reply(405, "method not allowed")
+		}
+	})
+	api("server/icon-reset", func(map[string]any) (any, error) {
+		dir := a.serverDir()
+		if dir == "" {
+			return nil, errors.New("set up your pack on the Share tab first")
+		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, err
+		}
+		return nil, writeFileAtomic(serverIconPath(dir), defaultServerIcon())
 	})
 	api("server/restore", func(b map[string]any) (any, error) { return nil, a.restoreBackup(str(b, "name")) })
 	api("server/backup-every", func(b map[string]any) (any, error) {
@@ -1062,6 +1193,7 @@ func (a *App) runUI(open bool) error {
 	}
 	go a.watchForUpdates()
 	go a.watchBackups()
+	go a.watchServers()
 	<-a.quit
 	a.shutdown()
 	return nil
