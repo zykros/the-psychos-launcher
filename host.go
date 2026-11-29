@@ -29,6 +29,14 @@ type HostConfig struct {
 	ServerAddress string   `json:"serverAddress,omitempty"` // Minecraft server friends should join
 }
 
+// normalizedPort is the share port, with the default when none is set.
+func (c HostConfig) normalizedPort() int {
+	if c.Port == 0 {
+		return 25580
+	}
+	return c.Port
+}
+
 func (c *HostConfig) normalize() error {
 	if c.ID == "" {
 		c.ID = randomID()

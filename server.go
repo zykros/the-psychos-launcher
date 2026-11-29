@@ -381,6 +381,20 @@ func (a *App) startServer() error {
 	s.mu.Unlock()
 	dir := a.serverDir()
 
+	// A server is no use to friends whose mods cannot sync, so starting it
+	// starts sharing too. A problem there is reported but does not hold the
+	// server back.
+	a.mu.Lock()
+	sharing := a.sharing != nil
+	a.mu.Unlock()
+	if !sharing {
+		if err := a.startShare(c); err != nil {
+			s.log("Sharing could not be started (%v). Friends will not be able to sync until it is, from the Share tab.", err)
+		} else {
+			s.log("Sharing your mods as well, on port %d", c.normalizedPort())
+		}
+	}
+
 	fail := func(err error) {
 		s.log("Could not start: %v", err)
 		s.mu.Lock()

@@ -37,6 +37,7 @@ Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. 
 
 The **Server** tab starts a multiplayer server for the pack you set up on the Share tab (Fabric packs only for now).
 
+- **Start server** also starts sharing your mods if you are not sharing already, so friends can sync and then join.
 - **Start server** downloads Fabric's server and Mojang's Java if needed, copies your pack's mods and config into a separate server folder, and runs it. The console shows the server's output and takes commands such as `op YourName`.
 - You must tick the **Minecraft EULA** box once; Mojang requires that from whoever runs a server.
 - **Mods on the server** lists your mods. Those that declare themselves client-only are left off automatically; untick any other mod the server crashes on.

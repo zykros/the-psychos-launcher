@@ -558,6 +558,9 @@ func TestServerModsAndMirror(t *testing.T) {
 	if err := a.startServer(); err == nil || !strings.Contains(err.Error(), "Fabric") {
 		t.Fatalf("non-Fabric packs must be refused clearly, got %v", err)
 	}
+	if a.sharing != nil {
+		t.Fatal("a server start that is refused must not start sharing")
+	}
 	if serverMemoryMB(16300) != 4096 || serverMemoryMB(8100) != 2048 || serverMemoryMB(65000) != 6144 || serverMemoryMB(0) != 2048 {
 		t.Error("server memory defaults are off")
 	}
@@ -1312,5 +1315,64 @@ func TestSharedLookIsApplied(t *testing.T) {
 		if bad.validate() == nil {
 			t.Errorf("pack %+v should be rejected", bad)
 		}
+	}
+}
+
+// Starting the server starts sharing as well, and leaves an existing share alone.
+func TestServerStartAlsoShares(t *testing.T) {
+	oldServices, oldMeta := publicIPServices, fabricMeta
+	publicIPServices = nil
+	// No Fabric to download from: the server itself will not get far, which
+	// is fine, since sharing is started before any of that.
+	fabricMeta = "http://127.0.0.1:1"
+	oldManifest, oldRuntimes := versionManifestURL, javaRuntimesURL
+	versionManifestURL, javaRuntimesURL = "http://127.0.0.1:1/v", "http://127.0.0.1:1/r"
+	defer func() {
+		publicIPServices, fabricMeta, versionManifestURL, javaRuntimesURL = oldServices, oldMeta, oldManifest, oldRuntimes
+	}()
+
+	game := t.TempDir()
+	write(t, filepath.Join(game, "mods", "a.jar"), "a")
+	l, _ := net.Listen("tcp", "127.0.0.1:0") // find a free port for the share
+	port := l.Addr().(*net.TCPAddr).Port
+	l.Close()
+
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.scanner.ModrinthAPI = ""
+	a.set.ServerEULA = true
+	a.set.Host = HostConfig{ID: "s1", Name: "Srv", GameDir: game, Loader: "fabric", Minecraft: "1.21.1", LoaderVersion: "0.16.9", Port: port}
+	if err := a.startServer(); err != nil {
+		t.Fatal(err)
+	}
+	defer a.stopShare()
+	if a.sharing == nil {
+		t.Fatal("starting the server should start sharing")
+	}
+	if pack, _, err := fetchPack(fmt.Sprintf("http://127.0.0.1:%d", port)); err != nil || pack.Name != "Srv" {
+		t.Fatalf("the share is not answering: %v", err)
+	}
+	// The server gives up here (nothing to download from); wait for that.
+	for i := 0; i < 200; i++ {
+		if st, _ := a.server.snapshot(); st == serverStopped {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	_, lines := a.server.snapshot()
+	if log := strings.Join(lines, "\n"); !strings.Contains(log, fmt.Sprintf("Sharing your mods as well, on port %d", port)) {
+		t.Fatalf("the console should say sharing was started:\n%s", log)
+	}
+
+	// Already sharing: a second start does not restart or disturb it.
+	before := a.share
+	a.startServer()
+	for i := 0; i < 200; i++ {
+		if st, _ := a.server.snapshot(); st == serverStopped {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if a.share != before {
+		t.Fatal("an existing share should be left running as it is")
 	}
 }
