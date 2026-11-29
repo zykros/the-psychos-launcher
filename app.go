@@ -34,9 +34,9 @@ type JoinedPack struct {
 }
 
 type settings struct {
-	MinecraftDir string `json:"minecraftDir"`
-	Host                 HostConfig   `json:"host"`
-	Packs                []JoinedPack `json:"packs"`
+	MinecraftDir string       `json:"minecraftDir"`
+	Host         HostConfig   `json:"host"`
+	Packs        []JoinedPack `json:"packs"`
 }
 
 type job struct {
@@ -341,7 +341,7 @@ func (a *App) state() map[string]any {
 	_, mcErr := os.Stat(mc)
 	return map[string]any{
 		"portable": portableSupported,
-		"version":              version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
+		"version":  version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
 		"versions": append([]VersionInfo{}, listVersions(mc)...), "profiles": append([]LauncherProfile{}, readProfiles(mc)...),
 		"host": host, "sharing": a.sharing != nil, "shareURLs": urls,
 		"packs": packs, "job": j,
