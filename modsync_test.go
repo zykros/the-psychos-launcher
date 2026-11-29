@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"context"
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
@@ -617,5 +618,86 @@ func TestServerProcessControl(t *testing.T) {
 	a.shutdown()
 	if st, lines := a.server.snapshot(); st != serverStopped || !strings.Contains(strings.Join(lines, "\n"), "Saving worlds") {
 		t.Fatalf("shutdown must wait for the server to save and stop (status %s)", st)
+	}
+}
+
+// The launcher quits when its window's connection goes away, but not while
+// another window (or a reloaded page) is connected, and not for an outsider.
+func TestWindowCloseQuits(t *testing.T) {
+	old := windowGrace
+	windowGrace = 150 * time.Millisecond
+	defer func() { windowGrace = old }()
+	a := &App{dir: t.TempDir(), scanner: NewScanner(), quit: make(chan struct{})}
+	srv := httptest.NewServer(a.uiHandler("tok")) // httptest listens on 127.0.0.1, as the launcher does
+	defer srv.Close()
+
+	// connect opens a window's keep-alive stream and returns how to close it.
+	connect := func(token string) (status int, closeWindow func()) {
+		ctx, cancel := context.WithCancel(context.Background())
+		req, _ := http.NewRequestWithContext(ctx, "GET", srv.URL+"/api/alive?t="+token, nil)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.StatusCode, func() { cancel(); resp.Body.Close() }
+	}
+	windows := func() int { a.mu.Lock(); defer a.mu.Unlock(); return a.windows }
+	waitWindows := func(n int) {
+		t.Helper()
+		for i := 0; i < 100 && windows() != n; i++ {
+			time.Sleep(10 * time.Millisecond)
+		}
+		if windows() != n {
+			t.Fatalf("want %d connected windows, have %d", n, windows())
+		}
+	}
+	quitWithin := func(d time.Duration) bool {
+		select {
+		case <-a.quit:
+			return true
+		case <-time.After(d):
+			return false
+		}
+	}
+
+	if status, closeIt := connect("wrong"); status != 403 {
+		t.Fatalf("a stranger must be refused, got %d", status)
+	} else {
+		closeIt()
+	}
+	if quitWithin(400 * time.Millisecond) {
+		t.Fatal("a refused connection must not affect the launcher")
+	}
+
+	// Reload: the old page's connection ends and a new one arrives at once.
+	_, closeFirst := connect("tok")
+	waitWindows(1)
+	closeFirst()
+	_, closeSecond := connect("tok")
+	waitWindows(1)
+	if quitWithin(500 * time.Millisecond) {
+		t.Fatal("a reload must not quit the launcher")
+	}
+
+	// Two windows: closing one keeps it running, closing the last quits.
+	_, closeThird := connect("tok")
+	waitWindows(2)
+	closeThird()
+	waitWindows(1)
+	if quitWithin(500 * time.Millisecond) {
+		t.Fatal("the launcher must stay while a window is still open")
+	}
+	closeSecond()
+	if !quitWithin(3 * time.Second) {
+		t.Fatal("the launcher should quit once its last window is closed")
+	}
+
+	b := &App{dir: t.TempDir(), scanner: NewScanner()}
+	if b.hosting() {
+		t.Fatal("an idle launcher is not hosting")
+	}
+	b.sharing = &HostConfig{}
+	if !b.hosting() {
+		t.Fatal("sharing counts as hosting")
 	}
 }

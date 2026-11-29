@@ -71,6 +71,9 @@ type App struct {
 	quit      chan struct{} // closed when the launcher should exit
 	quitting  bool
 	windowURL string
+	windows   int  // windows currently connected
+	hadWindow bool // a window has connected at least once
+	started   time.Time
 
 	server      serverProc
 	serverSides map[string]string // Modrinth's server-side answer per mod hash
@@ -426,6 +429,37 @@ func (a *App) uiHandler(token string) http.Handler {
 			json.NewEncoder(w).Encode(out)
 		})
 	}
+	// The window keeps this connection open for as long as it exists. When
+	// the window is closed the connection drops, whatever the browser is
+	// doing, and that is how the launcher knows to quit. (The token is in
+	// the address because browsers cannot add headers to such a stream.)
+	mux.HandleFunc("/api/alive", func(w http.ResponseWriter, r *http.Request) {
+		fl, ok := w.(http.Flusher)
+		if !ok || subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("t")), []byte(token)) != 1 {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-store")
+		fmt.Fprint(w, ": connected\n\n")
+		fl.Flush()
+		a.windowOpened()
+		defer a.windowClosed()
+		tick := time.NewTicker(20 * time.Second)
+		defer tick.Stop()
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-tick.C:
+				// A periodic line makes a vanished window show up as a failed write.
+				if _, err := fmt.Fprint(w, ": still here\n\n"); err != nil {
+					return
+				}
+				fl.Flush()
+			}
+		}
+	})
 	str := func(b map[string]any, k string) string { s, _ := b[k].(string); return s }
 	hostCfg := func(b map[string]any) (HostConfig, error) {
 		var c HostConfig
@@ -612,6 +646,7 @@ func (a *App) runUI(open bool) error {
 	a.mu.Lock()
 	a.quit = make(chan struct{})
 	a.windowURL = url
+	a.started = time.Now()
 	a.mu.Unlock()
 	a.writeRunning(runningInfo{URL: base, Token: token})
 	fmt.Println(appName + " is running at:")
@@ -622,6 +657,7 @@ func (a *App) runUI(open bool) error {
 	go http.Serve(ln, a.uiHandler(token))
 	if open {
 		a.showWindow()
+		go a.watchWindow()
 	}
 	<-a.quit
 	a.shutdown()
@@ -635,6 +671,64 @@ func (a *App) showWindow() {
 	url := a.windowURL
 	a.mu.Unlock()
 	a.openWindow(url, a.requestQuit)
+}
+
+// windowGrace is how long the launcher waits after its last window goes
+// away before quitting, so a reload (or a second window) carries on.
+var windowGrace = 4 * time.Second
+
+func (a *App) windowOpened() {
+	a.mu.Lock()
+	a.windows++
+	a.hadWindow = true
+	a.mu.Unlock()
+}
+
+func (a *App) windowClosed() {
+	a.mu.Lock()
+	a.windows--
+	last := a.windows == 0
+	a.mu.Unlock()
+	if !last {
+		return
+	}
+	go func() {
+		time.Sleep(windowGrace)
+		a.mu.Lock()
+		gone := a.windows == 0
+		a.mu.Unlock()
+		if gone {
+			a.requestQuit()
+		}
+	}()
+}
+
+// hosting reports whether closing now would cut something off: sharing
+// mods, a running Minecraft server, or a sync in progress.
+func (a *App) hosting() bool {
+	status, _ := a.server.snapshot()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.sharing != nil || status != serverStopped || a.job.Running
+}
+
+// watchWindow is the safety net for a window that never appeared at all
+// (no browser could be started): with nothing being hosted, the launcher
+// quits after a few minutes rather than lingering unseen.
+func (a *App) watchWindow() {
+	for {
+		time.Sleep(15 * time.Second)
+		a.mu.Lock()
+		had := a.hadWindow
+		a.mu.Unlock()
+		if had {
+			return // from here on the open connection decides
+		}
+		if time.Since(a.started) > 3*time.Minute && !a.hosting() {
+			a.requestQuit()
+			return
+		}
+	}
 }
 
 func (a *App) requestQuit() {

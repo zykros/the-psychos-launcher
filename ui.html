@@ -643,6 +643,13 @@ async function refresh() {
 }
 refresh();
 setInterval(refresh, 1000);
+// An open connection tells the launcher this window exists. When the window
+// closes the connection drops, and the launcher quits instead of running on
+// unseen in the background.
+new EventSource('/api/alive?t=' + token);
+// Holding a lock stops the browser from putting a minimised window to sleep,
+// which would otherwise look to the launcher like the window had closed.
+if (navigator.locks) navigator.locks.request('the-psychos-window', () => new Promise(() => {}));
 </script>
 </body>
 </html>
