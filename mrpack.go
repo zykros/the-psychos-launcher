@@ -159,6 +159,15 @@ func (a *App) importMrpack(path string, pr Progress) (string, error) {
 		return "", fmt.Errorf("download failed: %w", err)
 	}
 
+	// Another version of one of the pack's mods (left by updating a mod
+	// since the pack was installed) would load twice or clash, so it is set
+	// aside. Installing a pack again is therefore also how to get back to
+	// exactly the versions the pack was made with.
+	if moved := a.setAsideOtherVersions(dir, wanted, tasks); moved > 0 {
+		pr.log("Set aside %d mods that were a different version from the pack's (in mods-replaced)", moved)
+		removed += moved
+	}
+
 	// The pack's own files: "overrides" first, then the client-specific ones on top.
 	extracted := 0
 	var budget int64 = 4 << 30 // refuse absurdly large archives
@@ -245,4 +254,51 @@ func (a *App) importMrpack(path string, pr Progress) (string, error) {
 		version = " " + idx.VersionID
 	}
 	return fmt.Sprintf("%s%s is ready: %d mods for Minecraft %s (%s). Press Play to try it, or Start sharing for your friends.", name, version, mods, mc, loader), nil
+}
+
+var modrinthProjectRe = regexp.MustCompile(`^https://cdn\.modrinth\.com/data/([A-Za-z0-9_-]+)/versions/`)
+
+// setAsideOtherVersions moves out of mods any jar that is a different
+// version of a mod the pack itself provides. Mods the player added (which
+// the pack does not have) are left alone.
+func (a *App) setAsideOtherVersions(dir string, wanted map[string]bool, tasks []dlTask) int {
+	inPack := map[string]bool{}
+	for _, t := range tasks {
+		if m := modrinthProjectRe.FindStringSubmatch(t.URL); m != nil && strings.HasPrefix(filepath.ToSlash(t.Dst), filepath.ToSlash(filepath.Join(dir, "mods"))+"/") {
+			inPack[m[1]] = true
+		}
+	}
+	extra := map[string]string{} // sha1 -> file name
+	entries, _ := os.ReadDir(filepath.Join(dir, "mods"))
+	for _, e := range entries {
+		if !e.Type().IsRegular() || !strings.HasSuffix(strings.ToLower(e.Name()), ".jar") || wanted["mods/"+e.Name()] {
+			continue
+		}
+		if h, _, _, err := hashFile(filepath.Join(dir, "mods", e.Name())); err == nil {
+			extra[h] = e.Name()
+		}
+	}
+	if len(extra) == 0 || len(inPack) == 0 {
+		return 0
+	}
+	hashes := make([]string, 0, len(extra))
+	for h := range extra {
+		hashes = append(hashes, h)
+	}
+	var known map[string]mrVersion
+	if a.modrinth("POST", "/v2/version_files", map[string]any{"hashes": hashes, "algorithm": "sha1"}, &known) != nil {
+		return 0
+	}
+	moved := 0
+	for h, v := range known {
+		name := extra[h]
+		if name == "" || !inPack[v.ProjectID] {
+			continue
+		}
+		os.MkdirAll(filepath.Join(dir, "mods-replaced"), 0o755)
+		if os.Rename(filepath.Join(dir, "mods", name), filepath.Join(dir, "mods-replaced", name)) == nil {
+			moved++
+		}
+	}
+	return moved
 }

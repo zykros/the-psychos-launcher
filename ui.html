@@ -375,6 +375,7 @@
       <div class="row">
         <button id="h-preview">Scan my mods</button>
         <button id="h-updates">Check for updates</button>
+        <button class="ghost" id="h-undo" hidden></button>
       </div>
       <div id="h-preview-out"></div>
       <div id="h-upd-out" hidden>
@@ -762,6 +763,8 @@ function renderJob() {
   lastJobRunning = j.running;
   $('h-import').disabled = $('h-play').disabled = j.running;
   $('h-play').hidden = !state.server.configured;
+  $('h-undo').hidden = !state.modUndo; $('h-undo').disabled = j.running;
+  $('h-undo').textContent = `Undo last update (${state.modUndo} mod${state.modUndo === 1 ? '' : 's'})`;
   const hc = recentCrash('host');
   $('h-crash').hidden = !hc;
   if (hc) $('h-crash').textContent = 'crashed ' + ago(hc.at) + ' · what happened?';
@@ -872,7 +875,16 @@ async function updateMods(files) {
   try { await api('host/mod-update', { files }); modUpdates = null; renderModUpdates(); modJobStarted(); }
   catch (e) { show($('h-msg'), e.message, 'bad'); }
 }
-$('h-upd-all').onclick = () => updateMods([]);
+$('h-upd-all').onclick = () => {
+  if (confirm(`Update all ${modUpdates.length} mods?\n\nA modpack is tested with the exact versions it came with, and newer versions of its mods do not always work together. Updating one at a time makes it easy to tell which one breaks.\n\nIf the game stops working afterwards, "Undo last update" puts the previous versions back.`)) updateMods([]);
+};
+$('h-undo').onclick = async () => {
+  if (!confirm('Put back the mod versions from before the last update?')) return;
+  try { const r = await api('host/mod-undo', {}); modUpdates = null; renderModUpdates(); show($('h-msg'), r.note, 'good'); }
+  catch (e) { show($('h-msg'), e.message, 'bad'); }
+  $('h-msg').scrollIntoView({ block: 'nearest' });
+  refresh();
+};
 $('h-updates').onclick = e => {
   modUpdates = null; renderModUpdates();
   e.target.textContent = 'Checking…';

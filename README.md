@@ -36,6 +36,11 @@ Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. 
 - **Check for updates** asks Modrinth which of your mods have a newer version for your Minecraft version and loader, and lists them. **Update** replaces one, **Update all** replaces every one. Mods that are not from Modrinth are left alone.
 - **Add a mod** searches Modrinth for mods that fit your pack. **Add** downloads the newest release into your `mods` folder, together with any mods it requires that you do not have yet.
 
+A modpack is tested with the exact versions it came with, and newer versions of its mods do not always work together, so update one at a time where you can. Two ways back if an update breaks the game:
+
+- **Undo last update** (beside *Check for updates*) puts back the versions the most recent update replaced. They are kept in `mods-before-update` in the pack folder until the next update.
+- **Install the pack's `.mrpack` again** (step 1) to return every mod of the pack to the version the pack was made with. Other versions of those mods are moved to `mods-replaced`; mods you added yourself stay.
+
 Every download is checked against the hash Modrinth lists for it, and only Modrinth's own download server is used. While you are sharing, friends get the change on their next sync; a running server needs a restart to pick it up.
 
 **Exact match** moves any extra mods a friend added into `mods-removed`. Without it, friends keep their own client-side extras (minimaps and so on) alongside yours.

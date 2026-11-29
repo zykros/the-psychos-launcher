@@ -173,6 +173,20 @@ func TestModUpdates(t *testing.T) {
 	if ups, err := a.modUpdates(); err != nil || len(ups) != 0 {
 		t.Fatalf("after updating: %+v %v", ups, err)
 	}
+
+	// The update can be undone: the old version comes back, the new one goes.
+	if n := len(readModUndo(game).Pairs); n != 1 {
+		t.Fatalf("undo record has %d entries", n)
+	}
+	if n, err := a.undoModUpdate(); err != nil || n != 1 {
+		t.Fatalf("undo: %d %v", n, err)
+	}
+	if read(t, filepath.Join(game, "mods", "sodium-1.0.jar")) != "sodium one" || exists(filepath.Join(game, "mods", "sodium-1.1.jar")) || exists(filepath.Join(game, modUndoDir)) {
+		t.Fatal("undo did not put the previous version back")
+	}
+	if _, err := a.undoModUpdate(); err == nil {
+		t.Fatal("nothing left to undo")
+	}
 }
 
 func TestAddMod(t *testing.T) {
@@ -254,5 +268,32 @@ func TestCrashReport(t *testing.T) {
 	}
 	if !strings.Contains(rep.Text, "secret detail") {
 		t.Fatal("the full text should be whole")
+	}
+}
+
+// Installing a pack again sets aside other versions of the pack's own mods
+// (the way back after an update that broke things), and nothing else.
+func TestSetAsideOtherVersions(t *testing.T) {
+	f := newFakeModrinth(t)
+	f.add("sodium", "1.0", "sodium-1.0.jar", "sodium one")
+	f.add("sodium", "1.1", "sodium-1.1.jar", "sodium one point one")
+	f.add("cloth", "15", "cloth-15.jar", "cloth")
+	a, game := hostApp(t, f)
+	write(t, filepath.Join(game, "mods", "sodium-1.0.jar"), "sodium one")           // the pack's version
+	write(t, filepath.Join(game, "mods", "sodium-1.1.jar"), "sodium one point one") // left by an update
+	write(t, filepath.Join(game, "mods", "cloth-15.jar"), "cloth")                  // added by the player
+	write(t, filepath.Join(game, "mods", "my-own.jar"), "mine")
+	wanted := map[string]bool{"mods/sodium-1.0.jar": true}
+	tasks := []dlTask{{URL: "https://cdn.modrinth.com/data/sodium/versions/abc/sodium-1.0.jar", Dst: filepath.Join(game, "mods", "sodium-1.0.jar")}}
+	if n := a.setAsideOtherVersions(game, wanted, tasks); n != 1 {
+		t.Fatalf("moved %d", n)
+	}
+	if exists(filepath.Join(game, "mods", "sodium-1.1.jar")) || !exists(filepath.Join(game, "mods-replaced", "sodium-1.1.jar")) {
+		t.Fatal("the other version should have been set aside")
+	}
+	for _, keep := range []string{"sodium-1.0.jar", "cloth-15.jar", "my-own.jar"} {
+		if !exists(filepath.Join(game, "mods", keep)) {
+			t.Fatalf("%s should have been left alone", keep)
+		}
 	}
 }

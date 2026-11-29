@@ -767,6 +767,7 @@ func (a *App) state() map[string]any {
 	}
 	return map[string]any{
 		"crashes":      crashes,
+		"modUndo":      len(readModUndo(a.set.Host.GameDir).Pairs),
 		"shortcuts":    shortcutsSupported,
 		"hostLook":     hostLook(host.GameDir),
 		"serverStatus": a.statusCopy(),
@@ -1219,6 +1220,13 @@ func (a *App) uiHandler(token string) http.Handler {
 			}
 			return a.modsChangedNote(fmt.Sprintf("Updated %s.", plural(len(done), "mod"))), nil
 		})
+	})
+	api("host/mod-undo", func(map[string]any) (any, error) {
+		n, err := a.undoModUpdate()
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"note": a.modsChangedNote(fmt.Sprintf("Put back the previous version of %s.", plural(n, "mod")))}, nil
 	})
 	api("host/mod-search", func(b map[string]any) (any, error) {
 		if _, err := hostCfg(b); err != nil {

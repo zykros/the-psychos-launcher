@@ -230,6 +230,17 @@ func (a *App) applyModUpdates(files []string, pr Progress) ([]string, error) {
 	}
 	var done []string
 	var todo []ModUpdate
+	// The versions being replaced are kept, so the update can be undone if
+	// the new ones turn out not to work together. One update back is kept.
+	undoDir := filepath.Join(gameDir, modUndoDir)
+	os.RemoveAll(undoDir)
+	var undo modUndo
+	defer func() {
+		if len(undo.Pairs) > 0 {
+			data, _ := json.MarshalIndent(undo, "", " ")
+			writeFileAtomic(filepath.Join(undoDir, "undo.json"), data)
+		}
+	}()
 	for _, u := range known {
 		if len(files) == 0 || want[u.File] {
 			todo = append(todo, u)
@@ -246,12 +257,21 @@ func (a *App) applyModUpdates(files []string, pr Progress) ([]string, error) {
 		if !modFileRe.MatchString(u.File) || !fileExists(old) {
 			continue // changed since the check
 		}
+		// Keep the old version first; a mod replaced by a file of the same
+		// name would otherwise be overwritten.
+		if err := os.MkdirAll(undoDir, 0o755); err != nil {
+			return done, err
+		}
+		if err := copyFile(old, filepath.Join(undoDir, u.File)); err != nil {
+			return done, err
+		}
 		if err := downloadMod(gameDir, u.NewFile, u.url, u.sha512); err != nil {
 			return done, err
 		}
 		if u.NewFile != u.File {
 			os.Remove(old)
 		}
+		undo.Pairs = append(undo.Pairs, [2]string{u.File, u.NewFile})
 		pr.log("Updated %s: %s → %s", u.File, u.From, u.To)
 		done = append(done, u.NewFile)
 		if pr.Step != nil {
@@ -262,6 +282,56 @@ func (a *App) applyModUpdates(files []string, pr Progress) ([]string, error) {
 	a.modUpdateCache = nil
 	a.mu.Unlock()
 	return done, nil
+}
+
+const modUndoDir = "mods-before-update"
+
+// modUndo records the last mod update: pairs of the file that was replaced
+// (kept in mods-before-update) and the file that replaced it.
+type modUndo struct {
+	Pairs [][2]string `json:"pairs"`
+}
+
+func readModUndo(gameDir string) modUndo {
+	var u modUndo
+	if gameDir == "" {
+		return u
+	}
+	if data, err := os.ReadFile(filepath.Join(gameDir, modUndoDir, "undo.json")); err == nil {
+		json.Unmarshal(data, &u)
+	}
+	return u
+}
+
+// undoModUpdate puts back the versions the last update replaced.
+func (a *App) undoModUpdate() (int, error) {
+	a.mu.Lock()
+	gameDir := a.set.Host.GameDir
+	a.mu.Unlock()
+	u := readModUndo(gameDir)
+	if len(u.Pairs) == 0 {
+		return 0, errors.New("there is no mod update to undo")
+	}
+	undoDir := filepath.Join(gameDir, modUndoDir)
+	n := 0
+	for _, p := range u.Pairs {
+		old, new := p[0], p[1]
+		if !modFileRe.MatchString(old) || !modFileRe.MatchString(new) || !fileExists(filepath.Join(undoDir, old)) {
+			continue
+		}
+		if new != old {
+			os.Remove(filepath.Join(gameDir, "mods", new))
+		}
+		if err := copyFile(filepath.Join(undoDir, old), filepath.Join(gameDir, "mods", old)); err != nil {
+			return n, err
+		}
+		n++
+	}
+	os.RemoveAll(undoDir)
+	a.mu.Lock()
+	a.modUpdateCache = nil
+	a.mu.Unlock()
+	return n, nil
 }
 
 // ModHit is one Modrinth search result.
