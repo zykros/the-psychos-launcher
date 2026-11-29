@@ -80,6 +80,6 @@ go build -o thepsychos .
 
 The Go module and a few internal file names keep the working name `modsync`.
 
-Pushing a tag named `v1.2.3` (three numbers), or publishing a GitHub release with such a tag, makes GitHub Actions build Windows, macOS and Linux binaries and attach them to a release.
+Running the **Release** workflow from the Actions tab with a version such as `1.2.3` (or pushing a tag named `v1.2.3`) makes GitHub Actions build Windows, macOS and Linux binaries and attach them to a release.
 
 Not affiliated with Mojang or Microsoft.
