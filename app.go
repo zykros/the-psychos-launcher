@@ -140,6 +140,28 @@ func (a *App) join(rawURL string) (*JoinedPack, error) {
 	return jp, a.save()
 }
 
+// serverEntries decides which server addresses a player gets: the main one
+// (from the host if it sent one, else the address the player joined with),
+// and a local-network one when the player joined through a private address
+// that differs from the main one.
+func serverEntries(fromHost, joinedWith string) (main, local string) {
+	// Records from before the port was always written lack it.
+	if joinedWith != "" && !strings.Contains(joinedWith, ":") {
+		joinedWith += ":25565"
+	}
+	if fromHost == "" {
+		return joinedWith, ""
+	}
+	host, _, err := net.SplitHostPort(joinedWith)
+	if err != nil || joinedWith == fromHost {
+		return fromHost, ""
+	}
+	if ip := net.ParseIP(host); ip != nil && (ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast()) {
+		return fromHost, joinedWith
+	}
+	return fromHost, ""
+}
+
 var hostNameRe = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9.\-]{0,251}[A-Za-z0-9])?$`)
 
 // joinAddress joins the friend at host: mods are synced from sharePort, and
@@ -180,12 +202,8 @@ func (a *App) joinAddress(host string, sharePort, serverPort int) (*JoinedPack, 
 	}
 	manifest, _, _ := normalizePackURL("http://" + net.JoinHostPort(host, strconv.Itoa(sharePort)))
 	serverAddr := ""
-	switch {
-	case serverPort == 0:
-	case serverPort == 25565 && !isIPv6:
-		serverAddr = host // Minecraft's default port needs no mention
-	default:
-		serverAddr = net.JoinHostPort(host, strconv.Itoa(serverPort))
+	if serverPort != 0 {
+		serverAddr = net.JoinHostPort(host, strconv.Itoa(serverPort)) // the port is always spelled out
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -248,15 +266,18 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 	if err := a.prepareLauncher(pack, dir, selectIt, pr); err != nil {
 		return nil, err
 	}
-	// Put the host's Minecraft server in this pack's multiplayer list: the
-	// address the host set if any, otherwise the IP and server port the
-	// player joined with.
-	serverAddr := pack.ServerAddress
-	if serverAddr == "" {
-		serverAddr = friendServer
-	}
-	if serverAddr != "" {
-		if err := upsertServerEntry(filepath.Join(dir, "servers.dat"), pack.Name, serverAddr); err != nil {
+	// Put the host's Minecraft server in this pack's multiplayer list. The
+	// host's launcher says where it is (its public IP and server port). A
+	// player who joined over the local network also gets an entry for the
+	// address they joined with, because many routers cannot reach their own
+	// public IP from inside.
+	main, local := serverEntries(pack.ServerAddress, friendServer)
+	serversFile := filepath.Join(dir, "servers.dat")
+	for _, e := range [][2]string{{pack.Name + " (local network)", local}, {pack.Name, main}} {
+		if e[1] == "" {
+			continue
+		}
+		if err := upsertServerEntry(serversFile, e[0], e[1]); err != nil {
 			pr.log("Could not add the server to the multiplayer list: %v", err)
 		}
 	}
@@ -407,7 +428,7 @@ func (a *App) startShare(c HostConfig) error {
 	if err != nil {
 		return fmt.Errorf("could not open port %d: %w", c.Port, err)
 	}
-	srv := &http.Server{Handler: shareHandler(c, a.scanner), ReadHeaderTimeout: 15 * time.Second}
+	srv := &http.Server{Handler: shareHandler(c, a.scanner, a.advertisedServer), ReadHeaderTimeout: 15 * time.Second}
 	go srv.Serve(ln)
 	a.mu.Lock()
 	a.share, a.sharing, a.set.Host = srv, &c, c
@@ -415,6 +436,23 @@ func (a *App) startShare(c HostConfig) error {
 	a.mu.Unlock()
 	go a.refreshPublicIP()
 	return nil
+}
+
+// advertisedServer is the Minecraft server address sent to friends with the
+// pack: the host's own override if set, otherwise this computer's public IP
+// with the server's port. Empty while the public IP is not known; friends'
+// launchers then fall back to the IP they joined with.
+func (a *App) advertisedServer() string {
+	a.mu.Lock()
+	override, ip, id := a.set.Host.ServerAddress, a.publicIP, a.set.Host.ID
+	a.mu.Unlock()
+	if override != "" {
+		return override
+	}
+	if ip == "" || id == "" {
+		return ""
+	}
+	return net.JoinHostPort(ip, strconv.Itoa(serverPort(filepath.Join(a.dir, "server", id))))
 }
 
 // refreshPublicIP finds the address friends on other networks need, and

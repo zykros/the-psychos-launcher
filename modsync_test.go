@@ -848,8 +848,12 @@ func TestJoinByAddress(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		entry := root.Value.([]nbtTag)[0].Value.(nbtListValue).Items[0].([]nbtTag)
-		return entry[0].Value.(string) + " -> " + entry[1].Value.(string)
+		var out []string
+		for _, it := range root.Value.([]nbtTag)[0].Value.(nbtListValue).Items {
+			entry := it.([]nbtTag)
+			out = append(out, entry[0].Value.(string)+" -> "+entry[1].Value.(string))
+		}
+		return strings.Join(out, " | ")
 	}
 
 	a := newFriend()
@@ -857,13 +861,13 @@ func TestJoinByAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if jp.Host != "127.0.0.1" || jp.ServerAddr != "127.0.0.1" {
+	if jp.Host != "127.0.0.1" || jp.ServerAddr != "127.0.0.1:25565" {
 		t.Fatalf("unexpected join record: %+v", jp)
 	}
 	if _, err := a.syncPack(jp.ID, true, Progress{}); err != nil {
 		t.Fatal(err)
 	}
-	if got := serverEntry(a, jp.ID); got != "Addr -> 127.0.0.1" {
+	if got := serverEntry(a, jp.ID); got != "Addr -> 127.0.0.1:25565" {
 		t.Fatalf("server entry = %q", got)
 	}
 	if read(t, filepath.Join(a.instanceDir(jp.ID), "mods", "a.jar")) != "a" {
@@ -893,7 +897,8 @@ func TestJoinByAddress(t *testing.T) {
 		t.Fatalf("ip:port: %+v, %v", jp, err)
 	}
 
-	// The host's own override wins over what the friend typed.
+	// The host's launcher says where the server is (its public IP and port).
+	// A player who joined over the local network keeps a local entry too.
 	cfg.ServerAddress = "play.example.com"
 	share2 := httptest.NewServer(shareHandler(cfg, sc))
 	defer share2.Close()
@@ -902,8 +907,44 @@ func TestJoinByAddress(t *testing.T) {
 	e := newFriend()
 	jp, _ = e.joinAddress("127.0.0.1", port2, 25565)
 	e.syncPack(jp.ID, true, Progress{})
-	if got := serverEntry(e, jp.ID); got != "Addr -> play.example.com" {
-		t.Fatalf("host override ignored: %q", got)
+	if got := serverEntry(e, jp.ID); got != "Addr -> play.example.com | Addr (local network) -> 127.0.0.1:25565" {
+		t.Fatalf("server entries = %q", got)
+	}
+	for _, c := range []struct{ fromHost, joined, main, local string }{
+		{"203.0.113.7:25565", "203.0.113.7:25565", "203.0.113.7:25565", ""},                      // joined by the public IP
+		{"203.0.113.7:25570", "192.168.0.170:25570", "203.0.113.7:25570", "192.168.0.170:25570"}, // joined on the LAN
+		{"203.0.113.7:25565", "198.51.100.9:25565", "203.0.113.7:25565", ""},                     // another public address
+		{"", "192.168.0.170", "192.168.0.170:25565", ""},                                         // host sent nothing; old record without a port
+		{"203.0.113.7:25565", "", "203.0.113.7:25565", ""},
+		{"", "", "", ""},
+	} {
+		if m, l := serverEntries(c.fromHost, c.joined); m != c.main || l != c.local {
+			t.Errorf("serverEntries(%q, %q) = %q, %q; want %q, %q", c.fromHost, c.joined, m, l, c.main, c.local)
+		}
+	}
+
+	// The host advertises its public IP with the server's port once known.
+	h := &App{dir: t.TempDir(), scanner: sc}
+	h.set.Host = HostConfig{ID: "h1"}
+	if h.advertisedServer() != "" {
+		t.Error("nothing to advertise before the public IP is known")
+	}
+	h.publicIP = "203.0.113.7"
+	if got := h.advertisedServer(); got != "203.0.113.7:25565" {
+		t.Errorf("advertised %q", got)
+	}
+	write(t, filepath.Join(h.dir, "server", "h1", "server.properties"), "server-port=25570\n")
+	if got := h.advertisedServer(); got != "203.0.113.7:25570" {
+		t.Errorf("advertised %q after a port change", got)
+	}
+	h.set.Host.ServerAddress = "play.example.com"
+	if got := h.advertisedServer(); got != "play.example.com" {
+		t.Errorf("the override should win, got %q", got)
+	}
+	live := httptest.NewServer(shareHandler(cfg, sc, func() string { return "203.0.113.7:25570" }))
+	defer live.Close()
+	if pack, _, err := fetchPack(live.URL); err != nil || pack.ServerAddress != "203.0.113.7:25570" {
+		t.Fatalf("the shared pack should carry the advertised address: %+v, %v", pack, err)
 	}
 
 	// Mistakes get a plain explanation.

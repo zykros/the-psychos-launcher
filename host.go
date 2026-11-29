@@ -84,12 +84,20 @@ func buildPack(c *HostConfig, s *Scanner) (*Pack, error) {
 
 // shareHandler serves a live view of the host's folders: the manifest is
 // rebuilt on every request, so friends always get what the host has now.
-func shareHandler(c HostConfig, s *Scanner) http.Handler {
+// serverAddr, when given, supplies the Minecraft server address to put in
+// the pack at that moment (it can change while sharing, as the public IP is
+// found or the server port is edited).
+func shareHandler(c HostConfig, s *Scanner, serverAddr ...func() string) http.Handler {
 	mux := http.NewServeMux()
 	var mu sync.Mutex
 	allowed := map[string]bool{}
 	mux.HandleFunc("/pack.json", func(w http.ResponseWriter, r *http.Request) {
 		pack, err := buildPack(&c, s)
+		if err == nil && len(serverAddr) > 0 {
+			if addr := serverAddr[0](); validServerAddress(addr) {
+				pack.ServerAddress = addr
+			}
+		}
 		if err != nil {
 			http.Error(w, "could not read the mods folder", 500)
 			return
