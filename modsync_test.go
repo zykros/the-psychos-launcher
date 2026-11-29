@@ -7,11 +7,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -817,5 +819,116 @@ func TestImportMrpack(t *testing.T) {
 	os.WriteFile(notZip, []byte("hello"), 0o644)
 	if _, err := a.importMrpack(notZip, Progress{}); err == nil {
 		t.Error("a file that is not a zip should be refused")
+	}
+}
+
+// Joining by IP, share port and server port: the mods come from the share
+// port and the server lands in the multiplayer list.
+func TestJoinByAddress(t *testing.T) {
+	hostDir := t.TempDir()
+	write(t, filepath.Join(hostDir, "mods", "a.jar"), "a")
+	sc := NewScanner()
+	sc.ModrinthAPI = ""
+	cfg := HostConfig{Name: "Addr", GameDir: hostDir, Loader: "vanilla", Minecraft: "1.21.1"}
+	if err := cfg.normalize(); err != nil {
+		t.Fatal(err)
+	}
+	share := httptest.NewServer(shareHandler(cfg, sc))
+	defer share.Close()
+	_, portText, _ := net.SplitHostPort(strings.TrimPrefix(share.URL, "http://"))
+	port, _ := strconv.Atoi(portText)
+
+	newFriend := func() *App {
+		a := &App{dir: t.TempDir(), scanner: sc}
+		a.set.MinecraftDir = t.TempDir()
+		return a
+	}
+	serverEntry := func(a *App, id string) string {
+		root, err := nbtDecode([]byte(read(t, filepath.Join(a.instanceDir(id), "servers.dat"))))
+		if err != nil {
+			t.Fatal(err)
+		}
+		entry := root.Value.([]nbtTag)[0].Value.(nbtListValue).Items[0].([]nbtTag)
+		return entry[0].Value.(string) + " -> " + entry[1].Value.(string)
+	}
+
+	a := newFriend()
+	jp, err := a.joinAddress(" 127.0.0.1 ", port, 25565)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if jp.Host != "127.0.0.1" || jp.ServerAddr != "127.0.0.1" {
+		t.Fatalf("unexpected join record: %+v", jp)
+	}
+	if _, err := a.syncPack(jp.ID, true, Progress{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := serverEntry(a, jp.ID); got != "Addr -> 127.0.0.1" {
+		t.Fatalf("server entry = %q", got)
+	}
+	if read(t, filepath.Join(a.instanceDir(jp.ID), "mods", "a.jar")) != "a" {
+		t.Fatal("mods not synced")
+	}
+
+	// A different server port is spelled out; an empty one adds no server.
+	b := newFriend()
+	jp, _ = b.joinAddress("127.0.0.1", port, 25570)
+	b.syncPack(jp.ID, true, Progress{})
+	if got := serverEntry(b, jp.ID); got != "Addr -> 127.0.0.1:25570" {
+		t.Fatalf("server entry = %q", got)
+	}
+	c := newFriend()
+	jp, _ = c.joinAddress("127.0.0.1", port, 0)
+	c.syncPack(jp.ID, true, Progress{})
+	if exists(filepath.Join(c.instanceDir(jp.ID), "servers.dat")) {
+		t.Fatal("no server port means no server entry")
+	}
+
+	// A pasted link or ip:port in the IP field still works.
+	d := newFriend()
+	if jp, err := d.joinAddress(share.URL+"/", 1, 25565); err != nil || jp.Host != "127.0.0.1" {
+		t.Fatalf("pasted link: %+v, %v", jp, err)
+	}
+	if jp, err := d.joinAddress("127.0.0.1:"+portText, 1, 25565); err != nil || !strings.Contains(jp.URL, ":"+portText+"/") {
+		t.Fatalf("ip:port: %+v, %v", jp, err)
+	}
+
+	// The host's own override wins over what the friend typed.
+	cfg.ServerAddress = "play.example.com"
+	share2 := httptest.NewServer(shareHandler(cfg, sc))
+	defer share2.Close()
+	_, p2, _ := net.SplitHostPort(strings.TrimPrefix(share2.URL, "http://"))
+	port2, _ := strconv.Atoi(p2)
+	e := newFriend()
+	jp, _ = e.joinAddress("127.0.0.1", port2, 25565)
+	e.syncPack(jp.ID, true, Progress{})
+	if got := serverEntry(e, jp.ID); got != "Addr -> play.example.com" {
+		t.Fatalf("host override ignored: %q", got)
+	}
+
+	// Mistakes get a plain explanation.
+	for _, c := range []struct {
+		host        string
+		share, game int
+		want        string
+	}{
+		{"", port, 25565, "IP address"},
+		{"bad host!", port, 25565, "IP address"},
+		{"127.0.0.1", 0, 25565, "share port"},
+		{"127.0.0.1", port, 70000, "server port"},
+		{"127.0.0.1", 25565, 25565, "cannot be the same"},
+		{"127.0.0.1", 1, 25565, "could not reach"},
+	} {
+		if _, err := newFriend().joinAddress(c.host, c.share, c.game); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("join(%q, %d, %d): want an error mentioning %q, got %v", c.host, c.share, c.game, c.want, err)
+		}
+	}
+	if serverPort("") != 25565 {
+		t.Error("default server port should be 25565")
+	}
+	srvDir := t.TempDir()
+	write(t, filepath.Join(srvDir, "server.properties"), "motd=hi\nserver-port=25570\n")
+	if serverPort(srvDir) != 25570 {
+		t.Error("server port should be read from server.properties")
 	}
 }

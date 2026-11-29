@@ -34,7 +34,7 @@ func normalizePackURL(raw string) (manifest, base string, err error) {
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", "", errors.New("that does not look like an invite link")
+		return "", "", errors.New("that does not look like a sharing address")
 	}
 	u.Fragment, u.RawQuery = "", ""
 	if !strings.HasSuffix(u.Path, ".json") {
@@ -56,7 +56,7 @@ func fetchPack(rawURL string) (*Pack, string, error) {
 	defer resp.Body.Close()
 	var p Pack
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(&p); err != nil {
-		return nil, "", errors.New("that link is not a " + appName + " invite link (it is not the Minecraft server address)")
+		return nil, "", errors.New("something answered there, but it is not " + appName + " sharing mods. Check the share port (usually 25580; 25565 is the Minecraft server)")
 	}
 	if err := p.validate(); err != nil {
 		return nil, "", err

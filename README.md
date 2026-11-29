@@ -2,7 +2,7 @@
 
 A small Minecraft launcher companion that keeps your friends' mods identical to yours.
 
-You share the mods folder you play with. Friends paste your invite link into The Psychos, press **Join**, then **Play**: it downloads whatever changed, removes what you removed, installs the matching mod loader, and adds a ready-to-play profile to the official Minecraft Launcher. Next time you add or update a mod, they press Play again and get it.
+You share the mods folder you play with. Friends enter your IP in The Psychos, press **Join**, then **Play**: it downloads whatever changed, removes what you removed, installs the matching mod loader, and adds a ready-to-play profile to the official Minecraft Launcher. Next time you add or update a mod, they press Play again and get it.
 
 It is one Windows program with no installer and no dependencies. It opens in its own window (using the Edge engine that comes with Windows); closing the window closes the launcher. If neither Edge nor Chrome is installed, it opens in your default browser instead, and the **Quit** link at the bottom closes it.
 
@@ -24,7 +24,7 @@ To share a folder you already play from instead:
 1. Run The Psychos and open **Share my mods**.
 2. Pick the launcher profile or installed version you play with. The loader and versions fill in.
 3. Press **Check my mods** to see what will be shared, then choose one way to share:
-   - **Share live from this computer**: friends always get what is in your folder right now, while The Psychos is open. On the same network the shown address works as-is. Over the internet, forward the port (default 25580) on your router, or use a tunnel/VPN such as Tailscale or playit.gg.
+   - **Share live from this computer**: friends always get what is in your folder right now, while The Psychos is open. It shows the three things to give your friends: your **IP**, the **Share port** (25580) and the **Server port** (25565). The IP shown works for friends on your network; friends elsewhere need your public IP, with both ports forwarded on your router (or a tunnel/VPN such as Tailscale or playit.gg).
    - **Publish a copy to a website**: exports `pack.json` plus the mods that are not on Modrinth. Upload that folder anywhere that serves files (GitHub Pages works) and share its address. Export again after changing mods.
 
 Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. Nothing else in your game folder (worlds, screenshots, options, accounts) is ever readable through the share.
@@ -38,13 +38,13 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 - **Start server** downloads Fabric's server and Mojang's Java if needed, copies your pack's mods and config into a separate server folder, and runs it. The console shows the server's output and takes commands such as `op YourName`.
 - You must tick the **Minecraft EULA** box once; Mojang requires that from whoever runs a server.
 - **Mods on the server** lists your mods. Those that declare themselves client-only are left off automatically; untick any other mod the server crashes on.
-- **Address friends connect to** is sent with the pack, and friends' launchers add it to their multiplayer list on the next sync.
+- Friends' launchers add your server to their multiplayer list themselves, using the IP and server port they joined with. **Server address override** is only for a server that lives at a different address.
 - The world, `server.properties` and logs live in the server folder (**Open server folder**), separate from your own game. Friends outside your network need port 25565 forwarded, or a tunnel.
 - Stop the server with **Stop server** before closing The Psychos, so the world is saved.
 
 ## For friends
 
-1. Run The Psychos, paste the invite link into the Play tab and press **Join**.
+1. Run The Psychos. On the Play tab enter the host's **IP**, leave **Share port** (25580) and **Server port** (25565) alone unless the host said otherwise, and press **Join**.
 2. Press **Play**. The Minecraft Launcher opens with the pack ready.
 3. Sign in there the first time, then press Play.
 

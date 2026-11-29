@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -524,6 +525,21 @@ func (a *App) stopServer() {
 			cmd.Process.Kill()
 		}
 	}()
+}
+
+// serverPort is the port the host's Minecraft server listens on: the one in
+// its server.properties, or Minecraft's default.
+func serverPort(serverDir string) int {
+	if data, err := os.ReadFile(filepath.Join(serverDir, "server.properties")); err == nil && serverDir != "" {
+		for _, line := range strings.Split(string(data), "\n") {
+			if v, ok := strings.CutPrefix(strings.TrimSpace(line), "server-port="); ok {
+				if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 && n < 65536 {
+					return n
+				}
+			}
+		}
+	}
+	return 25565
 }
 
 var serverAddressRe = regexp.MustCompile(`^[A-Za-z0-9.\-\[\]:]{1,255}$`)

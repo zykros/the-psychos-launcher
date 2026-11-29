@@ -14,7 +14,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -37,6 +39,10 @@ type JoinedPack struct {
 	Loader    string `json:"loader"`
 	Mods      int    `json:"mods"`
 	LastSync  string `json:"lastSync,omitempty"`
+	// What the player typed when joining: the host's address, and where the
+	// host's Minecraft server is (address and server port), if anywhere.
+	Host       string `json:"host,omitempty"`
+	ServerAddr string `json:"serverAddr,omitempty"`
 }
 
 type settings struct {
@@ -116,7 +122,7 @@ func (a *App) save() error {
 
 func (a *App) instanceDir(id string) string { return filepath.Join(a.dir, "instances", id) }
 
-// join fetches a pack and remembers it.
+// join fetches a pack by its sharing address and remembers it.
 func (a *App) join(rawURL string) (*JoinedPack, error) {
 	pack, _, err := fetchPack(rawURL)
 	if err != nil {
@@ -126,6 +132,60 @@ func (a *App) join(rawURL string) (*JoinedPack, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	jp := a.remember(pack, manifest)
+	return jp, a.save()
+}
+
+var hostNameRe = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9.\-]{0,251}[A-Za-z0-9])?$`)
+
+// joinAddress joins the friend at host: mods are synced from sharePort, and
+// their Minecraft server (serverPort, 0 for none) goes in the multiplayer
+// list. A pasted link or "ip:port" in the host field is understood too.
+func (a *App) joinAddress(host string, sharePort, serverPort int) (*JoinedPack, error) {
+	host = strings.TrimSpace(host)
+	if i := strings.Index(host, "://"); i >= 0 {
+		host = host[i+3:]
+	}
+	host, _, _ = strings.Cut(host, "/")
+	if h, p, err := net.SplitHostPort(host); err == nil { // "ip:port" typed into the IP field
+		host = h
+		if n, err := strconv.Atoi(p); err == nil {
+			sharePort = n
+		}
+	}
+	host = strings.Trim(host, "[]")
+	isIPv6 := strings.Contains(host, ":") && net.ParseIP(host) != nil
+	if !isIPv6 && !hostNameRe.MatchString(host) {
+		return nil, errors.New("enter your friend's IP address, for example 203.0.113.5")
+	}
+	if sharePort < 1 || sharePort > 65535 {
+		return nil, errors.New("the share port must be a number between 1 and 65535 (usually 25580)")
+	}
+	if serverPort < 0 || serverPort > 65535 {
+		return nil, errors.New("the server port must be a number between 1 and 65535 (usually 25565), or empty")
+	}
+	if serverPort == sharePort {
+		return nil, errors.New("the share port and the server port are different things and cannot be the same number")
+	}
+	pack, _, err := fetchPack("http://" + net.JoinHostPort(host, strconv.Itoa(sharePort)))
+	if errors.Is(err, errUnreachable) {
+		return nil, fmt.Errorf("could not reach %s on share port %d. Check the IP and port, and that your friend has pressed Start sharing", host, sharePort)
+	}
+	if err != nil {
+		return nil, err
+	}
+	manifest, _, _ := normalizePackURL("http://" + net.JoinHostPort(host, strconv.Itoa(sharePort)))
+	serverAddr := ""
+	switch {
+	case serverPort == 0:
+	case serverPort == 25565 && !isIPv6:
+		serverAddr = host // Minecraft's default port needs no mention
+	default:
+		serverAddr = net.JoinHostPort(host, strconv.Itoa(serverPort))
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	jp := a.remember(pack, manifest)
+	jp.Host, jp.ServerAddr = host, serverAddr
 	return jp, a.save()
 }
 
@@ -156,10 +216,10 @@ func countMods(p *Pack) int {
 // launcher profile.
 func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 	a.mu.Lock()
-	var url string
+	var url, friendServer string
 	for _, p := range a.set.Packs {
 		if p.ID == id {
-			url = p.URL
+			url, friendServer = p.URL, p.ServerAddr
 		}
 	}
 	a.mu.Unlock()
@@ -183,9 +243,15 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 	if err := a.prepareLauncher(pack, dir, selectIt, pr); err != nil {
 		return nil, err
 	}
-	if pack.ServerAddress != "" {
-		// Put the host's Minecraft server in this pack's multiplayer list.
-		if err := upsertServerEntry(filepath.Join(dir, "servers.dat"), pack.Name, pack.ServerAddress); err != nil {
+	// Put the host's Minecraft server in this pack's multiplayer list: the
+	// address the host set if any, otherwise the IP and server port the
+	// player joined with.
+	serverAddr := pack.ServerAddress
+	if serverAddr == "" {
+		serverAddr = friendServer
+	}
+	if serverAddr != "" {
+		if err := upsertServerEntry(filepath.Join(dir, "servers.dat"), pack.Name, serverAddr); err != nil {
 			pr.log("Could not add the server to the multiplayer list: %v", err)
 		}
 	}
@@ -404,7 +470,7 @@ func (a *App) state() map[string]any {
 	urls := []string{}
 	if a.sharing != nil {
 		for _, ip := range lanAddresses() {
-			urls = append(urls, fmt.Sprintf("http://%s:%d", ip, a.sharing.Port))
+			urls = append(urls, ip)
 		}
 	}
 	packs := append([]JoinedPack{}, a.set.Packs...)
@@ -419,7 +485,7 @@ func (a *App) state() map[string]any {
 		srvDir = filepath.Join(a.dir, "server", a.set.Host.ID)
 	}
 	server := map[string]any{
-		"status": srvStatus, "log": srvLog, "eula": a.set.ServerEULA, "dir": srvDir,
+		"status": srvStatus, "log": srvLog, "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
 		"memoryMB": a.set.ServerMemoryMB, "autoMemoryMB": serverMemoryMB(total), "computerMB": total,
 		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
 		"pack": fmt.Sprintf("%s (%s %s)", a.set.Host.Name, a.set.Host.Loader, a.set.Host.Minecraft), "fabric": a.set.Host.Loader == "fabric",
@@ -430,7 +496,7 @@ func (a *App) state() map[string]any {
 		"portable": portableSupported,
 		"version":  version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
 		"versions": append([]VersionInfo{}, listVersions(mc)...), "profiles": append([]LauncherProfile{}, readProfiles(mc)...),
-		"host": host, "sharing": a.sharing != nil, "shareURLs": urls,
+		"host": host, "sharing": a.sharing != nil, "shareIPs": urls,
 		"packs": packs, "job": j,
 	}
 }
@@ -604,7 +670,13 @@ func (a *App) uiHandler(token string) http.Handler {
 		openFolder(dir)
 		return nil, nil
 	})
-	api("join", func(b map[string]any) (any, error) { return a.join(str(b, "url")) })
+	api("join", func(b map[string]any) (any, error) {
+		if u := str(b, "url"); u != "" {
+			return a.join(u)
+		}
+		num := func(k string) int { f, _ := b[k].(float64); return int(f) }
+		return a.joinAddress(str(b, "host"), num("sharePort"), num("serverPort"))
+	})
 	api("remove", func(b map[string]any) (any, error) {
 		a.mu.Lock()
 		defer a.mu.Unlock()
