@@ -4,7 +4,7 @@ A small Minecraft launcher companion that keeps your friends' mods identical to 
 
 You share the mods folder you play with. Friends paste one address into The Psychos and press **Sync & Play**: it downloads whatever changed, removes what you removed, installs the matching mod loader, and adds a ready-to-play profile to the official Minecraft Launcher. Next time you add or update a mod, they press Play again and get it.
 
-It is one Windows program with no installer and no dependencies. Running it opens its window in your browser.
+It is one Windows program with no installer and no dependencies. It opens in its own window (using the Edge engine that comes with Windows); closing the window closes the launcher. If neither Edge nor Chrome is installed, it opens in your default browser instead, and the **Quit** link at the bottom closes it.
 
 ## What it does and does not do
 

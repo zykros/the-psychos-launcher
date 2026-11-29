@@ -355,7 +355,8 @@
     </section>
   </div>
 
-  <footer><span id="ver"></span> · not affiliated with Mojang or Microsoft</footer>
+  <footer><span id="ver"></span> · not affiliated with Mojang or Microsoft ·
+    <button class="ghost" id="quit-btn" style="padding:2px 8px;font-size:12px">Quit</button></footer>
 </main>
 
 <script>
@@ -654,7 +655,20 @@ async function loadServerMods() {
 }
 $('srv-mods-box').ontoggle = e => { if (e.target.open) loadServerMods(); };
 
+let hasQuit = false;
+$('quit-btn').onclick = async () => {
+  const srv = state && state.server.status !== 'stopped';
+  if (!confirm(srv ? 'Quit The Psychos? The Minecraft server will be saved and stopped, and sharing will stop.'
+    : 'Quit The Psychos? Sharing stops while it is closed.')) return;
+  hasQuit = true;
+  try { await api('quit', {}); } catch (e) {}
+  window.close(); // works in the app window; a browser tab shows the note below instead
+  document.querySelector('main').replaceChildren(el('section', { className: 'card' },
+    el('h2', { textContent: 'The Psychos has closed' }), el('p', { className: 'dim', textContent: 'You can close this window.' })));
+};
+
 async function refresh() {
+  if (hasQuit) return;
   try { state = await api('state'); }
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;

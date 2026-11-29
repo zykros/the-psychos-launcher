@@ -63,6 +63,10 @@ type App struct {
 	share   *http.Server
 	sharing *HostConfig
 
+	quit      chan struct{} // closed when the launcher should exit
+	quitting  bool
+	windowURL string
+
 	server      serverProc
 	serverSides map[string]string // Modrinth's server-side answer per mod hash
 }
@@ -433,6 +437,11 @@ func (a *App) uiHandler(token string) http.Handler {
 		return c, err
 	}
 	api("state", func(map[string]any) (any, error) { return a.state(), nil })
+	api("show", func(map[string]any) (any, error) { a.showWindow(); return nil, nil })
+	api("quit", func(map[string]any) (any, error) {
+		go func() { time.Sleep(300 * time.Millisecond); a.requestQuit() }() // let the reply go out first
+		return nil, nil
+	})
 	api("minecraft-dir", func(b map[string]any) (any, error) {
 		d := strings.TrimSpace(str(b, "dir"))
 		if st, err := os.Stat(d); err != nil || !st.IsDir() {
@@ -588,6 +597,9 @@ func (a *App) uiHandler(token string) http.Handler {
 }
 
 func (a *App) runUI(open bool) error {
+	if open && a.showExisting() {
+		return nil // already running: its window has been brought up
+	}
 	b := make([]byte, 16)
 	rand.Read(b)
 	token := hex.EncodeToString(b)
@@ -595,15 +607,41 @@ func (a *App) runUI(open bool) error {
 	if err != nil {
 		return err
 	}
-	url := fmt.Sprintf("http://%s/#%s", ln.Addr(), token)
-	fmt.Println(appName + " is running. If your browser did not open, go to:")
+	base := "http://" + ln.Addr().String()
+	url := base + "/#" + token
+	a.mu.Lock()
+	a.quit = make(chan struct{})
+	a.windowURL = url
+	a.mu.Unlock()
+	a.writeRunning(runningInfo{URL: base, Token: token})
+	fmt.Println(appName + " is running at:")
 	fmt.Println("  " + url)
-	fmt.Println("Keep this window open while you use it; close it to quit.")
 	if len(a.set.Packs) > 0 {
 		a.startJob("Syncing", a.autoSync)
 	}
+	go http.Serve(ln, a.uiHandler(token))
 	if open {
-		openBrowser(url)
+		a.showWindow()
 	}
-	return http.Serve(ln, a.uiHandler(token))
+	<-a.quit
+	a.shutdown()
+	return nil
+}
+
+// showWindow opens the interface; when its app window is closed, the
+// launcher quits.
+func (a *App) showWindow() {
+	a.mu.Lock()
+	url := a.windowURL
+	a.mu.Unlock()
+	a.openWindow(url, a.requestQuit)
+}
+
+func (a *App) requestQuit() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.quit != nil && !a.quitting {
+		a.quitting = true
+		close(a.quit)
+	}
 }

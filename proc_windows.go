@@ -3,11 +3,30 @@
 package main
 
 import (
+	"os"
 	"os/exec"
 	"syscall"
 )
 
-// hideWindow keeps a console program we run from opening its own window.
+// hideWindow keeps a console program we run (Java) from opening its own
+// console window, since the launcher itself has none.
 func hideWindow(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	const createNoWindow = 0x08000000
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+}
+
+// The launcher is built as a windowed program, so double-clicking it shows
+// no console. When it is started from a command prompt for one of its
+// commands, attach to that prompt so the output is still visible.
+func init() {
+	if _, err := os.Stdout.Stat(); err == nil {
+		return // output is already going somewhere (a pipe or a file)
+	}
+	const attachParentProcess = ^uintptr(0)
+	if r, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("AttachConsole").Call(attachParentProcess); r == 0 {
+		return
+	}
+	if f, err := os.OpenFile("CONOUT$", os.O_WRONLY, 0); err == nil {
+		os.Stdout, os.Stderr = f, f
+	}
 }

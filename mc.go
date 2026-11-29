@@ -403,6 +403,7 @@ func installForge(mcDir string, pack *Pack, java string, log func(string)) error
 	log("Running the installer (this can take a few minutes)")
 	cmd := exec.Command(java, "-jar", tmp.Name(), flag, mcDir)
 	cmd.Dir = os.TempDir()
+	hideWindow(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		tail := string(out)

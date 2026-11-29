@@ -607,4 +607,15 @@ func TestServerProcessControl(t *testing.T) {
 	if err := a.serverCommand("list"); err == nil {
 		t.Fatal("commands should be refused once stopped")
 	}
+
+	// Closing the launcher while the server runs saves and stops it first.
+	a.server.status = serverStarting
+	if err := a.runServer(fake, "server.jar", dir, 4096); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("the server to be ready again", func(st, _ string) bool { return st == serverRunning })
+	a.shutdown()
+	if st, lines := a.server.snapshot(); st != serverStopped || !strings.Contains(strings.Join(lines, "\n"), "Saving worlds") {
+		t.Fatalf("shutdown must wait for the server to save and stop (status %s)", st)
+	}
 }
