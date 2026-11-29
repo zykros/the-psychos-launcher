@@ -65,6 +65,9 @@ type settings struct {
 	// server runs: 0 = the default (hourly), negative = never.
 	ServerBackupMinutes int             `json:"serverBackupMinutes,omitempty"`
 	ServerMods          map[string]bool `json:"serverMods,omitempty"` // the host's own include/exclude choices
+	// GameMemoryMB is how much memory Minecraft gets when started from the
+	// Play tab: 0 = choose from the computer's RAM.
+	GameMemoryMB int `json:"gameMemoryMB,omitempty"`
 	// ShortcutsMade is set once the desktop and Start menu shortcuts have
 	// been made, so deleting one does not bring it back.
 	ShortcutsMade bool         `json:"shortcutsMade,omitempty"`
@@ -360,10 +363,16 @@ func (a *App) prepareLauncher(pack *Pack, gameDir string, selectIt bool, pr Prog
 	}
 	total := physicalMemoryMB()
 	memory := gameMemoryMB(total)
+	a.mu.Lock()
+	chosen := a.set.GameMemoryMB > 0
+	if chosen {
+		memory = a.set.GameMemoryMB // the player's own choice on the Play tab
+	}
+	a.mu.Unlock()
 	if memory > 0 {
 		pr.log("Giving Minecraft %.1f GB of memory (this computer has %.0f GB)", float64(memory)/1024, float64(total)/1024)
 	}
-	return writeProfile(mcDir, pack, gameDir, memory, selectIt)
+	return writeProfile(mcDir, pack, gameDir, memory, selectIt, chosen)
 }
 
 // play syncs a joined pack and (optionally) opens the Minecraft Launcher.
@@ -767,6 +776,7 @@ func (a *App) state() map[string]any {
 	}
 	return map[string]any{
 		"crashes":      crashes,
+		"gameMemoryMB": a.set.GameMemoryMB, "autoGameMemoryMB": gameMemoryMB(total), "computerMB": total,
 		"modUndo":      len(readModUndo(a.set.Host.GameDir).Pairs),
 		"packChanged":  len(packOriginals(a.set.Host.GameDir)),
 		"shortcuts":    shortcutsSupported,
@@ -1185,6 +1195,21 @@ func (a *App) uiHandler(token string) http.Handler {
 			return nil, errors.New("there is no crash report for this pack")
 		}
 		return rep, nil
+	})
+	api("memory", func(b map[string]any) (any, error) {
+		mb, _ := b["memoryMB"].(float64)
+		total := physicalMemoryMB()
+		switch {
+		case mb == 0: // automatic
+		case mb < 1024 || mb > 65536:
+			return nil, errors.New("memory must be between 1 and 64 GB, or empty for automatic")
+		case total > 0 && int(mb) > total-1024:
+			return nil, fmt.Errorf("this computer has %.0f GB in all; leave at least 1 GB for Windows", float64(total)/1024)
+		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.set.GameMemoryMB = int(mb)
+		return nil, a.save()
 	})
 	api("shortcuts", func(map[string]any) (any, error) {
 		if !shortcutsSupported {

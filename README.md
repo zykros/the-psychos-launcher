@@ -91,6 +91,8 @@ The Server tab has a **Players** view beside the server's own settings. It lists
 
 Opening The Psychos also syncs everything you have joined, so mods are current before you reach the Minecraft Launcher. If the host cannot be reached, that sync and **Play** both fail with a message saying so, rather than quietly carrying on with mods that may be out of date. The files from the last sync are left in place.
 
+**Memory for Minecraft** on the Play tab sets how many GB the game gets, for every pack, from the next time you press Play. Left empty it is automatic: about half the computer's RAM, between 2 and 8 GB. More than a pack needs does not help and can make the game stutter.
+
 The small buttons beside **Play** sync without starting the game, **repair** the pack, open its folder, and leave it. Repair downloads every mod and config of the pack again from the host. Use it when the game misbehaves after you changed something; it puts the pack's config files back to the host's, and keeps your worlds, your own extra mods and your game options.
 
 If Minecraft crashed in the last week, the pack shows **crashed … · what happened?**. That opens the part of the newest crash report that usually names the cause, with a button to copy the whole report for whoever is helping you.

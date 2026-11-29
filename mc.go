@@ -212,7 +212,14 @@ func readProfiles(mcDir string) []LauncherProfile {
 // without it, a profile that is already correct is not rewritten at all.
 // memoryMB, when above zero, sets how much memory the game gets, unless the
 // player has put their own Java arguments on the profile.
-func writeProfile(mcDir string, pack *Pack, gameDir string, memoryMB int, selectIt bool) error {
+var xmxRe = regexp.MustCompile(`-Xmx\S+`)
+
+// writeProfile adds or refreshes the pack's profile in the Minecraft
+// Launcher. memoryMB is how much memory to give the game (0 leaves the
+// launcher's own setting). Java arguments the player changed by hand in the
+// Minecraft Launcher are kept, unless memoryChosen says the amount is the
+// player's own choice in The Psychos: then just the amount in them changes.
+func writeProfile(mcDir string, pack *Pack, gameDir string, memoryMB int, selectIt bool, memoryChosen ...bool) error {
 	wrote := false
 	for i, name := range profileFiles {
 		p := filepath.Join(mcDir, name)
@@ -244,6 +251,13 @@ func writeProfile(mcDir string, pack *Pack, gameDir string, memoryMB int, select
 		newArgs := oldArgs
 		if memoryMB > 0 && (oldArgs == "" || strings.HasSuffix(oldArgs, javaTuning)) {
 			newArgs = javaArgsFor(memoryMB)
+		} else if memoryMB > 0 && len(memoryChosen) > 0 && memoryChosen[0] {
+			amount := fmt.Sprintf("-Xmx%dM", memoryMB)
+			if xmxRe.MatchString(oldArgs) {
+				newArgs = xmxRe.ReplaceAllLiteralString(oldArgs, amount)
+			} else {
+				newArgs = amount + " " + oldArgs
+			}
 		}
 		if !selectIt && prof["name"] == pack.Name && prof["gameDir"] == gameDir && prof["lastVersionId"] == pack.VersionID && newArgs == oldArgs {
 			wrote = true

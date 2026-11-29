@@ -424,6 +424,14 @@ func TestGameMemory(t *testing.T) {
 	if !strings.Contains(profile(), "-Xmx12G -Dmine=1") {
 		t.Fatal("a player's own Java arguments must be kept")
 	}
+	// ...unless the amount is the player's own choice in The Psychos: then
+	// only the amount changes and their other flags stay.
+	if err := writeProfile(mc, pack, "/g", 6144, false, true); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(profile(), "-Xmx6144M -Dmine=1") {
+		t.Fatalf("a chosen amount should replace the old one: %s", profile())
+	}
 	writeProfile(mc, pack, "/g", 0, true) // memory unknown: nothing is added
 	mc2 := t.TempDir()
 	writeProfile(mc2, pack, "/g", 0, true)
