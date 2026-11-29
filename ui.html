@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>The Psychos</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%23b6ff3c'/%3E%3Cpath fill='%230e0b14' d='M3 4h3v3H3zM10 4h1v1h-1zM12 4h1v1h-1zM11 5h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM3 10h1v1H3zM4 11h1v1H4zM5 10h1v1H5zM6 11h1v1H6zM7 10h1v1H7zM8 11h1v1H8zM9 10h1v1H9zM10 11h1v1h-1zM11 10h1v1h-1zM12 11h1v1h-1z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e0b14; --panel: #17131f; --raised: #201a2b; --line: #2d2540;
+    --text: #f1edf7; --dim: #9d93b0;
+    --lime: #b6ff3c; --pink: #ff3d81; --violet: #8a5cff; --ink: #0e0b14;
+    --bad: #ff7a7a; --warn: #ffc857;
+    --r: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(900px 420px at 85% -120px, rgba(138, 92, 255, .22), transparent 70%),
+      radial-gradient(700px 380px at 0% -80px, rgba(255, 61, 129, .14), transparent 70%),
+      var(--bg);
+    background-repeat: no-repeat; min-height: 100vh; }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 16px 72px; }
+  [hidden] { display: none !important; }
+  .dim { color: var(--dim); } .small { font-size: 13px; }
+
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .logo { width: 42px; height: 42px; flex: none; filter: drop-shadow(0 4px 14px rgba(182, 255, 60, .35)); }
+  .brand b { display: block; font-size: 20px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.1; }
+  .brand span { font-size: 12px; color: var(--dim); }
+  nav { margin-left: auto; display: flex; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
+  nav button { border: 0; background: none; color: var(--dim); border-radius: 999px; padding: 7px 16px; font-weight: 600; }
+  nav button.on { background: var(--lime); color: var(--ink); }
+
+  /* hero */
+  .hero { position: relative; overflow: hidden; border-radius: var(--r); padding: 26px 22px; margin-bottom: 14px;
+    background: linear-gradient(120deg, #2a1650, #4a1747 55%, #6b1a45); border: 1px solid rgba(255, 255, 255, .08); }
+  .hero h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.15; letter-spacing: -.01em; max-width: 13em; position: relative; }
+  .hero h1 em { font-style: normal; color: var(--lime); }
+  .hero p { margin: 0; color: #d9cfe8; max-width: 26em; position: relative; }
+  .hero svg { position: absolute; right: -6px; bottom: -6px; width: 230px; height: auto; opacity: .95; }
+  @media (max-width: 560px) { .hero svg { opacity: .28; } }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .num { width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--raised); color: var(--lime);
+    display: grid; place-items: center; font-size: 13px; font-weight: 800; border: 1px solid var(--line); }
+
+  button { font: inherit; cursor: pointer; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--raised); color: var(--text); font-weight: 600; transition: transform .08s, border-color .15s, filter .15s; }
+  button:hover:not(:disabled) { border-color: var(--dim); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { border: 0; color: var(--ink); background: linear-gradient(135deg, var(--lime), #6dffb0); }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button.big { padding: 12px 26px; font-size: 16px; font-weight: 800; border-radius: 12px;
+    box-shadow: 0 6px 22px rgba(182, 255, 60, .22); display: inline-flex; align-items: center; gap: 8px; }
+  button.ghost { background: none; border-color: transparent; color: var(--dim); padding: 9px 10px; }
+  button.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--line); }
+  :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+  input[type=text], input[type=number], select { font: inherit; width: 100%; min-width: 0; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  input::placeholder { color: #6f6684; }
+  input[type=checkbox] { accent-color: var(--lime); width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+  label.field { display: block; margin-bottom: 12px; }
+  label.field > span { display: block; font-size: 13px; color: var(--dim); margin-bottom: 4px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > input[type=text] { flex: 1 1 220px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; }
+  .checks label { margin-right: 16px; white-space: nowrap; }
+
+  details { margin-top: 4px; }
+  details > summary { cursor: pointer; color: var(--dim); font-size: 13px; font-weight: 600; list-style: none; padding: 6px 0;
+    display: inline-flex; align-items: center; gap: 6px; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid; border-bottom: 2px solid;
+    transform: rotate(-45deg); transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(45deg); }
+  details > summary:hover { color: var(--text); }
+  details > .inner { padding-top: 10px; }
+
+  /* packs */
+  .pack { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 14px; border-radius: 14px;
+    background: var(--raised); border: 1px solid var(--line); margin-bottom: 10px; }
+  .pack .avatar { width: 56px; height: 56px; border-radius: 12px; flex: none; }
+  .pack .info { flex: 1 1 180px; min-width: 0; }
+  .pack .name { font-weight: 800; font-size: 17px; overflow-wrap: anywhere; line-height: 1.25; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+  .chip.ok { color: var(--lime); border-color: rgba(182, 255, 60, .35); }
+  .empty { text-align: center; padding: 14px 0 6px; }
+  .empty svg { width: 132px; height: auto; }
+  .empty p { margin: 6px 0 0; }
+  .add { margin-top: 12px; }
+
+  .msg { margin-top: 10px; overflow-wrap: anywhere; }
+  .msg.bad { color: var(--bad); } .msg.good { color: var(--lime); } .msg.warn { color: var(--warn); }
+
+  /* progress */
+  .bar { height: 12px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .25s;
+    background: linear-gradient(90deg, var(--violet), var(--pink), var(--lime)); }
+  .bar.busy i { width: 35%; animation: slide 1.1s ease-in-out infinite alternate; }
+  @keyframes slide { from { margin-left: 0; } to { margin-left: 65%; } }
+  @media (prefers-reduced-motion: reduce) { .bar.busy i { animation: none; width: 100%; opacity: .5; } }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0;
+    max-height: 200px; overflow: auto; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dim); }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 12px; text-align: center; }
+  .step svg { width: 40px; height: 40px; }
+  .step b { display: block; margin-top: 6px; font-size: 14px; }
+  .step span { font-size: 12.5px; color: var(--dim); display: block; line-height: 1.35; }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } .step { display: grid; grid-template-columns: 40px 1fr; text-align: left; column-gap: 12px; align-items: center; }
+    .step svg { grid-row: span 2; } .step b { margin: 0; } }
+
+  /* share */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .tile { background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px; text-align: center; }
+  .tile b { display: block; font-size: 20px; font-weight: 800; line-height: 1.2; }
+  .tile span { font-size: 12px; color: var(--dim); }
+  @media (max-width: 480px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .live { display: inline-flex; align-items: center; gap: 8px; color: var(--lime); font-weight: 700; }
+  .live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 0 rgba(182, 255, 60, .6); animation: pulse 1.6s infinite; }
+  @keyframes pulse { to { box-shadow: 0 0 0 9px rgba(182, 255, 60, 0); } }
+  @media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
+  .url { display: flex; gap: 8px; align-items: center; margin-top: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 6px 6px 6px 14px; }
+  .url code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .acct { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .acct .info { flex: 1 1 200px; min-width: 0; }
+  .acct .info b { display: block; font-size: 16px; overflow-wrap: anywhere; }
+  .acct svg { width: 44px; height: 44px; flex: none; }
+  .code { font: 800 30px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .18em; color: var(--lime);
+    background: var(--bg); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 18px; display: inline-block; margin: 10px 0; }
+  a { color: var(--lime); }
+  footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg class="logo" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+      <rect width="16" height="16" rx="3" fill="#b6ff3c"/>
+      <path fill="#0e0b14" d="M3 4h3v3H3zM10 4h1v1h-1zM12 4h1v1h-1zM11 5h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM3 10h1v1H3zM4 11h1v1H4zM5 10h1v1H5zM6 11h1v1H6zM7 10h1v1H7zM8 11h1v1H8zM9 10h1v1H9zM10 11h1v1h-1zM11 10h1v1h-1zM12 11h1v1h-1z"/>
+    </svg>
+    <div class="brand"><b>The Psychos</b><span>mod sync launcher</span></div>
+    <nav>
+      <button id="tab-play" class="on">Play</button>
+      <button id="tab-share">Share</button>
+    </nav>
+  </header>
+
+  <!-- ================= PLAY ================= -->
+  <div id="view-play">
+    <section class="hero">
+      <svg viewBox="0 0 46 28" shape-rendering="crispEdges" aria-hidden="true">
+        <g fill="#b6ff3c"><rect x="26" y="18" width="6" height="6"/><rect x="38" y="6" width="4" height="4"/></g>
+        <g fill="#ff3d81"><rect x="32" y="12" width="6" height="6"/><rect x="20" y="24" width="4" height="4"/></g>
+        <g fill="#8a5cff"><rect x="38" y="18" width="6" height="6"/><rect x="26" y="8" width="4" height="4"/><rect x="32" y="24" width="6" height="4"/></g>
+        <g fill="#fff" opacity=".85"><rect x="32" y="18" width="6" height="6"/><rect x="44" y="12" width="2" height="2"/><rect x="22" y="16" width="2" height="2"/></g>
+        <g fill="#0e0b14"><rect x="33" y="20" width="1" height="1"/><rect x="36" y="20" width="1" height="1"/><rect x="33" y="22" width="4" height="1"/></g>
+      </svg>
+      <h1>Same mods as your friends. <em>Every time.</em></h1>
+      <p>Add a pack once. Press Play and everything is matched for you.</p>
+    </section>
+
+    <section class="card" id="acct" hidden>
+      <div class="acct" id="acct-out" hidden>
+        <svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#201a2b" stroke="#2d2540"/>
+          <circle cx="22" cy="17" r="6" fill="#b6ff3c"/><path d="M11 34a11 9 0 0 1 22 0z" fill="#8a5cff"/></svg>
+        <div class="info"><b>Sign in to play</b><span class="dim small">Use the Microsoft account that owns Minecraft: Java Edition.</span></div>
+        <button class="primary" id="login-btn">Sign in with Microsoft</button>
+      </div>
+      <div id="acct-code" hidden>
+        <b>Finish signing in on Microsoft's site</b>
+        <div class="dim small">Open <a id="login-url" target="_blank" rel="noopener noreferrer"></a> and enter this code:</div>
+        <div class="code" id="login-code"></div>
+        <div class="row">
+          <button id="login-copy">Copy code</button>
+          <button class="ghost" id="login-cancel">Cancel</button>
+          <span class="dim small">Waiting for you to finish…</span>
+        </div>
+      </div>
+      <div class="acct" id="acct-in" hidden>
+        <span id="acct-avatar"></span>
+        <div class="info"><span class="dim small">Signed in as</span><b id="acct-name"></b></div>
+        <button class="ghost" id="logout-btn">Sign out</button>
+      </div>
+      <div class="msg bad" id="acct-msg" hidden></div>
+    </section>
+
+    <section class="card">
+      <div id="packs"></div>
+      <div class="empty" id="nopacks">
+        <svg viewBox="0 0 44 24" shape-rendering="crispEdges" aria-hidden="true">
+          <g fill="none" stroke="#3b3152" stroke-dasharray="2 2"><rect x="4.5" y="6.5" width="11" height="11"/><rect x="28.5" y="6.5" width="11" height="11"/></g>
+          <rect x="16" y="6" width="12" height="12" fill="#201a2b" stroke="#8a5cff"/>
+          <path fill="#b6ff3c" d="M21 9h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+        </svg>
+        <p><b>No packs yet</b></p>
+        <p class="dim small">Paste the address a friend sent you.</p>
+      </div>
+      <div class="row add">
+        <input type="text" id="join-url" placeholder="Pack address" autocomplete="off" aria-label="Pack address">
+        <button id="join-btn">Add pack</button>
+      </div>
+      <div class="msg bad" id="join-msg" hidden></div>
+    </section>
+
+    <section class="card" id="job" hidden>
+      <h2 id="job-title"></h2>
+      <div class="bar" id="job-bar"><i></i></div>
+      <div class="msg" id="job-note" hidden></div>
+      <details><summary>Details</summary><div class="inner"><pre id="job-log"></pre></div></details>
+    </section>
+
+    <div class="steps">
+      <div class="step">
+        <svg viewBox="0 0 40 40" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="32" height="32" rx="10" fill="#201a2b" stroke="#2d2540" stroke-width="1"/>
+          <path stroke="#ff3d81" d="M18 22a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-1.500 1.500"/><path stroke="#ff3d81" d="M22 18a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l1.500-1.500"/>
+        </svg>
+        <b>Add</b><span>Paste your friend's address</span>
+      </div>
+      <div class="step">
+        <svg viewBox="0 0 40 40" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="32" height="32" rx="10" fill="#201a2b" stroke="#2d2540" stroke-width="1"/>
+          <path stroke="#8a5cff" d="M12 18a8 8 0 0 1 14-4l2 2M28 11v5h-5M28 22a8 8 0 0 1-14 4l-2-2M12 29v-5h5"/>
+        </svg>
+        <b>Sync</b><span>Mods and loader are matched</span>
+      </div>
+      <div class="step">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="4" y="4" width="32" height="32" rx="10" fill="#201a2b" stroke="#2d2540"/>
+          <path fill="#b6ff3c" d="M16 12.500v15a1 1 0 0 0 1.500.900l12-7.500a1 1 0 0 0 0-1.800l-12-7.500a1 1 0 0 0-1.500.900z"/>
+        </svg>
+        <b>Play</b><span id="step-play">Start it from the Minecraft Launcher</span>
+      </div>
+    </div>
+
+    <section class="card">
+      <details>
+        <summary>Good to know &amp; settings</summary>
+        <div class="inner">
+          <p class="dim small" style="margin:0 0 12px">
+            Your packs are synced every time you open The Psychos, and the app keeps itself up to date.
+            Each pack gets its own game folder, so your own mods and worlds are never touched.
+            <span id="gtk-portable" hidden>Play opens The Psychos' own copy of the official Minecraft Launcher (downloaded
+            from Mojang the first time) with your pack ready. Sign in there once, then press Play. It is separate from any
+            Minecraft Launcher you already have.</span>
+            <span id="gtk-handoff">Play adds a profile with the pack's name to the official Minecraft Launcher, where you
+            log in and start the game as usual. Close the Minecraft Launcher before pressing Play, or it may overwrite the
+            new profile.</span>
+            <span id="gtk-standalone" hidden>Play downloads Minecraft, Java and the mod loader as needed and starts the game
+            directly. Your Microsoft password is only ever typed on Microsoft's own site.</span>
+            Only add packs from people you trust: mods are programs.
+          </p>
+          <label class="field" id="mc-dir-field"><span>Minecraft Launcher data folder</span>
+            <div class="row"><input type="text" id="mc-dir"><button id="mc-dir-save">Save</button></div>
+          </label>
+          <div class="grid3">
+            <label class="field"><span>Memory for Minecraft (MB)</span><input type="number" id="set-mem" min="1024" max="65536" step="512"></label>
+            <label class="field" style="grid-column: span 2"><span>Microsoft app ID (leave empty unless you were given one)</span>
+              <input type="text" id="set-appid" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <label class="field" id="set-installed-field" hidden><input type="checkbox" id="set-installed">Use the Minecraft Launcher
+            already installed on this computer instead of The Psychos' own copy</label>
+          <button id="set-save">Save settings</button>
+          <div class="msg" id="set-msg" hidden></div>
+        </div>
+      </details>
+      <div class="msg warn small" id="mc-dir-msg" hidden></div>
+    </section>
+  </div>
+
+  <!-- ================= SHARE ================= -->
+  <div id="view-share" hidden>
+    <section class="card">
+      <h2><span class="num">1</span>Pick what you play</h2>
+      <label class="field" id="profile-field"><span>Your launcher profile</span>
+        <select id="h-profile"></select></label>
+      <label class="field"><span>Installed version</span>
+        <select id="h-version"></select></label>
+      <label class="field"><span>Pack name your friends will see</span><input type="text" id="h-name" maxlength="60" placeholder="The Psychos"></label>
+      <details id="h-advanced">
+        <summary>More options</summary>
+        <div class="inner">
+          <label class="field"><span>Game folder (the one containing <b>mods</b>)</span>
+            <input type="text" id="h-dir"></label>
+          <div class="grid3">
+            <label class="field"><span>Mod loader</span>
+              <select id="h-loader"><option>fabric</option><option>quilt</option><option>forge</option><option>neoforge</option><option>vanilla</option></select></label>
+            <label class="field"><span>Minecraft version</span><input type="text" id="h-mc" placeholder="1.21.1"></label>
+            <label class="field"><span>Loader version</span><input type="text" id="h-lv" placeholder="0.16.9"></label>
+          </div>
+          <div class="checks field">
+            <span class="dim small" style="display:block;margin-bottom:4px">Also share (mods are always shared)</span>
+            <label><input type="checkbox" value="config">config</label>
+            <label><input type="checkbox" value="resourcepacks">resource packs</label>
+            <label><input type="checkbox" value="shaderpacks">shader packs</label>
+          </div>
+          <label class="field"><input type="checkbox" id="h-strict">Exact match: move friends' extra mods out of the way</label>
+          <label class="field" style="max-width:160px"><span>Port</span><input type="number" id="h-port" min="1024" max="65535"></label>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span>Check your mods</h2>
+      <button id="h-preview">Scan my mods</button>
+      <div id="h-preview-out"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span>Go live</h2>
+      <div class="row">
+        <button class="primary big" id="h-share">Start sharing</button>
+        <button class="ghost" id="h-stop" hidden>Stop</button>
+      </div>
+      <div id="h-urls" hidden></div>
+      <p class="dim small" style="margin:12px 0 0">Friends get exactly what is in your folder right now, while this app
+        stays open. Same network works as-is. Over the internet, forward the port on your router or use a tunnel such as
+        Tailscale or playit.gg.</p>
+      <details>
+        <summary>Publish to a website instead</summary>
+        <div class="inner">
+          <p class="dim small" style="margin:0 0 10px">Writes <b>pack.json</b> plus the mods that are not on Modrinth into
+            a folder. Upload it anywhere that serves files and share that address. Export again when you change mods.</p>
+          <div class="row">
+            <input type="text" id="h-export-dir" placeholder="Folder to export into" aria-label="Folder to export into">
+            <button id="h-export">Export</button>
+          </div>
+        </div>
+      </details>
+    </section>
+    <div class="msg" id="h-msg" hidden></div>
+  </div>
+
+  <footer><span id="ver"></span> · not affiliated with Mojang or Microsoft</footer>
+</main>
+
+<script>
+const token = location.hash.slice(1);
+const $ = id => document.getElementById(id);
+let state = null, hostLoaded = false, settingsLoaded = false;
+
+async function api(path, body) {
+  const r = await fetch('/api/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Token': token, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({ error: 'Lost contact with The Psychos. Is it still running?' }));
+  if (!r.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+function el(tag, props, ...kids) {
+  const e = Object.assign(document.createElement(tag), props || {});
+  for (const k of kids) e.append(k);
+  return e;
+}
+function show(node, text, cls) {
+  node.hidden = !text; node.textContent = text || '';
+  node.className = 'msg ' + (cls || '');
+}
+function fmtBytes(n) {
+  return n >= 1 << 30 ? (n / (1 << 30)).toFixed(1) + ' GB' : (n / (1 << 20)).toFixed(1) + ' MB';
+}
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  if (m < 60 * 24) return Math.round(m / 60) + ' h ago';
+  return new Date(iso).toLocaleDateString();
+}
+// A small pixel avatar generated from the pack id, so each pack is recognisable.
+function avatar(seed) {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 7 7'); svg.setAttribute('class', 'avatar');
+  svg.setAttribute('shape-rendering', 'crispEdges'); svg.setAttribute('aria-hidden', 'true');
+  const hue = h % 360;
+  const rect = (x, y, w, hh, fill) => {
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', hh); r.setAttribute('fill', fill);
+    svg.append(r);
+  };
+  rect(0, 0, 7, 7, `hsl(${hue} 45% 16%)`);
+  let bits = h;
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) {
+    bits = Math.imul(bits ^ (bits >>> 13), 1274126177) >>> 0;
+    if (bits & 4) {
+      const fill = `hsl(${(hue + (bits & 8 ? 0 : 60)) % 360} 90% 65%)`;
+      rect(1 + x, 1 + y, 1, 1, fill);
+      if (x < 2) rect(5 - x, 1 + y, 1, 1, fill);
+    }
+  }
+  return svg;
+}
+
+function setTab(share) {
+  $('view-play').hidden = share; $('view-share').hidden = !share;
+  $('tab-play').classList.toggle('on', !share); $('tab-share').classList.toggle('on', share);
+}
+$('tab-play').onclick = () => setTab(false);
+$('tab-share').onclick = () => setTab(true);
+
+// ---- play tab ----
+let packsSig = '';
+function renderPacks() {
+  const needLogin = state.standalone && !state.account;
+  const sig = JSON.stringify([state.packs.map(p => [p.id, p.name, p.loader, p.minecraft, p.mods, p.lastSync && ago(p.lastSync)]), state.job.running, needLogin, state.gameRunning]);
+  if (sig === packsSig) return; // avoid rebuilding buttons under the pointer every second
+  packsSig = sig;
+  const box = $('packs');
+  box.replaceChildren();
+  $('nopacks').hidden = state.packs.length > 0;
+  for (const p of state.packs) {
+    const play = el('button', { className: 'primary big', disabled: state.job.running || needLogin || state.gameRunning,
+      title: needLogin ? 'Sign in with Microsoft first' : '' }, state.gameRunning ? 'Playing' : '▶ Play');
+    const sync = el('button', { className: 'ghost', textContent: 'Sync only', disabled: state.job.running });
+    const rm = el('button', { className: 'ghost', textContent: 'Remove', disabled: state.job.running });
+    play.onclick = () => start(p.id, true);
+    sync.onclick = () => start(p.id, false);
+    rm.onclick = async () => {
+      if (confirm('Stop following "' + p.name + '"? Its game folder is kept on disk.')) {
+        await api('remove', { id: p.id }); refresh();
+      }
+    };
+    box.append(el('div', { className: 'pack' },
+      avatar(p.id),
+      el('div', { className: 'info' },
+        el('div', { className: 'name', textContent: p.name }),
+        el('div', { className: 'chips' },
+          el('span', { className: 'chip', textContent: p.loader + ' ' + p.minecraft }),
+          el('span', { className: 'chip', textContent: p.mods + ' mods' }),
+          el('span', { className: 'chip' + (p.lastSync ? ' ok' : ''), textContent: p.lastSync ? 'synced ' + ago(p.lastSync) : 'not synced yet' }))),
+      el('div', { className: 'row' }, play, sync, rm)));
+  }
+}
+function renderJob() {
+  const j = state.job;
+  $('job').hidden = !j.title;
+  if (!j.title) return;
+  $('job-title').textContent = j.running ? (j.total ? `Syncing ${j.done} of ${j.total}` : 'Getting ready…') : (j.error ? 'Something went wrong' : 'All set');
+  const bar = $('job-bar');
+  bar.classList.toggle('busy', j.running && !j.total);
+  bar.firstElementChild.style.width = j.running ? (j.total ? Math.round(100 * j.done / j.total) + '%' : '') : '100%';
+  show($('job-note'), j.error || j.note, j.error ? 'bad' : 'good');
+  const log = $('job-log'), text = j.log.join('\n');
+  if (log.textContent !== text) { log.textContent = text; log.scrollTop = log.scrollHeight; }
+}
+async function start(id, launch) {
+  try { await api('play', { id, launch }); } catch (e) { alert(e.message); }
+  refresh();
+}
+// ---- account (standalone mode) ----
+function renderAccount() {
+  $('acct').hidden = !state.standalone;
+  $('step-play').textContent = state.standalone ? 'Minecraft starts by itself' : 'Press Play in the Minecraft Launcher';
+  $('gtk-handoff').hidden = state.standalone || state.portable; $('gtk-standalone').hidden = !state.standalone;
+  $('gtk-portable').hidden = !state.portable;
+  $('mc-dir-field').hidden = state.standalone || state.portable;
+  $('set-installed-field').hidden = !state.portableAvailable;
+  if (!state.standalone) return;
+  const login = state.login, pending = !!(login && login.pending);
+  $('acct-in').hidden = !state.account || pending;
+  $('acct-out').hidden = !!state.account || pending;
+  $('acct-code').hidden = !pending;
+  if (state.account && $('acct-name').textContent !== state.account.name) {
+    $('acct-name').textContent = state.account.name;
+    $('acct-avatar').replaceChildren(avatar(state.account.name));
+  }
+  if (pending && $('login-code').textContent !== login.userCode) {
+    $('login-code').textContent = login.userCode;
+    const a = $('login-url');
+    a.textContent = login.url.replace(/^https:\/\//, '');
+    a.href = login.url.startsWith('https://') ? login.url : '#';
+    $('login-copy').textContent = 'Copy code';
+  }
+  if (login && login.error) show($('acct-msg'), login.error, 'bad');
+  else if (pending || state.account) show($('acct-msg'), '');
+}
+$('login-btn').onclick = async e => {
+  e.target.disabled = true;
+  try { await api('login', {}); show($('acct-msg'), ''); } catch (err) { show($('acct-msg'), err.message, 'bad'); }
+  e.target.disabled = false;
+  refresh();
+};
+$('login-copy').onclick = e => navigator.clipboard.writeText($('login-code').textContent).then(() => { e.target.textContent = 'Copied'; });
+$('login-cancel').onclick = $('logout-btn').onclick = async () => { await api('logout', {}); refresh(); };
+$('set-save').onclick = async () => {
+  try {
+    await api('settings', { memoryMB: +$('set-mem').value, msClientId: $('set-appid').value, useInstalledLauncher: $('set-installed').checked });
+    show($('set-msg'), 'Saved.', 'good');
+  } catch (e) { show($('set-msg'), e.message, 'bad'); }
+  refresh();
+};
+
+$('join-btn').onclick = async () => {
+  show($('join-msg'), '');
+  try { await api('join', { url: $('join-url').value }); $('join-url').value = ''; }
+  catch (e) { show($('join-msg'), e.message, 'bad'); }
+  refresh();
+};
+$('join-url').onkeydown = e => { if (e.key === 'Enter') $('join-btn').click(); };
+$('mc-dir-save').onclick = async () => {
+  try { await api('minecraft-dir', { dir: $('mc-dir').value }); hostLoaded = false; show($('mc-dir-msg'), ''); }
+  catch (e) { show($('mc-dir-msg'), e.message, 'warn small'); }
+  refresh();
+};
+
+// ---- share tab ----
+function pickVersion(id) {
+  const v = state.versions.find(v => v.id === id);
+  if (!v) return;
+  $('h-loader').value = v.loader; $('h-mc').value = v.minecraft; $('h-lv').value = v.loaderVersion;
+}
+function loadHostForm() {
+  const h = state.host;
+  $('h-dir').value = h.gameDir || ''; $('h-name').value = h.name || '';
+  $('h-port').value = h.port; $('h-strict').checked = !!h.strict;
+  for (const c of document.querySelectorAll('.checks input')) c.checked = (h.dirs || []).includes(c.value);
+
+  const vs = $('h-version');
+  vs.replaceChildren(el('option', { value: '', textContent: state.versions.length ? 'Choose…' : 'None found: fill in More options' }));
+  for (const v of state.versions) vs.append(el('option', { value: v.id, textContent: v.id }));
+  if (h.versionId && state.versions.some(v => v.id === h.versionId)) vs.value = h.versionId;
+  if (h.loader) { $('h-loader').value = h.loader; $('h-mc').value = h.minecraft; $('h-lv').value = h.loaderVersion; }
+  else if (vs.value) pickVersion(vs.value);
+  // With nothing to pick from, the manual fields are the only way forward.
+  if (!state.versions.length) $('h-advanced').open = true;
+
+  const ps = $('h-profile');
+  ps.replaceChildren(el('option', { value: '', textContent: 'Choose…' }));
+  state.profiles.forEach((p, i) => ps.append(el('option', { value: i, textContent: p.name + '  (' + p.versionId + ')' })));
+  $('profile-field').hidden = state.profiles.length === 0;
+}
+$('h-profile').onchange = e => {
+  const p = state.profiles[e.target.value];
+  if (!p) return;
+  $('h-dir').value = p.gameDir;
+  if (!$('h-name').value) $('h-name').value = p.name;
+  if (state.versions.some(v => v.id === p.versionId)) { $('h-version').value = p.versionId; pickVersion(p.versionId); }
+};
+$('h-version').onchange = e => pickVersion(e.target.value);
+$('h-loader').onchange = $('h-mc').oninput = $('h-lv').oninput = () => {
+  // Hand-edited loader details no longer describe the chosen installed version.
+  const v = state.versions.find(v => v.id === $('h-version').value);
+  if (v && (v.loader !== $('h-loader').value || v.minecraft !== $('h-mc').value.trim() || v.loaderVersion !== $('h-lv').value.trim()))
+    $('h-version').value = '';
+};
+function hostForm() {
+  return {
+    gameDir: $('h-dir').value.trim(), name: $('h-name').value, versionId: $('h-version').value,
+    loader: $('h-loader').value, minecraft: $('h-mc').value.trim(),
+    loaderVersion: $('h-loader').value === 'vanilla' ? '' : $('h-lv').value.trim(),
+    dirs: [...document.querySelectorAll('.checks input:checked')].map(c => c.value),
+    strict: $('h-strict').checked, port: +$('h-port').value || 25580,
+  };
+}
+async function hostAction(btn, path, extra, done) {
+  show($('h-msg'), '');
+  btn.disabled = true;
+  try { done(await api(path, Object.assign({ host: hostForm() }, extra))); }
+  catch (e) { show($('h-msg'), e.message, 'bad'); $('h-msg').scrollIntoView({ block: 'nearest' }); }
+  btn.disabled = false;
+  refresh();
+}
+$('h-preview').onclick = e => {
+  const out = $('h-preview-out');
+  out.className = 'msg dim small'; out.textContent = 'Reading your mods…';
+  hostAction(e.target, 'host/preview', {}, r => {
+    const tile = (n, label) => el('div', { className: 'tile' }, el('b', { textContent: n }), el('span', { textContent: label }));
+    out.className = 'tiles';
+    out.replaceChildren(tile(r.mods, 'mods'), tile(fmtBytes(r.bytes), 'total size'),
+      tile(r.onModrinth, 'from Modrinth'), tile(r.files - r.onModrinth, 'from you'));
+  }).then(() => { if (!$('h-msg').hidden) out.replaceChildren(); });
+};
+$('h-share').onclick = e => hostAction(e.target, 'host/share', {}, () => {});
+$('h-stop').onclick = async () => { await api('host/stop', {}); refresh(); };
+$('h-export').onclick = e => hostAction(e.target, 'host/export', { dir: $('h-export-dir').value }, r => {
+  show($('h-msg'), `Exported ${r.files} files to ${r.dir} (${r.copied} copied; the rest download from Modrinth).`, 'good');
+});
+function renderShare() {
+  $('h-share').textContent = state.sharing ? 'Apply changes' : 'Start sharing';
+  $('h-stop').hidden = !state.sharing;
+  const box = $('h-urls');
+  box.hidden = !state.sharing;
+  if (!state.sharing) { box.dataset.sig = ''; return; }
+  const sig = 'on' + state.shareURLs.join();
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig;
+  box.replaceChildren(el('div', { className: 'msg' }, el('span', { className: 'live', textContent: 'Live. Send your friends this address:' })));
+  for (const u of state.shareURLs) {
+    const copy = el('button', { textContent: 'Copy' });
+    copy.onclick = () => navigator.clipboard.writeText(u).then(() => { copy.textContent = 'Copied'; });
+    box.append(el('div', { className: 'url' }, el('code', { textContent: u }), copy));
+  }
+  if (!state.shareURLs.length) box.append(el('div', { className: 'msg warn', textContent: 'No network address found on this computer.' }));
+}
+
+async function refresh() {
+  try { state = await api('state'); }
+  catch (e) { show($('join-msg'), e.message, 'bad'); return; }
+  $('ver').textContent = 'v' + state.version;
+  if (document.activeElement !== $('mc-dir')) $('mc-dir').value = state.minecraftDir;
+  if (!settingsLoaded) { $('set-mem').value = state.memoryMB; $('set-appid').value = state.msClientId || ''; $('set-installed').checked = !!state.useInstalledLauncher; settingsLoaded = true; }
+  renderAccount();
+  if (!state.minecraftDirFound && !state.standalone && !state.portable)
+    show($('mc-dir-msg'), 'Minecraft Launcher folder not found. Run the launcher once, or set its folder under “Good to know & settings”.', 'warn small');
+  if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
+  renderPacks(); renderJob(); renderShare();
+}
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

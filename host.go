@@ -1,0 +1,188 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+)
+
+// HostConfig is what the person sharing their mods chooses.
+type HostConfig struct {
+	ID            string   `json:"id"`
+	Name          string   `json:"name"`
+	GameDir       string   `json:"gameDir"`
+	VersionID     string   `json:"versionId"`
+	Minecraft     string   `json:"minecraft"`
+	Loader        string   `json:"loader"`
+	LoaderVersion string   `json:"loaderVersion"`
+	Dirs          []string `json:"dirs"`
+	Strict        bool     `json:"strict"`
+	Port          int      `json:"port"`
+}
+
+func (c *HostConfig) normalize() error {
+	if c.ID == "" {
+		c.ID = randomID()
+	}
+	c.Name = strings.TrimSpace(c.Name)
+	if c.Name == "" {
+		c.Name = "My mods"
+	}
+	if c.Port == 0 {
+		c.Port = 25580
+	}
+	if st, err := os.Stat(c.GameDir); err != nil || !st.IsDir() {
+		return fmt.Errorf("game folder not found: %s", c.GameDir)
+	}
+	dirs := []string{"mods"}
+	for _, d := range c.Dirs {
+		for _, ok := range syncableDirs[1:] {
+			if d == ok {
+				dirs = append(dirs, d)
+			}
+		}
+	}
+	c.Dirs = dirs
+	switch c.Loader {
+	case "fabric", "quilt", "forge", "neoforge":
+		if c.Minecraft == "" || c.LoaderVersion == "" {
+			return errors.New("pick the Minecraft version and loader version you play with")
+		}
+	case "vanilla":
+		if c.Minecraft == "" {
+			return errors.New("pick the Minecraft version you play with")
+		}
+	default:
+		return errors.New("pick the mod loader you play with")
+	}
+	if c.VersionID != "" && !isSafeName(c.VersionID) {
+		return errors.New("invalid version id")
+	}
+	return nil
+}
+
+func buildPack(c *HostConfig, s *Scanner) (*Pack, error) {
+	files, err := s.Scan(c.GameDir, c.Dirs)
+	if err != nil {
+		return nil, err
+	}
+	if files == nil {
+		files = []PackFile{}
+	}
+	return &Pack{Format: 1, ID: c.ID, Name: c.Name, Minecraft: c.Minecraft, Loader: c.Loader,
+		LoaderVersion: c.LoaderVersion, VersionID: c.VersionID, Strict: c.Strict, Files: files}, nil
+}
+
+// shareHandler serves a live view of the host's folders: the manifest is
+// rebuilt on every request, so friends always get what the host has now.
+func shareHandler(c HostConfig, s *Scanner) http.Handler {
+	mux := http.NewServeMux()
+	var mu sync.Mutex
+	allowed := map[string]bool{}
+	mux.HandleFunc("/pack.json", func(w http.ResponseWriter, r *http.Request) {
+		pack, err := buildPack(&c, s)
+		if err != nil {
+			http.Error(w, "could not read the mods folder", 500)
+			return
+		}
+		mu.Lock()
+		allowed = map[string]bool{}
+		for _, f := range pack.Files {
+			allowed[f.Path] = true
+		}
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		json.NewEncoder(w).Encode(pack)
+	})
+	mux.HandleFunc("/files/", func(w http.ResponseWriter, r *http.Request) {
+		rel := strings.TrimPrefix(r.URL.Path, "/files/")
+		mu.Lock()
+		ok := allowed[rel]
+		mu.Unlock()
+		// Only files listed in the manifest are ever served.
+		if !ok || !validPath(rel) {
+			http.NotFound(w, r)
+			return
+		}
+		p := filepath.Join(c.GameDir, filepath.FromSlash(rel))
+		if st, err := os.Lstat(p); err != nil || !st.Mode().IsRegular() {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, p)
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprintf(w, "%s pack %q. Paste this address into the Play tab of %s.\n", appName, c.Name, appName)
+	})
+	return mux
+}
+
+// exportPack writes a static copy (pack.json + files/) that can be uploaded
+// to any web host. Files Modrinth already hosts are not copied unless all.
+func exportPack(c *HostConfig, s *Scanner, outDir string, all bool) (*Pack, int, error) {
+	pack, err := buildPack(c, s)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return nil, 0, err
+	}
+	os.RemoveAll(filepath.Join(outDir, "files"))
+	copied := 0
+	for _, f := range pack.Files {
+		if f.URL != "" && !all {
+			continue
+		}
+		dst := filepath.Join(outDir, "files", filepath.FromSlash(f.Path))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return nil, 0, err
+		}
+		if err := copyFile(filepath.Join(c.GameDir, filepath.FromSlash(f.Path)), dst); err != nil {
+			return nil, 0, err
+		}
+		copied++
+	}
+	data, _ := json.MarshalIndent(pack, "", " ")
+	return pack, copied, writeFileAtomic(filepath.Join(outDir, "pack.json"), data)
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
+}
+
+// lanAddresses lists this machine's non-loopback IPv4 addresses.
+func lanAddresses() []string {
+	var out []string
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && !n.IP.IsLoopback() && n.IP.To4() != nil && !n.IP.IsLinkLocalUnicast() {
+			out = append(out, n.IP.String())
+		}
+	}
+	return out
+}

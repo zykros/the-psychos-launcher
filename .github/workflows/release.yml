@@ -1,0 +1,60 @@
+name: Release
+
+# Builds The Psychos launcher for every platform. Push a tag like
+# "v0.5.0" to publish the binaries as a GitHub release, or run it by
+# hand from the Actions tab to get them as a workflow artifact.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: go vet ./... && go test ./...
+      - name: Build
+        env:
+          MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
+        run: |
+          mkdir dist
+          FLAGS="-s -w"
+          # A release build carries the tag's version, which is what the
+          # launcher's self-update compares against.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must look like v1.2.3"; exit 1; }
+            FLAGS="$FLAGS -X main.version=$VERSION"
+          fi
+          # The Microsoft app ID (public, not a secret) switches the launcher
+          # to standalone mode. Set it as the repository variable MS_CLIENT_ID.
+          if [[ -n "$MS_CLIENT_ID" ]]; then FLAGS="$FLAGS -X main.msClientID=$MS_CLIENT_ID"; fi
+          build() { GOOS=$1 GOARCH=$2 CGO_ENABLED=0 go build -trimpath -ldflags "$FLAGS" -o "dist/$3" .; }
+          build windows amd64 ThePsychos-windows.exe
+          build darwin arm64 ThePsychos-mac-apple-silicon
+          build darwin amd64 ThePsychos-mac-intel
+          build linux amd64 ThePsychos-linux
+          (cd dist && sha256sum ThePsychos-* > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThePsychos
+          path: dist/
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Works whether the tag was pushed directly or the release was
+          # drafted on GitHub first (which creates the tag).
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "The Psychos ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
