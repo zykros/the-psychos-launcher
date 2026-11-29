@@ -77,6 +77,8 @@ go test ./...
 go build -o thepsychos .
 ```
 
+The icon is drawn by `tools/make_icon.py`, which writes `icon.ico` and `rsrc_windows_amd64.syso` (the icon packed for the Windows build). Run it again after changing the design.
+
 The Go module and a few internal file names keep the working name `modsync`.
 
 Running the **Release** workflow from the Actions tab with a version such as `1.2.3` (or pushing a tag named `v1.2.3`) makes GitHub Actions build the Windows program and attach it to a release.

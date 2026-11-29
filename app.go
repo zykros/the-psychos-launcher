@@ -22,6 +22,11 @@ import (
 //go:embed ui.html
 var uiHTML []byte
 
+// The same icon the .exe carries, served so the app window shows it too.
+//
+//go:embed icon.ico
+var iconICO []byte
+
 // JoinedPack is a pack this computer follows.
 type JoinedPack struct {
 	ID        string `json:"id"`
@@ -385,6 +390,11 @@ func (a *App) state() map[string]any {
 
 func (a *App) uiHandler(token string) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/x-icon")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(iconICO)
+	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
