@@ -17,6 +17,10 @@ It is one Windows program with no installer and no dependencies. It opens in its
 
 ## For the host (you)
 
+**Quickest start:** on the **Share** tab, press **Choose .mrpack file** and pick a Modrinth modpack file. The Psychos downloads its mods, unpacks its config into a pack folder of its own (`packs/<name>` in the settings folder), and fills in the loader and versions. **Play my pack** then opens the Minecraft Launcher for you, and **Start sharing** gives your friends the same pack. Importing a newer version of the same pack updates it in place.
+
+To share a folder you already play from instead:
+
 1. Run The Psychos and open **Share my mods**.
 2. Pick the launcher profile or installed version you play with. The loader and versions fill in.
 3. Press **Check my mods** to see what will be shared, then choose one way to share:

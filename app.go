@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -157,11 +158,7 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 			url = p.URL
 		}
 	}
-	mcDir := a.set.MinecraftDir
 	a.mu.Unlock()
-	if a.portable() {
-		mcDir = portableData(a.portableDir())
-	}
 	if url == "" {
 		return nil, errors.New("unknown pack")
 	}
@@ -179,25 +176,7 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 		return nil, err
 	}
 	pr.log("Mods in sync: %d downloaded, %d removed, %d already up to date", res.Downloaded, res.Removed, res.Unchanged)
-	// Forge-style installers need Java. Use one that is already around, or
-	// download Mojang's own runtime for this game version.
-	java := ""
-	if (pack.Loader == "forge" || pack.Loader == "neoforge") && !versionInstalled(mcDir, pack.VersionID) {
-		if java = findJava(mcDir); java == "" {
-			if java, err = ensureJava(a.javaRoot(), pack.Minecraft, pr); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if err := ensureLoader(mcDir, pack, java, func(s string) { pr.log("%s", s) }); err != nil {
-		return nil, err
-	}
-	total := physicalMemoryMB()
-	memory := gameMemoryMB(total)
-	if memory > 0 {
-		pr.log("Giving Minecraft %.1f GB of memory (this computer has %.0f GB)", float64(memory)/1024, float64(total)/1024)
-	}
-	if err := writeProfile(mcDir, pack, dir, memory, selectIt); err != nil {
+	if err := a.prepareLauncher(pack, dir, selectIt, pr); err != nil {
 		return nil, err
 	}
 	if pack.ServerAddress != "" {
@@ -214,16 +193,80 @@ func (a *App) syncPack(id string, selectIt bool, pr Progress) (*Pack, error) {
 	return pack, nil
 }
 
+// launcherData is the Minecraft Launcher data folder Play works with: the
+// private launcher's on Windows, the installed launcher's elsewhere.
+func (a *App) launcherData() string {
+	if a.portable() {
+		return portableData(a.portableDir())
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.set.MinecraftDir
+}
+
+// prepareLauncher gets the Minecraft Launcher ready to start a pack from
+// gameDir: the mod loader installed, and a profile with the right version,
+// folder and memory. It may adjust pack.VersionID to the installed id.
+func (a *App) prepareLauncher(pack *Pack, gameDir string, selectIt bool, pr Progress) error {
+	mcDir := a.launcherData()
+	// Forge-style installers need Java. Use one that is already around, or
+	// download Mojang's own runtime for this game version.
+	java := ""
+	if (pack.Loader == "forge" || pack.Loader == "neoforge") && !versionInstalled(mcDir, pack.VersionID) {
+		if java = findJava(mcDir); java == "" {
+			var err error
+			if java, err = ensureJava(a.javaRoot(), pack.Minecraft, pr); err != nil {
+				return err
+			}
+		}
+	}
+	if err := ensureLoader(mcDir, pack, java, func(s string) { pr.log("%s", s) }); err != nil {
+		return err
+	}
+	total := physicalMemoryMB()
+	memory := gameMemoryMB(total)
+	if memory > 0 {
+		pr.log("Giving Minecraft %.1f GB of memory (this computer has %.0f GB)", float64(memory)/1024, float64(total)/1024)
+	}
+	return writeProfile(mcDir, pack, gameDir, memory, selectIt)
+}
+
 // play syncs a joined pack and (optionally) opens the Minecraft Launcher.
 func (a *App) play(id string, launch bool, pr Progress) (string, error) {
 	pack, err := a.syncPack(id, true, pr)
 	if err != nil {
 		return "", err
 	}
+	if !launch {
+		return "Synced.", nil
+	}
+	return a.openLauncher(pack.Name, pr)
+}
+
+// playHost starts the host's own pack: the folder set up on the Share tab,
+// with no syncing involved.
+func (a *App) playHost(pr Progress) (string, error) {
+	a.mu.Lock()
+	c := a.set.Host
+	a.mu.Unlock()
+	if c.GameDir == "" {
+		return "", errors.New("set up your pack first")
+	}
+	if err := c.normalize(); err != nil {
+		return "", err
+	}
+	// A separate profile from any pack the host has also joined as a friend.
+	pack := &Pack{ID: c.ID + "-host", Name: c.Name, Minecraft: c.Minecraft, Loader: c.Loader,
+		LoaderVersion: c.LoaderVersion, VersionID: c.VersionID}
+	if err := a.prepareLauncher(pack, c.GameDir, true, pr); err != nil {
+		return "", err
+	}
+	return a.openLauncher(pack.Name, pr)
+}
+
+// openLauncher opens the Minecraft Launcher with packName's profile selected.
+func (a *App) openLauncher(packName string, pr Progress) (string, error) {
 	if a.portable() {
-		if !launch {
-			return "Synced.", nil
-		}
 		dir := a.portableDir()
 		firstTime := !fileExists(portableExe(dir))
 		if _, err := ensurePortableLauncher(dir, pr); err != nil {
@@ -238,15 +281,11 @@ func (a *App) play(id string, launch bool, pr Progress) (string, error) {
 		}
 		return "The Minecraft Launcher is opening. Press Play there.", nil
 	}
-	note := fmt.Sprintf("Ready. In the Minecraft Launcher pick the profile “%s” and press Play.", pack.Name)
-	if launch {
-		if err := launchOfficialLauncher(); err != nil {
-			note = fmt.Sprintf("Synced. Open the Minecraft Launcher yourself, pick the profile “%s” and press Play.", pack.Name)
-		} else {
-			pr.log("Opened the Minecraft Launcher")
-		}
+	if err := launchOfficialLauncher(); err != nil {
+		return fmt.Sprintf("Ready. Open the Minecraft Launcher yourself, pick the profile “%s” and press Play.", packName), nil
 	}
-	return note, nil
+	pr.log("Opened the Minecraft Launcher")
+	return fmt.Sprintf("Ready. In the Minecraft Launcher pick the profile “%s” and press Play.", packName), nil
 }
 
 // autoSync brings every joined pack up to date, as done when the app opens.
@@ -601,6 +640,40 @@ func (a *App) uiHandler(token string) http.Handler {
 			return nil, err
 		}
 		return nil, a.startShare(c)
+	})
+	api("host/play", func(map[string]any) (any, error) { return nil, a.startJob("Starting", a.playHost) })
+	// A .mrpack upload arrives as the raw file, not JSON.
+	mux.HandleFunc("/api/host/import", func(w http.ResponseWriter, r *http.Request) {
+		reply := func(status int, msg string) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			json.NewEncoder(w).Encode(map[string]string{"error": msg})
+		}
+		if r.Method != "POST" || subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(token)) != 1 {
+			reply(403, "forbidden")
+			return
+		}
+		os.MkdirAll(a.dir, 0o755)
+		tmp, err := os.CreateTemp(a.dir, "import-*.mrpack")
+		if err != nil {
+			reply(400, err.Error())
+			return
+		}
+		_, err = io.Copy(tmp, http.MaxBytesReader(w, r.Body, 2<<30))
+		tmp.Close()
+		if err == nil {
+			err = a.startJob("Installing pack", func(pr Progress) (string, error) {
+				defer os.Remove(tmp.Name())
+				return a.importMrpack(tmp.Name(), pr)
+			})
+		}
+		if err != nil {
+			os.Remove(tmp.Name())
+			reply(400, err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"ok":true}`))
 	})
 	api("host/stop", func(map[string]any) (any, error) { a.stopShare(); return nil, nil })
 	api("host/export", func(b map[string]any) (any, error) {

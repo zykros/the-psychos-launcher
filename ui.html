@@ -228,6 +228,24 @@
   <!-- ================= SHARE ================= -->
   <div id="view-share" hidden>
     <section class="card">
+      <h2>Have a Modrinth modpack file?</h2>
+      <p class="dim small" style="margin:0 0 12px">Choose a <b>.mrpack</b> file and The Psychos installs the whole pack for you
+        and fills in everything below. Then press Play, or Start sharing for your friends.</p>
+      <div class="row">
+        <button class="primary" id="h-import">Choose .mrpack file</button>
+        <button id="h-play" hidden>▶ Play my pack</button>
+        <input type="file" id="h-import-file" accept=".mrpack,.zip" hidden>
+      </div>
+      <div id="hjob" hidden style="margin-top:14px">
+        <b id="hjob-title"></b>
+        <div class="bar" id="hjob-bar" style="margin-top:8px"><i></i></div>
+        <div class="msg" id="hjob-note" hidden></div>
+        <details><summary>Details</summary><div class="inner"><pre id="hjob-log"></pre></div></details>
+      </div>
+      <div class="msg bad" id="h-import-msg" hidden></div>
+    </section>
+
+    <section class="card">
       <h2><span class="num">1</span>Pick what you play</h2>
       <label class="field" id="profile-field"><span>Your launcher profile</span>
         <select id="h-profile"></select></label>
@@ -440,17 +458,27 @@ function renderPacks() {
       el('div', { className: 'row' }, play, sync, rm)));
   }
 }
+// The current task (a sync, a pack install, getting ready to play) is shown
+// on the Play tab and, with the same content, on the Share tab.
+let lastJobRunning = false;
 function renderJob() {
   const j = state.job;
-  $('job').hidden = !j.title;
-  if (!j.title) return;
-  $('job-title').textContent = j.running ? (j.total ? `Syncing ${j.done} of ${j.total}` : 'Getting ready…') : (j.error ? 'Something went wrong' : 'All set');
-  const bar = $('job-bar');
-  bar.classList.toggle('busy', j.running && !j.total);
-  bar.firstElementChild.style.width = j.running ? (j.total ? Math.round(100 * j.done / j.total) + '%' : '') : '100%';
-  show($('job-note'), j.error || j.note, j.error ? 'bad' : 'good');
-  const log = $('job-log'), text = j.log.join('\n');
-  if (log.textContent !== text) { log.textContent = text; log.scrollTop = log.scrollHeight; }
+  for (const p of ['job', 'hjob']) {
+    $(p).hidden = !j.title;
+    if (!j.title) continue;
+    $(p + '-title').textContent = j.running ? (j.total ? `${j.title} ${j.done} of ${j.total}` : j.title + '…') : (j.error ? 'Something went wrong' : 'All set');
+    const bar = $(p + '-bar');
+    bar.classList.toggle('busy', j.running && !j.total);
+    bar.firstElementChild.style.width = j.running ? (j.total ? Math.round(100 * j.done / j.total) + '%' : '') : '100%';
+    show($(p + '-note'), j.error || j.note, j.error ? 'bad' : 'good');
+    const log = $(p + '-log'), text = j.log.join('\n');
+    if (log.textContent !== text) { log.textContent = text; log.scrollTop = log.scrollHeight; }
+  }
+  // A finished pack install changed the host's settings: show them.
+  if (lastJobRunning && !j.running) hostLoaded = false;
+  lastJobRunning = j.running;
+  $('h-import').disabled = $('h-play').disabled = j.running;
+  $('h-play').hidden = !state.server.configured;
 }
 async function start(id, launch) {
   try { await api('play', { id, launch }); } catch (e) { alert(e.message); }
@@ -479,6 +507,8 @@ function loadHostForm() {
   vs.replaceChildren(el('option', { value: '', textContent: state.versions.length ? 'Choose…' : 'None found: fill in More options' }));
   for (const v of state.versions) vs.append(el('option', { value: v.id, textContent: v.id }));
   if (h.versionId && state.versions.some(v => v.id === h.versionId)) vs.value = h.versionId;
+  // A pack set up another way (an imported .mrpack) has no entry in the list.
+  else if (h.loader && h.minecraft) vs.firstElementChild.textContent = `${h.loader} ${h.minecraft}` + (h.loaderVersion ? ` (loader ${h.loaderVersion})` : '');
   if (h.loader) { $('h-loader').value = h.loader; $('h-mc').value = h.minecraft; $('h-lv').value = h.loaderVersion; }
   else if (vs.value) pickVersion(vs.value);
   // With nothing to pick from, the manual fields are the only way forward.
@@ -529,6 +559,24 @@ $('h-preview').onclick = e => {
     out.replaceChildren(tile(r.mods, 'mods'), tile(fmtBytes(r.bytes), 'total size'),
       tile(r.onModrinth, 'from Modrinth'), tile(r.files - r.onModrinth, 'from you'));
   }).then(() => { if (!$('h-msg').hidden) out.replaceChildren(); });
+};
+$('h-import').onclick = () => $('h-import-file').click();
+$('h-import-file').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  show($('h-import-msg'), '');
+  $('h-import').disabled = true;
+  try {
+    const r = await fetch('/api/host/import', { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/octet-stream' }, body: file });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not read that file');
+  } catch (err) { show($('h-import-msg'), err.message, 'bad'); }
+  refresh();
+};
+$('h-play').onclick = async () => {
+  show($('h-import-msg'), '');
+  try { await api('host/play', {}); } catch (err) { show($('h-import-msg'), err.message, 'bad'); }
+  refresh();
 };
 $('h-share').onclick = e => hostAction(e.target, 'host/share', {}, () => {});
 $('h-stop').onclick = async () => { await api('host/stop', {}); refresh(); };

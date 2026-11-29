@@ -701,3 +701,121 @@ func TestWindowCloseQuits(t *testing.T) {
 		t.Fatal("sharing counts as hosting")
 	}
 }
+
+func TestImportMrpack(t *testing.T) {
+	files := map[string]string{"/a.jar": "mod a", "/b.jar": "mod b v1", "/srv.jar": "server only", "/b2.jar": "mod b v2"}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if body, ok := files[r.URL.Path]; ok {
+			w.Write([]byte(body))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	oldAllow := mrpackAllowURL
+	mrpackAllowURL = func(u string) bool { return strings.HasPrefix(u, srv.URL+"/") }
+	defer func() { mrpackAllowURL = oldAllow }()
+	if oldAllow("http://cdn.modrinth.com/x.jar") || oldAllow("https://evil.example/x.jar") || !oldAllow("https://cdn.modrinth.com/data/x.jar") {
+		t.Fatal("only https downloads from the format's allowed sites may be used")
+	}
+
+	sum := func(s string) string { h := sha1.Sum([]byte(s)); return hex.EncodeToString(h[:]) }
+	entry := func(path, urlPath, body, clientEnv string) map[string]any {
+		e := map[string]any{"path": path, "hashes": map[string]string{"sha1": sum(body)}, "downloads": []string{"https://elsewhere.example/x", srv.URL + urlPath}}
+		if clientEnv != "" {
+			e["env"] = map[string]string{"client": clientEnv, "server": "required"}
+		}
+		return e
+	}
+	build := func(index map[string]any, extra map[string]string) string {
+		p := filepath.Join(t.TempDir(), "pack.mrpack")
+		f, _ := os.Create(p)
+		zw := zip.NewWriter(f)
+		if index != nil {
+			w, _ := zw.Create("modrinth.index.json")
+			json.NewEncoder(w).Encode(index)
+		}
+		for name, body := range extra {
+			w, _ := zw.Create(name)
+			w.Write([]byte(body))
+		}
+		zw.Close()
+		f.Close()
+		return p
+	}
+	index := func(version string, entries ...map[string]any) map[string]any {
+		return map[string]any{"formatVersion": 1, "game": "minecraft", "versionId": version, "name": "Test Pack!",
+			"dependencies": map[string]string{"minecraft": "1.21.1", "fabric-loader": "0.16.9"}, "files": entries}
+	}
+
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.set.Host.ID = "keepme"
+	v1 := build(index("1.0", entry("mods/a.jar", "/a.jar", "mod a", ""), entry("mods/b.jar", "/b.jar", "mod b v1", "required"),
+		entry("mods/srv.jar", "/srv.jar", "server only", "unsupported")),
+		map[string]string{"overrides/config/x.toml": "base", "overrides/options.txt": "opts", "overrides/mods/bundled.jar": "bundled",
+			"client-overrides/config/x.toml": "client wins", "server-overrides/config/s.toml": "server", "unrelated.txt": "x"})
+	note, err := a.importMrpack(v1, Progress{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(a.dir, "packs", "test-pack")
+	for p, want := range map[string]string{"mods/a.jar": "mod a", "mods/b.jar": "mod b v1", "mods/bundled.jar": "bundled",
+		"config/x.toml": "client wins", "options.txt": "opts"} {
+		if read(t, filepath.Join(dir, p)) != want {
+			t.Errorf("%s has the wrong content", p)
+		}
+	}
+	for _, p := range []string{"mods/srv.jar", "config/s.toml", "unrelated.txt"} {
+		if exists(filepath.Join(dir, p)) {
+			t.Errorf("%s should not be installed on a player's computer", p)
+		}
+	}
+	h := a.set.Host
+	if h.ID != "keepme" || h.Name != "Test Pack!" || h.GameDir != dir || h.Loader != "fabric" || h.Minecraft != "1.21.1" ||
+		h.LoaderVersion != "0.16.9" || !strings.Contains(strings.Join(h.Dirs, ","), "config") {
+		t.Fatalf("the Share tab was not set up from the pack: %+v", h)
+	}
+	if !strings.Contains(note, "3 mods") {
+		t.Errorf("unexpected summary: %s", note)
+	}
+	// It can be shared at once.
+	if pack, err := buildPack(&h, a.scanner); err != nil || countMods(pack) != 3 {
+		t.Fatalf("imported pack is not shareable: %v", err)
+	}
+
+	// A newer version of the same pack replaces mods it dropped or renamed.
+	v2 := build(index("2.0", entry("mods/b-2.jar", "/b2.jar", "mod b v2", "")), nil)
+	if _, err := a.importMrpack(v2, Progress{}); err != nil {
+		t.Fatal(err)
+	}
+	if exists(filepath.Join(dir, "mods", "a.jar")) || exists(filepath.Join(dir, "mods", "b.jar")) || read(t, filepath.Join(dir, "mods", "b-2.jar")) != "mod b v2" {
+		t.Error("updating should remove the old version's mods and add the new ones")
+	}
+	if !exists(filepath.Join(dir, "config", "x.toml")) {
+		t.Error("the pack folder's other files should be left alone on update")
+	}
+
+	// Things that must be refused, leaving nothing behind outside the pack folder.
+	outside := filepath.Join(a.dir, "escaped.txt")
+	bad := map[string]string{
+		"path escapes":       build(index("1", entry("../../escaped.txt", "/a.jar", "mod a", "")), nil),
+		"override escapes":   build(index("1"), map[string]string{"overrides/../../escaped.txt": "x"}),
+		"wrong content":      build(index("1", entry("mods/a.jar", "/a.jar", "not what is served", "")), nil),
+		"not a modpack":      build(nil, map[string]string{"readme.txt": "hi"}),
+		"other game":         build(map[string]any{"formatVersion": 1, "game": "other", "dependencies": map[string]string{"minecraft": "1.21.1"}}, nil),
+		"disallowed website": build(index("1", map[string]any{"path": "mods/z.jar", "hashes": map[string]string{"sha1": sum("z")}, "downloads": []string{"https://evil.example/z.jar"}}), nil),
+	}
+	for what, p := range bad {
+		if _, err := a.importMrpack(p, Progress{}); err == nil {
+			t.Errorf("%s: import should fail", what)
+		}
+	}
+	if exists(outside) || exists(filepath.Join(filepath.Dir(a.dir), "escaped.txt")) {
+		t.Fatal("a pack wrote outside its folder")
+	}
+	notZip := filepath.Join(t.TempDir(), "x.mrpack")
+	os.WriteFile(notZip, []byte("hello"), 0o644)
+	if _, err := a.importMrpack(notZip, Progress{}); err == nil {
+		t.Error("a file that is not a zip should be refused")
+	}
+}
