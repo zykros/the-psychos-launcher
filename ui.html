@@ -157,6 +157,9 @@
   .propgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
   .propgrid .wide { grid-column: 1 / -1; }
   @media (max-width: 560px) { .propgrid { grid-template-columns: 1fr 1fr; } }
+  .bk { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: baseline; padding: 8px 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--raised); margin-bottom: 6px; }
+  .bk-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; margin-right: auto; }
   .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
     background: var(--bg); border: 1px solid var(--line); color: var(--dim); }
   .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -362,7 +365,8 @@
     <section class="card">
       <h2>Minecraft server <span class="pill" id="srv-pill">Stopped</span></h2>
       <p class="dim small" style="margin:0 0 12px" id="srv-pack"></p>
-      <p class="dim small" style="margin:-6px 0 12px">Starting the server also starts sharing your mods, so friends can sync and join.</p>
+      <p class="dim small" style="margin:-6px 0 12px">Starting the server also starts sharing your mods, so friends can sync and join.
+        Stopping it stops sharing too.</p>
       <label class="field" id="srv-eula-field"><input type="checkbox" id="srv-eula">I agree to the
         <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">Minecraft EULA</a>, which Mojang requires
         from anyone running a server</label>
@@ -372,6 +376,24 @@
         <button class="ghost" id="srv-open">Open server folder</button>
       </div>
       <div class="msg bad" id="srv-msg" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>World backups
+        <button class="ghost icon" id="bk-open" style="margin-left:auto" data-tip="Open the backups folder" aria-label="Open the backups folder"></button></h2>
+      <div class="row">
+        <button id="bk-now">Back up now</button>
+        <label class="small dim">Automatic while the server runs:
+          <select id="bk-every" style="width:auto;display:inline-block;margin-left:6px">
+            <option value="0">off</option><option value="15">every 15 minutes</option><option value="30">every 30 minutes</option>
+            <option value="60">every hour</option><option value="180">every 3 hours</option><option value="360">every 6 hours</option>
+          </select></label>
+      </div>
+      <div class="msg" id="bk-msg" hidden></div>
+      <div id="bk-list" style="margin-top:10px"></div>
+      <p class="dim small" style="margin:10px 0 0">The newest <span id="bk-keep">3</span> backups are kept; older ones are deleted
+        as new ones are made, whether automatic or manual. Each is a zip of the world folder. To go back to one: stop the server,
+        replace the world folder in the server folder with the one inside the zip, and start again.</p>
     </section>
 
     <section class="card">
@@ -725,6 +747,40 @@ function renderShare() {
   }
 }
 
+// ---- world backups ----
+let bkSig = '', bkEveryLoaded = false;
+function renderBackups() {
+  const s = state.server;
+  $('bk-keep').textContent = s.keepBackups;
+  $('bk-now').disabled = s.backupBusy;
+  $('bk-now').textContent = s.backupBusy ? 'Backing up…' : 'Back up now';
+  if (!bkEveryLoaded) {
+    const sel = $('bk-every');
+    if (![...sel.options].some(o => +o.value === s.backupMinutes))
+      sel.append(el('option', { value: s.backupMinutes, textContent: `every ${s.backupMinutes} minutes` }));
+    sel.value = s.backupMinutes; bkEveryLoaded = true;
+  }
+  if (s.backupError) show($('bk-msg'), s.backupError, 'bad');
+  else if ($('bk-msg').classList.contains('bad')) show($('bk-msg'), '');
+  const sig = JSON.stringify(s.backups.map(b => [b.name, b.size, ago(b.time)]));
+  if (sig === bkSig) return;
+  bkSig = sig;
+  const box = $('bk-list');
+  box.replaceChildren();
+  if (!s.backups.length) box.append(el('div', { className: 'dim small', textContent: 'No backups yet.' }));
+  for (const b of s.backups)
+    box.append(el('div', { className: 'bk' },
+      el('span', { className: 'bk-name', textContent: b.name }),
+      el('span', { className: 'dim small', textContent: fmtBytes(b.size) + ' · ' + ago(b.time) + ' · ' + new Date(b.time).toLocaleString() })));
+}
+$('bk-now').onclick = async () => {
+  try { await api('server/backup', {}); show($('bk-msg'), ''); } catch (e) { show($('bk-msg'), e.message, 'bad'); }
+  refresh();
+};
+$('bk-every').onchange = async e => {
+  try { await api('server/backup-every', { minutes: +e.target.value }); show($('bk-msg'), ''); } catch (err) { show($('bk-msg'), err.message, 'bad'); }
+};
+
 // ---- server tab ----
 let srvLoaded = false, srvLogText = null;
 function renderServer() {
@@ -765,6 +821,8 @@ $('srv-start').onclick = async e => {
   refresh();
 };
 $('srv-stop').onclick = async () => { await api('server/stop', {}); refresh(); };
+$('bk-open').innerHTML = folderIcon;
+$('bk-open').onclick = async () => { try { await api('server/open-backups', {}); } catch (e) { show($('bk-msg'), e.message, 'bad'); } };
 $('srv-open').onclick = async () => { try { await api('server/open', {}); } catch (err) { show($('srv-msg'), err.message, 'bad'); } };
 $('srv-send').onclick = async () => {
   try { await api('server/command', { command: $('srv-cmd').value }); $('srv-cmd').value = ''; show($('srv-msg'), ''); }
@@ -855,7 +913,7 @@ async function refresh() {
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
-  renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook();
+  renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook(); renderBackups();
 }
 refresh();
 setInterval(refresh, 1000);

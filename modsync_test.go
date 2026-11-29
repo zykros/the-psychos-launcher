@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -1374,5 +1375,117 @@ func TestServerStartAlsoShares(t *testing.T) {
 	}
 	if a.share != before {
 		t.Fatal("an existing share should be left running as it is")
+	}
+}
+
+func TestWorldBackups(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := zipWorld(dir, time.Now()); err == nil {
+		t.Fatal("no world yet should be an error")
+	}
+	write(t, filepath.Join(dir, "server.properties"), "level-name=myworld\n")
+	write(t, filepath.Join(dir, "myworld", "level.dat"), "level")
+	write(t, filepath.Join(dir, "myworld", "region", "r.0.0.mca"), strings.Repeat("chunk", 1000))
+	write(t, filepath.Join(dir, "myworld", "session.lock"), "locked")
+	write(t, filepath.Join(dir, "world", "level.dat"), "not the world in use")
+
+	base := time.Date(2026, 1, 2, 3, 4, 5, 0, time.Local)
+	name, err := zipWorld(dir, base)
+	if err != nil || name != "myworld-2026-01-02_03-04-05.zip" {
+		t.Fatalf("backup: %q, %v", name, err)
+	}
+	zr, err := zip.OpenReader(filepath.Join(backupsDir(dir), name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, f := range zr.File {
+		names = append(names, f.Name)
+	}
+	zr.Close()
+	sort.Strings(names)
+	if strings.Join(names, ",") != "myworld/level.dat,myworld/region/r.0.0.mca" {
+		t.Fatalf("backup contents: %v", names)
+	}
+
+	// Only the newest three are kept. (File times are set by hand here,
+	// since the test makes "hours" of backups in an instant.)
+	os.Chtimes(filepath.Join(backupsDir(dir), name), base, base)
+	for i := 1; i <= 4; i++ {
+		n, err := zipWorld(dir, base.Add(time.Duration(i)*time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.Chtimes(filepath.Join(backupsDir(dir), n), base.Add(time.Duration(i)*time.Hour), base.Add(time.Duration(i)*time.Hour))
+	}
+	list := listBackups(dir)
+	if len(list) != 3 || list[0].Name != "myworld-2026-01-02_07-04-05.zip" || list[2].Name != "myworld-2026-01-02_05-04-05.zip" {
+		t.Fatalf("kept backups: %+v", list)
+	}
+	if entries, _ := os.ReadDir(backupsDir(dir)); len(entries) != 3 {
+		t.Fatalf("no leftovers expected in the backups folder, found %d files", len(entries))
+	}
+}
+
+// A backup of a running server pauses its saving, waits for it to flush,
+// and turns saving back on; automatic backups come due on the interval.
+func TestBackupOfRunningServer(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script as the stand-in server")
+	}
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.set.Host.ID = "b1"
+	dir := a.serverDir()
+	write(t, filepath.Join(dir, "world", "level.dat"), "level")
+	fake := filepath.Join(t.TempDir(), "java")
+	script := "#!/bin/sh\necho 'Done (1.00s)! For help, type \"help\"'\n" +
+		"while read line; do echo \"got: $line\"; case \"$line\" in 'save-all flush') sleep 0.3; echo 'Saved the game';; stop) exit 0;; esac; done\n"
+	os.WriteFile(fake, []byte(script), 0o755)
+
+	if a.backupDue(time.Now().Add(48 * time.Hour)) {
+		t.Fatal("no automatic backups while the server is stopped")
+	}
+	a.server.status = serverStarting
+	if err := a.runServer(fake, "server.jar", dir, 2048); err != nil {
+		t.Fatal(err)
+	}
+	defer a.shutdown()
+	for i := 0; i < 100; i++ {
+		if st, _ := a.server.snapshot(); st == serverRunning {
+			break
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+
+	now := time.Now()
+	if a.backupDue(now.Add(59*time.Minute)) || !a.backupDue(now.Add(61*time.Minute)) {
+		t.Fatal("by default a backup comes due an hour after the server started")
+	}
+	a.set.ServerBackupMinutes = -1
+	if a.backupDue(now.Add(48 * time.Hour)) {
+		t.Fatal("automatic backups can be turned off")
+	}
+	a.set.ServerBackupMinutes = 15
+	if a.backupDue(now.Add(14*time.Minute)) || !a.backupDue(now.Add(16*time.Minute)) {
+		t.Fatal("the chosen interval should be used")
+	}
+
+	if err := a.backupNow(); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond) // let the stand-in echo the last command
+	_, lines := a.server.snapshot()
+	log := strings.Join(lines, "\n")
+	off, flush, saved, done, on := strings.Index(log, "got: save-off"), strings.Index(log, "got: save-all flush"),
+		strings.Index(log, "Saved the game"), strings.Index(log, "Backup saved: world-"), strings.Index(log, "got: save-on")
+	if off < 0 || !(off < flush && flush < saved && saved < done && done < on) {
+		t.Fatalf("saving should be paused, flushed, the backup made, then saving resumed:\n%s", log)
+	}
+	if len(listBackups(dir)) != 1 {
+		t.Fatal("the backup file is missing")
+	}
+	// Having just made one, the next is a full interval away.
+	if a.backupDue(time.Now().Add(14*time.Minute)) || !a.backupDue(time.Now().Add(16*time.Minute)) {
+		t.Fatal("the interval should count from the newest backup")
 	}
 }

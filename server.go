@@ -38,6 +38,9 @@ type serverProc struct {
 	stdin  io.WriteCloser
 	cmd    *exec.Cmd
 	done   chan struct{}
+
+	started time.Time // when the server last came up
+	saves   int       // how many times it has reported saving the world
 }
 
 func (s *serverProc) log(format string, a ...any) {
@@ -486,8 +489,13 @@ func (a *App) runServer(java, jar, dir string, memoryMB int) error {
 			if serverReady.MatchString(line) {
 				s.mu.Lock()
 				if s.status == serverStarting {
-					s.status = serverRunning
+					s.status, s.started = serverRunning, time.Now()
 				}
+				s.mu.Unlock()
+			}
+			if strings.Contains(line, "Saved the game") {
+				s.mu.Lock()
+				s.saves++
 				s.mu.Unlock()
 			}
 		}

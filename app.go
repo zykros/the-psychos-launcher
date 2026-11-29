@@ -53,10 +53,13 @@ type settings struct {
 	ShareOnStart bool       `json:"shareOnStart,omitempty"`
 	Host         HostConfig `json:"host"`
 	// Minecraft server run by the host.
-	ServerEULA     bool            `json:"serverEula,omitempty"`     // the host agreed to the Minecraft EULA
-	ServerMemoryMB int             `json:"serverMemoryMB,omitempty"` // 0 = choose from the computer's RAM
-	ServerMods     map[string]bool `json:"serverMods,omitempty"`     // the host's own include/exclude choices
-	Packs          []JoinedPack    `json:"packs"`
+	ServerEULA     bool `json:"serverEula,omitempty"`     // the host agreed to the Minecraft EULA
+	ServerMemoryMB int  `json:"serverMemoryMB,omitempty"` // 0 = choose from the computer's RAM
+	// ServerBackupMinutes is how often the world is backed up while the
+	// server runs: 0 = the default (hourly), negative = never.
+	ServerBackupMinutes int             `json:"serverBackupMinutes,omitempty"`
+	ServerMods          map[string]bool `json:"serverMods,omitempty"` // the host's own include/exclude choices
+	Packs               []JoinedPack    `json:"packs"`
 }
 
 type job struct {
@@ -95,6 +98,10 @@ type App struct {
 	windows   int  // windows currently connected
 	hadWindow bool // a window has connected at least once
 	started   time.Time
+
+	backupBusy    bool
+	backupError   string
+	lastBackupTry time.Time
 
 	server      serverProc
 	serverSides map[string]string // Modrinth's server-side answer per mod hash
@@ -481,6 +488,18 @@ func (a *App) resumeSharing() {
 	}
 }
 
+// backupMinutesShown turns the stored setting into what the tab shows:
+// minutes, or 0 for "off".
+func backupMinutesShown(stored int) int {
+	switch {
+	case stored < 0:
+		return 0
+	case stored == 0:
+		return defaultBackupMinutes
+	}
+	return stored
+}
+
 // refreshPublicIP finds the address friends on other networks need, and
 // keeps the last known one if a later lookup fails.
 func (a *App) refreshPublicIP() {
@@ -584,7 +603,9 @@ func (a *App) state() map[string]any {
 	}
 	server := map[string]any{
 		"status": srvStatus, "log": srvLog, "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
-		"props":    readServerProps(srvDir, a.set.Host.Name),
+		"props":   readServerProps(srvDir, a.set.Host.Name),
+		"backups": listBackups(srvDir), "backupBusy": a.backupBusy, "backupError": a.backupError,
+		"backupMinutes": backupMinutesShown(a.set.ServerBackupMinutes), "keepBackups": keepBackups,
 		"memoryMB": a.set.ServerMemoryMB, "autoMemoryMB": serverMemoryMB(total), "computerMB": total,
 		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
 		"pack": fmt.Sprintf("%s (%s %s)", a.set.Host.Name, a.set.Host.Loader, a.set.Host.Minecraft), "fabric": a.set.Host.Loader == "fabric",
@@ -708,7 +729,56 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		return nil, a.startServer()
 	})
-	api("server/stop", func(map[string]any) (any, error) { a.stopServer(); return nil, nil })
+	// Stopping the server is "done for now": sharing stops with it, and
+	// stays off until started again.
+	api("server/stop", func(map[string]any) (any, error) {
+		a.stopServer()
+		a.stopShare()
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.set.ShareOnStart = false
+		return nil, a.save()
+	})
+	api("server/backup", func(map[string]any) (any, error) {
+		if dir := a.serverDir(); dir == "" {
+			return nil, errors.New("set up your pack on the Share tab first")
+		} else if st, err := os.Stat(filepath.Join(dir, worldName(dir))); err != nil || !st.IsDir() {
+			return nil, errors.New("there is no world to back up yet; start the server once first")
+		}
+		a.mu.Lock()
+		busy := a.backupBusy
+		a.mu.Unlock()
+		if busy {
+			return nil, errors.New("a backup is already being made")
+		}
+		go a.backupNow()
+		return nil, nil
+	})
+	api("server/backup-every", func(b map[string]any) (any, error) {
+		every, _ := b["minutes"].(float64)
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		switch {
+		case every <= 0:
+			a.set.ServerBackupMinutes = -1 // off
+		case every < 5 || every > 24*60:
+			return nil, errors.New("automatic backups can be every 5 minutes to every 24 hours, or off")
+		default:
+			a.set.ServerBackupMinutes = int(every)
+		}
+		return nil, a.save()
+	})
+	api("server/open-backups", func(map[string]any) (any, error) {
+		dir := a.serverDir()
+		if dir == "" {
+			return nil, errors.New("there is no server folder yet")
+		}
+		if err := os.MkdirAll(backupsDir(dir), 0o755); err != nil {
+			return nil, err
+		}
+		openFolder(backupsDir(dir))
+		return nil, nil
+	})
 	api("server/command", func(b map[string]any) (any, error) { return nil, a.serverCommand(str(b, "command")) })
 	api("server/mods", func(map[string]any) (any, error) {
 		mods, _, err := a.serverMods()
@@ -990,6 +1060,7 @@ func (a *App) runUI(open bool) error {
 		go a.watchWindow()
 	}
 	go a.watchForUpdates()
+	go a.watchBackups()
 	<-a.quit
 	a.shutdown()
 	return nil

@@ -44,7 +44,8 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 - Friends' launchers add your server to their multiplayer list: your public IP and server port, sent along with the pack while you are sharing. Someone who joined over your local network also gets a "(local network)" entry with the address they joined by. **Server address override** is only for a server that lives at a different address.
 - **Settings** covers the server name, port, max players, difficulty, game mode and PvP. They are saved into `server.properties`, which the launcher creates before the first start; every other line in that file is left alone. `server-ip` there is meant to stay empty.
 - The world, `server.properties` and logs live in the server folder (**Open server folder**), separate from your own game. Friends outside your network need the server port forwarded, or a tunnel.
-- Stop the server with **Stop server** before closing The Psychos, so the world is saved.
+- **Stop server** saves and stops the server, and stops sharing with it. (Closing The Psychos does the same.)
+- **World backups**: while the server runs, the world is backed up automatically (every hour by default; the interval can be changed or turned off), and **Back up now** makes one on demand. Each backup is a zip in the server folder's `backups`; the newest 3 are kept. The running server is told to finish saving first, so a backup is a consistent copy. To restore one, stop the server, replace the world folder with the one from the zip, and start again.
 
 ## For friends
 
