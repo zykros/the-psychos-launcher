@@ -100,6 +100,7 @@ The Psychos checks this repository's GitHub releases when it opens and every few
 
 - When it finds a newer version, it downloads it (a small progress bar shows at the bottom), restarts itself into the new version in the same window, and deletes the old program file.
 - If you are sharing or running the Minecraft server at that moment, it does not restart on its own: the bottom of the window shows **Restart to update**, and you choose when.
+- When you do restart, what you were hosting comes back by itself. Sharing pauses for a few seconds. A running Minecraft server is saved, stopped and started again by the new version, so players are disconnected for about a minute (they see a message in chat first) and can then rejoin.
 - The download is checked against the release's `SHA256SUMS.txt` and test-run before it is used; if anything fails, the current version keeps running.
 - If the new version cannot be started after the swap (antivirus software sometimes blocks a freshly downloaded program), the previous version is put back.
 - Set the environment variable `MODSYNC_NO_UPDATE=1` to stop it updating by itself (the link still works).

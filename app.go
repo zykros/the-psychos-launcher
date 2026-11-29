@@ -1378,6 +1378,15 @@ func (a *App) runUI(open bool) error {
 	fmt.Println(appName + " is running at:")
 	fmt.Println("  " + url)
 	a.resumeSharing()
+	if os.Getenv("MODSYNC_RESUME_SERVER") != "" {
+		// The server was running when the launcher updated itself.
+		os.Unsetenv("MODSYNC_RESUME_SERVER")
+		go func() {
+			if err := a.startServer(); err != nil {
+				a.server.log("Could not start the server again after the update: %v", err)
+			}
+		}()
+	}
 	if len(a.set.Packs) > 0 {
 		a.startJob("Syncing", a.autoSync)
 	}
