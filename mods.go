@@ -519,3 +519,95 @@ func (a *App) addMod(project string, pr Progress) ([]string, error) {
 	}
 	return added, nil
 }
+
+// packOriginals lists the mod files an installed pack came with that are no
+// longer in its mods folder: what an update replaced.
+func packOriginals(gameDir string) (missing []string) {
+	if gameDir == "" {
+		return nil
+	}
+	var st struct{ Files []string }
+	data, err := os.ReadFile(filepath.Join(gameDir, ".psychos-pack.json"))
+	if err != nil || json.Unmarshal(data, &st) != nil {
+		return nil
+	}
+	for _, p := range st.Files {
+		name, ok := strings.CutPrefix(p, "mods/")
+		if ok && modFileRe.MatchString(name) && !fileExists(filepath.Join(gameDir, "mods", name)) {
+			missing = append(missing, name)
+		}
+	}
+	return missing
+}
+
+// restorePackVersions returns an installed pack's mods to the versions the
+// pack came with, undoing updates made since. For each mod now in the
+// folder that is not one of the pack's files, it looks on Modrinth for the
+// version of the same mod whose file the pack listed, downloads that and
+// sets the current one aside in mods-replaced.
+func (a *App) restorePackVersions(pr Progress) (int, error) {
+	c, mods, err := a.hostMods()
+	if err != nil {
+		return 0, err
+	}
+	want := map[string]bool{}
+	for _, name := range packOriginals(c.GameDir) {
+		want[name] = true
+	}
+	if len(want) == 0 {
+		return 0, errors.New("your mods are already the versions the pack came with")
+	}
+	var current map[string]mrVersion
+	if err := a.modrinth("POST", "/v2/version_files", map[string]any{"hashes": sha1List(mods), "algorithm": "sha1"}, &current); err != nil {
+		return 0, err
+	}
+	total, done, restored := len(want), 0, 0
+	if pr.Step != nil {
+		pr.Step(0, total)
+	}
+	for h, cur := range current {
+		if len(want) == 0 {
+			break
+		}
+		now := strings.TrimPrefix(mods[h].Path, "mods/")
+		if !projectIDRe.MatchString(cur.ProjectID) || !modFileRe.MatchString(now) {
+			continue
+		}
+		var versions []mrVersion
+		if err := a.modrinth("GET", "/v2/project/"+cur.ProjectID+"/version", nil, &versions); err != nil {
+			return restored, err
+		}
+		for _, v := range versions {
+			f := v.file()
+			if f == nil || !want[f.Filename] || v.ID == cur.ID || len(f.Hashes["sha512"]) != 128 {
+				continue
+			}
+			if err := downloadMod(c.GameDir, f.Filename, f.URL, f.Hashes["sha512"]); err != nil {
+				return restored, err
+			}
+			os.MkdirAll(filepath.Join(c.GameDir, "mods-replaced"), 0o755)
+			os.Rename(filepath.Join(c.GameDir, "mods", now), filepath.Join(c.GameDir, "mods-replaced", now))
+			pr.log("Restored %s (was %s)", f.Filename, now)
+			delete(want, f.Filename)
+			restored++
+			done++
+			if pr.Step != nil {
+				pr.Step(done, total)
+			}
+			break
+		}
+	}
+	if pr.Step != nil {
+		pr.Step(total, total)
+	}
+	a.mu.Lock()
+	a.modUpdateCache = nil
+	a.mu.Unlock()
+	if restored == 0 {
+		return 0, errors.New("could not find the pack's versions on Modrinth; install the pack's .mrpack again instead (step 1)")
+	}
+	for name := range want {
+		pr.log("Not found on Modrinth: %s", name)
+	}
+	return restored, nil
+}

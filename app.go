@@ -768,6 +768,7 @@ func (a *App) state() map[string]any {
 	return map[string]any{
 		"crashes":      crashes,
 		"modUndo":      len(readModUndo(a.set.Host.GameDir).Pairs),
+		"packChanged":  len(packOriginals(a.set.Host.GameDir)),
 		"shortcuts":    shortcutsSupported,
 		"hostLook":     hostLook(host.GameDir),
 		"serverStatus": a.statusCopy(),
@@ -1227,6 +1228,19 @@ func (a *App) uiHandler(token string) http.Handler {
 			return nil, err
 		}
 		return map[string]string{"note": a.modsChangedNote(fmt.Sprintf("Put back the previous version of %s.", plural(n, "mod")))}, nil
+	})
+	api("host/mod-restore", func(map[string]any) (any, error) {
+		return nil, a.startJob("Restoring the pack's versions", func(pr Progress) (string, error) {
+			n, err := a.restorePackVersions(pr)
+			if err != nil {
+				return "", err
+			}
+			note := fmt.Sprintf("Restored %s to the version the pack came with. The newer ones are in mods-replaced.", plural(n, "mod"))
+			if left := len(packOriginals(a.set.Host.GameDir)); left > 0 {
+				note += fmt.Sprintf(" %s could not be found; installing the pack's .mrpack again (step 1) brings those back.", plural(left, "mod"))
+			}
+			return a.modsChangedNote(note), nil
+		})
 	})
 	api("host/mod-search", func(b map[string]any) (any, error) {
 		if _, err := hostCfg(b); err != nil {

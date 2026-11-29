@@ -39,6 +39,7 @@ Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. 
 A modpack is tested with the exact versions it came with, and newer versions of its mods do not always work together, so update one at a time where you can. Two ways back if an update breaks the game:
 
 - **Undo last update** (beside *Check for updates*) puts back the versions the most recent update replaced. They are kept in `mods-before-update` in the pack folder until the next update.
+- **Restore the pack's versions** appears in step 2 whenever mods of an installed pack are not the versions it came with. One press looks each of them up on Modrinth, downloads the pack's version and moves the newer file to `mods-replaced`. No pack file needed.
 - **Install the pack's `.mrpack` again** (step 1) to return every mod of the pack to the version the pack was made with. Other versions of those mods are moved to `mods-replaced`; mods you added yourself stay.
 
 Every download is checked against the hash Modrinth lists for it, and only Modrinth's own download server is used. While you are sharing, friends get the change on their next sync; a running server needs a restart to pick it up.

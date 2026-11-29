@@ -271,6 +271,37 @@ func TestCrashReport(t *testing.T) {
 	}
 }
 
+// A pack whose mods were updated can be put back to its own versions
+// without the pack file, from what Modrinth knows.
+func TestRestorePackVersions(t *testing.T) {
+	f := newFakeModrinth(t)
+	f.add("sodium", "1.0", "sodium-1.0.jar", "sodium one")
+	f.add("sodium", "1.1", "sodium-1.1.jar", "sodium one point one")
+	f.add("lithium", "2.0", "lithium-2.0.jar", "lithium two")
+	a, game := hostApp(t, f)
+	write(t, filepath.Join(game, ".psychos-pack.json"), `{"Files":["mods/sodium-1.0.jar","mods/lithium-2.0.jar","config/x.toml"]}`)
+	write(t, filepath.Join(game, "mods", "sodium-1.1.jar"), "sodium one point one") // updated since
+	write(t, filepath.Join(game, "mods", "lithium-2.0.jar"), "lithium two")
+	write(t, filepath.Join(game, "mods", "my-own.jar"), "mine")
+	if got := packOriginals(game); len(got) != 1 || got[0] != "sodium-1.0.jar" {
+		t.Fatalf("changed = %v", got)
+	}
+	n, err := a.restorePackVersions(Progress{})
+	if err != nil || n != 1 {
+		t.Fatalf("restore: %d %v", n, err)
+	}
+	if read(t, filepath.Join(game, "mods", "sodium-1.0.jar")) != "sodium one" || exists(filepath.Join(game, "mods", "sodium-1.1.jar")) ||
+		!exists(filepath.Join(game, "mods-replaced", "sodium-1.1.jar")) || !exists(filepath.Join(game, "mods", "my-own.jar")) {
+		t.Fatal("the pack's version was not put back cleanly")
+	}
+	if len(packOriginals(game)) != 0 {
+		t.Fatal("nothing should be left to restore")
+	}
+	if _, err := a.restorePackVersions(Progress{}); err == nil {
+		t.Fatal("a second restore has nothing to do")
+	}
+}
+
 // Installing a pack again sets aside other versions of the pack's own mods
 // (the way back after an update that broke things), and nothing else.
 func TestSetAsideOtherVersions(t *testing.T) {

@@ -377,6 +377,10 @@
         <button id="h-updates">Check for updates</button>
         <button class="ghost" id="h-undo" hidden></button>
       </div>
+      <div class="extra" id="h-restore-box" hidden style="margin-top:12px">
+        <div class="extra-head"><b id="h-restore-title" style="margin-right:auto"></b><button class="primary" id="h-restore">Restore the pack's versions</button></div>
+        <p class="dim small">Puts those mods back to the versions the pack was made with. Use this if the game or server stopped working after updating mods. The newer files are moved to mods-replaced, and mods you added yourself stay.</p>
+      </div>
       <div id="h-preview-out"></div>
       <div id="h-upd-out" hidden>
         <div class="row" style="margin-top:12px"><b id="h-upd-title" style="margin-right:auto"></b><button class="primary" id="h-upd-all" hidden>Update all</button></div>
@@ -763,6 +767,8 @@ function renderJob() {
   lastJobRunning = j.running;
   $('h-import').disabled = $('h-play').disabled = j.running;
   $('h-play').hidden = !state.server.configured;
+  $('h-restore-box').hidden = !state.packChanged; $('h-restore').disabled = j.running;
+  $('h-restore-title').textContent = `${state.packChanged} mod${state.packChanged === 1 ? ' is' : 's are'} not the version this pack came with`;
   $('h-undo').hidden = !state.modUndo; $('h-undo').disabled = j.running;
   $('h-undo').textContent = `Undo last update (${state.modUndo} mod${state.modUndo === 1 ? '' : 's'})`;
   const hc = recentCrash('host');
@@ -877,6 +883,13 @@ async function updateMods(files) {
 }
 $('h-upd-all').onclick = () => {
   if (confirm(`Update all ${modUpdates.length} mods?\n\nA modpack is tested with the exact versions it came with, and newer versions of its mods do not always work together. Updating one at a time makes it easy to tell which one breaks.\n\nIf the game stops working afterwards, "Undo last update" puts the previous versions back.`)) updateMods([]);
+};
+$('h-restore').onclick = async () => {
+  const srv = state.server.status !== 'stopped';
+  if (!confirm(`Restore ${state.packChanged} mod${state.packChanged === 1 ? '' : 's'} to the pack's own versions?` + (srv ? '\n\nYour server is running: restart it afterwards so it uses the restored mods.' : ''))) return;
+  show($('h-msg'), '');
+  try { await api('host/mod-restore', {}); modUpdates = null; renderModUpdates(); modJobStarted(); }
+  catch (e) { show($('h-msg'), e.message, 'bad'); }
 };
 $('h-undo').onclick = async () => {
   if (!confirm('Put back the mod versions from before the last update?')) return;
