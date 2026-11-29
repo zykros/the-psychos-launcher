@@ -228,11 +228,6 @@
           <label class="field" id="mc-dir-field"><span>Minecraft Launcher data folder</span>
             <div class="row"><input type="text" id="mc-dir"><button id="mc-dir-save">Save</button></div>
           </label>
-          <div id="set-installed-field" hidden>
-            <label class="field"><input type="checkbox" id="set-installed">Use the Minecraft Launcher already installed on
-              this computer instead of The Psychos' own copy</label>
-            <div class="msg" id="set-msg" hidden></div>
-          </div>
         </div>
       </details>
       <div class="msg warn small" id="mc-dir-msg" hidden></div>
@@ -308,7 +303,7 @@
 <script>
 const token = location.hash.slice(1);
 const $ = id => document.getElementById(id);
-let state = null, hostLoaded = false, settingsLoaded = false;
+let state = null, hostLoaded = false;
 
 async function api(path, body) {
   const r = await fetch('/api/' + path, {
@@ -420,18 +415,12 @@ async function start(id, launch) {
   try { await api('play', { id, launch }); } catch (e) { alert(e.message); }
   refresh();
 }
-// Which Minecraft Launcher Play hands over to: The Psychos' own copy
-// (Windows) or the one installed on the computer.
+// Which Minecraft Launcher Play hands over to: The Psychos' own copy on
+// Windows, the installed one elsewhere.
 function renderMode() {
   $('gtk-portable').hidden = !state.portable; $('gtk-handoff').hidden = state.portable;
   $('mc-dir-field').hidden = state.portable;
-  $('set-installed-field').hidden = !state.portableAvailable;
 }
-$('set-installed').onchange = async e => {
-  try { await api('settings', { useInstalledLauncher: e.target.checked }); show($('set-msg'), 'Saved.', 'good'); }
-  catch (err) { show($('set-msg'), err.message, 'bad'); }
-  refresh();
-};
 
 $('join-btn').onclick = async () => {
   show($('join-msg'), '');
@@ -541,7 +530,6 @@ async function refresh() {
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;
   if (document.activeElement !== $('mc-dir')) $('mc-dir').value = state.minecraftDir;
-  if (!settingsLoaded) { $('set-installed').checked = !!state.useInstalledLauncher; settingsLoaded = true; }
   renderMode();
   if (!state.minecraftDirFound && !state.portable)
     show($('mc-dir-msg'), 'Minecraft Launcher folder not found. Run the launcher once, or set its folder under “Good to know & settings”.', 'warn small');

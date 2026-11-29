@@ -293,7 +293,7 @@ func TestPortableLauncher(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !a.portable() {
-		t.Fatal("portable mode should be the default where supported")
+		t.Fatal("the portable launcher should always be used where supported")
 	}
 	if _, err := a.syncPack(jp.ID, true, Progress{}); err != nil {
 		t.Fatal(err)
@@ -304,12 +304,6 @@ func TestPortableLauncher(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(own); len(entries) != 0 {
 		t.Fatalf("the player's own launcher folder must stay untouched, found %v", entries)
-	}
-
-	// Opting out switches back to the installed launcher.
-	a.set.UseInstalledLauncher = true
-	if a.portable() {
-		t.Fatal("opt-out should disable portable mode")
 	}
 }
 

@@ -35,9 +35,6 @@ type JoinedPack struct {
 
 type settings struct {
 	MinecraftDir string `json:"minecraftDir"`
-	// UseInstalledLauncher opts out of the private Minecraft Launcher copy
-	// on Windows and uses the one the player installed instead.
-	UseInstalledLauncher bool         `json:"useInstalledLauncher,omitempty"`
 	Host                 HostConfig   `json:"host"`
 	Packs                []JoinedPack `json:"packs"`
 }
@@ -64,15 +61,9 @@ type App struct {
 }
 
 // portable reports whether Play uses this app's private copy of the
-// Minecraft Launcher (Windows) rather than an installed one.
-func (a *App) portable() bool {
-	if !portableSupported {
-		return false
-	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return !a.set.UseInstalledLauncher
-}
+// Minecraft Launcher. That is always the case on Windows; other systems
+// have no standalone launcher download and use the installed one.
+func (a *App) portable() bool { return portableSupported }
 
 func (a *App) portableDir() string { return filepath.Join(a.dir, "minecraft-launcher") }
 
@@ -349,8 +340,7 @@ func (a *App) state() map[string]any {
 	j.Log = append([]string{}, j.Log...)
 	_, mcErr := os.Stat(mc)
 	return map[string]any{
-		"portableAvailable": portableSupported, "portable": portableSupported && !a.set.UseInstalledLauncher,
-		"useInstalledLauncher": a.set.UseInstalledLauncher,
+		"portable": portableSupported,
 		"version":              version, "appName": appName, "minecraftDir": mc, "minecraftDirFound": mcErr == nil,
 		"versions": append([]VersionInfo{}, listVersions(mc)...), "profiles": append([]LauncherProfile{}, readProfiles(mc)...),
 		"host": host, "sharing": a.sharing != nil, "shareURLs": urls,
@@ -419,12 +409,6 @@ func (a *App) uiHandler(token string) http.Handler {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		a.set.MinecraftDir = d
-		return nil, a.save()
-	})
-	api("settings", func(b map[string]any) (any, error) {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		a.set.UseInstalledLauncher, _ = b["useInstalledLauncher"].(bool)
 		return nil, a.save()
 	})
 	api("join", func(b map[string]any) (any, error) { return a.join(str(b, "url")) })
