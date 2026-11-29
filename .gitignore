@@ -3,3 +3,4 @@ thepsychos.exe
 modsync
 modsync.exe
 dist/
+__pycache__/
