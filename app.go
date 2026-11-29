@@ -58,6 +58,9 @@ type settings struct {
 	// Minecraft server run by the host.
 	ServerEULA     bool `json:"serverEula,omitempty"`     // the host agreed to the Minecraft EULA
 	ServerMemoryMB int  `json:"serverMemoryMB,omitempty"` // 0 = choose from the computer's RAM
+	// DiscordWebhook is where the server's chat and events are relayed, if
+	// the host set one. It is a secret: it lets anyone post to that channel.
+	DiscordWebhook string `json:"discordWebhook,omitempty"`
 	// ServerBackupMinutes is how often the world is backed up while the
 	// server runs: 0 = the default (hourly), negative = never.
 	ServerBackupMinutes int             `json:"serverBackupMinutes,omitempty"`
@@ -103,6 +106,7 @@ type App struct {
 	started   time.Time
 
 	serverStatus map[string]*ServerStatus // per joined pack, for the Play tab
+	discord      discordRelay
 
 	backupBusy    bool
 	backupError   string
@@ -494,6 +498,26 @@ func (a *App) resumeSharing() {
 	}
 }
 
+// serverDisplayName is the name Discord messages about the server carry:
+// the server name from its settings, or the pack's name.
+func (a *App) serverDisplayName(fallback string) string {
+	if dir := a.serverDir(); dir != "" {
+		return readServerProps(dir, fallback).Name
+	}
+	return defaultServerProps(fallback).Name
+}
+
+// toDiscord relays one event to the host's Discord channel, if they set one.
+func (a *App) toDiscord(e gameEvent) {
+	a.mu.Lock()
+	hook, name := a.set.DiscordWebhook, a.set.Host.Name
+	a.mu.Unlock()
+	if hook == "" {
+		return
+	}
+	a.discord.send(hook, a.serverDisplayName(name), e)
+}
+
 // statusAddresses lists where a joined pack's Minecraft server might answer,
 // most likely first: the address the player joined by when that is on the
 // local network (many routers cannot reach their own public IP from inside),
@@ -679,6 +703,7 @@ func (a *App) state() map[string]any {
 		"status": srvStatus, "log": srvLog, "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
 		"props":   readServerProps(srvDir, a.set.Host.Name),
 		"backups": listBackups(srvDir), "backupBusy": a.backupBusy, "backupError": a.backupError,
+		"discordSet": a.set.DiscordWebhook != "", "discordHint": discordHint(a.set.DiscordWebhook), "discordError": a.discord.status(),
 		"backupMinutes": backupMinutesShown(a.set.ServerBackupMinutes), "keepBackups": keepBackups,
 		"memoryMB": a.set.ServerMemoryMB, "autoMemoryMB": serverMemoryMB(total), "computerMB": total,
 		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
@@ -884,6 +909,27 @@ func (a *App) uiHandler(token string) http.Handler {
 			return nil, err
 		}
 		return nil, writeFileAtomic(serverIconPath(dir), defaultServerIcon())
+	})
+	// The Discord webhook is saved but never sent back to the page.
+	api("server/discord", func(b map[string]any) (any, error) {
+		hook := strings.TrimSpace(str(b, "webhook"))
+		if hook != "" && !validDiscordWebhook(hook) {
+			return nil, errors.New("that is not a Discord webhook address. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL")
+		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.set.DiscordWebhook = hook
+		return nil, a.save()
+	})
+	api("server/discord-test", func(map[string]any) (any, error) {
+		a.mu.Lock()
+		hook, name := a.set.DiscordWebhook, a.set.Host.Name
+		a.mu.Unlock()
+		if hook == "" {
+			return nil, errors.New("save a webhook address first")
+		}
+		_, err := postDiscord(hook, discordPayload(a.serverDisplayName(name), gameEvent{Text: "✅ Test message from " + appName + ". Chat from your Minecraft server will appear here."}))
+		return nil, err
 	})
 	api("server/restore", func(b map[string]any) (any, error) { return nil, a.restoreBackup(str(b, "name")) })
 	api("server/backup-every", func(b map[string]any) (any, error) {

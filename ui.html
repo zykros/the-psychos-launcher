@@ -70,14 +70,14 @@
   @media (max-width: 480px) { [data-tip]::after { white-space: normal; width: max-content; max-width: 230px; } }
   :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 
-  input[type=text], input[type=number], select { font: inherit; width: 100%; min-width: 0; padding: 10px 12px; border-radius: 10px;
+  input[type=text], input[type=password], input[type=number], select { font: inherit; width: 100%; min-width: 0; padding: 10px 12px; border-radius: 10px;
     border: 1px solid var(--line); background: var(--bg); color: var(--text); }
   input::placeholder { color: #6f6684; }
   input[type=checkbox] { accent-color: var(--lime); width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
   label.field { display: block; margin-bottom: 12px; }
   label.field > span { display: block; font-size: 13px; color: var(--dim); margin-bottom: 4px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .row > input[type=text] { flex: 1 1 220px; }
+  .row > input[type=text], .row > input[type=password] { flex: 1 1 220px; }
   .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; }
   .checks label { margin-right: 16px; }
   .extra { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: var(--raised); }
@@ -440,6 +440,19 @@
           <select id="sp-mode"><option>survival</option><option>creative</option><option>adventure</option></select></label>
       </div>
       <label class="field"><input type="checkbox" id="sp-pvp">Players can hurt each other (PvP)</label>
+      <div class="extra" style="margin:4px 0 14px">
+        <div class="extra-head"><b>Discord</b><span class="dim small" id="dc-state" style="margin-right:auto"></span></div>
+        <p class="dim small">Send the server's chat, joins, leaves, deaths and advancements to a Discord channel. In Discord:
+          channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, then paste it here. Treat the address
+          like a password: anyone who has it can post to that channel.</p>
+        <div class="row" style="margin-top:8px">
+          <input type="password" id="dc-hook" placeholder="Paste the webhook address" autocomplete="off" spellcheck="false" aria-label="Discord webhook address">
+          <button id="dc-save">Save</button>
+          <button class="ghost" id="dc-test">Send test</button>
+          <button class="ghost" id="dc-clear" hidden>Remove</button>
+        </div>
+        <div class="msg" id="dc-msg" hidden></div>
+      </div>
       <label class="field"><span>Server address override (optional). Leave empty and friends' multiplayer list gets your public IP and server port automatically.</span>
         <input type="text" id="srv-address" placeholder="Only if the server is somewhere else, e.g. play.example.com" autocomplete="off" spellcheck="false"></label>
       <label class="field" style="max-width:260px"><span id="srv-mem-label">Memory (GB)</span>
@@ -782,6 +795,35 @@ function renderShare() {
   }
 }
 
+// ---- discord ----
+function renderDiscord() {
+  const s = state.server;
+  $('dc-state').textContent = s.discordSet ? 'Connected (webhook ending ' + s.discordHint + ')' : 'Not set up';
+  $('dc-state').style.color = s.discordSet ? 'var(--lime)' : '';
+  $('dc-test').disabled = !s.discordSet;
+  $('dc-clear').hidden = !s.discordSet;
+  $('dc-hook').placeholder = s.discordSet ? 'Paste a new address to replace the saved one' : 'Paste the webhook address';
+  if (s.discordError && $('dc-msg').hidden) show($('dc-msg'), 'Last message could not be sent: ' + s.discordError, 'bad');
+}
+$('dc-save').onclick = async () => {
+  const hook = $('dc-hook').value.trim();
+  if (!hook) { show($('dc-msg'), 'Paste the webhook address first.', 'bad'); return; }
+  try { await api('server/discord', { webhook: hook }); $('dc-hook').value = ''; show($('dc-msg'), 'Saved. Press Send test to check it.', 'good'); }
+  catch (e) { show($('dc-msg'), e.message, 'bad'); }
+  refresh();
+};
+$('dc-test').onclick = async e => {
+  e.target.disabled = true;
+  try { await api('server/discord-test', {}); show($('dc-msg'), 'Test message sent. Check the Discord channel.', 'good'); }
+  catch (err) { show($('dc-msg'), err.message, 'bad'); }
+  refresh();
+};
+$('dc-clear').onclick = async () => {
+  if (!confirm('Stop sending to Discord and forget the saved webhook?')) return;
+  try { await api('server/discord', { webhook: '' }); show($('dc-msg'), 'Removed.', 'good'); } catch (e) { show($('dc-msg'), e.message, 'bad'); }
+  refresh();
+};
+
 // ---- server icon ----
 let iconVersion = 0;
 function showServerIcon() { $('si-img').src = '/api/server/icon?t=' + token + '&v=' + (++iconVersion); }
@@ -991,7 +1033,7 @@ async function refresh() {
   catch (e) { show($('join-msg'), e.message, 'bad'); return; }
   $('ver').textContent = 'v' + state.version;
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
-  renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook(); renderBackups();
+  renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook(); renderBackups(); renderDiscord();
 }
 refresh();
 setInterval(refresh, 1000);

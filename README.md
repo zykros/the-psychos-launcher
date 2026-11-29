@@ -33,6 +33,15 @@ Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. 
 
 **Exact match** moves any extra mods a friend added into `mods-removed`. Without it, friends keep their own client-side extras (minimaps and so on) alongside yours.
 
+## Discord
+
+The Server tab can send the server's chat, joins, leaves, deaths, advancements and "online/stopped" notices to a Discord channel. In Discord, open the channel's settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, paste it into the **Discord** box on the Server tab, press **Save**, then **Send test**.
+
+- It works by reading the server's console, so no mod is added to the pack. It runs only while the server is run from The Psychos.
+- It is one-way: Minecraft to Discord.
+- Game chat cannot ping anyone in Discord (`@everyone` and mentions are shown as plain text).
+- The webhook address is a secret: anyone who has it can post to that channel. It is stored only in the launcher's settings on your computer and is never shown again after saving. If it leaks, delete the webhook in Discord and make a new one.
+
 ## Server status on the Play tab
 
 Each joined pack shows whether its Minecraft server is online, how many are playing and who, and the server's own icon, checked every few seconds while the launcher is open. It asks the server the same way the game's multiplayer list does.

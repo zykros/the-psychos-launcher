@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestLiveServer prepares a real Fabric server from a real pack folder and
@@ -79,4 +80,55 @@ func TestLiveServer(t *testing.T) {
 	if !strings.Contains(string(out), "EULA") {
 		t.Fatal("the server did not reach Mojang's EULA check")
 	}
+}
+
+// TestLiveDiscord sends a short scripted server session to a real Discord
+// webhook, to prove the relay end to end. It only runs when asked:
+//
+//	MODSYNC_LIVE_DISCORD=https://discord.com/api/webhooks/... go test -run TestLiveDiscord -v .
+//
+// The address is a secret; it is read from the environment and never printed.
+func TestLiveDiscord(t *testing.T) {
+	hook := os.Getenv("MODSYNC_LIVE_DISCORD")
+	if hook == "" {
+		t.Skip("set MODSYNC_LIVE_DISCORD to run")
+	}
+	if !validDiscordWebhook(hook) {
+		t.Fatal("MODSYNC_LIVE_DISCORD is not a Discord webhook address")
+	}
+	a := &App{dir: t.TempDir(), scanner: NewScanner()}
+	a.set.Host = HostConfig{ID: "live", Name: "The Psychos"}
+	a.set.DiscordWebhook = hook
+	if _, err := postDiscord(hook, discordPayload(a.serverDisplayName("The Psychos"), gameEvent{Text: "✅ Test message from The Psychos launcher. What follows is a made-up sample of what a play session will look like here."})); err != nil {
+		t.Fatalf("test message was not accepted: %v", err)
+	}
+	fake := filepath.Join(t.TempDir(), "java")
+	script := `#!/bin/sh
+say() { echo "[19:24:05] [Server thread/INFO]: $1"; sleep 0.2; }
+say 'Done (12.34s)! For help, type "help"'
+say 'Zavi joined the game'
+say '<Zavi> testing the Discord link, ignore me'
+say 'Zavi has made the advancement [Stone Age]'
+say 'Zavi was slain by Zombie'
+say 'Zavi left the game'
+`
+	os.WriteFile(fake, []byte(script), 0o755)
+	a.server.status = serverStarting
+	if err := a.runServer(fake, "server.jar", t.TempDir(), 2048); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 400; i++ { // until the server has ended and every message has gone out
+		st, _ := a.server.snapshot()
+		a.discord.mu.Lock()
+		idle := !a.discord.running && len(a.discord.queue) == 0
+		a.discord.mu.Unlock()
+		if st == serverStopped && idle {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if e := a.discord.status(); e != "" {
+		t.Fatalf("a message was not delivered: %s", e)
+	}
+	t.Log("sent: test message, server online, join, chat, advancement, death, leave, server stopped")
 }

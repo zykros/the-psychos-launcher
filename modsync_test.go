@@ -23,6 +23,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -1704,5 +1705,123 @@ func TestServerIcon(t *testing.T) {
 	os.WriteFile(serverIconPath(dir), buf.Bytes(), 0o644)
 	if !bytes.Equal(serverIcon(dir), buf.Bytes()) {
 		t.Fatal("the host's own icon should be used when there is one")
+	}
+}
+
+func TestChatWatcher(t *testing.T) {
+	w := &chatWatcher{}
+	line := func(s string) string { return "[19:24:05] [Server thread/INFO]: " + s }
+	cases := []struct {
+		in, player, text string
+		none             bool
+	}{
+		{in: line("Starting minecraft server version 1.21.1"), none: true},
+		{in: line("Steve fell from a high place"), none: true}, // not online yet: not a death message
+		{in: line("Steve[/203.0.113.9:51234] logged in with entity id 12 at (1.0, 64.0, 2.0)"), none: true},
+		{in: line("Steve joined the game"), text: "**Steve** joined the game"},
+		{in: line("<Steve> hello @everyone"), player: "Steve", text: "hello @everyone"},
+		{in: line("[Not Secure] <Steve> second message"), player: "Steve", text: "second message"},
+		{in: "[19:24:06] [Server thread/INFO] [minecraft/MinecraftServer]: <Steve> with a logger tag", player: "Steve", text: "with a logger tag"},
+		{in: line("Steve has made the advancement [Stone Age]"), text: "**Steve** has made the advancement [Stone Age]"},
+		{in: line("Steve was slain by Zombie"), text: "**Steve** was slain by Zombie"},
+		{in: line("§cSteve§r fell from a high place"), text: "**Steve** fell from a high place"},
+		{in: line("Steve lost connection: Disconnected"), none: true},
+		{in: line("Steve moved too quickly! 12.0,0.0,3.0"), none: true},
+		{in: line("Steve issued server command: /home"), none: true},
+		{in: line("Saved the game"), none: true},
+		{in: line("Alex was slain by Zombie"), none: true}, // Alex is not online
+		{in: "[19:24:07] [Worker-Main-3/INFO]: Steve was mentioned by a worker thread", none: true},
+		{in: "Steve joined the game", none: true}, // not a console line at all
+		{in: line("Steve left the game"), text: "**Steve** left the game"},
+		{in: line("Steve was slain by Zombie"), none: true}, // gone again
+	}
+	for _, c := range cases {
+		e := w.parse(c.in)
+		switch {
+		case c.none && e != nil:
+			t.Errorf("%q should be ignored, got %+v", c.in, *e)
+		case !c.none && (e == nil || e.Player != c.player || e.Text != c.text):
+			t.Errorf("%q -> %+v, want player %q text %q", c.in, e, c.player, c.text)
+		}
+	}
+}
+
+func TestDiscordRelay(t *testing.T) {
+	var mu sync.Mutex
+	var got []map[string]any
+	slowDown := 1
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if strings.HasSuffix(r.URL.Path, "/gone") {
+			w.WriteHeader(404)
+			return
+		}
+		if slowDown > 0 { // the first message is told to wait, once
+			slowDown--
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(429)
+			w.Write([]byte(`{"retry_after":0.05}`))
+			return
+		}
+		var m map[string]any
+		json.NewDecoder(r.Body).Decode(&m)
+		got = append(got, m)
+		w.WriteHeader(204)
+	}))
+	defer srv.Close()
+
+	var d discordRelay
+	d.send(srv.URL+"/hook", "Psychos SMP", gameEvent{Player: "Steve", Text: "hello @everyone"})
+	d.send(srv.URL+"/hook", "Psychos SMP", gameEvent{Text: "**Steve** was slain by Zombie"})
+	d.send(srv.URL+"/hook", "Psychos SMP", gameEvent{Text: "   "}) // nothing to say
+	d.send("", "Psychos SMP", gameEvent{Text: "no webhook set"})   // nowhere to send
+	for i := 0; i < 200; i++ {
+		mu.Lock()
+		n := len(got)
+		mu.Unlock()
+		if n == 2 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	mu.Lock()
+	got = append([]map[string]any{}, got...) // a private copy; the stand-in keeps running
+	mu.Unlock()
+	if len(got) != 2 {
+		t.Fatalf("want 2 messages delivered in the end, got %d", len(got))
+	}
+	if got[0]["username"] != "Steve" || got[0]["content"] != "hello @everyone" || got[1]["username"] != "Psychos SMP" {
+		t.Fatalf("messages: %v", got)
+	}
+	for _, m := range got {
+		am, _ := m["allowed_mentions"].(map[string]any)
+		if parse, ok := am["parse"].([]any); !ok || len(parse) != 0 {
+			t.Fatalf("game chat must not be able to ping anyone: %v", m)
+		}
+		if _, leaked := m["_webhook"]; leaked {
+			t.Fatal("the webhook address must not be sent in the message")
+		}
+	}
+	if _, err := postDiscord(srv.URL+"/gone", map[string]any{"content": "x"}); err == nil || !strings.Contains(err.Error(), "does not recognise") {
+		t.Fatalf("a deleted webhook should be explained, got %v", err)
+	}
+
+	for _, ok := range []string{
+		"https://discord.com/api/webhooks/123456789012345678/abcDEF_ghi-jklMNOPqrstuvwxyz0123456789",
+		"https://discordapp.com/api/webhooks/123456789012345678/abcDEF_ghi-jklMNOPqrstuvwxyz0123456789",
+	} {
+		if !validDiscordWebhook(ok) {
+			t.Errorf("%s should be accepted", ok)
+		}
+	}
+	for _, bad := range []string{"", "https://example.com/api/webhooks/1/abc", "http://discord.com/api/webhooks/123456789012345678/abcDEF_ghi-jklMNOPqrstuvwxyz0123456789",
+		"https://discord.com.evil.example/api/webhooks/123456789012345678/abcDEF_ghi-jklMNOPqrstuvwxyz0123456789", "https://discord.com/api/webhooks/123456789012345678/abc?wait=true"} {
+		if validDiscordWebhook(bad) {
+			t.Errorf("%q should be refused", bad)
+		}
+	}
+	if h := discordHint("https://discord.com/api/webhooks/1/abcdefgh12345"); h != "…12345" {
+		t.Errorf("hint = %q", h)
 	}
 }

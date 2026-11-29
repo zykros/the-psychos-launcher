@@ -487,15 +487,23 @@ func (a *App) runServer(java, jar, dir string, memoryMB int) error {
 	go func() {
 		sc := bufio.NewScanner(pr)
 		sc.Buffer(make([]byte, 64<<10), 1<<20)
+		watcher := &chatWatcher{}
 		for sc.Scan() {
 			line := sc.Text()
 			s.log("%s", line)
+			if e := watcher.parse(line); e != nil {
+				a.toDiscord(*e)
+			}
 			if serverReady.MatchString(line) {
 				s.mu.Lock()
-				if s.status == serverStarting {
+				first := s.status == serverStarting
+				if first {
 					s.status, s.started = serverRunning, time.Now()
 				}
 				s.mu.Unlock()
+				if first {
+					a.toDiscord(gameEvent{Text: "🟢 The server is online"})
+				}
 			}
 			if strings.Contains(line, "Saved the game") {
 				s.mu.Lock()
@@ -513,8 +521,12 @@ func (a *App) runServer(java, jar, dir string, memoryMB int) error {
 			s.log("Server stopped")
 		}
 		s.mu.Lock()
+		wasUp := s.status == serverRunning || s.status == serverStopping
 		s.status, s.cmd, s.stdin = serverStopped, nil, nil
 		s.mu.Unlock()
+		if wasUp {
+			a.toDiscord(gameEvent{Text: "🔴 The server has stopped"})
+		}
 		close(done)
 	}()
 	return nil
