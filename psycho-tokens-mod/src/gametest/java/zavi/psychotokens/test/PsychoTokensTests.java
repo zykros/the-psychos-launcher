@@ -203,13 +203,15 @@ public class PsychoTokensTests implements FabricGameTest {
         Config old = new Config();
         old.shop = new ArrayList<>();
         old.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
-        check(Config.upgradeForTest(old) && old.shop.size() == 2
+        check(Config.upgradeForTest(old) && old.shop.size() == 4
                         && DEATH.shopId().equals(old.shop.get(0).item) && old.shop.get(0).price == 1 && old.shop.get(0).count == 1
-                        && HOME.shopId().equals(old.shop.get(1).item) && old.shop.get(1).price == 1,
-                "an old settings file should end up selling Psycho Death and Psycho Home for 1 token each");
+                        && HOME.shopId().equals(old.shop.get(1).item) && old.shop.get(1).price == 1
+                        && Warp.Kind.SUMMON.shopId().equals(old.shop.get(2).item) && old.shop.get(2).price == 5
+                        && Warp.Kind.PORTAL.shopId().equals(old.shop.get(3).item) && old.shop.get(3).price == 10,
+                "an old settings file should end up selling the four warps at their prices");
         old.shop.add(new Config.Offer("minecraft:emerald", 1, 1));
-        check(!Config.upgradeForTest(old) && old.shop.size() == 3, "and only once: offers added afterwards stay");
-        old.shop.remove(2);
+        check(!Config.upgradeForTest(old) && old.shop.size() == 5, "and only once: offers added afterwards stay");
+        old.shop.remove(4);
 
         // A 1.2.2 file: the single warp goes, the two new ones come, the host's own offers stay.
         Config last = new Config();
@@ -217,9 +219,22 @@ public class PsychoTokensTests implements FabricGameTest {
         last.shop = new ArrayList<>();
         last.shop.add(new Config.Offer(Warp.OLD_SHOP_ID, 1, 5));
         last.shop.add(new Config.Offer("minecraft:elytra", 1, 30));
-        check(Config.upgradeForTest(last) && last.shop.size() == 3 && DEATH.shopId().equals(last.shop.get(0).item)
-                        && HOME.shopId().equals(last.shop.get(1).item) && "minecraft:elytra".equals(last.shop.get(2).item),
-                "a 1.2.2 file should swap the warp for the two new ones and keep the rest");
+        check(Config.upgradeForTest(last) && last.shop.size() == 5 && DEATH.shopId().equals(last.shop.get(0).item)
+                        && HOME.shopId().equals(last.shop.get(1).item) && Warp.Kind.SUMMON.shopId().equals(last.shop.get(2).item)
+                        && Warp.Kind.PORTAL.shopId().equals(last.shop.get(3).item) && "minecraft:elytra".equals(last.shop.get(4).item),
+                "a 1.2.2 file should swap the warp for the new ones and keep the rest");
+
+        // A 1.3/1.4 file: the host's own prices and extra offers stay, and the two new warps follow the old two.
+        Config recent = new Config();
+        recent.configVersion = 4;
+        recent.shop = new ArrayList<>();
+        recent.shop.add(new Config.Offer(DEATH.shopId(), 1, 3));
+        recent.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
+        recent.shop.add(new Config.Offer(HOME.shopId(), 1, 2));
+        check(Config.upgradeForTest(recent) && recent.shop.size() == 5 && recent.shop.get(0).price == 3 && recent.shop.get(2).price == 2
+                        && Warp.Kind.SUMMON.shopId().equals(recent.shop.get(3).item) && recent.shop.get(3).price == 5
+                        && Warp.Kind.PORTAL.shopId().equals(recent.shop.get(4).item) && recent.shop.get(4).price == 10,
+                "a 1.4 file should gain Psycho Summon for 5 and Psycho Portal for 10 after the warps it has");
 
         ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
         p.getInventory().clear();
@@ -371,6 +386,113 @@ public class PsychoTokensTests implements FabricGameTest {
         check(!Warp.toHome(p) && Warp.count(p, DEATH) == 1, "a Psycho Death must not be spent on a home warp");
         p.getInventory().clear();
         p.setSpawnPoint(ctx.getWorld().getRegistryKey(), null, 0, false, false);
+        ctx.complete();
+    }
+
+    private static void bedAt(TestContext ctx, BlockPos bed) {
+        for (BlockPos p : new BlockPos[] {bed.down(), bed.down().north(), bed.down().south(), bed.down().east(), bed.down().west()}) {
+            ctx.getWorld().setBlockState(p, net.minecraft.block.Blocks.STONE.getDefaultState());
+        }
+        ctx.getWorld().setBlockState(bed, net.minecraft.block.Blocks.RED_BED.getDefaultState());
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 200)
+    public void psychoPortalJoinsHereAndHome(TestContext ctx) {
+        var world = ctx.getWorld();
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c1"), "Opener"));
+        ServerPlayerEntity friend = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c2"), "Friend"));
+        p.getInventory().clear();
+        zavi.psychotokens.Portals.closeAll(world.getServer());
+        p.getInventory().offerOrDrop(Warp.create(Warp.Kind.PORTAL, 2));
+        BlockPos bed = ctx.getAbsolutePos(new BlockPos(4, 2, 4));
+        BlockPos start = bed.add(40, 0, 0); // far enough from home
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                world.setBlockState(start.add(dx, -1, dz), net.minecraft.block.Blocks.STONE.getDefaultState());
+            }
+        }
+        p.teleport(world, start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+
+        // No home: no portal, and the item is kept.
+        p.setSpawnPoint(world.getRegistryKey(), null, 0, false, false);
+        check(!zavi.psychotokens.Portals.open(p) && Warp.count(p, Warp.Kind.PORTAL) == 2, "no home: no portal, and it is kept");
+        bedAt(ctx, bed);
+        p.setSpawnPoint(world.getRegistryKey(), bed, 0, false, false);
+
+        // Standing at home: no portal either.
+        p.teleport(world, bed.getX() + 2.5, bed.getY(), bed.getZ() + 0.5, 0, 0);
+        check(!zavi.psychotokens.Portals.open(p) && Warp.count(p, Warp.Kind.PORTAL) == 2, "at home: no portal, and it is kept");
+        p.teleport(world, start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+
+        check(zavi.psychotokens.Portals.open(p) && Warp.count(p, Warp.Kind.PORTAL) == 1, "opening uses one up");
+        check(zavi.psychotokens.Portals.ticksLeft(p) > 5 * 60 * 20 - 5, "it should be open for five minutes, has " + zavi.psychotokens.Portals.ticksLeft(p) + " ticks");
+        check(!zavi.psychotokens.Portals.open(p) && Warp.count(p, Warp.Kind.PORTAL) == 1, "one portal each at a time");
+        check(!zavi.psychotokens.Portals.step(p) && p.getBlockPos().equals(start), "the opener is not swept through just for standing where it opened");
+
+        // A friend walks in at the far end and comes out at home; then back again.
+        friend.teleport(world, start.getX() + 0.5 + 6, start.getY(), start.getZ() + 0.5, 0, 0);
+        check(!zavi.psychotokens.Portals.step(friend), "standing well clear does nothing");
+        friend.teleport(world, start.getX() + 0.5 + 0.6, start.getY(), start.getZ() + 0.5, 0, 0);
+        check(zavi.psychotokens.Portals.step(friend) && friend.getBlockPos().getManhattanDistance(bed) <= 3, "walking in should come out at home, at " + friend.getBlockPos());
+        BlockPos homeSide = friend.getBlockPos();
+        check(!zavi.psychotokens.Portals.step(friend) && friend.getBlockPos().equals(homeSide), "no bouncing straight back");
+        friend.teleport(world, friend.getX() + 5, friend.getY(), friend.getZ(), 0, 0); // step away...
+        zavi.psychotokens.Portals.step(friend);
+        friend.teleport(world, homeSide.getX() + 0.5, homeSide.getY(), homeSide.getZ() + 0.5, 0, 0); // ...and walk back in
+        check(zavi.psychotokens.Portals.step(friend) && friend.getBlockPos().equals(start), "and back through to where it was opened, at " + friend.getBlockPos());
+        // The opener can use it too, once they have stepped off the spot.
+        p.teleport(world, start.getX() + 5.5, start.getY(), start.getZ() + 0.5, 0, 0);
+        zavi.psychotokens.Portals.step(p);
+        p.teleport(world, start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+        check(zavi.psychotokens.Portals.step(p) && p.getBlockPos().getManhattanDistance(bed) <= 3, "the opener goes through as well");
+
+        ctx.waitAndRun(3, () -> {
+            // The giant head stands at the end where it was opened (that part of the world is loaded).
+            var head = zavi.psychotokens.Portals.head(p, 0);
+            check(head != null && !head.isRemoved() && head.getType() == EntityType.ITEM_DISPLAY, "the giant head should stand where the portal was opened");
+            // Closing takes the heads away and the way with them.
+            zavi.psychotokens.Portals.closeAll(world.getServer());
+            check(head.isRemoved() && zavi.psychotokens.Portals.ticksLeft(p) == -1, "closing removes the head");
+            friend.teleport(world, start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+            check(!zavi.psychotokens.Portals.step(friend), "a closed portal leads nowhere");
+            p.getInventory().clear();
+            p.setSpawnPoint(world.getRegistryKey(), null, 0, false, false);
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void psychoSummonAsksAndOnlyMovesThoseWhoSayYes(TestContext ctx) {
+        var world = ctx.getWorld();
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000e1"), "Caller"));
+        ServerPlayerEntity yes = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000e2"), "Yes"));
+        ServerPlayerEntity no = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000e3"), "No"));
+        ServerPlayerEntity silent = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000e4"), "Silent"));
+        BlockPos here = ctx.getAbsolutePos(new BlockPos(2, 2, 2)), away = ctx.getAbsolutePos(new BlockPos(6, 2, 6));
+        p.getInventory().clear();
+        p.teleport(world, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        for (ServerPlayerEntity other : java.util.List.of(yes, no, silent)) {
+            other.teleport(world, away.getX() + 0.5, away.getY(), away.getZ() + 0.5, 0, 0);
+            zavi.psychotokens.Summons.forget(other);
+        }
+        p.getInventory().offerOrDrop(Warp.create(Warp.Kind.SUMMON, 2));
+
+        check(zavi.psychotokens.Summons.cast(p, java.util.List.of()) == 0 && Warp.count(p, Warp.Kind.SUMMON) == 2, "nobody to summon: nothing is used up");
+        check(!zavi.psychotokens.Summons.answer(yes, true) && yes.getBlockPos().equals(away), "there is nothing to answer before a summon");
+
+        check(zavi.psychotokens.Summons.cast(p, java.util.List.of(yes, no, silent)) == 3 && Warp.count(p, Warp.Kind.SUMMON) == 1, "summoning uses one up");
+        check(yes.getBlockPos().equals(away) && no.getBlockPos().equals(away), "nobody is moved before answering");
+        check(zavi.psychotokens.Summons.isWaiting(yes) && zavi.psychotokens.Summons.isWaiting(no), "each has a summon to answer");
+
+        p.teleport(world, here.getX() + 3.5, here.getY(), here.getZ() + 0.5, 0, 0); // the summoner wanders off
+        check(zavi.psychotokens.Summons.answer(yes, true) && yes.getBlockPos().equals(here), "yes: taken to where the summon was made, at " + yes.getBlockPos());
+        check(Warp.isSafe(yes), "and safe on arrival");
+        check(!zavi.psychotokens.Summons.answer(yes, true), "one answer each");
+        check(zavi.psychotokens.Summons.answer(no, false) && no.getBlockPos().equals(away) && !zavi.psychotokens.Summons.isWaiting(no), "no: stays put");
+        check(!zavi.psychotokens.Summons.answer(no, true) && no.getBlockPos().equals(away), "no cannot be turned into yes afterwards");
+        check(silent.getBlockPos().equals(away) && zavi.psychotokens.Summons.isWaiting(silent), "someone who does not answer is left alone");
+        zavi.psychotokens.Summons.forget(silent);
+        p.getInventory().clear();
         ctx.complete();
     }
 

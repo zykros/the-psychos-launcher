@@ -40,6 +40,8 @@ while read line; do
     "psychotokens givewarp Zavi 2") echo "[12:00:07] [Server thread/INFO]: Gave 2 Psycho Warps to Zavi";;
     "psychotokens givedeath Zavi 3") echo "[12:00:07] [Server thread/INFO]: Gave 3 Psycho Death to Zavi";;
     "psychotokens givehome Zavi 1") echo "[12:00:07] [Server thread/INFO]: Gave 1 Psycho Home to Zavi";;
+    "psychotokens giveportal Zavi 1") echo "[12:00:07] [Server thread/INFO]: Gave 1 Psycho Portal to Zavi";;
+    "psychotokens givesummon Zavi 2") echo "[12:00:07] [Server thread/INFO]: Gave 2 Psycho Summon to Zavi";;
     "psychotokens give Zavi 5") echo "[12:00:07] [Server thread/INFO]: Gave 5 Psycho Tokens to Zavi";;
     die) echo "[12:00:06] [Server thread/INFO]: Zavi fell from a high place";;
     list) echo "[12:00:03] [Server thread/INFO]: There are 2 of a max of 20 players online: Zavi, Alex_99";;
@@ -152,6 +154,12 @@ func TestServerOutlivesLauncher(t *testing.T) {
 	}
 	if note, err := second.giveItem("Zavi", psychoHomeID, 1); err != nil || note != "Gave 1 Psycho Home to Zavi." {
 		t.Fatalf("giving Psycho Home: %q %v", note, err)
+	}
+	if note, err := second.giveItem("Zavi", psychoPortalID, 1); err != nil || note != "Gave 1 Psycho Portal to Zavi." {
+		t.Fatalf("giving Psycho Portal: %q %v", note, err)
+	}
+	if note, err := second.giveItem("Zavi", psychoSummonID, 2); err != nil || note != "Gave 2 Psycho Summon to Zavi." {
+		t.Fatalf("giving Psycho Summon: %q %v", note, err)
 	}
 	if _, err := second.giveItem("Zavi", psychoHomeID, 65); err == nil {
 		t.Fatal("more than a stack of warps was accepted")

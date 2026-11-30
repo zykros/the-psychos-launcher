@@ -43,7 +43,7 @@ Where things are:
 Things that are easy to get wrong:
 
 - The server runs in a **keeper** process (`thepsychos keeper`), not in the launcher. During an update the keeper is still the old version, so **its small HTTP protocol must not change**.
-- The Psycho Token, Psycho Death and Psycho Home are not real item ids. The Give dialog gives them with `psychotokens give` / `givedeath` / `givehome` (and `givewarp` for a pack still on a mod before 1.3.0).
+- The Psycho Token and the mod's four warps (Psycho Death, Home, Summon, Portal) are not real item ids. The Give dialog gives them with `psychotokens give` / `givedeath` / `givehome` / `givesummon` / `giveportal` (and `givewarp` for a pack still on a mod before 1.3.0). Which ones it offers depends on the classes in the pack's jar (`itemsInZip`).
 - A share and the mod list only ever include `mods`, `config`, `resourcepacks`, `shaderpacks`. Nothing else in a game folder may become readable.
 - Anything typed into the server console from user input must be validated first (player names, item ids, numbers).
 
@@ -83,12 +83,14 @@ See `psycho-tokens-mod/README.md` for what it does and its settings.
 
 Design decisions:
 
-- **Everything works from the server alone.** The token is a gold nugget and the two warps (Psycho Death, Psycho Home) are echo shards, each with a hidden mark (`custom_data`), a name and a glint. That is deliberate: players need nothing installed.
-- **Pictures are optional extras.** The jar carries textures and overrides the two vanilla item models, selected by `custom_model_data` 7701 (token), 7702 (Psycho Death) and 7703 (Psycho Home). Players who have the jar (the launcher's sync gives it to everyone) see them.
-- Shops and menus are chest windows whose slots cannot be taken from (`MenuHandler`).
+- **Everything works from the server alone.** The token is a gold nugget and the warps (Psycho Death, Home, Summon, Portal; `Warp.Kind`) are echo shards, each with a hidden mark (`custom_data`), a name and a glint. That is deliberate: players need nothing installed.
+- **Pictures are optional extras.** The jar carries textures and overrides the two vanilla item models, selected by `custom_model_data` 7701 (token), 7702 (Psycho Death), 7703 (Psycho Home), 7704 (Psycho Portal, also the giant head) and 7705 (Psycho Summon). Players who have the jar (the launcher's sync gives it to everyone) see them.
+- Shops and menus are chest windows whose slots cannot be taken from (`MenuHandler`). Every warp opens a window with a button first (`ConfirmHandler` for the simple ones), so a stray right-click does not use it up.
+- A Psycho Portal (`Portals`) is a pair of display entities per end (a giant item display of the Psycho head and a text display counting down), set up through NBT because their setters are private. Players within `REACH` of an end are moved to the other; someone who has just arrived is not sent back until they step away. Portals live in memory only: a head left by a restart carries the tag `psychotokens_portal` and is removed when it loads.
+- A Psycho Summon (`Summons`) only ever moves a player who answered yes (chat buttons run `/psychotokens yes` / `no`).
 - The beam over a dropped token is drawn by the player's game when it has the mod (`client/BeamRenderer`, a thin rainbow column in the beacon-beam render layer, styled after a MapleStory rare-drop beam at the owner's request). A game with the mod registers a receiver for `BeamPayload`, which is how the server knows not to send that player the fallback: a thin line of dust particles (`Beams.draw`). Use only dust in the fallback: the owner's pack draws end rod, wax and firework particles enormous, which buried the item. The beam must start above the token, never over it. Its core is drawn solid (the non-translucent beacon layer): shader packs discard see-through geometry that has only sky behind it, which made an all-translucent beam vanish under the owner's Solas Shader.
 - Tokens and warps cannot be used as recipe ingredients (`NoCrafting` and the two mixins). A mixin that targets an overloaded method must name it with its full descriptor: by name alone it passes the game tests but only one overload is hooked in the released jar. Check `psychotokens-refmap.json` inside the jar after adding one.
-- Settings live in `config/psychotokens.json`; `configVersion` lets a new version change the shop in an existing file once (version 3, mod 1.2.2, cleared it down to the warp alone; version 4, mod 1.3.0, swapped the warp for Psycho Death and Psycho Home at 1 token each, both at the owner's request).
+- Settings live in `config/psychotokens.json`; `configVersion` lets a new version change the shop in an existing file once (version 3, mod 1.2.2, cleared it down to the warp alone; version 4, mod 1.3.0, swapped the warp for Psycho Death and Psycho Home at 1 token each; version 5, mod 1.5.0, added Psycho Summon for 5 and Psycho Portal for 10; all at the owner's request).
 
 Build and test (from `psycho-tokens-mod/`):
 
@@ -110,7 +112,7 @@ printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nr
 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x800x24" gradle runClientShot --no-daemon -q
 ```
 
-Pictures land in `build/clientshot/screenshots` (about two minutes). Extend `Shot.java` to look at other things (menus, item pictures). To see it under shaders, add `-Pshaders` (adds Sodium and Iris to that run only), put a shader pack zip in `build/clientshot/shaderpacks/` and name it in `build/clientshot/config/iris.properties` (`shaderPack=<file name>` and `enableShaders=true`). The owner plays with Solas Shader (Modrinth `solas-shader`). Remove `iris.properties` again for plain pictures. Check any change to how the beam is drawn both ways. None of the owner's resource packs or other mods are in these runs, so their eyes are still needed for those.
+Pictures land in `build/clientshot/screenshots` (about two minutes). It also opens a Psycho Portal and photographs the giant head. Extend `Shot.java` to look at other things (menus, item pictures). Delete `build/clientshot/screenshots` before a run, or old pictures can be mistaken for new ones. To see it under shaders, add `-Pshaders` (adds Sodium and Iris to that run only), put a shader pack zip in `build/clientshot/shaderpacks/` and name it in `build/clientshot/config/iris.properties` (`shaderPack=<file name>` and `enableShaders=true`). The owner plays with Solas Shader (Modrinth `solas-shader`). Remove `iris.properties` again for plain pictures. Check any change to how the beam is drawn both ways. None of the owner's resource packs or other mods are in these runs, so their eyes are still needed for those.
 
 Known rough edges the owner has been told about: piglins may pick up dropped tokens.
 

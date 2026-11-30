@@ -97,6 +97,25 @@ func TestGameItems(t *testing.T) {
 	if got := searchItems(all, "psycho warp", 10); len(got) != 0 {
 		t.Fatalf("the old warp is still offered: %v", got)
 	}
+	if got := searchItems(all, "psycho portal", 10); len(got) != 0 {
+		t.Fatalf("a mod before 1.5.0 has no Psycho Portal: %v", got)
+	}
+
+	// 1.5.0 added the portal and the summon.
+	os.Remove(filepath.Join(dir, "mods", "psychotokens-1.3.0.jar"))
+	writeZip(t, filepath.Join(dir, "mods", "psychotokens-1.5.0.jar"), map[string]string{"zavi/psychotokens/Tokens.class": "x", "zavi/psychotokens/Warp.class": "x", "zavi/psychotokens/Deaths.class": "x", "zavi/psychotokens/Portals.class": "x", "fabric.mod.json": `{"id":"psychotokens"}`})
+	if all, err = a.gameItems(); err != nil {
+		t.Fatal(err)
+	}
+	if got := searchItems(all, "psycho portal", 10); len(got) != 1 || got[0].ID != psychoPortalID {
+		t.Fatalf("searching for Psycho Portal: %v", got)
+	}
+	if got := searchItems(all, "psycho summon", 10); len(got) != 1 || got[0].ID != psychoSummonID {
+		t.Fatalf("searching for Psycho Summon: %v", got)
+	}
+	if got := searchItems(all, "psycho death", 10); len(got) != 1 {
+		t.Fatalf("Psycho Death should still be offered: %v", got)
+	}
 
 	// Without the Minecraft Launcher's copy of the game, the server's own
 	// download is read instead: a jar with the real server jar inside it.

@@ -43,7 +43,7 @@ public class Config {
     public String shopTitle = "Psycho Shop";
     /** Which version of the mod last wrote this file; lets a newer version change the shop once. */
     public int configVersion = 0;
-    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_death / psychotokens:psycho_home. */
+    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_death, psycho_home, psycho_summon or psycho_portal. */
     public List<Offer> shop = new ArrayList<>();
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -56,7 +56,9 @@ public class Config {
         Config c = new Config();
         c.shop.add(new Offer(Warp.Kind.DEATH.shopId(), 1, 1));
         c.shop.add(new Offer(Warp.Kind.HOME.shopId(), 1, 1));
-        c.configVersion = 4;
+        c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
+        c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
+        c.configVersion = 5;
         return c;
     }
 
@@ -64,11 +66,12 @@ public class Config {
      * Brings a settings file written by an older version up to date, once.
      * Before version 3 the shop is cleared (1.2.2 left only the warp on
      * sale). Version 4 (1.3.0) replaces the single Psycho Warp with Psycho
-     * Death and Psycho Home at 1 token each; offers the host added
+     * Death and Psycho Home at 1 token each. Version 5 (1.5.0) adds Psycho
+     * Summon for 5 and Psycho Portal for 10. Offers the host added
      * themselves are left alone. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 4) {
+        if (c.configVersion >= 5) {
             return false;
         }
         if (c.configVersion < 3) {
@@ -76,17 +79,31 @@ public class Config {
         }
         c.shop.removeIf(o -> o == null || Warp.OLD_SHOP_ID.equals(o.item == null ? "" : o.item.trim()));
         int at = 0;
-        for (Warp.Kind kind : Warp.Kind.values()) {
-            boolean has = false;
-            for (Offer o : c.shop) {
-                has = has || Warp.fromShopId(o.item) == kind;
-            }
-            if (!has) {
-                c.shop.add(at++, new Offer(kind.shopId(), 1, 1));
+        if (c.configVersion < 4) {
+            at = putOnSale(c, at, Warp.Kind.DEATH, 1);
+            at = putOnSale(c, at, Warp.Kind.HOME, 1);
+        } else {
+            for (Offer o : c.shop) { // the new ones go after the warps already there
+                if (Warp.fromShopId(o.item) != null) {
+                    at = c.shop.indexOf(o) + 1;
+                }
             }
         }
-        c.configVersion = 4;
+        at = putOnSale(c, at, Warp.Kind.SUMMON, 5);
+        putOnSale(c, at, Warp.Kind.PORTAL, 10);
+        c.configVersion = 5;
         return true;
+    }
+
+    /** Adds an offer for a warp at a place in the shop unless it is on sale already; returns the place after it. */
+    private static int putOnSale(Config c, int at, Warp.Kind kind, int price) {
+        for (int i = 0; i < c.shop.size(); i++) {
+            if (Warp.fromShopId(c.shop.get(i).item) == kind) {
+                return Math.max(at, i + 1);
+            }
+        }
+        c.shop.add(Math.min(at, c.shop.size()), new Offer(kind.shopId(), 1, price));
+        return at + 1;
     }
 
     /** For the tests. */

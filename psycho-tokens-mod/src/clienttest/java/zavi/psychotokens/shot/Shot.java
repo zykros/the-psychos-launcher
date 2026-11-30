@@ -61,7 +61,14 @@ public class Shot implements ClientModInitializer {
             case 315 -> picture(client, "night-near");
             case 320 -> server.execute(() -> stand(server, 1.6, 40f));
             case 380 -> picture(client, "night-close");
-            case 390 -> client.scheduleStop();
+            case 390 -> server.execute(() -> openPortal(server));
+            case 395 -> server.execute(() -> standAt(server, 10, 8, -6f));
+            case 460 -> picture(client, "portal-night");
+            case 465 -> server.execute(() -> server.getOverworld().setTimeOfDay(6000));
+            case 520 -> picture(client, "portal-day");
+            case 525 -> server.execute(() -> standAt(server, 10, 3.5, -22f));
+            case 580 -> picture(client, "portal-close");
+            case 590 -> client.scheduleStop();
             default -> {}
         }
     }
@@ -90,6 +97,20 @@ public class Shot implements ClientModInitializer {
         item.setPickupDelayInfinite();
         item.setNeverDespawn();
         world.spawnEntity(item);
+    }
+
+    /** Opens a Psycho Portal ten blocks east of the token, to a home across the floor. */
+    private void openPortal(MinecraftServer server) {
+        ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+        player.setSpawnPoint(server.getOverworld().getRegistryKey(), floor.add(-25, 1, -25), 0f, true, false);
+        player.teleport(server.getOverworld(), floor.getX() + 10.5, floor.getY() + 1, floor.getZ() + 0.5, 180f, 0f);
+        player.getInventory().offerOrDrop(zavi.psychotokens.Warp.create(zavi.psychotokens.Warp.Kind.PORTAL, 1));
+        zavi.psychotokens.Portals.open(player);
+    }
+
+    private void standAt(MinecraftServer server, double east, double back, float pitch) {
+        ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+        player.teleport(server.getOverworld(), floor.getX() + 0.5 + east, floor.getY() + 1, floor.getZ() + 0.5 + back, 180f, pitch);
     }
 
     /** Stands the player some blocks south of the token, looking at it. */

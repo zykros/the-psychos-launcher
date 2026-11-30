@@ -27,11 +27,13 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The two warps, bought in the shop and used once each. Psycho Death takes
- * its owner to one of their saved death points and keeps them from harm
- * for five seconds; Psycho Home takes them to their saved spawn.
+ * The warps, bought in the shop and used once each. Psycho Death takes its
+ * owner to one of their saved death points and keeps them from harm for
+ * five seconds; Psycho Home takes them to their saved spawn; Psycho Portal
+ * opens a way between here and home for everyone (Portals); Psycho Summon
+ * asks everyone to come (Summons).
  *
- * Both are an echo shard with a hidden mark, like the token is a nugget.
+ * Each is an echo shard with a hidden mark, like the token is a nugget.
  */
 public final class Warp {
     public enum Kind {
@@ -39,7 +41,13 @@ public final class Warp {
                 "Warps you to one of your saved death points.",
                 "You cannot be hurt for 5 seconds after arriving.")),
         HOME("psycho_home", "Psycho Home", 7703, Formatting.AQUA, List.of(
-                "Warps you back to your home (your saved spawn)."));
+                "Warps you back to your home (your saved spawn).")),
+        PORTAL("psycho_portal", "Psycho Portal", 7704, Formatting.LIGHT_PURPLE, List.of(
+                "Opens a portal between here and your home.",
+                "Anyone can walk through, both ways, for 5 minutes.")),
+        SUMMON("psycho_summon", "Psycho Summon", 7705, Formatting.GOLD, List.of(
+                "Asks every player to join you here.",
+                "Each one answers yes or no."));
 
         private final String mark;
         public final String title;
@@ -133,7 +141,8 @@ public final class Warp {
         return total;
     }
 
-    private static boolean takeOne(PlayerEntity player, Kind kind) {
+    /** Uses up one of a kind of warp; false if the player has none. */
+    public static boolean takeOne(PlayerEntity player, Kind kind) {
         PlayerInventory inv = player.getInventory();
         for (int i = 0; i < inv.size(); i++) {
             if (kindOf(inv.getStack(i)) == kind) {
@@ -196,6 +205,12 @@ public final class Warp {
             player.sendMessage(Text.literal("You need a " + kind.title + " to do that.").formatted(Formatting.RED), false);
             return false;
         }
+        move(player, world, x, y, z, yaw, pitch);
+        return true;
+    }
+
+    /** Moves a player somewhere with the warp's puff and sound at both ends. Uses nothing up. */
+    public static void move(ServerPlayerEntity player, ServerWorld world, double x, double y, double z, float yaw, float pitch) {
         ServerWorld from = player.getServerWorld();
         from.spawnParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + 1, player.getZ(), 60, 0.4, 0.8, 0.4, 0.2);
         from.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.0f, 1.0f);
@@ -204,7 +219,6 @@ public final class Warp {
         player.fallDistance = 0;
         world.spawnParticles(ParticleTypes.REVERSE_PORTAL, x, y + 1, z, 60, 0.4, 0.8, 0.4, 0.05);
         world.playSound(null, x, y, z, SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.0f, 1.2f);
-        return true;
     }
 
     /** Makes the player safe from harm for the next five seconds. */
@@ -215,7 +229,7 @@ public final class Warp {
         }
     }
 
-    /** Whether the player is still inside the safe time after a Psycho Death. */
+    /** Whether the player is still inside the safe time after a Psycho Death or answering a summon. */
     public static boolean isSafe(ServerPlayerEntity player) {
         Integer until = safeUntil.get(player.getUuid());
         MinecraftServer server = player.getServer();
