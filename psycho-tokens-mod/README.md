@@ -2,7 +2,7 @@
 
 A small Fabric mod for Minecraft 1.21.1, made for The Psychos server.
 
-- **Psycho Tokens** are a rare drop: a hostile mob killed by a player has a small chance (2% by default) of dropping one. Bosses (wither, ender dragon, warden, elder guardian) always drop several.
+- **Psycho Tokens** are a rare drop: a hostile mob killed by a player has a small chance (2% by default) of dropping one. A kill counts as a player's if they struck the last blow or were the last player to hurt it (the same rule the game uses for experience), and "hostile mob" includes monsters added by other mods. Bosses (wither, ender dragon, warden, elder guardian) always drop several.
 - **Using a token** (right-click with it in your hand) opens the **Psycho Shop**, a chest-style window. Click an item to buy it with tokens. Opening the shop does not use the token up.
 - **A token on the ground gets a rainbow beam**: a thin, tall line of rainbow light with a soft glow, colours side by side and climbing, fading out at the top. It starts just above the token, so the token stays in view. There is also a glowing outline you can see through walls. It goes when the token is picked up. It shows under shader packs too (checked with Iris and Solas Shader, which the picture is from). ![the beam by day and by night, with Solas Shader](release/beam-preview.png)
 - **Psycho Death** (1 token in the shop) warps you to any of your saved death points. Right-click it to see them, newest first, and click one to go. You cannot be hurt for 5 seconds after arriving, so you can collect your things safely. One is used up per trip. ![Psycho Death](release/death-preview.png)
@@ -42,6 +42,7 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 | `/psychotokens giveportal <player> <amount>` | operators | Gives Psycho Portal |
 | `/psychotokens yes`, `/psychotokens no` | everyone | Answers a summon |
 | `/psychotokens reload` | operators | Re-reads the settings file |
+| `/psychotokens debug` | operators | Turns on a line in your chat for every mob that dies near you, saying why it did or did not drop a token. Run it again to turn it off. |
 
 ## Good to know
 

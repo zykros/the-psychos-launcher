@@ -185,6 +185,25 @@ public class PsychoTokensTests implements FabricGameTest {
             unlucky.damage(ctx.getWorld().getDamageSources().generic(), 10000f);
             check(tokensOnGround(ctx) == 0, "a monster that was not killed by a player drops nothing");
 
+            // Hurt by a player, then finished off by something else (fire, a fall, a spell
+            // that names nobody): the game still counts it as the player's kill, and so do we.
+            ZombieEntity finished = ctx.spawnMob(EntityType.ZOMBIE, 2, 2, 2);
+            finished.damage(ctx.getWorld().getDamageSources().playerAttack(p), 1f);
+            check(!finished.isDead(), "one point of damage should not kill a zombie");
+            finished.damage(ctx.getWorld().getDamageSources().magic(), 10000f);
+            check(finished.isDead() && tokensOnGround(ctx) == 1, "a monster a player hurt and something else finished should still drop a token");
+
+            // An arrow shot by a player counts as that player's kill.
+            ZombieEntity shot = ctx.spawnMob(EntityType.ZOMBIE, 2, 2, 2);
+            var arrow = new net.minecraft.entity.projectile.ArrowEntity(EntityType.ARROW, ctx.getWorld());
+            shot.damage(ctx.getWorld().getDamageSources().arrow(arrow, p), 10000f);
+            check(tokensOnGround(ctx) == 1, "a monster shot by a player should drop a token");
+
+            // A monster from the game's "monster" heading that is not of the usual kind (as other mods' mobs can be).
+            var ghast = ctx.spawnMob(EntityType.GHAST, 2, 2, 2);
+            ghast.damage(ctx.getWorld().getDamageSources().playerAttack(p), 10000f);
+            check(tokensOnGround(ctx) == 1, "anything under the monster heading should drop a token");
+
             c.dropChance = 0.0;
             ZombieEntity none = ctx.spawnMob(EntityType.ZOMBIE, 2, 2, 2);
             none.damage(ctx.getWorld().getDamageSources().playerAttack(p), 10000f);
@@ -407,8 +426,10 @@ public class PsychoTokensTests implements FabricGameTest {
         p.getInventory().clear();
         zavi.psychotokens.Portals.closeAll(world.getServer());
         p.getInventory().offerOrDrop(Warp.create(Warp.Kind.PORTAL, 2));
-        BlockPos bed = ctx.getAbsolutePos(new BlockPos(4, 2, 4));
-        BlockPos start = bed.add(40, 0, 0); // far enough from home
+        // The portal is opened inside the test's own area, which is kept loaded as a spot with a real
+        // player on it would be; home is well away from it.
+        BlockPos start = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+        BlockPos bed = start.add(40, 0, 0);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 world.setBlockState(start.add(dx, -1, dz), net.minecraft.block.Blocks.STONE.getDefaultState());
@@ -452,7 +473,7 @@ public class PsychoTokensTests implements FabricGameTest {
         p.teleport(world, start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
         check(zavi.psychotokens.Portals.step(p) && p.getBlockPos().getManhattanDistance(bed) <= 3, "the opener goes through as well");
 
-        ctx.waitAndRun(3, () -> {
+        ctx.waitAndRun(10, () -> {
             // The giant head stands at the end where it was opened (that part of the world is loaded), mouth still shut.
             var head = zavi.psychotokens.Portals.head(p, 0);
             check(head != null && !head.isRemoved() && head.getType() == EntityType.ITEM_DISPLAY, "the giant head should stand where the portal was opened");

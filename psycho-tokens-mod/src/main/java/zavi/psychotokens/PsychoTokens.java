@@ -49,25 +49,7 @@ public class PsychoTokens implements ModInitializer {
                 Math.round(config.dropChance * 1000) / 10.0, config.shop.size(), Config.path());
 
         // A monster killed by a player may drop a token; a boss always does.
-        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (!(source.getAttacker() instanceof ServerPlayerEntity killer) || entity.getWorld().isClient()) {
-                return;
-            }
-            Config c = config;
-            int tokens = 0;
-            if (isBoss(entity)) {
-                tokens = c.bossTokens;
-            } else if (entity instanceof Monster && entity.getRandom().nextDouble() < c.dropChance) {
-                tokens = 1;
-            }
-            if (tokens <= 0) {
-                return;
-            }
-            entity.dropStack(Tokens.create(tokens));
-            if (c.announceDrops) {
-                killer.sendMessage(Text.literal("✦ " + (tokens == 1 ? "A Psycho Token" : tokens + " Psycho Tokens") + " dropped!").formatted(Formatting.GREEN), false);
-            }
-        });
+        ServerLivingEntityEvents.AFTER_DEATH.register(PsychoTokens::onDeath);
 
         // Using a token (right-click with it in hand) opens the shop; using
         // a warp uses it (or, for Psycho Death, opens the list to choose from).
@@ -148,6 +130,18 @@ public class PsychoTokens implements ModInitializer {
                         .then(CommandManager.literal("no").executes(ctx -> Summons.answer(ctx.getSource().getPlayerOrThrow(), false) ? 1 : 0))
                         // The name from before there were two warps; older launchers still use it.
                         .then(giveWarp("givewarp", Warp.Kind.DEATH))
+                        .then(CommandManager.literal("debug").requires(s -> s.hasPermissionLevel(2))
+                                .executes(ctx -> {
+                                    ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
+                                    boolean on = watching.add(p.getUuid());
+                                    if (!on) {
+                                        watching.remove(p.getUuid());
+                                    }
+                                    ctx.getSource().sendFeedback(() -> Text.literal(on
+                                            ? "Psycho Tokens debug ON (drop chance " + percent(config.dropChance) + "%). Kill something nearby and each death will say why it did or did not drop a token. Run it again to turn it off."
+                                            : "Psycho Tokens debug off."), false);
+                                    return 1;
+                                }))
                         .then(CommandManager.literal("reload").requires(s -> s.hasPermissionLevel(2))
                                 .executes(ctx -> {
                                     config = Config.load();
@@ -155,6 +149,74 @@ public class PsychoTokens implements ModInitializer {
                                             + Math.round(config.dropChance * 1000) / 10.0 + "%, " + config.shop.size() + " shop offers."), true);
                                     return 1;
                                 }))));
+    }
+
+    /** Operators watching why kills do or do not drop tokens (/psychotokens debug). */
+    private static final java.util.Set<java.util.UUID> watching = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The player a kill counts for. Usually whoever dealt the last blow;
+     * failing that, the player who last hurt it, which is how the game
+     * itself decides on experience and player-only loot. That covers a mob
+     * finished off by fire, a fall, a pet or a spell that names no attacker.
+     */
+    static ServerPlayerEntity killerOf(LivingEntity entity, net.minecraft.entity.damage.DamageSource source) {
+        if (source.getAttacker() instanceof ServerPlayerEntity player) {
+            return player;
+        }
+        if (source.getSource() instanceof ServerPlayerEntity player) {
+            return player;
+        }
+        return entity.getPrimeAdversary() instanceof ServerPlayerEntity player ? player : null;
+    }
+
+    /** Whether something counts as a monster: the game's own, and those other mods add under the same heading. */
+    static boolean isMonster(LivingEntity entity) {
+        return entity instanceof Monster || entity.getType().getSpawnGroup() == net.minecraft.entity.SpawnGroup.MONSTER;
+    }
+
+    /** Something died: a monster killed by a player may drop a token; a boss always does. Returns how many dropped. */
+    public static int onDeath(LivingEntity entity, net.minecraft.entity.damage.DamageSource source) {
+        if (entity.getWorld().isClient() || entity instanceof ServerPlayerEntity) {
+            return 0;
+        }
+        Config c = config;
+        ServerPlayerEntity killer = killerOf(entity, source);
+        boolean boss = isBoss(entity), monster = isMonster(entity);
+        int tokens = 0;
+        String why;
+        if (killer == null) {
+            why = "no player is credited with the kill (cause: " + source.getName() + ")";
+        } else if (boss) {
+            tokens = c.bossTokens;
+            why = "a boss, killed by " + killer.getGameProfile().getName();
+        } else if (!monster) {
+            why = "not a monster (" + entity.getType().getSpawnGroup().getName() + ")";
+        } else if (entity.getRandom().nextDouble() < c.dropChance) {
+            tokens = 1;
+            why = "killed by " + killer.getGameProfile().getName() + ", chance " + percent(c.dropChance) + "%";
+        } else {
+            why = "killed by " + killer.getGameProfile().getName() + ", but the " + percent(c.dropChance) + "% chance did not come up";
+        }
+        boolean dropped = tokens > 0 && entity.dropStack(Tokens.create(tokens)) != null;
+        if (dropped && c.announceDrops) {
+            killer.sendMessage(Text.literal("✦ " + (tokens == 1 ? "A Psycho Token" : tokens + " Psycho Tokens") + " dropped!").formatted(Formatting.GREEN), false);
+        }
+        if (!watching.isEmpty() && entity.getServer() != null) {
+            String line = "[Psycho] " + entity.getType().getName().getString() + " died: " + why + " → "
+                    + (tokens <= 0 ? "nothing" : dropped ? tokens + " token" + (tokens == 1 ? "" : "s") : "the drop was stopped (another mod, or the mob drops no loot)");
+            for (java.util.UUID id : watching) {
+                ServerPlayerEntity op = entity.getServer().getPlayerManager().getPlayer(id);
+                if (op != null && op.getWorld() == entity.getWorld() && op.squaredDistanceTo(entity) < 64 * 64) {
+                    op.sendMessage(Text.literal(line).formatted(Formatting.GRAY), false);
+                }
+            }
+        }
+        return dropped ? tokens : 0;
+    }
+
+    private static double percent(double chance) {
+        return Math.round(chance * 1000) / 10.0;
     }
 
     private static boolean isBoss(LivingEntity entity) {
