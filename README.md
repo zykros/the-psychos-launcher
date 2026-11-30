@@ -42,6 +42,8 @@ A modpack is tested with the exact versions it came with, and newer versions of 
 - **Restore the pack's versions** appears in step 2 whenever mods of an installed pack are not the versions it came with. One press looks each of them up on Modrinth, downloads the pack's version and moves the newer file to `mods-replaced`. No pack file needed.
 - **Install the pack's `.mrpack` again** (step 1) to return every mod of the pack to the version the pack was made with. Other versions of those mods are moved to `mods-replaced`; mods you added yourself stay.
 
+**Remove a mod** (also in step 2) lists the pack's mods; type part of a name to find one. The file is moved to `mods-removed` in the pack folder rather than deleted.
+
 Every download is checked against the hash Modrinth lists for it, and only Modrinth's own download server is used. While you are sharing, friends get the change on their next sync; a running server needs a restart to pick it up.
 
 **Exact match** moves any extra mods a friend added into `mods-removed`. Without it, friends keep their own client-side extras (minimaps and so on) alongside yours.

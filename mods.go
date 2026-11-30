@@ -611,3 +611,57 @@ func (a *App) restorePackVersions(pr Progress) (int, error) {
 	}
 	return restored, nil
 }
+
+// InstalledMod is one jar in the host's mods folder.
+type InstalledMod struct {
+	File string `json:"file"`
+	Size int64  `json:"size"`
+}
+
+func (a *App) installedMods() ([]InstalledMod, error) {
+	a.mu.Lock()
+	gameDir := a.set.Host.GameDir
+	a.mu.Unlock()
+	if gameDir == "" {
+		return nil, errors.New("set up your pack first (pick what you play, or import a .mrpack)")
+	}
+	out := []InstalledMod{}
+	entries, _ := os.ReadDir(filepath.Join(gameDir, "mods"))
+	for _, e := range entries {
+		if !e.Type().IsRegular() || !modFileRe.MatchString(e.Name()) {
+			continue
+		}
+		if info, err := e.Info(); err == nil {
+			out = append(out, InstalledMod{File: e.Name(), Size: info.Size()})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].File) < strings.ToLower(out[j].File) })
+	return out, nil
+}
+
+// removeMod takes a mod out of the pack. The file is moved to mods-removed
+// in the pack folder rather than deleted, so it can be put back by hand.
+func (a *App) removeMod(file string) error {
+	a.mu.Lock()
+	gameDir := a.set.Host.GameDir
+	a.mu.Unlock()
+	if gameDir == "" || !modFileRe.MatchString(file) {
+		return errors.New("unknown mod")
+	}
+	src := filepath.Join(gameDir, "mods", file)
+	if !fileExists(src) {
+		return errors.New("that mod is no longer in your pack")
+	}
+	if err := os.MkdirAll(filepath.Join(gameDir, "mods-removed"), 0o755); err != nil {
+		return err
+	}
+	dst := filepath.Join(gameDir, "mods-removed", file)
+	os.Remove(dst)
+	if err := os.Rename(src, dst); err != nil {
+		return err
+	}
+	a.mu.Lock()
+	a.modUpdateCache = nil
+	a.mu.Unlock()
+	return nil
+}

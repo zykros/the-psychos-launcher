@@ -1269,6 +1269,20 @@ func (a *App) uiHandler(token string) http.Handler {
 			return a.modsChangedNote(note), nil
 		})
 	})
+	api("host/mods", func(map[string]any) (any, error) { return a.installedMods() })
+	api("host/mod-remove", func(b map[string]any) (any, error) {
+		a.mu.Lock()
+		busy := a.job.Running
+		a.mu.Unlock()
+		if busy {
+			return nil, errors.New("wait for the current task to finish")
+		}
+		file := str(b, "file")
+		if err := a.removeMod(file); err != nil {
+			return nil, err
+		}
+		return map[string]string{"note": a.modsChangedNote("Removed " + file + " (it is in mods-removed in your pack folder).")}, nil
+	})
 	api("host/mod-search", func(b map[string]any) (any, error) {
 		if _, err := hostCfg(b); err != nil {
 			return nil, err

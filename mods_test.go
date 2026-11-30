@@ -229,6 +229,20 @@ func TestAddMod(t *testing.T) {
 		t.Fatal("a bad id should be refused")
 	}
 
+	// Removing a mod moves it out of the pack without deleting it.
+	if list, err := a.installedMods(); err != nil || len(list) != 3 || list[0].File != "cloth-15.jar" {
+		t.Fatalf("installed = %+v %v", list, err)
+	}
+	if err := a.removeMod("cloth-15.jar"); err != nil {
+		t.Fatal(err)
+	}
+	if exists(filepath.Join(game, "mods", "cloth-15.jar")) || !exists(filepath.Join(game, "mods-removed", "cloth-15.jar")) {
+		t.Fatal("the removed mod should be in mods-removed")
+	}
+	if a.removeMod("../settings.json") == nil || a.removeMod("cloth-15.jar") == nil {
+		t.Fatal("bad or missing names should be refused")
+	}
+
 	// A mod whose requirement has no fitting version adds nothing at all.
 	f.add("needy", "1", "needy-1.jar", "needy", "ghost")
 	if _, err := a.addMod("needy", Progress{}); err == nil {

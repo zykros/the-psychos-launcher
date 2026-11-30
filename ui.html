@@ -138,6 +138,7 @@
   .modrow .what { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
   .modrow .what b { display: block; font-size: 14px; }
   .modrow .what span { color: var(--dim); }
+  .modrow button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .modrow button { flex: none; padding: 6px 12px; font-size: 13px; }
   .subtabs { display: inline-flex; padding: 4px; margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
   .subtabs button { border: 0; background: none; color: var(--dim); border-radius: 999px; padding: 6px 16px; font-weight: 600; }
@@ -408,6 +409,15 @@
         <div class="msg dim small" id="h-mod-msg" hidden></div>
         <div class="modlist" id="h-mod-hits" style="margin-top:8px" hidden></div>
       </div>
+      <details id="h-rm-box" style="margin-top:12px">
+        <summary>Remove a mod</summary>
+        <div class="inner">
+          <input type="text" id="h-rm-q" placeholder="Type part of its name, e.g. grave" autocomplete="off" spellcheck="false" aria-label="Find a mod to remove">
+          <div class="msg dim small" id="h-rm-msg" hidden></div>
+          <div class="msg dim small" id="h-rm-none" hidden></div>
+          <div class="modlist" id="h-rm-list" style="margin-top:8px"></div>
+        </div>
+      </details>
     </section>
 
     <section class="card">
@@ -968,10 +978,38 @@ async function searchMods() {
 }
 $('h-mod-search').onclick = searchMods;
 $('h-mod-q').onkeydown = e => { if (e.key === 'Enter') searchMods(); };
+// Removing a mod: the pack's jars, narrowed down by typing.
+let installed = null;
+async function loadInstalled() {
+  try { installed = await api('host/mods'); }
+  catch (e) { installed = []; show($('h-rm-msg'), e.message, 'bad'); }
+  renderInstalled();
+}
+function renderInstalled() {
+  if (!installed) return;
+  const q = $('h-rm-q').value.trim().toLowerCase();
+  const hits = installed.filter(m => m.file.toLowerCase().includes(q));
+  $('h-rm-list').hidden = !hits.length;
+  $('h-rm-list').replaceChildren(...hits.map(m => {
+    const b = el('button', { textContent: 'Remove', className: 'danger' });
+    b.onclick = async () => {
+      if (!confirm(`Remove ${m.file} from your pack?\n\nFriends lose it on their next sync, and the server at its next start. The file is moved to "mods-removed" in your pack folder, not deleted. Other mods that need it will stop working.`)) return;
+      try { const r = await api('host/mod-remove', { file: m.file }); show($('h-rm-msg'), r.note, 'good'); }
+      catch (e) { show($('h-rm-msg'), e.message, 'bad'); }
+      loadInstalled();
+      if (modHits && modQuery) searchMods();
+    };
+    return el('div', { className: 'modrow' }, el('div', { className: 'what' }, el('b', { textContent: m.file }), el('span', { textContent: fmtBytes(m.size) })), b);
+  }));
+  show($('h-rm-none'), hits.length ? '' : q ? `No mod in your pack has "${q}" in its file name.` : 'There are no mods in your pack.', 'dim small');
+}
+$('h-rm-box').ontoggle = () => { if ($('h-rm-box').open) loadInstalled(); };
+$('h-rm-q').oninput = renderInstalled;
 // When a mod job ends, the lists are out of date: search again (to mark
 // what is now in the pack) and drop the old update list.
 function modsJobDone() {
   if (modHits && modQuery && !$('view-share').hidden) searchMods();
+  if ($('h-rm-box').open) loadInstalled();
   renderModUpdates();
 }
 // Folder buttons on the Share tab.
