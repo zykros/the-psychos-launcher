@@ -1,0 +1,109 @@
+# The Psychos: working notes
+
+Notes for whoever (or whichever Claude session) works on this repository next. Two separate projects live here:
+
+- **The launcher** (repository root): a Windows program, written in Go.
+- **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
+
+They are independent. The mod works with any launcher version; the only link is that the launcher's Give dialog knows the mod's two special items (see `items.go`).
+
+The owner is Zavi (GitHub `zykros`). They are not a programmer: explain things in plain words, say what was and was not tested, and give download links.
+
+## Standing instructions from the owner
+
+- **Publish every change** without asking: after any change to the launcher, release a new version (steps below). A new mod version is committed with its built jar.
+- **Windows only.** No Linux or Mac builds of the launcher.
+- **Never hardcode or commit secrets.** Discord webhook addresses are pasted by the owner into fields in the app. Do not put one in code, tests, commits or logs, even if it appears in the chat.
+- **Never accept the Minecraft EULA** on the owner's behalf, including in tests. (The mod's tests run on a game-test server, which does not need it.)
+- Branding: the app is "The Psychos"; the footer says "Created by: Zavi".
+- A sync or Play must **fail loudly** when the host cannot be reached, never carry on with stale mods.
+- No model or assistant names in commits or code.
+
+## The launcher
+
+A single Go program (module `modsync`, standard library only) that serves a local web page (`ui.html`, embedded) in an Edge/Chrome app window. Three tabs: **Play** (join a host, sync mods, start the official Minecraft Launcher), **Share** (host shares mods; manage, update, check them), **Server** (runs a Fabric server; players, backups, settings, Discord).
+
+Where things are:
+
+| File | What |
+| --- | --- |
+| `main.go` | Version (`var version`), command line |
+| `app.go` | Settings, state for the page, every `/api/...` endpoint |
+| `ui.html` | The whole interface |
+| `sync.go`, `pack.go`, `host.go` | Pack manifest, sharing, syncing |
+| `mods.go`, `modcheck.go`, `modlog.go` | Update/add/remove/restore mods; compatibility check; Discord mod list |
+| `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
+| `players.go`, `playerrestore.go`, `deaths.go`, `items.go` | Players view: actions, restore from backup, death points, give |
+| `backup.go`, `props.go`, `moreprops.go` | World backups, `server.properties` |
+| `discord.go` | Webhooks, one per kind of news |
+| `update.go`, `window.go` | Self-update, window lifetime |
+| `tools/make_icon.py` | Icon and Windows version details |
+
+Things that are easy to get wrong:
+
+- The server runs in a **keeper** process (`thepsychos keeper`), not in the launcher. During an update the keeper is still the old version, so **its small HTTP protocol must not change**.
+- The Psycho Token and Psycho Warp are not real item ids. The Give dialog gives them with `psychotokens give` / `psychotokens givewarp`.
+- A share and the mod list only ever include `mods`, `config`, `resourcepacks`, `shaderpacks`. Nothing else in a game folder may become readable.
+- Anything typed into the server console from user input must be validated first (player names, item ids, numbers).
+
+### Checks before every commit
+
+```
+gofmt -l *.go          # must print nothing
+go vet ./...
+GOOS=windows go vet ./...
+go test -count=1 ./... # must end in "ok": read the output, do not pipe it through tail in a && chain
+```
+
+Then drive the changed screen in a real browser (Playwright is installed): build to a scratch folder, run `MODSYNC_NO_UPDATE=1 MODSYNC_HOME=<scratch dir> <binary> ui`, open the printed address, check for page errors and that nothing overflows at 375px wide.
+
+A stand-in Minecraft server for tests is the shell script `fakeJava` in `keeper_test.go`; start a keeper with it to try Server and Players screens.
+
+### Releasing the launcher
+
+Tag pushes are refused from cloud sessions, so the workflow is started by hand:
+
+1. Bump `var version` in `main.go`.
+2. `python3 tools/make_icon.py --version X.Y.Z`
+3. Run the checks above, commit, `git push -u origin main`.
+4. `gh api -X POST repos/zykros/the-psychos-launcher/actions/workflows/release.yml/dispatches -f ref=main -f 'inputs[version]=X.Y.Z'`
+5. About two minutes later, confirm with `gh api repos/zykros/the-psychos-launcher/releases/tags/vX.Y.Z`.
+6. Give the owner the link: `https://github.com/zykros/the-psychos-launcher/releases/download/vX.Y.Z/ThePsychos-windows.exe`
+
+The workflow runs the tests itself and will not publish if they fail.
+
+### What has never been run for real
+
+Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs. Say so when touching these.
+
+## Psycho Tokens (the mod)
+
+See `psycho-tokens-mod/README.md` for what it does and its settings.
+
+Design decisions:
+
+- **Everything works from the server alone.** The token is a gold nugget and the warp an echo shard, each with a hidden mark (`custom_data`), a name and a glint. That is deliberate: players need nothing installed.
+- **Pictures are optional extras.** The jar carries textures and overrides the two vanilla item models, selected by `custom_model_data` 7701 (token) and 7702 (warp). Players who have the jar (the launcher's sync gives it to everyone) see them.
+- Shops and menus are chest windows whose slots cannot be taken from (`MenuHandler`).
+- The beam over a dropped token is server-sent particles.
+- Settings live in `config/psychotokens.json`; `configVersion` lets a new version add an offer to an existing file once.
+
+Build and test (from `psycho-tokens-mod/`):
+
+```
+gradle runGametest build --no-daemon -q
+```
+
+That starts a headless game-test server and runs `src/gametest` with a simulated player. Read `build/gametest-report.xml` for failure messages. A simulated player cannot be hurt and is not in the server's player list, so test rules through their events rather than through health.
+
+To release a mod version: bump `mod_version` in `gradle.properties`, build, replace the jar in `release/`, update the README, commit and push. The owner downloads it from `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tokens-mod/release/psychotokens-X.Y.Z.jar` and swaps it in the pack's `mods` folder by hand.
+
+What cannot be tested here: anything visual in a game client (how the windows, pictures and beam look, that right-click opens the shop). Ask the owner to try those.
+
+Known rough edges the owner has been told about: tokens can be used in recipes as nuggets; piglins may pick up dropped tokens; warping to a player does not ask them first.
+
+## The cloud environment
+
+Sessions for this repository should use the environment named **minecraft-launcher**. It allows the hosts the work needs: Modrinth, Fabric and Mojang download servers, and Discord. The mod build also needs the Gradle plugin portal and Maven Central, which the environment's package-manager access covers.
+
+The owner's pack is "Slimes Adventure" 1.13.4 (Fabric 1.21.1, about 125 mods), with a few of their own additions such as Universal Graves and Controlling.
