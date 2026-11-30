@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "psychotokens",
+  "version": "${version}",
+  "name": "Psycho Tokens",
+  "description": "A rare drop, the Psycho Token, that opens a shop when used. Works from the server alone: players need nothing installed.",
+  "authors": ["Zavi"],
+  "license": "All rights reserved",
+  "environment": "*",
+  "entrypoints": { "main": ["zavi.psychotokens.PsychoTokens"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
