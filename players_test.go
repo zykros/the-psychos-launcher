@@ -1,9 +1,11 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPlayers(t *testing.T) {
@@ -49,6 +51,40 @@ func TestPlayers(t *testing.T) {
 	if _, err := a.teleport("Steve", "Steve"); err == nil {
 		t.Fatal("a player cannot be teleported to themselves")
 	}
+
+	// One player can be put back from a backup without touching anyone else.
+	if _, err := zipWorld(dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	stevesData, alexData := filepath.Join(dir, "myworld", "playerdata", steve+".dat"), filepath.Join(dir, "myworld", "playerdata", alex+".dat")
+	write(t, stevesData, "corrupted")
+	write(t, alexData, "alex played on")
+	backups, err := a.playerBackups("Steve")
+	if err != nil || len(backups) != 1 {
+		t.Fatalf("backups with Steve: %v %v", backups, err)
+	}
+	if list, _ := a.playerBackups("Griefer"); len(list) != 0 {
+		t.Fatalf("Griefer never played, so is in no backup: %v", list)
+	}
+	if _, err := a.restorePlayer("Steve", backups[0].Name); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, stevesData) != "x" || read(t, alexData) != "alex played on" || !exists(filepath.Join(dir, "myworld", "playerdata", steve+".cosarmor")) {
+		t.Fatal("Steve should be back as in the backup, and Alex untouched")
+	}
+	if kept, _ := filepath.Glob(filepath.Join(dir, "player-resets", "Steve-*-before-restore", "playerdata", steve+".dat")); len(kept) != 1 || read(t, kept[0]) != "corrupted" {
+		t.Fatalf("what Steve had before the restore should be kept: %v", kept)
+	}
+	if _, err := a.restorePlayer("Steve", "../settings.zip"); err == nil {
+		t.Fatal("a backup that is not in the list should be refused")
+	}
+	if _, err := a.restorePlayer("Griefer", backups[0].Name); err == nil {
+		t.Fatal("a player who is not in the backup")
+	}
+	if err := a.restartServer(); err == nil {
+		t.Fatal("a stopped server cannot be restarted")
+	}
+	os.RemoveAll(filepath.Join(dir, "player-resets"))
 
 	// Reset removes only that player's files.
 	if _, err := a.playerAction("steve", "reset"); err != nil {

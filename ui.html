@@ -469,6 +469,7 @@
         from anyone running a server</label>
       <div class="row">
         <button class="primary big" id="srv-start">Start server</button>
+        <button id="srv-restart" hidden>Restart server</button>
         <button id="srv-stop" hidden>Stop server</button>
         <button class="ghost" id="srv-open">Open server folder</button>
       </div>
@@ -614,6 +615,14 @@
     <div>not affiliated with Mojang or Microsoft · <button class="ghost link" id="sc-btn" hidden>Add desktop shortcut</button><span id="sc-sep" hidden> · </span><button class="ghost link" id="quit-btn">Quit</button></div>
     <div>Created by: Zavi</div>
   </footer>
+
+  <dialog id="prestore">
+    <h2 id="prestore-title">Restore from a backup</h2>
+    <p class="dim small" style="margin:0 0 10px">Puts this player's inventory, ender chest, position, experience, statistics and advancements back as they were in a backup. Nobody else and nothing in the world is changed. What they have now is kept in player-resets in the server folder.</p>
+    <div id="prestore-list"></div>
+    <div class="msg" id="prestore-msg" hidden></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" id="prestore-close" style="margin-left:auto">Close</button></div>
+  </dialog>
 
   <dialog id="give">
     <h2 id="give-title">Give an item</h2>
@@ -1324,6 +1333,7 @@ function renderServer() {
   $('srv-start').hidden = !stopped; $('srv-stop').hidden = stopped;
   $('srv-start').disabled = !s.configured || !s.fabric;
   $('srv-stop').disabled = s.status === 'stopping';
+  $('srv-restart').hidden = s.status !== 'running';
   $('srv-send').disabled = $('srv-cmd').disabled = s.status !== 'running' && s.status !== 'starting';
   const text = s.log.length ? s.log.join('\n') : "The server's output appears here.";
   if (text !== srvLogText) {
@@ -1447,12 +1457,42 @@ function renderPlayers() {
     acts.push(p.op ? btn('Remove operator', 'deop') : btn('Make operator', 'op'));
     acts.push(p.whitelisted ? btn('Un-whitelist', 'unwhitelist') : btn('Whitelist', 'whitelist'));
     acts.push(p.banned ? btn('Unban', 'unban') : btn('Ban', 'ban', { danger: true, ask: `Ban ${p.name}? They are removed now and cannot join until you unban them.` }));
+    if (p.uuid) {
+      const rb = el('button', { textContent: 'Restore from backup' });
+      rb.onclick = () => openRestore(p);
+      acts.push(rb);
+    }
     if (p.uuid && (p.hasData || p.online)) acts.push(btn('Reset character', 'reset', { danger: true, ask: `Reset ${p.name}'s character?\n\nTheir inventory, ender chest, position, experience, statistics and advancements on this server are removed, and they start over the next time they join. Use this when a player's data is corrupted and they cannot join.` + (p.online ? ' They are online and will be kicked first.' : '') + '\n\nThings they built stay. The old files are moved to "player-resets" in the server folder, not deleted.' }));
     return el('div', { className: 'player' + (p.online ? ' on' : '') }, el('span', { className: 'dot' }),
       el('div', { className: 'who' }, el('b', { textContent: p.name }), el('div', { className: 'chips' }, ...chips)),
       el('div', { className: 'acts' }, ...acts));
   }));
 }
+// ---- restore one player from a backup ----
+async function openRestore(p) {
+  $('prestore-title').textContent = `Restore ${p.name} from a backup`;
+  show($('prestore-msg'), 'Looking through the backups…', 'dim small');
+  $('prestore-list').replaceChildren();
+  $('prestore').showModal();
+  let list;
+  try { list = await api('server/player-backups', { name: p.name }); }
+  catch (e) { show($('prestore-msg'), e.message, 'bad'); return; }
+  show($('prestore-msg'), list.length ? '' : `None of your backups has ${p.name} in it. Backups are made on the Server view (Back up now, or automatically).`, 'dim small');
+  $('prestore-list').replaceChildren(...list.map(b => {
+    const go = el('button', { textContent: 'Restore this' });
+    go.onclick = async () => {
+      if (!confirm(`Put ${p.name} back to how they were ${ago(b.saved)}?` + (p.online ? '\n\nThey are online and will be kicked first.' : '') + '\n\nEverything they have gained since then is replaced (it is kept in player-resets, not deleted).')) return;
+      go.disabled = true;
+      try { const r = await api('server/player-restore', { name: p.name, backup: b.name }); $('prestore').close(); show($('pl-msg'), r.note, 'good'); }
+      catch (e) { show($('prestore-msg'), e.message, 'bad'); go.disabled = false; }
+      playersSig = ''; loadPlayers();
+    };
+    return el('div', { className: 'bk' },
+      el('span', { className: 'bk-name', textContent: 'As they were ' + ago(b.saved) }),
+      el('span', { className: 'dim small', textContent: 'backup from ' + new Date(b.taken).toLocaleString() }), go);
+  }));
+}
+$('prestore-close').onclick = () => $('prestore').close();
 // ---- give an item ----
 let giveTo = '', givePick = null, giveTimer = 0, giveSeq = 0;
 function openGive(name) {
@@ -1511,6 +1551,14 @@ $('srv-start').onclick = async e => {
   if (!state.server.eula && !$('srv-eula').checked) { show($('srv-msg'), 'Tick the Minecraft EULA box first.', 'bad'); return; }
   e.target.disabled = true;
   try { await api('server/start', { eula: $('srv-eula').checked }); } catch (err) { show($('srv-msg'), err.message, 'bad'); }
+  refresh();
+};
+$('srv-restart').onclick = async e => {
+  if (!confirm('Restart the server?\n\nPlayers get a 10 second warning in chat, are disconnected while it restarts (about a minute), and can then rejoin. Sharing stays on.')) return;
+  e.target.disabled = true;
+  try { await api('server/restart', {}); show($('srv-msg'), 'Restarting: players are being warned, then the server stops and starts again.', 'good'); }
+  catch (err) { show($('srv-msg'), err.message, 'bad'); }
+  setTimeout(() => { e.target.disabled = false; }, 15000);
   refresh();
 };
 $('srv-stop').onclick = async () => { await api('server/stop', {}); refresh(); };

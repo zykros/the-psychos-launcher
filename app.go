@@ -1161,6 +1161,15 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		return map[string]string{"note": note}, nil
 	})
+	api("server/player-backups", func(b map[string]any) (any, error) { return a.playerBackups(str(b, "name")) })
+	api("server/player-restore", func(b map[string]any) (any, error) {
+		note, err := a.restorePlayer(str(b, "name"), str(b, "backup"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"note": note}, nil
+	})
+	api("server/restart", func(map[string]any) (any, error) { return nil, a.restartServer() })
 	api("server/whitelist", func(b map[string]any) (any, error) {
 		on, _ := b["on"].(bool)
 		return nil, a.setWhitelist(on)

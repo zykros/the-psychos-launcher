@@ -92,6 +92,8 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 
 **More settings** in the Settings card holds further switches from `server.properties`: allow flying (keep it on for modded servers, or players using jetpacks, wings or mounts get kicked for "flying"), hardcore, forcing the game mode, command blocks, the Nether, whether monsters, animals and villagers spawn, view and simulation distance, spawn protection, and kicking idle players. They are saved with the same **Save** button and take effect at the next server start.
 
+**Restart server** (beside Stop, while the server runs) warns players in chat, waits ten seconds, then stops the server and starts it again. Sharing stays on throughout.
+
 ## Players
 
 The Server tab has a **Players** view beside the server's own settings. It lists everyone the server knows: who is online now, who has played, and who is an operator, whitelisted or banned.
@@ -99,6 +101,7 @@ The Server tab has a **Players** view beside the server's own settings. It lists
 - **Kick**, **Ban / Unban**, **Make / Remove operator** and **Whitelist / Un-whitelist** are typed into the running server for you, so the server has to be running. The box below the list does the same for someone who has not joined yet.
 - **Teleport…** appears on the row of anyone who is online. It lists the places that player died recently (up to 10: how long ago, the dimension and coordinates, and how they died) so you can send them back to any of them, for instance to get dropped items. The spot may still be dangerous. The launcher records a death point when it sees the death in the server console, so only deaths from this version on are listed; for a player with none recorded it offers the one place the game itself remembers. With two or more people in the game the menu also sends that player to another, or brings another to them.
 - **Give item** on the row of anyone online opens a search over every item in the game and in your pack's mods (by name, such as "diamond backpack", or by id). Pick one, set how many, and it is given straight to that player.
+- **Restore from backup** puts one player's progress back as it was in a world backup, without rolling the world back for everyone else. It lists the backups that player is in, by how long ago their progress was saved. What they have now is moved to `player-resets` first, and someone who is online is kicked while it happens.
 - **Reset character** removes one player's saved progress on this server (inventory, ender chest, position, experience, statistics, advancements, and files mods keep under the player's name), so they start over the next time they join. This is the fix when a player's data is corrupted and they cannot join. It works with the server stopped too; a player who is online is kicked first. What they built stays. The old files are moved to `player-resets` in the server folder rather than deleted.
 - **Only whitelisted players can join** switches the whitelist on or off. Turned on while the server runs, it also removes anyone online who is not on the list, so whitelist your friends and yourself first.
 

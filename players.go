@@ -268,41 +268,15 @@ func (a *App) resetPlayer(dir, name string) (string, error) {
 	if uuid == "" {
 		return "", fmt.Errorf("%s has not played on this server, so there is nothing to reset", name)
 	}
-	if status, _ := a.server.snapshot(); status == serverStarting || status == serverStopping {
-		return "", errors.New("wait for the server to finish starting or stopping")
+	if err := a.takeOffline(name, "Your progress is being reset by the host"); err != nil {
+		return "", err
 	}
-	if a.server.onlineNames()[name] {
-		if err := a.serverCommand(fmt.Sprintf("kick %s Your progress is being reset by the host", name)); err != nil {
-			return "", err
-		}
-		deadline := time.Now().Add(8 * time.Second)
-		for a.server.onlineNames()[name] {
-			if time.Now().After(deadline) {
-				return "", fmt.Errorf("%s is still online; kick them and try again", name)
-			}
-			time.Sleep(200 * time.Millisecond)
-		}
-		time.Sleep(700 * time.Millisecond) // the save on leaving
-	}
-	files := playerFiles(filepath.Join(dir, worldName(dir)), uuid)
-	if len(files) == 0 {
+	if len(playerFiles(filepath.Join(dir, worldName(dir)), uuid)) == 0 {
 		return "", fmt.Errorf("%s has no saved progress to reset", name)
 	}
 	// Moved aside rather than deleted, so a reset can be undone by hand.
-	world := filepath.Join(dir, worldName(dir))
-	keep := filepath.Join(dir, "player-resets", name+"-"+time.Now().Format("2006-01-02_15.04.05"))
-	for _, f := range files {
-		rel, err := filepath.Rel(world, f)
-		if err != nil {
-			return "", err
-		}
-		dst := filepath.Join(keep, rel)
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			return "", err
-		}
-		if err := os.Rename(f, dst); err != nil {
-			return "", err
-		}
+	if err := setAsidePlayer(dir, name, uuid, ""); err != nil {
+		return "", err
 	}
 	return fmt.Sprintf("Reset %s: they start fresh the next time they join. Their old files were moved to player-resets in the server folder.", name), nil
 }
