@@ -196,13 +196,25 @@ public class PsychoTokensTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void theShopSellsTheWarp(TestContext ctx) {
-        // A settings file from before the warp existed gets it put on sale, once.
+        // A settings file from an older version is cleared down to the warp alone, once.
         Config old = new Config();
         old.shop = new ArrayList<>();
         old.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
-        check(Config.upgradeForTest(old) && old.shop.size() == 2 && Warp.SHOP_ID.equals(old.shop.get(0).item) && old.shop.get(0).price == 5,
-                "an older settings file should gain the warp for 5 tokens");
-        check(!Config.upgradeForTest(old) && old.shop.size() == 2, "and only once");
+        check(Config.upgradeForTest(old) && old.shop.size() == 1 && Warp.SHOP_ID.equals(old.shop.get(0).item) && old.shop.get(0).price == 5,
+                "an older settings file should end up selling only the warp, for 5 tokens");
+        old.shop.add(new Config.Offer("minecraft:emerald", 1, 1));
+        check(!Config.upgradeForTest(old) && old.shop.size() == 2, "and only once: offers added afterwards stay");
+        old.shop.remove(1);
+
+        // A price the host set for the warp is kept.
+        Config priced = new Config();
+        priced.configVersion = 2;
+        priced.shop = new ArrayList<>();
+        priced.shop.add(new Config.Offer("minecraft:elytra", 1, 30));
+        priced.shop.add(new Config.Offer(Warp.SHOP_ID, 2, 9));
+        priced.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
+        check(Config.upgradeForTest(priced) && priced.shop.size() == 1 && priced.shop.get(0).price == 9 && priced.shop.get(0).count == 2,
+                "the host's own warp price should survive");
 
         ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
         p.getInventory().clear();

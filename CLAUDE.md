@@ -88,7 +88,7 @@ Design decisions:
 - Shops and menus are chest windows whose slots cannot be taken from (`MenuHandler`).
 - The beam over a dropped token is server-sent particles.
 - Tokens and warps cannot be used as recipe ingredients (`NoCrafting` and the two mixins). A mixin that targets an overloaded method must name it with its full descriptor: by name alone it passes the game tests but only one overload is hooked in the released jar. Check `psychotokens-refmap.json` inside the jar after adding one.
-- Settings live in `config/psychotokens.json`; `configVersion` lets a new version add an offer to an existing file once.
+- Settings live in `config/psychotokens.json`; `configVersion` lets a new version change the shop in an existing file once (version 3, mod 1.2.2, cleared it down to the warp alone at the owner's request).
 
 Build and test (from `psycho-tokens-mod/`):
 

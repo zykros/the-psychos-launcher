@@ -39,7 +39,7 @@ public class Config {
     public boolean announceDrops = true;
     /** Title of the shop window. */
     public String shopTitle = "Psycho Shop";
-    /** Which version of the mod last wrote this file; lets newer versions add their new offers once. */
+    /** Which version of the mod last wrote this file; lets a newer version change the shop once. */
     public int configVersion = 0;
     /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_warp. */
     public List<Offer> shop = new ArrayList<>();
@@ -52,43 +52,26 @@ public class Config {
 
     static Config defaults() {
         Config c = new Config();
-        c.shop.add(new Offer("minecraft:cooked_beef", 16, 1));
-        c.shop.add(new Offer("minecraft:golden_carrot", 16, 1));
-        c.shop.add(new Offer("minecraft:experience_bottle", 16, 1));
-        c.shop.add(new Offer("minecraft:ender_pearl", 8, 1));
-        c.shop.add(new Offer("minecraft:iron_ingot", 16, 1));
-        c.shop.add(new Offer("minecraft:gold_ingot", 16, 2));
-        c.shop.add(new Offer("minecraft:diamond", 4, 3));
-        c.shop.add(new Offer("minecraft:emerald", 16, 2));
-        c.shop.add(new Offer("minecraft:golden_apple", 2, 3));
-        c.shop.add(new Offer("minecraft:name_tag", 1, 2));
-        c.shop.add(new Offer("minecraft:saddle", 1, 2));
-        c.shop.add(new Offer("minecraft:netherite_scrap", 1, 6));
-        c.shop.add(new Offer("minecraft:totem_of_undying", 1, 8));
-        c.shop.add(new Offer("minecraft:enchanted_golden_apple", 1, 12));
-        c.shop.add(new Offer("minecraft:elytra", 1, 30));
-        c.shop.add(0, new Offer(Warp.SHOP_ID, 1, 5));
-        c.configVersion = 2;
+        c.shop.add(new Offer(Warp.SHOP_ID, 1, 5));
+        c.configVersion = 3;
         return c;
     }
 
     /**
-     * Brings a settings file written by an older version up to date: the
-     * Psycho Warp is put on sale, once, without touching the host's other
-     * offers. Returns whether anything changed.
+     * Brings a settings file written by an older version up to date, once:
+     * the shop is cleared down to the Psycho Warp alone (at the price the
+     * host set for it, or 5 tokens if it was not on sale). Offers the host
+     * adds afterwards are left alone. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 2) {
+        if (c.configVersion >= 3) {
             return false;
         }
-        boolean has = false;
-        for (Offer o : c.shop) {
-            has = has || (o != null && Warp.SHOP_ID.equals(o.item));
+        c.shop.removeIf(o -> o == null || !Warp.SHOP_ID.equals(o.item));
+        if (c.shop.isEmpty()) {
+            c.shop.add(new Offer(Warp.SHOP_ID, 1, 5));
         }
-        if (!has) {
-            c.shop.add(0, new Offer(Warp.SHOP_ID, 1, 5));
-        }
-        c.configVersion = 2;
+        c.configVersion = 3;
         return true;
     }
 

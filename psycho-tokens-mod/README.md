@@ -38,7 +38,7 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 ## Good to know
 
 - Warping to a player does not ask them first; they are told in chat when someone arrives. "Your grave" is the place the game remembers you last died, which is where a gravestone mod puts the grave.
-- Updating from an earlier version puts the warp on sale by itself, once, at the top of your shop; your other offers are left as they are. Change its price or remove it in the settings file like any other offer.
+- The shop sells only the Psycho Warp unless you add more. Updating to 1.2.2 from an earlier version clears the shop down to the warp, once (the warp keeps the price you set). Offers you add to the settings file after that stay.
 
 - Tokens are carried, not banked: they sit in your inventory and drop on death like any other item.
 - A token is a gold nugget underneath and a warp is an echo shard, but neither can be crafted away: no recipe works while one of them is among the ingredients (so nine tokens do not make a gold ingot, and warps do not make a recovery compass). Plain nuggets and shards craft as usual.
