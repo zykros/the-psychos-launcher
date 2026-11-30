@@ -1,0 +1,104 @@
+package zavi.psychotokens.shot;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.GameRules;
+import zavi.psychotokens.Tokens;
+
+/**
+ * Not part of the mod that is shipped. Run with "gradle runClientShot"
+ * (under xvfb-run where there is no screen): it opens the world "shot",
+ * drops a token on a stone floor and saves pictures of the beam, near and
+ * far, by day and by night, into build/clientshot/screenshots.
+ */
+public class Shot implements ClientModInitializer {
+    private int ticks, inWorld;
+    private BlockPos floor;
+
+    @Override
+    public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+    }
+
+    private void tick(MinecraftClient client) {
+        ticks++;
+        client.options.pauseOnLostFocus = false;
+        client.options.hudHidden = true;
+        if (client.world == null || client.player == null || client.getServer() == null) {
+            if (ticks % 200 == 0) {
+                picture(client, "waiting-" + ticks);
+            }
+            if (ticks > 20 * 240) {
+                client.scheduleStop();
+            }
+            return;
+        }
+        if (client.currentScreen != null) {
+            client.setScreen(null);
+        }
+        inWorld++;
+        MinecraftServer server = client.getServer();
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 60 -> server.execute(() -> stand(server, 4, 12f));
+            case 120 -> picture(client, "day-near");
+            case 125 -> server.execute(() -> stand(server, 22, -18f));
+            case 185 -> picture(client, "day-far");
+            case 190 -> server.execute(() -> server.getOverworld().setTimeOfDay(18000));
+            case 250 -> picture(client, "night-far");
+            case 255 -> server.execute(() -> stand(server, 4, 12f));
+            case 315 -> picture(client, "night-near");
+            case 320 -> server.execute(() -> stand(server, 1.6, 40f));
+            case 380 -> picture(client, "night-close");
+            case 390 -> client.scheduleStop();
+            default -> {}
+        }
+    }
+
+    private void setUp(MinecraftServer server) {
+        ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+        ServerWorld world = server.getOverworld();
+        world.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
+        world.getGameRules().get(GameRules.DO_WEATHER_CYCLE).set(false, server);
+        world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+        world.setWeather(100000, 0, false, false);
+        world.setTimeOfDay(6000);
+        player.changeGameMode(GameMode.CREATIVE);
+        floor = new BlockPos(player.getBlockX(), 120, player.getBlockZ());
+        for (int x = -30; x <= 30; x++) {
+            for (int z = -30; z <= 30; z++) {
+                world.setBlockState(floor.add(x, 0, z), ((x + z) & 1) == 0 ? Blocks.STONE.getDefaultState() : Blocks.DEEPSLATE.getDefaultState());
+            }
+        }
+        drop(world, Tokens.create(1), 0);
+        drop(world, new ItemStack(Items.DIAMOND), 2); // an ordinary item beside it, to compare
+    }
+
+    private void drop(ServerWorld world, ItemStack stack, double aside) {
+        ItemEntity item = new ItemEntity(world, floor.getX() + 0.5 + aside, floor.getY() + 1, floor.getZ() + 0.5, stack, 0, 0, 0);
+        item.setPickupDelayInfinite();
+        item.setNeverDespawn();
+        world.spawnEntity(item);
+    }
+
+    /** Stands the player some blocks south of the token, looking at it. */
+    private void stand(MinecraftServer server, double back, float pitch) {
+        ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+        player.teleport(server.getOverworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5 + back, 180f, pitch);
+    }
+
+    private void picture(MinecraftClient client, String name) {
+        ScreenshotRecorder.saveScreenshot(client.runDirectory, name + ".png", client.getFramebuffer(), message -> {});
+    }
+}

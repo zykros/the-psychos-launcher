@@ -386,10 +386,13 @@ public class PsychoTokensTests implements FabricGameTest {
         for (int i = 0; i < 6; i++) {
             zavi.psychotokens.Beams.tick(ctx.getWorld().getServer()); // drawing it must not fail
         }
+        // Someone without the mod is sent the beam as dust; drawing it must not fail.
         ServerPlayerEntity viewer = FakePlayer.get(ctx.getWorld());
-        for (int tick = 0; tick < 44; tick += 2) { // every part of the animation, as sent to someone watching
+        check(!zavi.psychotokens.Beams.drawsItsOwn(viewer), "a player without the mod should be sent the beam");
+        for (int tick = 0; tick < 24; tick += 4) {
             zavi.psychotokens.Beams.draw(ctx.getWorld(), viewer, token, tick);
         }
+        check(zavi.psychotokens.Beams.START >= 0.75, "the beam must start above the token, not over it");
         token.discard();
         zavi.psychotokens.Beams.tick(ctx.getWorld().getServer());
         zavi.psychotokens.Beams.tick(ctx.getWorld().getServer());

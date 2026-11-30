@@ -99,6 +99,9 @@ public class PsychoTokens implements ModInitializer {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayerEntity sp && Warp.isSafe(sp)));
 
+        // Games that have the mod say they can take this, and draw the beam themselves.
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(BeamPayload.ID, BeamPayload.CODEC);
+
         // A token on the ground gets a rainbow beam.
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Beams.track(entity));
         ServerTickEvents.END_SERVER_TICK.register(Beams::tick);

@@ -86,7 +86,7 @@ Design decisions:
 - **Everything works from the server alone.** The token is a gold nugget and the two warps (Psycho Death, Psycho Home) are echo shards, each with a hidden mark (`custom_data`), a name and a glint. That is deliberate: players need nothing installed.
 - **Pictures are optional extras.** The jar carries textures and overrides the two vanilla item models, selected by `custom_model_data` 7701 (token), 7702 (Psycho Death) and 7703 (Psycho Home). Players who have the jar (the launcher's sync gives it to everyone) see them.
 - Shops and menus are chest windows whose slots cannot be taken from (`MenuHandler`).
-- The beam over a dropped token is server-sent particles (`Beams.draw`), styled after a MapleStory rare-drop beam at the owner's request: white glowing column, pastel rainbow streaks, glow at the foot, sparkles. Nobody here can see it; tune it from the owner's screenshots.
+- The beam over a dropped token is drawn by the player's game when it has the mod (`client/BeamRenderer`, a thin rainbow column in the beacon-beam render layer, styled after a MapleStory rare-drop beam at the owner's request). A game with the mod registers a receiver for `BeamPayload`, which is how the server knows not to send that player the fallback: a thin line of dust particles (`Beams.draw`). Use only dust in the fallback: the owner's pack draws end rod, wax and firework particles enormous, which buried the item. The beam must start above the token, never over it.
 - Tokens and warps cannot be used as recipe ingredients (`NoCrafting` and the two mixins). A mixin that targets an overloaded method must name it with its full descriptor: by name alone it passes the game tests but only one overload is hooked in the released jar. Check `psychotokens-refmap.json` inside the jar after adding one.
 - Settings live in `config/psychotokens.json`; `configVersion` lets a new version change the shop in an existing file once (version 3, mod 1.2.2, cleared it down to the warp alone; version 4, mod 1.3.0, swapped the warp for Psycho Death and Psycho Home at 1 token each, both at the owner's request).
 
@@ -102,7 +102,15 @@ To release a mod version: bump `mod_version` in `gradle.properties`, run `./rele
 
 How it reaches everyone: the owner opens Share → Check for updates in the launcher, which lists the new Psycho Tokens next to Modrinth updates; Update swaps the jar in the pack (Undo works). Restarting the server from the Server tab copies it to the server; players get it on their next Play. The direct link still works for doing it by hand: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tokens-mod/release/psychotokens-X.Y.Z.jar`. Launchers before 0.26.0 do not offer it.
 
-What cannot be tested here: anything visual in a game client (how the windows, pictures and beam look, that right-click opens the shop). Ask the owner to try those.
+Seeing it for real: a game client does run here, off-screen with software drawing. `src/clienttest` (not shipped) opens a world, drops a token and saves pictures:
+
+```
+mkdir -p build/clientshot/saves && cp -r build/gametest/world build/clientshot/saves/shot && rm -f build/clientshot/saves/shot/session.lock
+printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:8\nmaxFps:30\n' > build/clientshot/options.txt
+LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x800x24" gradle runClientShot --no-daemon -q
+```
+
+Pictures land in `build/clientshot/screenshots` (about two minutes). Extend `Shot.java` to look at other things (menus, item pictures). It is plain Minecraft: no shaders and none of the owner's pack, so how things look with their shader pack and resource packs still needs the owner's eyes.
 
 Known rough edges the owner has been told about: piglins may pick up dropped tokens.
 

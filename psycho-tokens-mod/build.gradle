@@ -11,12 +11,18 @@ sourceSets {
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }
+    // Not shipped: starts a game and saves pictures of the token beam (see Shot).
+    clienttest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
 }
 
 loom {
     mods {
         psychotokens { sourceSet sourceSets.main }
         psychotokens_test { sourceSet sourceSets.gametest }
+        psychotokens_shot { sourceSet sourceSets.clienttest }
     }
     runs {
         gametest {
@@ -26,6 +32,13 @@ loom {
             vmArg "-Dfabric-api.gametest"
             vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.get().asFile}/gametest-report.xml"
             runDir "build/gametest"
+        }
+        clientShot {
+            client()
+            name "Client Shot"
+            source sourceSets.clienttest
+            runDir "build/clientshot"
+            programArgs "--quickPlaySingleplayer", "shot", "--width", "960", "--height", "600"
         }
     }
 }
