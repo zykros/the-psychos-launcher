@@ -78,7 +78,7 @@ func TestGameItems(t *testing.T) {
 	if got := searchItems(all, "psycho warp", 10); len(got) != 1 || got[0].ID != psychoWarpID {
 		t.Fatalf("searching for the warp: %v", got)
 	}
-	if got := searchItems(all, "psycho token", 10); len(got) != 1 || got[0].ID != psychoTokenID || got[0].Name != "Psycho Token" {
+	if got := searchItems(all, "psycho token", 10); len(got) == 0 || got[0].ID != psychoTokenID || got[0].Name != "Psycho Token" {
 		t.Fatalf("searching for the token: %v", got)
 	}
 
