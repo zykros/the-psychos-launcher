@@ -5,7 +5,7 @@ Notes for whoever (or whichever Claude session) works on this repository next. T
 - **The launcher** (repository root): a Windows program, written in Go.
 - **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
 
-They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's two special items (see `items.go`), and Share → "Check for updates" offers a newer Psycho Tokens jar by reading `psycho-tokens-mod/release/latest.json` on GitHub (see `psychotokens.go`).
+They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer Psycho Tokens jar by reading `psycho-tokens-mod/release/latest.json` on GitHub (see `psychotokens.go`).
 
 The owner is Zavi (GitHub `zykros`). They are not a programmer: explain things in plain words, say what was and was not tested, and give download links.
 
@@ -43,7 +43,7 @@ Where things are:
 Things that are easy to get wrong:
 
 - The server runs in a **keeper** process (`thepsychos keeper`), not in the launcher. During an update the keeper is still the old version, so **its small HTTP protocol must not change**.
-- The Psycho Token and Psycho Warp are not real item ids. The Give dialog gives them with `psychotokens give` / `psychotokens givewarp`.
+- The Psycho Token, Psycho Death and Psycho Home are not real item ids. The Give dialog gives them with `psychotokens give` / `givedeath` / `givehome` (and `givewarp` for a pack still on a mod before 1.3.0).
 - A share and the mod list only ever include `mods`, `config`, `resourcepacks`, `shaderpacks`. Nothing else in a game folder may become readable.
 - Anything typed into the server console from user input must be validated first (player names, item ids, numbers).
 
@@ -83,12 +83,12 @@ See `psycho-tokens-mod/README.md` for what it does and its settings.
 
 Design decisions:
 
-- **Everything works from the server alone.** The token is a gold nugget and the warp an echo shard, each with a hidden mark (`custom_data`), a name and a glint. That is deliberate: players need nothing installed.
-- **Pictures are optional extras.** The jar carries textures and overrides the two vanilla item models, selected by `custom_model_data` 7701 (token) and 7702 (warp). Players who have the jar (the launcher's sync gives it to everyone) see them.
+- **Everything works from the server alone.** The token is a gold nugget and the two warps (Psycho Death, Psycho Home) are echo shards, each with a hidden mark (`custom_data`), a name and a glint. That is deliberate: players need nothing installed.
+- **Pictures are optional extras.** The jar carries textures and overrides the two vanilla item models, selected by `custom_model_data` 7701 (token), 7702 (Psycho Death) and 7703 (Psycho Home). Players who have the jar (the launcher's sync gives it to everyone) see them.
 - Shops and menus are chest windows whose slots cannot be taken from (`MenuHandler`).
 - The beam over a dropped token is server-sent particles.
 - Tokens and warps cannot be used as recipe ingredients (`NoCrafting` and the two mixins). A mixin that targets an overloaded method must name it with its full descriptor: by name alone it passes the game tests but only one overload is hooked in the released jar. Check `psychotokens-refmap.json` inside the jar after adding one.
-- Settings live in `config/psychotokens.json`; `configVersion` lets a new version change the shop in an existing file once (version 3, mod 1.2.2, cleared it down to the warp alone at the owner's request).
+- Settings live in `config/psychotokens.json`; `configVersion` lets a new version change the shop in an existing file once (version 3, mod 1.2.2, cleared it down to the warp alone; version 4, mod 1.3.0, swapped the warp for Psycho Death and Psycho Home at 1 token each, both at the owner's request).
 
 Build and test (from `psycho-tokens-mod/`):
 
@@ -104,7 +104,9 @@ How it reaches everyone: the owner opens Share → Check for updates in the laun
 
 What cannot be tested here: anything visual in a game client (how the windows, pictures and beam look, that right-click opens the shop). Ask the owner to try those.
 
-Known rough edges the owner has been told about: piglins may pick up dropped tokens; warping to a player does not ask them first.
+Known rough edges the owner has been told about: piglins may pick up dropped tokens.
+
+Warping to players was removed in 1.3.0 at the owner's request (it annoyed players); do not bring it back unasked. Death points are saved per player in the world's `data/psychotokens_deaths.dat` (`Deaths`).
 
 ## The cloud environment
 

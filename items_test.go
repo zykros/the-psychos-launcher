@@ -82,6 +82,22 @@ func TestGameItems(t *testing.T) {
 		t.Fatalf("searching for the token: %v", got)
 	}
 
+	// From 1.3.0 the mod has two warps instead of one.
+	os.Remove(filepath.Join(dir, "mods", "psychotokens-1.1.0.jar"))
+	writeZip(t, filepath.Join(dir, "mods", "psychotokens-1.3.0.jar"), map[string]string{"zavi/psychotokens/Tokens.class": "x", "zavi/psychotokens/Warp.class": "x", "zavi/psychotokens/Deaths.class": "x", "fabric.mod.json": `{"id":"psychotokens"}`})
+	if all, err = a.gameItems(); err != nil {
+		t.Fatal(err)
+	}
+	if got := searchItems(all, "psycho death", 10); len(got) != 1 || got[0].ID != psychoDeathID {
+		t.Fatalf("searching for Psycho Death: %v", got)
+	}
+	if got := searchItems(all, "psycho home", 10); len(got) != 1 || got[0].ID != psychoHomeID {
+		t.Fatalf("searching for Psycho Home: %v", got)
+	}
+	if got := searchItems(all, "psycho warp", 10); len(got) != 0 {
+		t.Fatalf("the old warp is still offered: %v", got)
+	}
+
 	// Without the Minecraft Launcher's copy of the game, the server's own
 	// download is read instead: a jar with the real server jar inside it.
 	inner := filepath.Join(t.TempDir(), "inner.jar")

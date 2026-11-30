@@ -37,11 +37,13 @@ public class Config {
     public int bossTokens = 5;
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
+    /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */
+    public int deathPointsKept = 5;
     /** Title of the shop window. */
     public String shopTitle = "Psycho Shop";
     /** Which version of the mod last wrote this file; lets a newer version change the shop once. */
     public int configVersion = 0;
-    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_warp. */
+    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_death / psychotokens:psycho_home. */
     public List<Offer> shop = new ArrayList<>();
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -52,26 +54,38 @@ public class Config {
 
     static Config defaults() {
         Config c = new Config();
-        c.shop.add(new Offer(Warp.SHOP_ID, 1, 5));
-        c.configVersion = 3;
+        c.shop.add(new Offer(Warp.Kind.DEATH.shopId(), 1, 1));
+        c.shop.add(new Offer(Warp.Kind.HOME.shopId(), 1, 1));
+        c.configVersion = 4;
         return c;
     }
 
     /**
-     * Brings a settings file written by an older version up to date, once:
-     * the shop is cleared down to the Psycho Warp alone (at the price the
-     * host set for it, or 5 tokens if it was not on sale). Offers the host
-     * adds afterwards are left alone. Returns whether anything changed.
+     * Brings a settings file written by an older version up to date, once.
+     * Before version 3 the shop is cleared (1.2.2 left only the warp on
+     * sale). Version 4 (1.3.0) replaces the single Psycho Warp with Psycho
+     * Death and Psycho Home at 1 token each; offers the host added
+     * themselves are left alone. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 3) {
+        if (c.configVersion >= 4) {
             return false;
         }
-        c.shop.removeIf(o -> o == null || !Warp.SHOP_ID.equals(o.item));
-        if (c.shop.isEmpty()) {
-            c.shop.add(new Offer(Warp.SHOP_ID, 1, 5));
+        if (c.configVersion < 3) {
+            c.shop.clear();
         }
-        c.configVersion = 3;
+        c.shop.removeIf(o -> o == null || Warp.OLD_SHOP_ID.equals(o.item == null ? "" : o.item.trim()));
+        int at = 0;
+        for (Warp.Kind kind : Warp.Kind.values()) {
+            boolean has = false;
+            for (Offer o : c.shop) {
+                has = has || Warp.fromShopId(o.item) == kind;
+            }
+            if (!has) {
+                c.shop.add(at++, new Offer(kind.shopId(), 1, 1));
+            }
+        }
+        c.configVersion = 4;
         return true;
     }
 
@@ -99,6 +113,7 @@ public class Config {
             }
             c.dropChance = Math.max(0, Math.min(1, c.dropChance));
             c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
+            c.deathPointsKept = Math.max(1, Math.min(Deaths.MOST, c.deathPointsKept));
             if (c.shopTitle == null || c.shopTitle.isBlank()) {
                 c.shopTitle = "Psycho Shop";
             }

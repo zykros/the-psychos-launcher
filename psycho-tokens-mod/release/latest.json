@@ -1,7 +1,7 @@
 {
-  "version": "1.2.2",
-  "file": "psychotokens-1.2.2.jar",
-  "sha512": "628f0d930f13ccb221d6acbba2a1ce632bfae6c4d0b5e44cdf5a346c56554de6f6feb3eea59d4345d80da3d480ad30274e8f9980cff0d086fe9ae84813be92b6",
-  "size": 39936,
+  "version": "1.3.0",
+  "file": "psychotokens-1.3.0.jar",
+  "sha512": "5c2cc0886aa773d2156d2f8e4fd593aa206fa50be4d674bfc5ebef407ad1a80ee071f3117479727bd8a4deaefa517bb6f0ef1e1f92040bb5971df2d25be4701f",
+  "size": 51131,
   "minecraft": "1.21.1"
 }

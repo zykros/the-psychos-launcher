@@ -19,70 +19,124 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Rarity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.GlobalPos;
+import net.minecraft.world.TeleportTarget;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The Psycho Warp: bought in the shop, used once. It takes its owner to
- * another player or back to where they last died (their grave), and keeps
- * them from harm for a few seconds after they arrive.
+ * The two warps, bought in the shop and used once each. Psycho Death takes
+ * its owner to one of their saved death points and keeps them from harm
+ * for five seconds; Psycho Home takes them to their saved spawn.
+ *
+ * Both are an echo shard with a hidden mark, like the token is a nugget.
  */
 public final class Warp {
-    private static final String MARK = "psycho_warp";
-    public static final int MODEL = 7702;
-    /** The id a shop offer uses for the warp (it is not a kind of item the game knows). */
-    public static final String SHOP_ID = "psychotokens:psycho_warp";
-    public static final int SAFE_TICKS = 60; // three seconds
+    public enum Kind {
+        DEATH("psycho_death", "Psycho Death", 7702, Formatting.RED, List.of(
+                "Warps you to one of your saved death points.",
+                "You cannot be hurt for 5 seconds after arriving.")),
+        HOME("psycho_home", "Psycho Home", 7703, Formatting.AQUA, List.of(
+                "Warps you back to your home (your saved spawn)."));
+
+        private final String mark;
+        public final String title;
+        /** Which picture players who have the mod see. */
+        public final int model;
+        private final Formatting colour;
+        private final List<String> lore;
+
+        Kind(String mark, String title, int model, Formatting colour, List<String> lore) {
+            this.mark = mark;
+            this.title = title;
+            this.model = model;
+            this.colour = colour;
+            this.lore = lore;
+        }
+
+        /** The id a shop offer uses (it is not a kind of item the game knows). */
+        public String shopId() {
+            return "psychotokens:" + mark;
+        }
+    }
+
+    /** The single Psycho Warp of versions before 1.3.0. One still being carried works as a Psycho Death. */
+    private static final String OLD_MARK = "psycho_warp";
+    public static final String OLD_SHOP_ID = "psychotokens:psycho_warp";
+    public static final int SAFE_TICKS = 100; // five seconds
 
     /** Who is safe from harm, and until which server tick. */
     private static final Map<UUID, Integer> safeUntil = new ConcurrentHashMap<>();
 
     private Warp() {}
 
-    public static ItemStack create(int count) {
+    public static ItemStack create(Kind kind, int count) {
         ItemStack stack = new ItemStack(Items.ECHO_SHARD, Math.max(1, Math.min(64, count)));
         NbtCompound tag = new NbtCompound();
-        tag.putBoolean(MARK, true);
+        tag.putBoolean(kind.mark, true);
         stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(tag));
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Psycho Warp").styled(s -> s.withColor(Formatting.LIGHT_PURPLE).withBold(true).withItalic(false)));
-        stack.set(DataComponentTypes.LORE, new LoreComponent(List.of(
-                Text.literal("Teleports you to a player or to your grave.").styled(s -> s.withColor(Formatting.GRAY).withItalic(false)),
-                Text.literal("You cannot be hurt for 3 seconds after arriving.").styled(s -> s.withColor(Formatting.GRAY).withItalic(false)),
-                Text.literal("Right-click to choose where. Used up when you go.").styled(s -> s.withColor(Formatting.YELLOW).withItalic(false)))));
-        stack.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(MODEL));
+        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal(kind.title).styled(s -> s.withColor(kind.colour).withBold(true).withItalic(false)));
+        List<Text> lore = new java.util.ArrayList<>();
+        for (String line : kind.lore) {
+            lore.add(Text.literal(line).styled(s -> s.withColor(Formatting.GRAY).withItalic(false)));
+        }
+        lore.add(Text.literal("Right-click to use. Used up when you go.").styled(s -> s.withColor(Formatting.YELLOW).withItalic(false)));
+        stack.set(DataComponentTypes.LORE, new LoreComponent(lore));
+        stack.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(kind.model));
         stack.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
         stack.set(DataComponentTypes.RARITY, Rarity.EPIC);
         return stack;
     }
 
-    public static boolean isWarp(ItemStack stack) {
+    /** Which warp this is, or null if it is not one. */
+    public static Kind kindOf(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.isOf(Items.ECHO_SHARD)) {
-            return false;
+            return null;
         }
         NbtComponent data = stack.get(DataComponentTypes.CUSTOM_DATA);
-        return data != null && data.contains(MARK);
+        if (data == null) {
+            return null;
+        }
+        for (Kind kind : Kind.values()) {
+            if (data.contains(kind.mark)) {
+                return kind;
+            }
+        }
+        return data.contains(OLD_MARK) ? Kind.DEATH : null;
     }
 
-    public static int count(PlayerEntity player) {
+    public static boolean isWarp(ItemStack stack) {
+        return kindOf(stack) != null;
+    }
+
+    /** The warp a shop offer's item id stands for, or null. */
+    public static Kind fromShopId(String id) {
+        String s = id == null ? "" : id.trim();
+        for (Kind kind : Kind.values()) {
+            if (kind.shopId().equals(s)) {
+                return kind;
+            }
+        }
+        return null;
+    }
+
+    public static int count(PlayerEntity player, Kind kind) {
         PlayerInventory inv = player.getInventory();
         int total = 0;
         for (int i = 0; i < inv.size(); i++) {
-            if (isWarp(inv.getStack(i))) {
+            if (kindOf(inv.getStack(i)) == kind) {
                 total += inv.getStack(i).getCount();
             }
         }
         return total;
     }
 
-    private static boolean takeOne(PlayerEntity player) {
+    private static boolean takeOne(PlayerEntity player, Kind kind) {
         PlayerInventory inv = player.getInventory();
         for (int i = 0; i < inv.size(); i++) {
-            if (isWarp(inv.getStack(i))) {
+            if (kindOf(inv.getStack(i)) == kind) {
                 inv.getStack(i).decrement(1);
                 inv.markDirty();
                 return true;
@@ -91,66 +145,69 @@ public final class Warp {
         return false;
     }
 
-    /** Where the player last died, if the game remembers and that world exists. */
-    public static Optional<GlobalPos> grave(ServerPlayerEntity player) {
-        Optional<GlobalPos> pos = player.getLastDeathPos();
+    /** Uses one Psycho Death to go to a saved death point. */
+    public static boolean toDeath(ServerPlayerEntity player, Deaths.Point point) {
         MinecraftServer server = player.getServer();
-        if (pos.isEmpty() || server == null || server.getWorld(pos.get().dimension()) == null) {
-            return Optional.empty();
-        }
-        return pos;
-    }
-
-    /** Uses one warp to go to another player. */
-    public static boolean toPlayer(ServerPlayerEntity player, ServerPlayerEntity target) {
-        if (target == null || target == player || target.isRemoved() || target.isSpectator()) {
-            player.sendMessage(Text.literal("That player is not there to warp to any more.").formatted(Formatting.RED), false);
+        ServerWorld world = server == null || point == null ? null : server.getWorld(point.dimension());
+        if (world == null) {
+            player.sendMessage(Text.literal("That death point cannot be reached any more.").formatted(Formatting.RED), false);
             return false;
         }
-        if (!go(player, target.getServerWorld(), target.getX(), target.getY(), target.getZ())) {
+        BlockPos p = point.pos();
+        if (!go(player, Kind.DEATH, world, p.getX() + 0.5, p.getY() + 0.1, p.getZ() + 0.5, player.getYaw(), player.getPitch())) {
             return false;
         }
-        player.sendMessage(Text.literal("Warped to ").formatted(Formatting.LIGHT_PURPLE).append(target.getDisplayName())
-                .append(Text.literal(". You cannot be hurt for 3 seconds.").formatted(Formatting.LIGHT_PURPLE)), false);
-        target.sendMessage(Text.literal("✦ ").formatted(Formatting.LIGHT_PURPLE).append(player.getDisplayName())
-                .append(Text.literal(" warped to you.").formatted(Formatting.LIGHT_PURPLE)), false);
+        protect(player);
+        player.sendMessage(Text.literal("Warped to your death point. You cannot be hurt for 5 seconds.").formatted(Formatting.RED), false);
         return true;
     }
 
-    /** Uses one warp to go back to where the player last died. */
-    public static boolean toGrave(ServerPlayerEntity player) {
-        Optional<GlobalPos> pos = grave(player);
-        if (pos.isEmpty()) {
-            player.sendMessage(Text.literal("You have not died, so there is no grave to warp to.").formatted(Formatting.RED), false);
+    /** Where the player's home is: their saved spawn, as long as the bed or anchor is still usable. Null if there is none. */
+    public static TeleportTarget home(ServerPlayerEntity player) {
+        if (player.getSpawnPointPosition() == null || player.getServer() == null
+                || player.getServer().getWorld(player.getSpawnPointDimension()) == null) {
+            return null;
+        }
+        // "alive" keeps a respawn anchor from losing a charge.
+        TeleportTarget target = player.getRespawnTarget(true, TeleportTarget.NO_OP);
+        return target.missingRespawnBlock() ? null : target;
+    }
+
+    /** Uses one Psycho Home to go to the player's saved spawn. */
+    public static boolean toHome(ServerPlayerEntity player) {
+        if (player.getSpawnPointPosition() == null) {
+            player.sendMessage(Text.literal("You have no home yet. Sleep in a bed (or use a respawn anchor) to save one.").formatted(Formatting.RED), false);
             return false;
         }
-        BlockPos p = pos.get().pos();
-        ServerWorld world = player.getServer().getWorld(pos.get().dimension());
-        if (!go(player, world, p.getX() + 0.5, p.getY() + 0.1, p.getZ() + 0.5)) {
+        TeleportTarget target = home(player);
+        if (target == null) {
+            player.sendMessage(Text.literal("Your home bed or respawn anchor is missing or blocked, so there is nowhere to warp to.").formatted(Formatting.RED), false);
             return false;
         }
-        player.sendMessage(Text.literal("Warped to where you last died. You cannot be hurt for 3 seconds.").formatted(Formatting.LIGHT_PURPLE), false);
+        if (!go(player, Kind.HOME, target.world(), target.pos().x, target.pos().y, target.pos().z, target.yaw(), 0)) {
+            return false;
+        }
+        player.sendMessage(Text.literal("Warped home.").formatted(Formatting.AQUA), false);
         return true;
     }
 
-    private static boolean go(ServerPlayerEntity player, ServerWorld world, double x, double y, double z) {
-        if (!takeOne(player)) {
-            player.sendMessage(Text.literal("You need a Psycho Warp to do that.").formatted(Formatting.RED), false);
+    private static boolean go(ServerPlayerEntity player, Kind kind, ServerWorld world, double x, double y, double z, float yaw, float pitch) {
+        if (!takeOne(player, kind)) {
+            player.sendMessage(Text.literal("You need a " + kind.title + " to do that.").formatted(Formatting.RED), false);
             return false;
         }
         ServerWorld from = player.getServerWorld();
         from.spawnParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + 1, player.getZ(), 60, 0.4, 0.8, 0.4, 0.2);
         from.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.0f, 1.0f);
         player.stopRiding();
-        player.teleport(world, x, y, z, player.getYaw(), player.getPitch());
+        player.teleport(world, x, y, z, yaw, pitch);
         player.fallDistance = 0;
-        protect(player);
         world.spawnParticles(ParticleTypes.REVERSE_PORTAL, x, y + 1, z, 60, 0.4, 0.8, 0.4, 0.05);
         world.playSound(null, x, y, z, SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.0f, 1.2f);
         return true;
     }
 
-    /** Makes the player safe from harm for the next three seconds. */
+    /** Makes the player safe from harm for the next five seconds. */
     public static void protect(ServerPlayerEntity player) {
         MinecraftServer server = player.getServer();
         if (server != null) {
@@ -158,7 +215,7 @@ public final class Warp {
         }
     }
 
-    /** Whether the player is still inside the safe time after a warp. */
+    /** Whether the player is still inside the safe time after a Psycho Death. */
     public static boolean isSafe(ServerPlayerEntity player) {
         Integer until = safeUntil.get(player.getUuid());
         MinecraftServer server = player.getServer();
