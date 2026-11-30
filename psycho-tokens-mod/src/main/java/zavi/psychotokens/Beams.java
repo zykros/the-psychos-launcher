@@ -2,6 +2,7 @@ package zavi.psychotokens;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -14,14 +15,17 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * A rainbow beam of light over every Psycho Token lying on the ground, so
- * a drop is hard to miss. It is drawn with coloured particles sent by the
- * server, which is why it needs nothing on players' computers.
+ * A rainbow beam over every Psycho Token lying on the ground, so a drop is
+ * hard to miss. A player whose game has this mod draws it there, smoothly
+ * (client/BeamRenderer). Anyone without the mod is sent a thin line of
+ * coloured dust by the server instead, so the beam needs nothing installed.
+ * Either way it starts above the token, never over it.
  */
 public final class Beams {
     private static final Set<ItemEntity> tokens = Collections.newSetFromMap(new WeakHashMap<>());
     public static final int HEIGHT = 28;       // blocks
-    private static final int EVERY_TICKS = 3;  // how often the beam is redrawn
+    private static final int EVERY_TICKS = 4;  // how often the beam is redrawn
+    public static final double START = 0.9;    // the beam begins this far above the token, leaving it in view
     private static final double SEEN_FROM = 96; // blocks
 
     private Beams() {}
@@ -47,14 +51,19 @@ public final class Beams {
         return new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
     }
 
+    /** Whether this player's game draws the beam by itself. */
+    public static boolean drawsItsOwn(ServerPlayerEntity viewer) {
+        return ServerPlayNetworking.canSend(viewer, BeamPayload.ID);
+    }
+
     public static void tick(MinecraftServer server) {
         synchronized (tokens) { // forget tokens that were picked up or are gone
             tokens.removeIf(item -> item.isRemoved() || !Tokens.isToken(item.getStack()));
         }
-        if (server.getTicks() % EVERY_TICKS != 0) {
+        int tick = server.getTicks();
+        if (tick % EVERY_TICKS != 0) {
             return;
         }
-        float shift = server.getTicks() / 40f; // the colours climb the beam over time
         synchronized (tokens) {
             for (Iterator<ItemEntity> it = tokens.iterator(); it.hasNext(); ) {
                 ItemEntity item = it.next();
@@ -62,17 +71,27 @@ public final class Beams {
                     continue;
                 }
                 for (ServerPlayerEntity viewer : world.getPlayers()) {
-                    if (viewer.squaredDistanceTo(item) > SEEN_FROM * SEEN_FROM) {
-                        continue;
-                    }
-                    for (int i = 0; i < HEIGHT * 2; i++) {
-                        double y = item.getY() + 0.3 + i * 0.5;
-                        DustParticleEffect dust = new DustParticleEffect(rainbow(i / 24f - shift), 2.2f);
-                        // "force" lets the particles be seen from far away
-                        world.spawnParticles(viewer, dust, true, item.getX(), y, item.getZ(), 2, 0.08, 0.2, 0.08, 0);
+                    if (viewer.squaredDistanceTo(item) <= SEEN_FROM * SEEN_FROM && !drawsItsOwn(viewer)) {
+                        draw(world, viewer, item, tick);
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Sends one viewer the next moment of a token's beam: small dots of
+     * dust in a single thin line, the rainbow climbing it. Only dust is
+     * used: other particles are drawn very large by some resource packs.
+     * ("force" lets the particles be seen from far away.)
+     */
+    public static void draw(ServerWorld world, ServerPlayerEntity viewer, ItemEntity item, int tick) {
+        double x = item.getX(), y = item.getY() + START, z = item.getZ();
+        float shift = tick / 30f;
+        for (int i = 0; i < HEIGHT * 2; i++) {
+            float h = i * 0.5f;
+            float size = 0.9f - 0.45f * h / HEIGHT; // thinner towards the top
+            world.spawnParticles(viewer, new DustParticleEffect(rainbow(h / 9f - shift), size), true, x, y + h, z, 1, 0.01, 0.15, 0.01, 0);
         }
     }
 }

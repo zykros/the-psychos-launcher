@@ -11,12 +11,18 @@ sourceSets {
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }
+    // Not shipped: starts a game and saves pictures of the token beam (see Shot).
+    clienttest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
 }
 
 loom {
     mods {
         psychotokens { sourceSet sourceSets.main }
         psychotokens_test { sourceSet sourceSets.gametest }
+        psychotokens_shot { sourceSet sourceSets.clienttest }
     }
     runs {
         gametest {
@@ -27,10 +33,36 @@ loom {
             vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.get().asFile}/gametest-report.xml"
             runDir "build/gametest"
         }
+        clientShot {
+            client()
+            name "Client Shot"
+            source sourceSets.clienttest
+            runDir "build/clientshot"
+            programArgs "--quickPlaySingleplayer", "shot", "--width", "960", "--height", "600"
+        }
+    }
+}
+
+// Only for looking at the mod under shaders (see Shot): "gradle runClientShot -Pshaders"
+// adds Sodium and Iris to the test client. Nothing here goes into the jar.
+if (project.hasProperty('shaders')) {
+    repositories {
+        exclusiveContent {
+            forRepository { maven { url "https://api.modrinth.com/maven" } }
+            filter { includeGroup "maven.modrinth" }
+        }
     }
 }
 
 dependencies {
+    if (project.hasProperty('shaders')) {
+        modLocalRuntime "maven.modrinth:sodium:mc1.21.1-0.6.13-fabric"
+        modLocalRuntime "maven.modrinth:iris:1.8.8+1.21.1-fabric"
+        // Libraries Iris carries inside its jar, which a development run does not unpack.
+        localRuntime "org.anarres:jcpp:1.4.14"
+        localRuntime "io.github.douira:glsl-transformer:2.0.1"
+        localRuntime "org.antlr:antlr4-runtime:4.13.1"
+    }
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"

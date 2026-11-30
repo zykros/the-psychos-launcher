@@ -72,8 +72,9 @@ public class ShopHandler extends MenuHandler {
         if (offer.count < 1) {
             return ItemStack.EMPTY;
         }
-        if (Warp.SHOP_ID.equals(offer.item == null ? "" : offer.item.trim())) {
-            return Warp.create(Math.min(offer.count, 64)); // the mod's own item, not one the game has an id for
+        Warp.Kind warp = Warp.fromShopId(offer.item);
+        if (warp != null) {
+            return Warp.create(warp, Math.min(offer.count, 64)); // the mod's own item, not one the game has an id for
         }
         Optional<Item> it = item(offer.item);
         if (it.isEmpty()) {

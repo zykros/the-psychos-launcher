@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "psychotokens_shot",
+  "version": "1.0.0",
+  "name": "Psycho Tokens pictures",
+  "description": "Not shipped. Starts a game, drops a token and saves pictures of its beam, so the look can be checked without a person at the screen.",
+  "environment": "client",
+  "entrypoints": { "client": ["zavi.psychotokens.shot.Shot"] },
+  "depends": { "psychotokens": "*" }
+}

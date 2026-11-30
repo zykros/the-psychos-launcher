@@ -75,17 +75,35 @@ var bundledServerRe = regexp.MustCompile(`^META-INF/versions/[^/]+/server-[^/]+\
 // it is given with that mod's own command rather than with "give".
 const (
 	psychoTokenID = "psychotokens:psycho_token"
-	psychoWarpID  = "psychotokens:psycho_warp"
+	psychoWarpID  = "psychotokens:psycho_warp" // the single warp of Psycho Tokens before 1.3.0
+	psychoDeathID = "psychotokens:psycho_death"
+	psychoHomeID  = "psychotokens:psycho_home"
+	// Added by Psycho Tokens 1.5.0.
+	psychoPortalID = "psychotokens:psycho_portal"
+	psychoSummonID = "psychotokens:psycho_summon"
 )
+
+// psychoWarpGive maps each warp to the mod command that gives it.
+var psychoWarpGive = map[string]string{psychoWarpID: "givewarp", psychoDeathID: "givedeath", psychoHomeID: "givehome",
+	psychoPortalID: "giveportal", psychoSummonID: "givesummon"}
 
 func itemsInZip(zr *zip.Reader) []GameItem {
 	for _, f := range zr.File {
 		if f.Name == "zavi/psychotokens/Tokens.class" {
 			out := []GameItem{{ID: psychoTokenID, Name: "Psycho Token"}}
+			// 1.3.0 split the Psycho Warp into two; Deaths.class came with that.
+			has := map[string]bool{}
 			for _, g := range zr.File {
-				if g.Name == "zavi/psychotokens/Warp.class" {
-					out = append(out, GameItem{ID: psychoWarpID, Name: "Psycho Warp"})
+				has[g.Name] = true
+			}
+			switch {
+			case has["zavi/psychotokens/Deaths.class"]:
+				out = append(out, GameItem{ID: psychoDeathID, Name: "Psycho Death"}, GameItem{ID: psychoHomeID, Name: "Psycho Home"})
+				if has["zavi/psychotokens/Portals.class"] {
+					out = append(out, GameItem{ID: psychoPortalID, Name: "Psycho Portal"}, GameItem{ID: psychoSummonID, Name: "Psycho Summon"})
 				}
+			case has["zavi/psychotokens/Warp.class"]:
+				out = append(out, GameItem{ID: psychoWarpID, Name: "Psycho Warp"})
 			}
 			return out
 		}
@@ -280,11 +298,11 @@ func (a *App) giveItem(name, item string, count int) (string, error) {
 		}
 		command = fmt.Sprintf("psychotokens give %s %d", name, count)
 	}
-	if item == psychoWarpID {
+	if give := psychoWarpGive[item]; give != "" {
 		if count > 64 {
-			return "", errors.New("up to 64 Psycho Warps at a time")
+			return "", errors.New("up to 64 of these at a time")
 		}
-		command = fmt.Sprintf("psychotokens givewarp %s %d", name, count)
+		command = fmt.Sprintf("psychotokens %s %s %d", give, name, count)
 	}
 	answer, err := a.ask(command, false, func(l string) bool {
 		return strings.HasPrefix(l, "Gave ") || strings.Contains(l, "Unknown item") || strings.Contains(l, "No player was found") ||

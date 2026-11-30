@@ -70,30 +70,47 @@ public class PsychoTokens implements ModInitializer {
         });
 
         // Using a token (right-click with it in hand) opens the shop; using
-        // a Psycho Warp opens the list of places to go.
+        // a warp opens its window.
         UseItemCallback.EVENT.register((player, world, hand) -> {
             ItemStack held = player.getStackInHand(hand);
-            boolean token = Tokens.isToken(held), warp = Warp.isWarp(held);
-            if (!token && !warp) {
+            boolean token = Tokens.isToken(held);
+            Warp.Kind warp = Warp.kindOf(held);
+            if (!token && warp == null) {
                 return TypedActionResult.pass(held);
             }
             if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
                 if (token) {
                     openShop(sp);
                 } else {
-                    openWarp(sp);
+                    openWarp(sp, warp);
                 }
             }
             return TypedActionResult.success(held);
         });
 
-        // Nothing hurts a player in the three seconds after a warp.
+        // Where a player dies is saved as a death point for Psycho Death.
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof ServerPlayerEntity sp) {
+                Deaths.record(sp);
+            }
+        });
+
+        // Nothing hurts a player in the five seconds after a Psycho Death.
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayerEntity sp && Warp.isSafe(sp)));
+
+        // Games that have the mod say they can take this, and draw the beam themselves.
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(BeamPayload.ID, BeamPayload.CODEC);
 
         // A token on the ground gets a rainbow beam.
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Beams.track(entity));
         ServerTickEvents.END_SERVER_TICK.register(Beams::tick);
+
+        // Psycho Portals and Psycho Summons run by the clock.
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Portals.onLoad(entity));
+        ServerTickEvents.END_SERVER_TICK.register(Portals::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Summons::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Portals::closeAll);
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 CommandManager.literal("psychotokens")
@@ -123,16 +140,14 @@ public class PsychoTokens implements ModInitializer {
                                                     ctx.getSource().sendFeedback(() -> Text.literal("Gave " + n + " Psycho Token" + (n == 1 ? "" : "s") + " to " + p.getName().getString()), true);
                                                     return n;
                                                 }))))
-                        .then(CommandManager.literal("givewarp").requires(s -> s.hasPermissionLevel(2))
-                                .then(CommandManager.argument("player", EntityArgumentType.player())
-                                        .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 64))
-                                                .executes(ctx -> {
-                                                    ServerPlayerEntity p = EntityArgumentType.getPlayer(ctx, "player");
-                                                    int n = IntegerArgumentType.getInteger(ctx, "amount");
-                                                    p.getInventory().offerOrDrop(Warp.create(n));
-                                                    ctx.getSource().sendFeedback(() -> Text.literal("Gave " + n + " Psycho Warp" + (n == 1 ? "" : "s") + " to " + p.getName().getString()), true);
-                                                    return n;
-                                                }))))
+                        .then(giveWarp("givedeath", Warp.Kind.DEATH))
+                        .then(giveWarp("givehome", Warp.Kind.HOME))
+                        .then(giveWarp("giveportal", Warp.Kind.PORTAL))
+                        .then(giveWarp("givesummon", Warp.Kind.SUMMON))
+                        .then(CommandManager.literal("yes").executes(ctx -> Summons.answer(ctx.getSource().getPlayerOrThrow(), true) ? 1 : 0))
+                        .then(CommandManager.literal("no").executes(ctx -> Summons.answer(ctx.getSource().getPlayerOrThrow(), false) ? 1 : 0))
+                        // The name from before there were two warps; older launchers still use it.
+                        .then(giveWarp("givewarp", Warp.Kind.DEATH))
                         .then(CommandManager.literal("reload").requires(s -> s.hasPermissionLevel(2))
                                 .executes(ctx -> {
                                     config = Config.load();
@@ -146,17 +161,47 @@ public class PsychoTokens implements ModInitializer {
         return entity instanceof WitherEntity || entity instanceof EnderDragonEntity || entity instanceof WardenEntity || entity instanceof ElderGuardianEntity;
     }
 
-    public static void openWarp(ServerPlayerEntity player) {
-        java.util.List<ServerPlayerEntity> others = new java.util.ArrayList<>();
-        if (player.getServer() != null) {
-            for (ServerPlayerEntity other : player.getServer().getPlayerManager().getPlayerList()) {
-                if (other != player && !other.isSpectator()) {
-                    others.add(other);
-                }
-            }
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.server.command.ServerCommandSource> giveWarp(String name, Warp.Kind kind) {
+        return CommandManager.literal(name).requires(s -> s.hasPermissionLevel(2))
+                .then(CommandManager.argument("player", EntityArgumentType.player())
+                        .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 64))
+                                .executes(ctx -> {
+                                    ServerPlayerEntity p = EntityArgumentType.getPlayer(ctx, "player");
+                                    int n = IntegerArgumentType.getInteger(ctx, "amount");
+                                    p.getInventory().offerOrDrop(Warp.create(kind, n));
+                                    ctx.getSource().sendFeedback(() -> Text.literal("Gave " + n + " " + kind.title + " to " + p.getName().getString()), true);
+                                    return n;
+                                })));
+    }
+
+    public static void openWarp(ServerPlayerEntity player, Warp.Kind kind) {
+        if (kind == Warp.Kind.PORTAL) {
+            String no = Portals.whyNot(player);
+            player.openHandledScreen(new SimpleNamedScreenHandlerFactory((syncId, inventory, p) -> no != null
+                    ? new ConfirmHandler(syncId, inventory, no)
+                    : new ConfirmHandler(syncId, inventory, net.minecraft.item.Items.ENDER_EYE, Formatting.LIGHT_PURPLE, "Open a portal to your home",
+                            java.util.List.of("Between here and " + player.getSpawnPointPosition().toShortString() + ".", "Anyone can walk through, both ways.", "It closes after 5 minutes."), Portals::open),
+                    Text.literal("Psycho Portal")));
+            return;
         }
+        if (kind == Warp.Kind.SUMMON) {
+            java.util.List<ServerPlayerEntity> others = Summons.others(player);
+            player.openHandledScreen(new SimpleNamedScreenHandlerFactory((syncId, inventory, p) -> others.isEmpty()
+                    ? new ConfirmHandler(syncId, inventory, "Nobody else is online to summon.")
+                    : new ConfirmHandler(syncId, inventory, net.minecraft.item.Items.BELL, Formatting.GOLD, "Summon everyone here",
+                            java.util.List.of(others.size() + (others.size() == 1 ? " player" : " players") + " will be asked to join you.", "Each one answers yes or no."),
+                            sp -> Summons.cast(sp, Summons.others(sp)) > 0),
+                    Text.literal("Psycho Summon")));
+            return;
+        }
+        if (kind == Warp.Kind.HOME) {
+            player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+                    (syncId, inventory, p) -> new HomeHandler(syncId, inventory), Text.literal("Psycho Home")));
+            return;
+        }
+        java.util.List<Deaths.Point> points = Deaths.list(player);
         player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                (syncId, inventory, p) -> new WarpHandler(syncId, inventory, others), Text.literal("Psycho Warp: where to?")));
+                (syncId, inventory, p) -> new DeathHandler(syncId, inventory, points), Text.literal("Psycho Death: which death point?")));
     }
 
     public static void openShop(ServerPlayerEntity player) {

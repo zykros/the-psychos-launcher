@@ -2,6 +2,10 @@
   "parent": "minecraft:item/generated",
   "textures": { "layer0": "minecraft:item/echo_shard" },
   "overrides": [
-    { "predicate": { "custom_model_data": 7702 }, "model": "psychotokens:item/psycho_warp" }
+    { "predicate": { "custom_model_data": 7702 }, "model": "psychotokens:item/psycho_death" },
+    { "predicate": { "custom_model_data": 7703 }, "model": "psychotokens:item/psycho_home" },
+    { "predicate": { "custom_model_data": 7704 }, "model": "psychotokens:item/psycho_portal" },
+    { "predicate": { "custom_model_data": 7705 }, "model": "psychotokens:item/psycho_summon" },
+    { "predicate": { "custom_model_data": 7706 }, "model": "psychotokens:item/psycho_portal_open" }
   ]
 }

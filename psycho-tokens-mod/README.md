@@ -4,9 +4,12 @@ A small Fabric mod for Minecraft 1.21.1, made for The Psychos server.
 
 - **Psycho Tokens** are a rare drop: a hostile mob killed by a player has a small chance (2% by default) of dropping one. Bosses (wither, ender dragon, warden, elder guardian) always drop several.
 - **Using a token** (right-click with it in your hand) opens the **Psycho Shop**, a chest-style window. Click an item to buy it with tokens. Opening the shop does not use the token up.
-- **A token on the ground gets a rainbow beam** of light rising above it, visible from a distance, plus a glowing outline you can see through walls. It goes when the token is picked up.
-- **The Psycho Warp** is on sale in the shop for 5 tokens. Right-click it to choose where to go: any other player who is online, or your grave (where you last died, in whichever dimension). You arrive unable to be hurt for 3 seconds. One warp is used up per trip. ![the warp](release/warp-preview.png)
-- It runs entirely on the server. Players do not need the mod installed: the token is an ordinary item with a name, a glow and a hidden mark, and the shop is a standard chest window.
+- **A token on the ground gets a rainbow beam**: a thin, tall line of rainbow light with a soft glow, colours side by side and climbing, fading out at the top. It starts just above the token, so the token stays in view. There is also a glowing outline you can see through walls. It goes when the token is picked up. It shows under shader packs too (checked with Iris and Solas Shader, which the picture is from). ![the beam by day and by night, with Solas Shader](release/beam-preview.png)
+- **Psycho Death** (1 token in the shop) warps you to any of your saved death points. Right-click it to see them, newest first, and click one to go. You cannot be hurt for 5 seconds after arriving, so you can collect your things safely. One is used up per trip. ![Psycho Death](release/death-preview.png)
+- **Psycho Home** (1 token in the shop) warps you back to your home: your saved spawn, the bed you last slept in or your respawn anchor. Right-click it, then click the bed to go. One is used up per trip. ![Psycho Home](release/home-preview.png)
+- **Psycho Summon** (5 tokens) asks every other player online to join you. Right-click it and confirm; each player gets a message with **[YES]** and **[NO]** to click in chat (or `/psychotokens yes` and `/psychotokens no`) and 60 seconds to answer. Whoever says yes is brought to the spot where you used it and cannot be hurt for 5 seconds. Nobody is moved without saying yes. ![Psycho Summon](release/summon-preview.png)
+- **Psycho Portal** (10 tokens) opens a portal between where you stand and your home (your saved spawn). A giant Psycho head appears at both ends, with a sign counting down. A moment later its mouth opens wide on a turning abyss. Anyone can walk into either mouth to come out at the other, as often as they like, for 5 minutes; then it closes. ![Psycho Portal](release/portal-preview.png) ![a portal by day, and at night with Solas Shader](release/portal-scene-preview.png)
+- It runs entirely on the server. Players do not need the mod installed: the token is an ordinary item with a name, a glow and a hidden mark, and the shop is a standard chest window. The beam is the one thing that looks better with the mod: a player's game that has it draws the smooth beam in the picture, and anyone without it is sent a thin line of coloured dust instead.
 - Players who do have the mod (The Psychos launcher's sync gives it to everyone) see the token with its own picture, the Psychos face: ![the token](release/token-preview.png). Without the mod it looks like a glowing gold nugget and works the same.
 
 The ready-made file is in [`release/`](release/). Put it in the pack's `mods` folder and restart the server. It needs Fabric API, which the pack already has.
@@ -22,8 +25,9 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 | `dropChance` | Chance from 0 to 1 that a monster killed by a player drops a token. `0.02` is 2%. |
 | `bossTokens` | Tokens a boss drops, every time. |
 | `announceDrops` | Tell the player in chat when a token drops for them. |
+| `deathPointsKept` | How many death points are saved for each player, 1 to 9 (5 to start with). |
 | `shopTitle` | The title of the shop window. |
-| `shop` | What is for sale, in order: `item` (an item id from the game or any mod, such as `minecraft:diamond`, or `psychotokens:psycho_warp` for the warp), `count` (how many you get) and `price` (in tokens). Up to 45 offers; an item the server does not have is skipped. |
+| `shop` | What is for sale, in order: `item` (an item id from the game or any mod, such as `minecraft:diamond`, or `psychotokens:psycho_death`, `psycho_home`, `psycho_summon` and `psycho_portal` for the mod's own items), `count` (how many you get) and `price` (in tokens). Up to 45 offers; an item the server does not have is skipped. |
 
 ## Commands
 
@@ -32,19 +36,27 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 | `/psychotokens balance` | everyone | How many tokens you are carrying |
 | `/psychotokens shop` | anyone holding a token (operators always) | Opens the shop |
 | `/psychotokens give <player> <amount>` | operators | Gives tokens |
-| `/psychotokens givewarp <player> <amount>` | operators | Gives Psycho Warps |
+| `/psychotokens givedeath <player> <amount>` | operators | Gives Psycho Death |
+| `/psychotokens givehome <player> <amount>` | operators | Gives Psycho Home |
+| `/psychotokens givesummon <player> <amount>` | operators | Gives Psycho Summon |
+| `/psychotokens giveportal <player> <amount>` | operators | Gives Psycho Portal |
+| `/psychotokens yes`, `/psychotokens no` | everyone | Answers a summon |
 | `/psychotokens reload` | operators | Re-reads the settings file |
 
 ## Good to know
 
-- Warping to a player does not ask them first; they are told in chat when someone arrives. "Your grave" is the place the game remembers you last died, which is where a gravestone mod puts the grave.
-- Updating from an earlier version puts the warp on sale by itself, once, at the top of your shop; your other offers are left as they are. Change its price or remove it in the settings file like any other offer.
+- A death point is saved each time you die, in whichever dimension, and kept through restarts. If you last died before version 1.3.0, the one place the game itself remembers is offered.
+- Psycho Home only works while your bed or respawn anchor is still there and not blocked. If it is not, nothing happens and the warp is kept. It does not use up a respawn anchor's charge.
+- A Psycho Portal needs a home to lead to, and you cannot open one while standing at home or while you already have one open; in each case nothing is used up. It does not outlast a server restart. The heads are not blocks, so nothing in the world is changed.
+- Updating to 1.5.0 puts Psycho Summon (5 tokens) and Psycho Portal (10) in the shop, once, after the warps already there. Your own prices and offers are left alone.
+- There is no warping to other players any more (removed in 1.3.0). A Psycho Warp bought before 1.3.0 still works, as a Psycho Death.
+- Updating to 1.3.0 puts Psycho Death and Psycho Home in the shop for 1 token each, once, in place of the Psycho Warp. Offers you add to the settings file yourself are left alone.
 
 - Tokens are carried, not banked: they sit in your inventory and drop on death like any other item.
-- A token is a gold nugget underneath and a warp is an echo shard, but neither can be crafted away: no recipe works while one of them is among the ingredients (so nine tokens do not make a gold ingot, and warps do not make a recovery compass). Plain nuggets and shards craft as usual.
+- A token is a gold nugget underneath and the warps are echo shards, but neither can be crafted away: no recipe works while one of them is among the ingredients (so nine tokens do not make a gold ingot, and warps do not make a recovery compass). Plain nuggets and shards craft as usual.
 - The picture is attached to the gold nugget's model, so a resource pack that replaces that model would put the nugget look back on the token.
 - Anyone who can use `/give` with item data could make tokens; that is operators only.
 
 ## Building and testing
 
-`gradle build` makes the jar in `build/libs`. `./release.sh` builds and tests it, then puts it in `release/` along with `latest.json`, which the launcher reads to offer the update. `gradle runGametest` starts a headless test server and runs the tests in `src/gametest`: a simulated player earning tokens from kills, buying from the shop, and trying every kind of click to take items without paying or to push items into the shop.
+`gradle build` makes the jar in `build/libs`. `python3 tools/make_portal_head.py` redraws the portal head's animated picture. `./release.sh` builds and tests it, then puts it in `release/` along with `latest.json`, which the launcher reads to offer the update. `xvfb-run -a gradle runClientShot` starts a real game off-screen and saves pictures of the beam in `build/clientshot/screenshots` (see `src/clienttest`; it needs a world copied to `build/clientshot/saves/shot` first). `gradle runGametest` starts a headless test server and runs the tests in `src/gametest`: a simulated player earning tokens from kills, buying from the shop, and trying every kind of click to take items without paying or to push items into the shop.

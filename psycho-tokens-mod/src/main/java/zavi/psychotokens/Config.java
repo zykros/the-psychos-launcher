@@ -37,11 +37,13 @@ public class Config {
     public int bossTokens = 5;
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
+    /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */
+    public int deathPointsKept = 5;
     /** Title of the shop window. */
     public String shopTitle = "Psycho Shop";
-    /** Which version of the mod last wrote this file; lets newer versions add their new offers once. */
+    /** Which version of the mod last wrote this file; lets a newer version change the shop once. */
     public int configVersion = 0;
-    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_warp. */
+    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_death, psycho_home, psycho_summon or psycho_portal. */
     public List<Offer> shop = new ArrayList<>();
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -52,44 +54,56 @@ public class Config {
 
     static Config defaults() {
         Config c = new Config();
-        c.shop.add(new Offer("minecraft:cooked_beef", 16, 1));
-        c.shop.add(new Offer("minecraft:golden_carrot", 16, 1));
-        c.shop.add(new Offer("minecraft:experience_bottle", 16, 1));
-        c.shop.add(new Offer("minecraft:ender_pearl", 8, 1));
-        c.shop.add(new Offer("minecraft:iron_ingot", 16, 1));
-        c.shop.add(new Offer("minecraft:gold_ingot", 16, 2));
-        c.shop.add(new Offer("minecraft:diamond", 4, 3));
-        c.shop.add(new Offer("minecraft:emerald", 16, 2));
-        c.shop.add(new Offer("minecraft:golden_apple", 2, 3));
-        c.shop.add(new Offer("minecraft:name_tag", 1, 2));
-        c.shop.add(new Offer("minecraft:saddle", 1, 2));
-        c.shop.add(new Offer("minecraft:netherite_scrap", 1, 6));
-        c.shop.add(new Offer("minecraft:totem_of_undying", 1, 8));
-        c.shop.add(new Offer("minecraft:enchanted_golden_apple", 1, 12));
-        c.shop.add(new Offer("minecraft:elytra", 1, 30));
-        c.shop.add(0, new Offer(Warp.SHOP_ID, 1, 5));
-        c.configVersion = 2;
+        c.shop.add(new Offer(Warp.Kind.DEATH.shopId(), 1, 1));
+        c.shop.add(new Offer(Warp.Kind.HOME.shopId(), 1, 1));
+        c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
+        c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
+        c.configVersion = 5;
         return c;
     }
 
     /**
-     * Brings a settings file written by an older version up to date: the
-     * Psycho Warp is put on sale, once, without touching the host's other
-     * offers. Returns whether anything changed.
+     * Brings a settings file written by an older version up to date, once.
+     * Before version 3 the shop is cleared (1.2.2 left only the warp on
+     * sale). Version 4 (1.3.0) replaces the single Psycho Warp with Psycho
+     * Death and Psycho Home at 1 token each. Version 5 (1.5.0) adds Psycho
+     * Summon for 5 and Psycho Portal for 10. Offers the host added
+     * themselves are left alone. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 2) {
+        if (c.configVersion >= 5) {
             return false;
         }
-        boolean has = false;
-        for (Offer o : c.shop) {
-            has = has || (o != null && Warp.SHOP_ID.equals(o.item));
+        if (c.configVersion < 3) {
+            c.shop.clear();
         }
-        if (!has) {
-            c.shop.add(0, new Offer(Warp.SHOP_ID, 1, 5));
+        c.shop.removeIf(o -> o == null || Warp.OLD_SHOP_ID.equals(o.item == null ? "" : o.item.trim()));
+        int at = 0;
+        if (c.configVersion < 4) {
+            at = putOnSale(c, at, Warp.Kind.DEATH, 1);
+            at = putOnSale(c, at, Warp.Kind.HOME, 1);
+        } else {
+            for (Offer o : c.shop) { // the new ones go after the warps already there
+                if (Warp.fromShopId(o.item) != null) {
+                    at = c.shop.indexOf(o) + 1;
+                }
+            }
         }
-        c.configVersion = 2;
+        at = putOnSale(c, at, Warp.Kind.SUMMON, 5);
+        putOnSale(c, at, Warp.Kind.PORTAL, 10);
+        c.configVersion = 5;
         return true;
+    }
+
+    /** Adds an offer for a warp at a place in the shop unless it is on sale already; returns the place after it. */
+    private static int putOnSale(Config c, int at, Warp.Kind kind, int price) {
+        for (int i = 0; i < c.shop.size(); i++) {
+            if (Warp.fromShopId(c.shop.get(i).item) == kind) {
+                return Math.max(at, i + 1);
+            }
+        }
+        c.shop.add(Math.min(at, c.shop.size()), new Offer(kind.shopId(), 1, price));
+        return at + 1;
     }
 
     /** For the tests. */
@@ -116,6 +130,7 @@ public class Config {
             }
             c.dropChance = Math.max(0, Math.min(1, c.dropChance));
             c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
+            c.deathPointsKept = Math.max(1, Math.min(Deaths.MOST, c.deathPointsKept));
             if (c.shopTitle == null || c.shopTitle.isBlank()) {
                 c.shopTitle = "Psycho Shop";
             }

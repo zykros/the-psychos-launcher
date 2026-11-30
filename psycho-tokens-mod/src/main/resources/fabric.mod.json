@@ -8,7 +8,7 @@
   "license": "All rights reserved",
   "icon": "assets/psychotokens/icon.png",
   "environment": "*",
-  "entrypoints": { "main": ["zavi.psychotokens.PsychoTokens"] },
+  "entrypoints": { "main": ["zavi.psychotokens.PsychoTokens"], "client": ["zavi.psychotokens.client.PsychoTokensClient"] },
   "mixins": ["psychotokens.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.0",
