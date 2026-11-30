@@ -32,8 +32,9 @@ import java.util.UUID;
 
 /**
  * Psycho Portals: a pair of giant Psycho heads, one where the portal was
- * opened and one at its owner's home. Walking into either takes anyone to
- * the other, as often as they like, until it closes after five minutes.
+ * opened and one at its owner's home. Each opens its mouth on a turning
+ * abyss; walking into either takes anyone to the other, as often as they
+ * like, until it closes after five minutes.
  *
  * The heads are display entities (a big picture and a line of text), sent
  * by the server like everything else, and no blocks are changed. A portal
@@ -44,7 +45,10 @@ public final class Portals {
     public static final int OPEN_TICKS = 5 * 60 * 20;
     public static final double REACH = 1.25;      // how close to a head's middle takes you through
     public static final float HEAD_SIZE = 3.5f;   // blocks
-    private static final double HEAD_UP = 2.1;    // the head's middle, above the ground
+    private static final double HEAD_UP = HEAD_SIZE / 2; // the head's middle: its chin rests on the ground, so the mouth is at walking height
+    /** The head with its mouth open on the abyss (an animated picture; the closed one is the item's own). */
+    public static final int OPEN_MOUTH_MODEL = 7706;
+    public static final int MOUTH_TICKS = 20;     // it stays shut this long after appearing and before closing
     private static final double TOO_CLOSE = 16;   // a portal to a home this near is no use
     private static final String TAG = "psychotokens_portal";
     private static final Vector3f PURPLE = new Vector3f(0.75f, 0.35f, 1f);
@@ -55,6 +59,7 @@ public final class Portals {
         final Vec3d pos;
         final String leadsTo;
         Entity head, label;
+        int showing; // which picture the head has now
         final Set<UUID> arrived = new HashSet<>(); // not sent back until they have stepped away
 
         End(RegistryKey<World> dimension, Vec3d pos, String leadsTo) {
@@ -200,15 +205,24 @@ public final class Portals {
         if (!world.shouldTickEntity(net.minecraft.util.math.BlockPos.ofFloored(end.pos))) {
             return; // nobody is near; it appears when someone comes
         }
+        // The mouth opens a moment after the portal does, and shuts just before it closes.
+        boolean mouthOpen = OPEN_TICKS - ticksLeft >= MOUTH_TICKS && ticksLeft > MOUTH_TICKS;
+        int model = mouthOpen ? OPEN_MOUTH_MODEL : Warp.Kind.PORTAL.model;
         if (end.head == null || end.head.isRemoved()) {
             end.head = display(world, EntityType.ITEM_DISPLAY, end.pos.add(0, HEAD_UP, 0), nbt -> {
-                ItemStack face = new ItemStack(Items.ECHO_SHARD);
-                face.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(Warp.Kind.PORTAL.model));
-                nbt.put("item", face.encode(world.getRegistryManager()));
+                nbt.put("item", face(world, model));
                 nbt.putString("item_display", "fixed");
                 nbt.putString("billboard", "vertical");
                 nbt.put("transformation", scale(HEAD_SIZE));
             });
+            end.showing = model;
+        } else if (end.showing != model) {
+            NbtCompound nbt = end.head.writeNbt(new NbtCompound());
+            nbt.put("item", face(world, model));
+            end.head.readNbt(nbt);
+            end.showing = model;
+            world.playSound(null, end.pos.x, end.pos.y, end.pos.z, mouthOpen ? SoundEvents.BLOCK_END_PORTAL_FRAME_FILL : SoundEvents.BLOCK_ENDER_CHEST_CLOSE,
+                    SoundCategory.PLAYERS, 1.0f, mouthOpen ? 0.6f : 0.8f);
         }
         int seconds = (ticksLeft + 19) / 20;
         String text = "Psycho Portal\nto " + end.leadsTo + "\ncloses in " + seconds / 60 + ":" + String.format("%02d", seconds % 60);
@@ -223,6 +237,12 @@ public final class Portals {
             nbt.putString("text", Text.Serialization.toJsonString(Text.literal(text).formatted(Formatting.LIGHT_PURPLE), world.getRegistryManager()));
             end.label.readNbt(nbt);
         }
+    }
+
+    private static net.minecraft.nbt.NbtElement face(ServerWorld world, int model) {
+        ItemStack face = new ItemStack(Items.ECHO_SHARD);
+        face.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(model));
+        return face.encode(world.getRegistryManager());
     }
 
     private static NbtCompound scale(float by) {
@@ -313,6 +333,16 @@ public final class Portals {
             }
         }
         return -1;
+    }
+
+    /** For the tests: which picture the head at an end of the player's portal shows, or 0. */
+    public static int showing(ServerPlayerEntity player, int which) {
+        for (Portal p : open) {
+            if (p.owner.equals(player.getUuid())) {
+                return p.ends[which].showing;
+            }
+        }
+        return 0;
     }
 
     /** For the tests: the giant head at an end of the player's portal (0 here, 1 home), once it stands. */

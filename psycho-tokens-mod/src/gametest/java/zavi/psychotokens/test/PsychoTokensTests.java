@@ -447,9 +447,18 @@ public class PsychoTokensTests implements FabricGameTest {
         check(zavi.psychotokens.Portals.step(p) && p.getBlockPos().getManhattanDistance(bed) <= 3, "the opener goes through as well");
 
         ctx.waitAndRun(3, () -> {
-            // The giant head stands at the end where it was opened (that part of the world is loaded).
+            // The giant head stands at the end where it was opened (that part of the world is loaded), mouth still shut.
             var head = zavi.psychotokens.Portals.head(p, 0);
             check(head != null && !head.isRemoved() && head.getType() == EntityType.ITEM_DISPLAY, "the giant head should stand where the portal was opened");
+            check(zavi.psychotokens.Portals.showing(p, 0) == Warp.Kind.PORTAL.model, "the mouth starts shut");
+        });
+        ctx.waitAndRun(zavi.psychotokens.Portals.MOUTH_TICKS + 5, () -> {
+            var head = zavi.psychotokens.Portals.head(p, 0);
+            check(head != null && !head.isRemoved() && zavi.psychotokens.Portals.showing(p, 0) == zavi.psychotokens.Portals.OPEN_MOUTH_MODEL,
+                    "the mouth should open on the abyss a moment after the portal appears");
+            var stack = ((net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) head).getStackReference(0).get();
+            var model = stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);
+            check(model != null && model.value() == zavi.psychotokens.Portals.OPEN_MOUTH_MODEL, "the head itself should carry the open-mouth picture");
             // Closing takes the heads away and the way with them.
             zavi.psychotokens.Portals.closeAll(world.getServer());
             check(head.isRemoved() && zavi.psychotokens.Portals.ticksLeft(p) == -1, "closing removes the head");
