@@ -19,7 +19,7 @@ import (
 )
 
 // Managing the host's own pack from the Share tab: finding newer versions
-// of its mods on Modrinth, and adding mods (with what they require) by
+// of its mods on Modrinth (and of Psycho Tokens, see psychotokens.go), and adding mods (with what they require) by
 // searching Modrinth. Everything is looked up for the pack's own Minecraft
 // version and mod loader.
 
@@ -182,6 +182,13 @@ func (a *App) modUpdates() ([]ModUpdate, error) {
 		}
 		out = append(out, up)
 	}
+	pt, err := psychoTokensUpdate(c)
+	if err != nil {
+		return nil, err
+	}
+	if pt != nil {
+		out = append(out, *pt)
+	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].File) < strings.ToLower(out[j].File) })
 	a.mu.Lock()
 	a.modUpdateCache = out
@@ -190,9 +197,9 @@ func (a *App) modUpdates() ([]ModUpdate, error) {
 }
 
 // downloadMod fetches a mod jar into the pack's mods folder, keeping it only
-// if it matches the hash Modrinth gave for it.
+// if it matches the hash published for it.
 func downloadMod(gameDir, name, src, wantSHA512 string) error {
-	if !modSourceOK(src) || !modFileRe.MatchString(name) {
+	if !(modSourceOK(src) || psychoTokensSourceOK(src)) || !modFileRe.MatchString(name) {
 		return fmt.Errorf("%s is not something this can safely download", name)
 	}
 	dir := filepath.Join(gameDir, "mods")
@@ -215,7 +222,7 @@ func downloadMod(gameDir, name, src, wantSHA512 string) error {
 		err = cerr
 	}
 	if err == nil && hex.EncodeToString(h.Sum(nil)) != wantSHA512 {
-		err = fmt.Errorf("%s did not match what Modrinth lists (corrupt download)", name)
+		err = fmt.Errorf("%s did not match what was published (corrupt download)", name)
 	}
 	if err != nil {
 		os.Remove(tmp)

@@ -11,6 +11,8 @@ A small Fabric mod for Minecraft 1.21.1, made for The Psychos server.
 
 The ready-made file is in [`release/`](release/). Put it in the pack's `mods` folder and restart the server. It needs Fabric API, which the pack already has.
 
+**Updating:** in The Psychos launcher (0.26.0 or newer), Share → Check for updates lists a new Psycho Tokens version alongside the Modrinth updates. Press Update, then restart the server from the Server tab; players get the new version the next time they press Play.
+
 ## Settings
 
 `config/psychotokens.json` in the server folder is created the first time the server starts with the mod. Edit it and run `/psychotokens reload` (or restart the server).
@@ -45,4 +47,4 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 
 ## Building and testing
 
-`gradle build` makes the jar in `build/libs`. `gradle runGametest` starts a headless test server and runs the tests in `src/gametest`: a simulated player earning tokens from kills, buying from the shop, and trying every kind of click to take items without paying or to push items into the shop.
+`gradle build` makes the jar in `build/libs`. `./release.sh` builds and tests it, then puts it in `release/` along with `latest.json`, which the launcher reads to offer the update. `gradle runGametest` starts a headless test server and runs the tests in `src/gametest`: a simulated player earning tokens from kills, buying from the shop, and trying every kind of click to take items without paying or to push items into the shop.

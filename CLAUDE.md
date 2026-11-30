@@ -5,7 +5,7 @@ Notes for whoever (or whichever Claude session) works on this repository next. T
 - **The launcher** (repository root): a Windows program, written in Go.
 - **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
 
-They are independent. The mod works with any launcher version; the only link is that the launcher's Give dialog knows the mod's two special items (see `items.go`).
+They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's two special items (see `items.go`), and Share → "Check for updates" offers a newer Psycho Tokens jar by reading `psycho-tokens-mod/release/latest.json` on GitHub (see `psychotokens.go`).
 
 The owner is Zavi (GitHub `zykros`). They are not a programmer: explain things in plain words, say what was and was not tested, and give download links.
 
@@ -32,6 +32,7 @@ Where things are:
 | `ui.html` | The whole interface |
 | `sync.go`, `pack.go`, `host.go` | Pack manifest, sharing, syncing |
 | `mods.go`, `modcheck.go`, `modlog.go` | Update/add/remove/restore mods; compatibility check; Discord mod list |
+| `psychotokens.go` | Offers new Psycho Tokens versions in the Share tab's update check |
 | `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
 | `players.go`, `playerrestore.go`, `deaths.go`, `items.go` | Players view: actions, restore from backup, death points, give |
 | `backup.go`, `props.go`, `moreprops.go` | World backups, `server.properties` |
@@ -96,7 +97,9 @@ gradle runGametest build --no-daemon -q
 
 That starts a headless game-test server and runs `src/gametest` with a simulated player. Read `build/gametest-report.xml` for failure messages. A simulated player cannot be hurt and is not in the server's player list, so test rules through their events rather than through health.
 
-To release a mod version: bump `mod_version` in `gradle.properties`, build, replace the jar in `release/`, update the README, commit and push. The owner downloads it from `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tokens-mod/release/psychotokens-X.Y.Z.jar` and swaps it in the pack's `mods` folder by hand.
+To release a mod version: bump `mod_version` in `gradle.properties`, run `./release.sh` (builds, runs the game tests, puts the jar in `release/` and writes `release/latest.json`), update the README, commit and push to `main`. The jar and `latest.json` must land in the same push.
+
+How it reaches everyone: the owner opens Share → Check for updates in the launcher, which lists the new Psycho Tokens next to Modrinth updates; Update swaps the jar in the pack (Undo works). Restarting the server from the Server tab copies it to the server; players get it on their next Play. The direct link still works for doing it by hand: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tokens-mod/release/psychotokens-X.Y.Z.jar`. Launchers before 0.26.0 do not offer it.
 
 What cannot be tested here: anything visual in a game client (how the windows, pictures and beam look, that right-click opens the shop). Ask the owner to try those.
 
