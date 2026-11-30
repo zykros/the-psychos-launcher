@@ -141,6 +141,7 @@ type ModUpdate struct {
 	Size    int64  `json:"size"`
 
 	url, sha512 string
+	requires    []string // Modrinth projects the newer version needs
 }
 
 // modUpdates asks Modrinth which of the pack's mods have a newer version for
@@ -172,8 +173,14 @@ func (a *App) modUpdates() ([]ModUpdate, error) {
 		if !modSourceOK(f.URL) || !modFileRe.MatchString(f.Filename) || len(f.Hashes["sha512"]) != 128 {
 			continue
 		}
-		out = append(out, ModUpdate{File: strings.TrimPrefix(mods[h].Path, "mods/"), From: cur.VersionNumber, To: newer.VersionNumber,
-			NewFile: f.Filename, Size: f.Size, url: f.URL, sha512: f.Hashes["sha512"]})
+		up := ModUpdate{File: strings.TrimPrefix(mods[h].Path, "mods/"), From: cur.VersionNumber, To: newer.VersionNumber,
+			NewFile: f.Filename, Size: f.Size, url: f.URL, sha512: f.Hashes["sha512"]}
+		for _, d := range newer.Dependencies {
+			if d.Type == "required" && projectIDRe.MatchString(d.ProjectID) {
+				up.requires = append(up.requires, d.ProjectID)
+			}
+		}
+		out = append(out, up)
 	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].File) < strings.ToLower(out[j].File) })
 	a.mu.Lock()
@@ -281,6 +288,37 @@ func (a *App) applyModUpdates(files []string, pr Progress) ([]string, error) {
 	a.mu.Lock()
 	a.modUpdateCache = nil
 	a.mu.Unlock()
+	// A newer version can need a mod the old one did not (a library its
+	// author has since split out). Bring those in, as adding the mod would.
+	needed := map[string]string{} // project -> the update that needs it
+	for _, u := range todo {
+		for _, dep := range u.requires {
+			needed[dep] = u.NewFile
+		}
+	}
+	if len(needed) > 0 {
+		if _, mods, err := a.hostMods(); err == nil {
+			if installed, err := a.installedProjects(mods); err == nil {
+				for dep, by := range needed {
+					if installed[dep] != "" {
+						continue
+					}
+					added, err := a.addMod(dep, Progress{})
+					if err != nil {
+						pr.log("%s now needs another mod that could not be added (%v). Add it yourself or undo the update.", by, err)
+						continue
+					}
+					for _, f := range added {
+						pr.log("Added %s, which %s now needs", f, by)
+						installed[dep] = f
+					}
+					if _, mods, err = a.hostMods(); err == nil { // what it brought with it
+						installed, _ = a.installedProjects(mods)
+					}
+				}
+			}
+		}
+	}
 	return done, nil
 }
 

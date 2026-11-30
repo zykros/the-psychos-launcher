@@ -36,6 +36,8 @@ Besides `mods`, you can also share `config`, `resourcepacks` and `shaderpacks`. 
 - **Check for updates** asks Modrinth which of your mods have a newer version for your Minecraft version and loader, and lists them. **Update** replaces one, **Update all** replaces every one. Mods that are not from Modrinth are left alone.
 - **Add a mod** searches Modrinth for mods that fit your pack. **Add** downloads the newest release into your `mods` folder, together with any mods it requires that you do not have yet.
 
+**Will it start?** Every Fabric mod states which other mods it needs and which it cannot run with. The launcher reads those statements across your whole pack and, when they are not met, shows a red box in step 2 saying so in plain words, for example "Xaero's Minimap 26.6.0 does not work with Open Parties and Claims older than 0.32.4, and your pack has 0.31.6". It checks when you open the Share tab and after every change to the mods, and the server console repeats the warning when you start the server. An update whose newer version needs a mod the old one did not also brings that mod in by itself. The check stays quiet about anything it cannot read, so an empty box is a good sign but not a guarantee.
+
 A modpack is tested with the exact versions it came with, and newer versions of its mods do not always work together, so update one at a time where you can. Two ways back if an update breaks the game:
 
 - **Undo last update** (beside *Check for updates*) puts back the versions the most recent update replaced. They are kept in `mods-before-update` in the pack folder until the next update.

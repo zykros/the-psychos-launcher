@@ -401,6 +401,12 @@
         <div class="extra-head"><b id="h-restore-title" style="margin-right:auto"></b><button class="primary" id="h-restore">Restore the pack's versions</button></div>
         <p class="dim small">Puts those mods back to the versions the pack was made with. Use this if the game or server stopped working after updating mods. The newer files are moved to mods-replaced, and mods you added yourself stay.</p>
       </div>
+      <div class="extra" id="h-prob-box" hidden style="margin-top:12px;border-color:var(--bad)">
+        <div class="extra-head"><b id="h-prob-title" style="color:var(--bad)"></b></div>
+        <ul id="h-prob-list" class="small" style="margin:8px 0 0;padding-left:20px;line-height:1.5"></ul>
+        <p class="dim small">Each mod says which other mods it needs and which it cannot run with; these are not met, so neither the game nor the server will start.
+          <span id="h-prob-hint"></span></p>
+      </div>
       <div id="h-preview-out"></div>
       <div id="h-upd-out" hidden>
         <div class="row" style="margin-top:12px"><b id="h-upd-title" style="margin-right:auto"></b><button class="primary" id="h-upd-all" hidden>Update all</button></div>
@@ -701,6 +707,7 @@ function avatar(seed) {
 }
 
 function setTab(name) {
+  if (name === 'share') checkModsFit(false);
   for (const t of ['play', 'share', 'server']) {
     $('view-' + t).hidden = t !== name;
     $('tab-' + t).classList.toggle('on', t === name);
@@ -972,7 +979,7 @@ $('h-restore').onclick = async () => {
 };
 $('h-undo').onclick = async () => {
   if (!confirm('Put back the mod versions from before the last update?')) return;
-  try { const r = await api('host/mod-undo', {}); modUpdates = null; renderModUpdates(); show($('h-msg'), r.note, 'good'); }
+  try { const r = await api('host/mod-undo', {}); modUpdates = null; renderModUpdates(); show($('h-msg'), r.note, 'good'); checkModsFit(true); }
   catch (e) { show($('h-msg'), e.message, 'bad'); }
   $('h-msg').scrollIntoView({ block: 'nearest' });
   refresh();
@@ -1015,6 +1022,19 @@ async function searchMods() {
 }
 $('h-mod-search').onclick = searchMods;
 $('h-mod-q').onkeydown = e => { if (e.key === 'Enter') searchMods(); };
+// Will the pack's mods load together? Checked when the Share tab is
+// shown and after anything that changes the mods.
+let modProblems = [], modCheckAt = 0;
+async function checkModsFit(force) {
+  if (!force && Date.now() - modCheckAt < 15000) return;
+  modCheckAt = Date.now();
+  try { modProblems = await api('host/mod-check'); } catch (e) { return; }
+  const n = modProblems.length;
+  $('h-prob-box').hidden = !n;
+  $('h-prob-title').textContent = n === 1 ? '1 problem will stop the game from starting' : n + ' problems will stop the game from starting';
+  $('h-prob-list').replaceChildren(...modProblems.map(p => el('li', { textContent: p.text })));
+  $('h-prob-hint').textContent = state.modUndo ? 'The quickest way back is Undo last update.' : state.packChanged ? "The quickest way back is Restore the pack's versions." : '';
+}
 // Removing a mod: the pack's jars, narrowed down by typing.
 let installed = null;
 async function loadInstalled() {
@@ -1035,6 +1055,7 @@ function renderInstalled() {
       catch (e) { show($('h-rm-msg'), e.message, 'bad'); }
       loadInstalled();
       if (modHits && modQuery) searchMods();
+      checkModsFit(true);
     };
     return el('div', { className: 'modrow' }, el('div', { className: 'what' }, el('b', { textContent: m.file }), el('span', { textContent: fmtBytes(m.size) })), b);
   }));
@@ -1047,6 +1068,7 @@ $('h-rm-q').oninput = renderInstalled;
 function modsJobDone() {
   if (modHits && modQuery && !$('view-share').hidden) searchMods();
   if ($('h-rm-box').open) loadInstalled();
+  checkModsFit(true);
   renderModUpdates();
 }
 // Folder buttons on the Share tab.

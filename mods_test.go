@@ -316,6 +316,29 @@ func TestRestorePackVersions(t *testing.T) {
 	}
 }
 
+// A newer version that needs a mod the old one did not brings it along.
+func TestUpdateBringsNewRequirements(t *testing.T) {
+	f := newFakeModrinth(t)
+	f.add("config-lib", "1", "config-lib-1.jar", "lib")
+	f.add("jei", "19.51", "jei-19.51.jar", "jei old")
+	f.add("jei", "19.76", "jei-19.76.jar", "jei new", "config-lib")
+	a, game := hostApp(t, f)
+	write(t, filepath.Join(game, "mods", "jei-19.51.jar"), "jei old")
+	if _, err := a.modUpdates(); err != nil {
+		t.Fatal(err)
+	}
+	var log []string
+	if _, err := a.applyModUpdates(nil, Progress{Log: func(s string) { log = append(log, s) }}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, filepath.Join(game, "mods", "config-lib-1.jar")) != "lib" || !exists(filepath.Join(game, "mods", "jei-19.76.jar")) {
+		t.Fatalf("the newly required mod was not added:\n%s", strings.Join(log, "\n"))
+	}
+	if !strings.Contains(strings.Join(log, "\n"), "Added config-lib-1.jar, which jei-19.76.jar now needs") {
+		t.Fatalf("log:\n%s", strings.Join(log, "\n"))
+	}
+}
+
 // Installing a pack again sets aside other versions of the pack's own mods
 // (the way back after an update that broke things), and nothing else.
 func TestSetAsideOtherVersions(t *testing.T) {

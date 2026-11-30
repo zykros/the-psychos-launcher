@@ -442,6 +442,13 @@ func (a *App) startServer() error {
 			}
 		}
 		s.log("Mods on the server: %d of %d (%d files copied, %d removed)", on, len(mods), copied, removed)
+		if problems := checkMods(filepath.Join(dir, "mods")); len(problems) > 0 {
+			s.log("WARNING: the server will probably not start, because some mods do not fit together:")
+			for _, p := range problems {
+				s.log("  - %s", p.Text)
+			}
+			s.log("Fix these on the Share tab (Your mods), then start the server again.")
+		}
 		// A server with no icon of its own gets The Psychos one.
 		if !fileExists(serverIconPath(dir)) {
 			writeFileAtomic(serverIconPath(dir), defaultServerIcon())

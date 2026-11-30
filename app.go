@@ -121,6 +121,7 @@ type App struct {
 	modUpdateCache []ModUpdate              // from the last "check for updates"
 	relays         map[string]*discordRelay // one queue per Discord channel
 	modLogMu       sync.Mutex               // one mod list post at a time
+	modCheck       modCheckCache            // whether the pack\'s mods will load together
 
 	backupBusy    bool
 	backupError   string
@@ -1376,7 +1377,11 @@ func (a *App) uiHandler(token string) http.Handler {
 			if err != nil {
 				return "", err
 			}
-			return a.modsChangedNote(fmt.Sprintf("Updated %s.", plural(len(done), "mod"))), nil
+			note := fmt.Sprintf("Updated %s.", plural(len(done), "mod"))
+			if n := len(a.hostModProblems()); n > 0 {
+				note += fmt.Sprintf(" But %s now stop the game from starting: see the warning under Your mods, or press Undo last update.", plural(n, "problem"))
+			}
+			return a.modsChangedNote(note), nil
 		})
 	})
 	api("host/mod-undo", func(map[string]any) (any, error) {
@@ -1415,6 +1420,7 @@ func (a *App) uiHandler(token string) http.Handler {
 		go a.postModChanges()
 		return map[string]string{"note": a.modsChangedNote("Removed " + file + " (it is in mods-removed in your pack folder).")}, nil
 	})
+	api("host/mod-check", func(map[string]any) (any, error) { return a.hostModProblems(), nil })
 	api("host/mod-search", func(b map[string]any) (any, error) {
 		if _, err := hostCfg(b); err != nil {
 			return nil, err

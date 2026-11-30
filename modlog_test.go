@@ -122,3 +122,16 @@ func TestModListChannel(t *testing.T) {
 	}
 	mu.Unlock()
 }
+
+// With a real pack (opt-in): MODSYNC_CHECK_DIR=/path/to/mods go test -run TestRealModCheck -v .
+func TestRealModCheck(t *testing.T) {
+	dir := os.Getenv("MODSYNC_CHECK_DIR")
+	if dir == "" {
+		t.Skip("set MODSYNC_CHECK_DIR to run")
+	}
+	problems := checkMods(dir)
+	t.Logf("%d problems", len(problems))
+	for _, p := range problems {
+		t.Logf("  %s", p.Text)
+	}
+}
