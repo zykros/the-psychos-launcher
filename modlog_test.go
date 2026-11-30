@@ -61,7 +61,7 @@ func TestModListChannel(t *testing.T) {
 
 	a.set.Webhooks = map[string]string{"mods": discord.URL, "chat": discord.URL + "/chat"}
 	a.postModChanges()
-	first := take(2)
+	first := take(1)
 	if !strings.Contains(first, "3 mods") || !strings.Contains(first, "lithium-0.13.jar\noldgrave-1.jar\nsodium-0.5.jar") {
 		t.Fatalf("the first post should be the whole list:\n%s", first)
 	}
@@ -80,11 +80,21 @@ func TestModListChannel(t *testing.T) {
 	a.postModChanges() // in the middle of a change: wait
 	a.job.Running = false
 	a.postModChanges()
-	change := take(2)
-	for _, want := range []string{"1 added, 1 removed, 1 updated. Now 3 mods", "+ universal-graves-3.4.jar", "- oldgrave-1.jar", "- lithium-0.13.jar\n+ lithium-0.15.jar   (updated)", "Full list:", "```diff"} {
+	change := take(1)
+	for _, want := range []string{"1 added, 1 removed, 1 updated. Now 3 mods", "+ universal-graves-3.4.jar", "- oldgrave-1.jar", "- lithium-0.13.jar\n+ lithium-0.15.jar   (updated)", "```diff"} {
 		if !strings.Contains(change, want) {
 			t.Fatalf("missing %q in:\n%s", want, change)
 		}
+	}
+	if strings.Contains(change, "sodium-0.5.jar") {
+		t.Fatalf("a change should not repeat the whole list:\n%s", change)
+	}
+	// The whole list again only when asked for.
+	if err := a.postModList(); err != nil {
+		t.Fatal(err)
+	}
+	if full := take(1); !strings.Contains(full, "mod list: 3 mods") || !strings.Contains(full, "lithium-0.15.jar\nsodium-0.5.jar\nuniversal-graves-3.4.jar") {
+		t.Fatalf("full list:\n%s", full)
 	}
 
 	// A long list is split into messages Discord accepts, losing nothing.

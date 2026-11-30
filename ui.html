@@ -1136,7 +1136,7 @@ const hookKinds = [
   ['commands', 'All commands', 'Every command used, with who used it'],
   ['advancements', 'Achievements', 'Advancements, goals and challenges players complete'],
   ['deaths', 'Deaths', 'Who died and how'],
-  ['mods', 'Mod list', "Your pack's mod list, and what was added, removed or updated every time it changes"],
+  ['mods', 'Mod list', "What was added, removed or updated every time your pack's mods change. The full list is posted once at the start, and again whenever you press Post full list"],
 ];
 for (const [kind, title, what] of hookKinds) {
   const state_ = el('span', { className: 'dim small', id: 'hk-state-' + kind });
@@ -1164,10 +1164,23 @@ for (const [kind, title, what] of hookKinds) {
     try { await api('server/discord', { webhook: '', kind }); show(msg, 'Removed.', 'good'); } catch (e) { show(msg, e.message, 'bad'); }
     refresh();
   };
+  const buttons = [input, save, test];
+  if (kind === 'mods') {
+    // Changes are posted by themselves; the whole list only when asked.
+    const full = el('button', { className: 'ghost', textContent: 'Post full list', id: 'hk-full' });
+    full.onclick = async () => {
+      full.disabled = true;
+      try { await api('server/discord-modlist', {}); show(msg, 'The full mod list is on its way to the channel.', 'good'); }
+      catch (err) { show(msg, err.message, 'bad'); }
+      refresh();
+    };
+    buttons.push(full);
+  }
+  buttons.push(clear);
   const row = el('div', { className: 'hookrow' },
     el('div', { className: 'hookhead' }, el('b', { textContent: title }), state_),
     el('div', { className: 'dim small', textContent: what }),
-    el('div', { className: 'row' }, input, save, test, clear), msg);
+    el('div', { className: 'row' }, ...buttons), msg);
   $('hooks').append(row);
 }
 function renderDiscord() {
@@ -1177,6 +1190,7 @@ function renderDiscord() {
     st.textContent = h.set ? 'Connected (webhook ending ' + h.hint + ')' : (kind !== 'commands' && kind !== 'mods' && kind !== 'chat' && chatSet ? 'Goes to the Chat channel' : 'Not set up');
     st.style.color = h.set ? 'var(--lime)' : '';
     $('hk-test-' + kind).disabled = !h.set;
+    if (kind === 'mods') $('hk-full').disabled = !h.set;
     $('hk-clear-' + kind).hidden = !h.set;
     $('hk-in-' + kind).placeholder = h.set ? 'Paste a new address to replace the saved one' : 'Paste the webhook address';
     const msg = $('hk-msg-' + kind);

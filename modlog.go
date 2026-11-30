@@ -4,6 +4,7 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,9 +14,9 @@ import (
 	"time"
 )
 
-// The mod list channel: a Discord channel that always has the pack's
-// current mod list, and a note of what was added, removed or updated each
-// time the mods change. The launcher compares the mods folder with what it
+// The mod list channel: a Discord channel that gets the pack's mod list
+// when it is first set (and again whenever the host asks), and after that
+// a note of what was added, removed or updated each time the mods change. The launcher compares the mods folder with what it
 // last posted, so changes made by hand in the folder are reported as well
 // as the ones made from the Share tab.
 
@@ -101,14 +102,20 @@ func diffMods(before, after []string) ModChange {
 	return c
 }
 
-// modMessages words a change and the full list as Discord messages, split
-// to fit Discord's size limit.
-func modMessages(packName string, c ModChange, files []string, first bool) []string {
+// modMessages words what to post as Discord messages, split to fit
+// Discord's size limit: the whole list (the first time, or when the host
+// asks for it), or otherwise just what changed.
+func modMessages(packName string, c ModChange, files []string, full bool) []string {
 	var out []string
 	clean := func(s string) string { return strings.ReplaceAll(s, "`", "'") }
-	if first {
-		out = append(out, fmt.Sprintf("📦 **%s** — keeping the mod list here from now on. %d mods:", packName, len(files)))
-	} else {
+	if full {
+		names := make([]string, len(files))
+		for i, f := range files {
+			names[i] = clean(f)
+		}
+		return chunk(fmt.Sprintf("📦 **%s** mod list: %d mods.", packName, len(files)), "", names)
+	}
+	{
 		lines := []string{}
 		for _, f := range c.Added {
 			lines = append(lines, "+ "+clean(f))
@@ -123,15 +130,30 @@ func modMessages(packName string, c ModChange, files []string, first bool) []str
 			packName, len(c.Added), len(c.Removed), len(c.Updated), len(files))
 		out = append(out, chunk(head, "diff", lines)...)
 	}
-	names := make([]string, len(files))
-	for i, f := range files {
-		names[i] = clean(f)
+	return out
+}
+
+// postModList posts the whole mod list to the mod list channel now,
+// because the host asked for it.
+func (a *App) postModList() error {
+	a.mu.Lock()
+	c, hook := a.set.Host, a.set.Webhooks["mods"]
+	a.mu.Unlock()
+	if hook == "" {
+		return errors.New("save a webhook address for the mod list first")
 	}
-	head := ""
-	if !first {
-		head = "Full list:"
+	if c.GameDir == "" {
+		return errors.New("set up your pack on the Share tab first")
 	}
-	return append(out, chunk(head, "", names)...)
+	a.postModChanges() // anything not yet reported goes first
+	name := c.Name
+	if name == "" {
+		name = "The pack"
+	}
+	for _, msg := range modMessages(name, ModChange{}, listModFiles(c.GameDir), true) {
+		a.toDiscord(gameEvent{Kind: "mods", Text: msg})
+	}
+	return nil
 }
 
 // chunk puts lines into code blocks of a size Discord accepts, the first

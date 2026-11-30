@@ -1083,6 +1083,7 @@ func (a *App) uiHandler(token string) http.Handler {
 		go func() { time.Sleep(200 * time.Millisecond); a.postModChanges() }()
 		return map[string]any{"saved": saved, "unclear": unclear}, a.save()
 	})
+	api("server/discord-modlist", func(map[string]any) (any, error) { return nil, a.postModList() })
 	api("server/discord-test", func(b map[string]any) (any, error) {
 		kind := str(b, "kind")
 		what := map[string]string{
