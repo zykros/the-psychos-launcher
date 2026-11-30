@@ -70,7 +70,7 @@ public class PsychoTokens implements ModInitializer {
         });
 
         // Using a token (right-click with it in hand) opens the shop; using
-        // a warp opens its window.
+        // a warp uses it (or, for Psycho Death, opens the list to choose from).
         UseItemCallback.EVENT.register((player, world, hand) -> {
             ItemStack held = player.getStackInHand(hand);
             boolean token = Tokens.isToken(held);
@@ -82,7 +82,7 @@ public class PsychoTokens implements ModInitializer {
                 if (token) {
                     openShop(sp);
                 } else {
-                    openWarp(sp, warp);
+                    useWarp(sp, warp);
                 }
             }
             return TypedActionResult.success(held);
@@ -174,34 +174,34 @@ public class PsychoTokens implements ModInitializer {
                                 })));
     }
 
-    public static void openWarp(ServerPlayerEntity player, Warp.Kind kind) {
-        if (kind == Warp.Kind.PORTAL) {
-            String no = Portals.whyNot(player);
-            player.openHandledScreen(new SimpleNamedScreenHandlerFactory((syncId, inventory, p) -> no != null
-                    ? new ConfirmHandler(syncId, inventory, no)
-                    : new ConfirmHandler(syncId, inventory, net.minecraft.item.Items.ENDER_EYE, Formatting.LIGHT_PURPLE, "Open a portal to your home",
-                            java.util.List.of("Between here and " + player.getSpawnPointPosition().toShortString() + ".", "Anyone can walk through, both ways.", "It closes after 5 minutes."), Portals::open),
-                    Text.literal("Psycho Portal")));
-            return;
+    /** How long after using a warp another cannot be used, so holding the button down does not burn through a stack. */
+    public static final int USE_GAP_TICKS = 30;
+
+    /**
+     * A warp was right-clicked. Psycho Home, Portal and Summon have nothing
+     * to choose, so they act at once. Psycho Death opens the list of death
+     * points to pick from. Returns whether a warp was used up.
+     */
+    public static boolean useWarp(ServerPlayerEntity player, Warp.Kind kind) {
+        var cooldowns = player.getItemCooldownManager();
+        if (cooldowns.isCoolingDown(net.minecraft.item.Items.ECHO_SHARD)) {
+            return false;
         }
-        if (kind == Warp.Kind.SUMMON) {
-            java.util.List<ServerPlayerEntity> others = Summons.others(player);
-            player.openHandledScreen(new SimpleNamedScreenHandlerFactory((syncId, inventory, p) -> others.isEmpty()
-                    ? new ConfirmHandler(syncId, inventory, "Nobody else is online to summon.")
-                    : new ConfirmHandler(syncId, inventory, net.minecraft.item.Items.BELL, Formatting.GOLD, "Summon everyone here",
-                            java.util.List.of(others.size() + (others.size() == 1 ? " player" : " players") + " will be asked to join you.", "Each one answers yes or no."),
-                            sp -> Summons.cast(sp, Summons.others(sp)) > 0),
-                    Text.literal("Psycho Summon")));
-            return;
-        }
-        if (kind == Warp.Kind.HOME) {
+        if (kind == Warp.Kind.DEATH) {
+            java.util.List<Deaths.Point> points = Deaths.list(player);
             player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, inventory, p) -> new HomeHandler(syncId, inventory), Text.literal("Psycho Home")));
-            return;
+                    (syncId, inventory, p) -> new DeathHandler(syncId, inventory, points), Text.literal("Psycho Death: which death point?")));
+            return false;
         }
-        java.util.List<Deaths.Point> points = Deaths.list(player);
-        player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                (syncId, inventory, p) -> new DeathHandler(syncId, inventory, points), Text.literal("Psycho Death: which death point?")));
+        boolean used = switch (kind) {
+            case HOME -> Warp.toHome(player);
+            case PORTAL -> Portals.open(player);
+            case SUMMON -> Summons.cast(player, Summons.others(player)) > 0;
+            default -> false;
+        };
+        // Also after a refusal, so the reason is not repeated down the chat while the button is held.
+        cooldowns.set(net.minecraft.item.Items.ECHO_SHARD, used ? USE_GAP_TICKS : 10);
+        return used;
     }
 
     public static void openShop(ServerPlayerEntity player) {

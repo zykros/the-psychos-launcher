@@ -90,7 +90,8 @@ public final class Warp {
         for (String line : kind.lore) {
             lore.add(Text.literal(line).styled(s -> s.withColor(Formatting.GRAY).withItalic(false)));
         }
-        lore.add(Text.literal("Right-click to use. Used up when you go.").styled(s -> s.withColor(Formatting.YELLOW).withItalic(false)));
+        String how = kind == Kind.DEATH ? "Right-click to choose where. Used up when you go." : "Right-click to use it at once. Used up when you do.";
+        lore.add(Text.literal(how).styled(s -> s.withColor(Formatting.YELLOW).withItalic(false)));
         stack.set(DataComponentTypes.LORE, new LoreComponent(lore));
         stack.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(kind.model));
         stack.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
