@@ -87,6 +87,7 @@ Design decisions:
 - **Pictures are optional extras.** The jar carries textures and overrides the two vanilla item models, selected by `custom_model_data` 7701 (token) and 7702 (warp). Players who have the jar (the launcher's sync gives it to everyone) see them.
 - Shops and menus are chest windows whose slots cannot be taken from (`MenuHandler`).
 - The beam over a dropped token is server-sent particles.
+- Tokens and warps cannot be used as recipe ingredients (`NoCrafting` and the two mixins). A mixin that targets an overloaded method must name it with its full descriptor: by name alone it passes the game tests but only one overload is hooked in the released jar. Check `psychotokens-refmap.json` inside the jar after adding one.
 - Settings live in `config/psychotokens.json`; `configVersion` lets a new version add an offer to an existing file once.
 
 Build and test (from `psycho-tokens-mod/`):
@@ -103,7 +104,7 @@ How it reaches everyone: the owner opens Share → Check for updates in the laun
 
 What cannot be tested here: anything visual in a game client (how the windows, pictures and beam look, that right-click opens the shop). Ask the owner to try those.
 
-Known rough edges the owner has been told about: tokens can be used in recipes as nuggets; piglins may pick up dropped tokens; warping to a player does not ask them first.
+Known rough edges the owner has been told about: piglins may pick up dropped tokens; warping to a player does not ask them first.
 
 ## The cloud environment
 

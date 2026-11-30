@@ -41,7 +41,7 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 - Updating from an earlier version puts the warp on sale by itself, once, at the top of your shop; your other offers are left as they are. Change its price or remove it in the settings file like any other offer.
 
 - Tokens are carried, not banked: they sit in your inventory and drop on death like any other item.
-- A token is a gold nugget underneath, so nine of them in a crafting grid make a gold ingot. Don't.
+- A token is a gold nugget underneath and a warp is an echo shard, but neither can be crafted away: no recipe works while one of them is among the ingredients (so nine tokens do not make a gold ingot, and warps do not make a recovery compass). Plain nuggets and shards craft as usual.
 - The picture is attached to the gold nugget's model, so a resource pack that replaces that model would put the nugget look back on the token.
 - Anyone who can use `/give` with item data could make tokens; that is operators only.
 

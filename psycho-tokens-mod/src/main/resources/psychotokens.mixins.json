@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "zavi.psychotokens.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["IngredientMixin", "RecipeManagerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

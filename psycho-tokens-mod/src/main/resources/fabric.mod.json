@@ -9,6 +9,7 @@
   "icon": "assets/psychotokens/icon.png",
   "environment": "*",
   "entrypoints": { "main": ["zavi.psychotokens.PsychoTokens"] },
+  "mixins": ["psychotokens.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",

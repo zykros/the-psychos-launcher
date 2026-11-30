@@ -283,4 +283,71 @@ public class PsychoTokensTests implements FabricGameTest {
         nugget.discard();
         ctx.complete();
     }
+
+    private static ItemStack crafted(TestContext ctx, ItemStack... grid) {
+        var stacks = new ArrayList<ItemStack>();
+        for (int i = 0; i < 9; i++) {
+            stacks.add(i < grid.length ? grid[i].copyWithCount(1) : ItemStack.EMPTY);
+        }
+        var input = net.minecraft.recipe.input.CraftingRecipeInput.create(3, 3, stacks);
+        var world = ctx.getWorld();
+        return world.getRecipeManager().getFirstMatch(net.minecraft.recipe.RecipeType.CRAFTING, input, world)
+                .map(r -> r.value().craft(input, world.getRegistryManager())).orElse(ItemStack.EMPTY);
+    }
+
+    private static ItemStack[] grid(ItemStack eight, ItemStack middle) {
+        ItemStack[] g = new ItemStack[9];
+        java.util.Arrays.fill(g, eight);
+        g[4] = middle;
+        return g;
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void tokensAndWarpsCannotBeCraftedAway(TestContext ctx) {
+        ItemStack nugget = new ItemStack(Items.GOLD_NUGGET), token = Tokens.create(1);
+        ItemStack shard = new ItemStack(Items.ECHO_SHARD), warp = Warp.create(1);
+
+        // The ordinary items still craft as they always did.
+        check(crafted(ctx, grid(nugget, nugget)).isOf(Items.GOLD_INGOT), "nine plain nuggets should still make an ingot");
+        check(crafted(ctx, grid(nugget, new ItemStack(Items.CARROT))).isOf(Items.GOLDEN_CARROT), "plain nuggets should still make a golden carrot");
+        check(crafted(ctx, grid(shard, new ItemStack(Items.COMPASS))).isOf(Items.RECOVERY_COMPASS), "plain echo shards should still make a recovery compass");
+
+        // Tokens and warps do not, alone or mixed in with the real thing.
+        check(crafted(ctx, grid(token, token)).isEmpty(), "nine tokens must not make an ingot");
+        check(crafted(ctx, grid(nugget, token)).isEmpty(), "one token among nuggets must not be used up");
+        check(crafted(ctx, grid(token, new ItemStack(Items.CARROT))).isEmpty(), "tokens must not make a golden carrot");
+        check(crafted(ctx, grid(token, new ItemStack(Items.MELON_SLICE))).isEmpty(), "tokens must not make a glistering melon");
+        check(crafted(ctx, grid(warp, new ItemStack(Items.COMPASS))).isEmpty(), "warps must not make a recovery compass");
+        check(crafted(ctx, grid(shard, new ItemStack(Items.COMPASS))[0], warp).isEmpty(), "a warp is not an ingredient of anything");
+
+        var world = ctx.getWorld();
+        var tokens = new ArrayList<ItemStack>();
+        for (int i = 0; i < 9; i++) {
+            tokens.add(Tokens.create(1));
+        }
+        var input = net.minecraft.recipe.input.CraftingRecipeInput.create(3, 3, tokens);
+        check(world.getRecipeManager().getAllMatches(net.minecraft.recipe.RecipeType.CRAFTING, input, world).isEmpty(), "no recipe at all should match tokens");
+
+        var nuggets = net.minecraft.recipe.Ingredient.ofItems(Items.GOLD_NUGGET);
+        check(nuggets.test(nugget) && !nuggets.test(token), "a token should not count as a gold nugget ingredient");
+        var shards = net.minecraft.recipe.Ingredient.ofItems(Items.ECHO_SHARD);
+        check(shards.test(shard) && !shards.test(warp), "a warp should not count as an echo shard ingredient");
+
+        // And at a real crafting table: the result slot stays empty.
+        ServerPlayerEntity p = FakePlayer.get(world);
+        p.getInventory().clear();
+        var table = new net.minecraft.screen.CraftingScreenHandler(1, p.getInventory(),
+                net.minecraft.screen.ScreenHandlerContext.create(world, ctx.getAbsolutePos(new BlockPos(1, 2, 1))));
+        for (int slot = 1; slot <= 9; slot++) {
+            table.getSlot(slot).setStack(new ItemStack(Items.GOLD_NUGGET));
+        }
+        table.onContentChanged(null);
+        check(table.getSlot(0).getStack().isOf(Items.GOLD_INGOT), "the table should offer an ingot for nuggets, got " + table.getSlot(0).getStack());
+        for (int slot = 1; slot <= 9; slot++) {
+            table.getSlot(slot).setStack(Tokens.create(1));
+        }
+        table.onContentChanged(null);
+        check(table.getSlot(0).getStack().isEmpty(), "the table must offer nothing for tokens, got " + table.getSlot(0).getStack());
+        ctx.complete();
+    }
 }
