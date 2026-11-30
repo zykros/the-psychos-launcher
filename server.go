@@ -586,7 +586,7 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 					}
 					s.mu.Unlock()
 					if first {
-						a.toDiscord(gameEvent{Text: "🟢 The server is online"})
+						a.toDiscord(gameEvent{Kind: "status", Text: "🟢 The server is online"})
 					}
 				}
 				if m := consoleLineRe.FindStringSubmatch(line); m != nil {
@@ -615,7 +615,7 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 		s.status, s.keeper, s.online = serverStopped, nil, nil
 		s.mu.Unlock()
 		if wasUp {
-			a.toDiscord(gameEvent{Text: "🔴 The server has stopped"})
+			a.toDiscord(gameEvent{Kind: "status", Text: "🔴 The server has stopped"})
 		}
 		close(done)
 	}()

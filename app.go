@@ -58,11 +58,12 @@ type settings struct {
 	// Minecraft server run by the host.
 	ServerEULA     bool `json:"serverEula,omitempty"`     // the host agreed to the Minecraft EULA
 	ServerMemoryMB int  `json:"serverMemoryMB,omitempty"` // 0 = choose from the computer's RAM
-	// DiscordWebhook is where the server's chat and events are relayed, if
-	// the host set one. It is a secret: it lets anyone post to that channel.
+	// Webhooks are the Discord channels the server's news is sent to, by
+	// kind (see discordKinds). They are secrets: a webhook address lets
+	// anyone post to its channel.
+	Webhooks map[string]string `json:"webhooks,omitempty"`
+	// The two addresses earlier versions stored; moved into Webhooks on load.
 	DiscordWebhook string `json:"discordWebhook,omitempty"`
-	// CommandWebhook is a second Discord webhook, for a log of every
-	// command used on the server. Also a secret.
 	CommandWebhook string `json:"commandWebhook,omitempty"`
 	// ServerBackupMinutes is how often the world is backed up while the
 	// server runs: 0 = the default (hourly), negative = never.
@@ -118,8 +119,7 @@ type App struct {
 	items          itemCache                // what can be given to players
 	handover       bool                     // restarting into an update: leave the server running
 	modUpdateCache []ModUpdate              // from the last "check for updates"
-	discord        discordRelay
-	cmdDiscord     discordRelay // the command log channel
+	relays         map[string]*discordRelay // one queue per Discord channel
 
 	backupBusy    bool
 	backupError   string
@@ -148,7 +148,30 @@ func newApp() *App {
 	if a.set.MinecraftDir == "" {
 		a.set.MinecraftDir = defaultMinecraftDir()
 	}
+	// Earlier versions had one webhook for everything and one for commands.
+	if a.set.DiscordWebhook != "" || a.set.CommandWebhook != "" {
+		if a.set.Webhooks["chat"] == "" && a.set.DiscordWebhook != "" {
+			a.setHook("chat", a.set.DiscordWebhook)
+		}
+		if a.set.Webhooks["commands"] == "" && a.set.CommandWebhook != "" {
+			a.setHook("commands", a.set.CommandWebhook)
+		}
+		a.set.DiscordWebhook, a.set.CommandWebhook = "", ""
+	}
 	return a
+}
+
+// setHook stores (or with "" forgets) the webhook for a kind of news.
+// The caller holds a.mu.
+func (a *App) setHook(kind, hook string) {
+	if a.set.Webhooks == nil {
+		a.set.Webhooks = map[string]string{}
+	}
+	if hook == "" {
+		delete(a.set.Webhooks, kind)
+	} else {
+		a.set.Webhooks[kind] = hook
+	}
 }
 
 func (a *App) save() error {
@@ -532,28 +555,40 @@ func (a *App) serverDisplayName(fallback string) string {
 // logCommand reports a command someone used to the host's command log
 // channel on Discord, if they set one.
 func (a *App) logCommand(who, command string) {
-	a.mu.Lock()
-	hook, name := a.set.CommandWebhook, a.set.Host.Name
-	a.mu.Unlock()
-	if hook == "" {
-		return
-	}
 	command = strings.ReplaceAll(command, "`", "'") // keep it inside the code formatting
 	if !strings.HasPrefix(command, "/") {
 		command = "/" + command
 	}
-	a.cmdDiscord.send(hook, a.serverDisplayName(name), gameEvent{Text: "**" + who + "** used `" + command + "`"})
+	a.toDiscord(gameEvent{Kind: "commands", Text: "**" + who + "** used `" + command + "`"})
 }
 
-// toDiscord relays one event to the host's Discord channel, if they set one.
-func (a *App) toDiscord(e gameEvent) {
+// relayFor returns the queue for one kind of news; each Discord channel
+// has its own, so a burst in one does not hold up another.
+func (a *App) relayFor(kind string) *discordRelay {
 	a.mu.Lock()
-	hook, name := a.set.DiscordWebhook, a.set.Host.Name
+	defer a.mu.Unlock()
+	if a.relays == nil {
+		a.relays = map[string]*discordRelay{}
+	}
+	if a.relays[kind] == nil {
+		a.relays[kind] = &discordRelay{}
+	}
+	return a.relays[kind]
+}
+
+// toDiscord relays one event to the Discord channel the host chose for
+// that kind of news, if any.
+func (a *App) toDiscord(e gameEvent) {
+	if e.Kind == "" {
+		e.Kind = "chat"
+	}
+	a.mu.Lock()
+	hook, name := hookFor(a.set.Webhooks, e.Kind), a.set.Host.Name
 	a.mu.Unlock()
 	if hook == "" {
 		return
 	}
-	a.discord.send(hook, a.serverDisplayName(name), e)
+	a.relayFor(e.Kind).send(hook, a.serverDisplayName(name), e)
 }
 
 // statusAddresses lists where a joined pack's Minecraft server might answer,
@@ -774,12 +809,19 @@ func (a *App) state() map[string]any {
 	if a.set.Host.ID != "" {
 		srvDir = filepath.Join(a.dir, "server", a.set.Host.ID)
 	}
+	hooks := map[string]any{}
+	for _, k := range discordKinds {
+		h, lastErr := a.set.Webhooks[k], ""
+		if r := a.relays[k]; r != nil {
+			lastErr = r.status()
+		}
+		hooks[k] = map[string]any{"set": h != "", "hint": discordHint(h), "error": lastErr}
+	}
 	server := map[string]any{
 		"status": srvStatus, "log": srvLog, "online": len(a.server.onlineNames()), "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
 		"props":   readServerProps(srvDir, a.set.Host.Name),
 		"backups": listBackups(srvDir), "backupBusy": a.backupBusy, "backupError": a.backupError,
-		"discordSet": a.set.DiscordWebhook != "", "discordHint": discordHint(a.set.DiscordWebhook), "discordError": a.discord.status(),
-		"commandSet": a.set.CommandWebhook != "", "commandHint": discordHint(a.set.CommandWebhook), "commandError": a.cmdDiscord.status(),
+		"hooks":         hooks,
 		"backupMinutes": backupMinutesShown(a.set.ServerBackupMinutes), "keepBackups": keepBackups,
 		"memoryMB": a.set.ServerMemoryMB, "autoMemoryMB": serverMemoryMB(total), "computerMB": total,
 		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
@@ -1002,34 +1044,53 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		return nil, writeFileAtomic(serverIconPath(dir), defaultServerIcon())
 	})
-	// The Discord webhook is saved but never sent back to the page.
+	// Discord webhooks are saved but never sent back to the page.
 	api("server/discord", func(b map[string]any) (any, error) {
-		hook := strings.TrimSpace(str(b, "webhook"))
-		commands := str(b, "kind") == "commands"
+		hook, kind := strings.TrimSpace(str(b, "webhook")), str(b, "kind")
+		if !isDiscordKind(kind) {
+			return nil, errors.New("bad request")
+		}
 		if hook != "" && !validDiscordWebhook(hook) {
 			return nil, errors.New("that is not a Discord webhook address. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL")
 		}
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		if commands {
-			a.set.CommandWebhook = hook
-		} else {
-			a.set.DiscordWebhook = hook
-		}
+		a.setHook(kind, hook)
 		return nil, a.save()
 	})
-	api("server/discord-test", func(b map[string]any) (any, error) {
-		a.mu.Lock()
-		hook, name := a.set.DiscordWebhook, a.set.Host.Name
-		text := "✅ Test message from " + appName + ". Chat from your Minecraft server will appear here."
-		if str(b, "kind") == "commands" {
-			hook, text = a.set.CommandWebhook, "✅ Test message from "+appName+". Every command used on your Minecraft server will be listed here."
+	// Several at once, from a pasted list such as "Deaths: https://...".
+	api("server/discord-list", func(b map[string]any) (any, error) {
+		found, unclear := sortHooks(str(b, "text"))
+		if len(found) == 0 {
+			return nil, errors.New("no webhook addresses were recognised. Put each on its own line with what it is for, for example: Deaths: https://discord.com/api/webhooks/...")
 		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		var saved []string
+		for _, k := range discordKinds {
+			if found[k] != "" {
+				a.setHook(k, found[k])
+				saved = append(saved, k)
+			}
+		}
+		return map[string]any{"saved": saved, "unclear": unclear}, a.save()
+	})
+	api("server/discord-test", func(b map[string]any) (any, error) {
+		kind := str(b, "kind")
+		what := map[string]string{
+			"status":       "When your Minecraft server comes online or stops, it will say so here.",
+			"chat":         "Chat, and players joining and leaving, will appear here.",
+			"commands":     "Every command used on your Minecraft server will be listed here.",
+			"advancements": "Advancements players make will appear here.",
+			"deaths":       "Deaths will be reported here.",
+		}[kind]
+		a.mu.Lock()
+		hook, name := a.set.Webhooks[kind], a.set.Host.Name
 		a.mu.Unlock()
-		if hook == "" {
+		if hook == "" || what == "" {
 			return nil, errors.New("save a webhook address first")
 		}
-		_, err := postDiscord(hook, discordPayload(a.serverDisplayName(name), gameEvent{Text: text}))
+		_, err := postDiscord(hook, discordPayload(a.serverDisplayName(name), gameEvent{Text: "✅ Test message from " + appName + ". " + what}))
 		return nil, err
 	})
 	api("server/restore", func(b map[string]any) (any, error) { return nil, a.restoreBackup(str(b, "name")) })

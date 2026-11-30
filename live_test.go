@@ -98,7 +98,7 @@ func TestLiveDiscord(t *testing.T) {
 	}
 	a := &App{dir: t.TempDir(), scanner: NewScanner()}
 	a.set.Host = HostConfig{ID: "live", Name: "The Psychos"}
-	a.set.DiscordWebhook = hook
+	a.set.Webhooks = map[string]string{"chat": hook}
 	if _, err := postDiscord(hook, discordPayload(a.serverDisplayName("The Psychos"), gameEvent{Text: "✅ Test message from The Psychos launcher. What follows is a made-up sample of what a play session will look like here."})); err != nil {
 		t.Fatalf("test message was not accepted: %v", err)
 	}
@@ -119,16 +119,22 @@ say 'Zavi left the game'
 	}
 	for i := 0; i < 400; i++ { // until the server has ended and every message has gone out
 		st, _ := a.server.snapshot()
-		a.discord.mu.Lock()
-		idle := !a.discord.running && len(a.discord.queue) == 0
-		a.discord.mu.Unlock()
+		idle := true
+		for _, k := range discordKinds {
+			d := a.relayFor(k)
+			d.mu.Lock()
+			idle = idle && !d.running && len(d.queue) == 0
+			d.mu.Unlock()
+		}
 		if st == serverStopped && idle {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if e := a.discord.status(); e != "" {
-		t.Fatalf("a message was not delivered: %s", e)
+	for _, k := range discordKinds {
+		if e := a.relayFor(k).status(); e != "" {
+			t.Fatalf("a message was not delivered: %s", e)
+		}
 	}
 	t.Log("sent: test message, server online, join, chat, advancement, death, leave, server stopped")
 }

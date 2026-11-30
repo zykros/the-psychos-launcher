@@ -111,7 +111,7 @@ func TestServerOutlivesLauncher(t *testing.T) {
 		w.WriteHeader(204)
 	}))
 	defer discord.Close()
-	second.set.CommandWebhook = discord.URL
+	second.set.Webhooks = map[string]string{"commands": discord.URL}
 	if !second.reattachServer() {
 		t.Fatal("the new launcher did not find the running server")
 	}

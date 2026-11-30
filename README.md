@@ -50,16 +50,21 @@ Every download is checked against the hash Modrinth lists for it, and only Modri
 
 ## Discord
 
-The Server tab can send the server's chat, joins, leaves, deaths, advancements and "online/stopped" notices to a Discord channel. In Discord, open the channel's settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, paste it into the **Discord** box on the Server tab, press **Save**, then **Send test**.
+The **Discord** box under Settings on the Server tab sends the server's news to Discord, each kind to a channel of its own:
 
-- It works by reading the server's console, so no mod is added to the pack. It runs only while the server is run from The Psychos.
-- It is one-way: Minecraft to Discord.
-- Game chat cannot ping anyone in Discord (`@everyone` and mentions are shown as plain text).
-- The webhook address is a secret: anyone who has it can post to that channel. It is stored only in the launcher's settings on your computer and is never shown again after saving. If it leaks, delete the webhook in Discord and make a new one.
+| Kind | What is posted |
+| --- | --- |
+| Server status | The server coming online and stopping |
+| Chat, joins and leaves | What players say, and who joins or leaves |
+| All commands | Every command used, with who used it and exactly what they typed |
+| Achievements | Advancements, goals and challenges players complete |
+| Deaths | Who died and how |
 
-### Command log
+For each channel, make a webhook in Discord (channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL), paste it into the matching box and press **Save**, then **Send test**. **Paste several at once** takes a list with one address per line and what it is for (`Deaths: https://…`).
 
-A second box under Settings, **Command log**, takes its own webhook (a separate, private channel is a good idea) and posts every command used on the server: who used it and exactly what they typed. That covers commands players and operators type in the game and the ones you send from the launcher (the console box, and Players actions such as kick, teleport and give). The launcher's own housekeeping, such as saving before a backup, is left out.
+A kind left empty goes to the Chat channel, so a single webhook there still gets status, achievements and deaths. Commands are the exception: they are only sent if they have a channel of their own. The command log covers what players and operators type in the game and what you send from the launcher (the console box, and Players actions such as kick, teleport and give); the launcher's own housekeeping, such as saving before a backup, is left out.
+
+No mod is needed: the launcher reads this from the server's console. It is one-way (game to Discord). The addresses are stored on your computer and never shown again in the window; treat them like passwords, since anyone who has one can post to that channel. Game chat cannot ping `@everyone` or anyone else.
 
 ## Server status on the Play tab
 

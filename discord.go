@@ -32,10 +32,67 @@ func discordHint(u string) string {
 	return "…" + u[len(u)-5:]
 }
 
+// discordKinds are the kinds of news, each of which can go to a Discord
+// channel of its own. A kind with no channel set goes to the chat channel,
+// so one webhook is enough to get everything except commands, which are
+// only ever sent to a channel chosen for them.
+var discordKinds = []string{"status", "chat", "commands", "advancements", "deaths"}
+
+func isDiscordKind(k string) bool {
+	for _, x := range discordKinds {
+		if x == k {
+			return true
+		}
+	}
+	return false
+}
+
+// hookFor picks the webhook a kind of news goes to.
+func hookFor(hooks map[string]string, kind string) string {
+	if h := hooks[kind]; h != "" || kind == "commands" {
+		return h
+	}
+	return hooks["chat"]
+}
+
+// sortHooks reads a pasted list of webhook addresses, one a line with a
+// word saying what it is for ("Deaths: https://..."), and says which kind
+// each belongs to. Lines it cannot place are returned as they were.
+func sortHooks(text string) (found map[string]string, unclear []string) {
+	found = map[string]string{}
+	words := []struct{ kind, re string }{
+		{"commands", `command`}, {"advancements", `achiev|advanc`}, {"deaths", `death|die`},
+		{"status", `status|online|offline|start|stop`}, {"chat", `chat|log ?in|log ?out|join|leave|message`},
+	}
+	urlRe := regexp.MustCompile(`https://\S+`)
+	for _, line := range strings.Split(text, "\n") {
+		u := urlRe.FindString(line)
+		if u == "" {
+			continue
+		}
+		u = strings.TrimRight(u, ".,;)>")
+		label := strings.ToLower(strings.Replace(line, u, "", 1))
+		kind := ""
+		for _, w := range words {
+			if regexp.MustCompile(w.re).MatchString(label) {
+				kind = w.kind
+				break
+			}
+		}
+		if kind == "" || !validDiscordWebhook(u) || found[kind] != "" {
+			unclear = append(unclear, strings.TrimSpace(strings.Replace(line, u, "(address)", 1)))
+			continue
+		}
+		found[kind] = u
+	}
+	return found, unclear
+}
+
 // gameEvent is something worth telling Discord about.
 type gameEvent struct {
 	Player string // set for chat, shown as the message's author
 	Text   string
+	Kind   string // which Discord channel it belongs in (see discordKinds)
 	Died   string // set for a death: who it was
 	Cause  string // and how the console put it ("fell from a high place")
 }
@@ -67,7 +124,7 @@ func (w *chatWatcher) parse(line string) *gameEvent {
 		w.online = map[string]bool{}
 	}
 	if c := chatLineRe.FindStringSubmatch(msg); c != nil {
-		return &gameEvent{Player: c[1], Text: c[2]}
+		return &gameEvent{Kind: "chat", Player: c[1], Text: c[2]}
 	}
 	name, rest, ok := strings.Cut(msg, " ")
 	if !ok || !playerNameRe.MatchString(name) {
@@ -76,10 +133,10 @@ func (w *chatWatcher) parse(line string) *gameEvent {
 	switch {
 	case rest == "joined the game":
 		w.online[name] = true
-		return &gameEvent{Text: "**" + name + "** joined the game"}
+		return &gameEvent{Kind: "chat", Text: "**" + name + "** joined the game"}
 	case rest == "left the game":
 		delete(w.online, name)
-		return &gameEvent{Text: "**" + name + "** left the game"}
+		return &gameEvent{Kind: "chat", Text: "**" + name + "** left the game"}
 	case !w.online[name]:
 		return nil
 	}
@@ -89,9 +146,9 @@ func (w *chatWatcher) parse(line string) *gameEvent {
 		}
 	}
 	if strings.HasPrefix(rest, "has made the advancement ") || strings.HasPrefix(rest, "has completed the challenge ") || strings.HasPrefix(rest, "has reached the goal ") {
-		return &gameEvent{Text: "**" + name + "** " + rest}
+		return &gameEvent{Kind: "advancements", Text: "**" + name + "** " + rest}
 	}
-	return &gameEvent{Text: "**" + name + "** " + rest, Died: name, Cause: rest} // what is left is a death message
+	return &gameEvent{Kind: "deaths", Text: "**" + name + "** " + rest, Died: name, Cause: rest} // what is left is a death message
 }
 
 // discordRelay posts events to a webhook, one at a time and in order.

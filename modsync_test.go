@@ -1765,6 +1765,52 @@ func TestChatWatcher(t *testing.T) {
 	}
 }
 
+// Each kind of news goes to its own channel; without one it goes to the
+// chat channel, except commands, which are never sent anywhere by default.
+func TestDiscordChannels(t *testing.T) {
+	hooks := map[string]string{"chat": "C", "deaths": "D"}
+	for kind, want := range map[string]string{"chat": "C", "deaths": "D", "status": "C", "advancements": "C", "commands": ""} {
+		if got := hookFor(hooks, kind); got != want {
+			t.Errorf("%s goes to %q, want %q", kind, got, want)
+		}
+	}
+	w := &chatWatcher{}
+	kinds := map[string]string{}
+	for _, msg := range []string{"Steve joined the game", "<Steve> hi", "Steve has made the advancement [Stone Age]", "Steve fell from a high place", "Steve left the game"} {
+		if e := w.parse("[12:00:00] [Server thread/INFO]: " + msg); e != nil {
+			kinds[msg] = e.Kind
+		}
+	}
+	if kinds["Steve joined the game"] != "chat" || kinds["<Steve> hi"] != "chat" || kinds["Steve left the game"] != "chat" ||
+		kinds["Steve has made the advancement [Stone Age]"] != "advancements" || kinds["Steve fell from a high place"] != "deaths" {
+		t.Fatalf("kinds = %v", kinds)
+	}
+
+	// A pasted list is sorted by what each line says it is for.
+	hook := func(n string) string {
+		return "https://discord.com/api/webhooks/12345678901234567" + n + "/abcdefghijklmnopqrstuvwxyz0123456789"
+	}
+	found, unclear := sortHooks("1. Server Status: " + hook("1") + "\n2. Chats and logins / logouts: " + hook("2") + "\n3. All commands: " + hook("3") +
+		"\n4. Achievements: " + hook("4") + "\n5. Deaths: " + hook("5") + "\nSomething else: " + hook("6") + "\nDeaths: https://example.com/x\njust words")
+	for kind, n := range map[string]string{"status": "1", "chat": "2", "commands": "3", "advancements": "4", "deaths": "5"} {
+		if found[kind] != hook(n) {
+			t.Errorf("%s = %q", kind, found[kind])
+		}
+	}
+	if len(found) != 5 || len(unclear) != 2 || strings.Contains(strings.Join(unclear, " "), "abcdefghij") {
+		t.Fatalf("found %d, unclear %v", len(found), unclear)
+	}
+
+	// Settings from earlier versions carry over.
+	home := t.TempDir()
+	t.Setenv("MODSYNC_HOME", home)
+	write(t, filepath.Join(home, "settings.json"), `{"discordWebhook":"`+hook("7")+`","commandWebhook":"`+hook("8")+`"}`)
+	a := newApp()
+	if a.set.Webhooks["chat"] != hook("7") || a.set.Webhooks["commands"] != hook("8") || a.set.DiscordWebhook != "" {
+		t.Fatalf("migrated = %v", a.set.Webhooks)
+	}
+}
+
 func TestDiscordRelay(t *testing.T) {
 	var mu sync.Mutex
 	var got []map[string]any
