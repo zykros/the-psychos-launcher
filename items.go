@@ -253,7 +253,7 @@ func (a *App) giveItem(name, item string, count int) (string, error) {
 	if !a.server.onlineNames()[name] {
 		return "", fmt.Errorf("%s is not online", name)
 	}
-	answer, err := a.ask(fmt.Sprintf("give %s %s %d", name, item, count), func(l string) bool {
+	answer, err := a.ask(fmt.Sprintf("give %s %s %d", name, item, count), false, func(l string) bool {
 		return strings.HasPrefix(l, "Gave ") || strings.Contains(l, "Unknown item") || strings.Contains(l, "No player was found") ||
 			strings.Contains(l, "Can't give more than") || strings.Contains(l, "Incorrect argument") || strings.Contains(l, "<--[HERE]")
 	})

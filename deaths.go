@@ -43,7 +43,7 @@ func readDeaths(serverDir string) map[string][]DeathPoint {
 
 // deathLocation asks the running server where a player last died.
 func (a *App) deathLocation(name string) (x, y, z, dim string, err error) {
-	answer, err := a.ask("data get entity "+name+" LastDeathLocation", func(l string) bool {
+	answer, err := a.ask("data get entity "+name+" LastDeathLocation", true, func(l string) bool {
 		return strings.HasPrefix(l, name+" has the following entity data") || strings.HasPrefix(l, "Found no elements matching") || strings.HasPrefix(l, "No entity was found")
 	})
 	if err != nil {

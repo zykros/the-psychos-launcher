@@ -512,6 +512,9 @@ func (a *App) reattachServer() bool {
 	return true
 }
 
+// "Steve issued server command: /give Steve minecraft:diamond 64"
+var issuedCommandRe = regexp.MustCompile(`^([A-Za-z0-9_]{1,16}) issued server command: (.+)$`)
+
 var listReplyRe = regexp.MustCompile(`^There are \d+ of a max(?: of)? \d+ players online: ?(.*)$`)
 
 // followServer reads the server's console from its keeper until the
@@ -586,6 +589,11 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 						a.toDiscord(gameEvent{Text: "🟢 The server is online"})
 					}
 				}
+				if m := consoleLineRe.FindStringSubmatch(line); m != nil {
+					if c := issuedCommandRe.FindStringSubmatch(m[1]); c != nil {
+						a.logCommand(c[1], c[2])
+					}
+				}
 				if strings.Contains(line, "Saved the game") {
 					s.mu.Lock()
 					s.saves++
@@ -615,7 +623,7 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 
 // ask types a command into the console and returns the first line of the
 // server's answer for which pick returns true, waiting a few seconds.
-func (a *App) ask(command string, pick func(line string) bool) (string, error) {
+func (a *App) ask(command string, quiet bool, pick func(line string) bool) (string, error) {
 	s := &a.server
 	ch := make(chan string, 64)
 	s.mu.Lock()
@@ -631,7 +639,11 @@ func (a *App) ask(command string, pick func(line string) bool) (string, error) {
 		}
 		s.mu.Unlock()
 	}()
-	if err := a.serverCommand(command); err != nil {
+	send := a.serverCommand
+	if quiet {
+		send = a.serverCommandQuiet
+	}
+	if err := send(command); err != nil {
 		return "", err
 	}
 	timeout := time.After(6 * time.Second)
@@ -647,8 +659,20 @@ func (a *App) ask(command string, pick func(line string) bool) (string, error) {
 	}
 }
 
-// serverCommand types a line into the server console (for example "op Steve").
+// serverCommand types a line into the server console (for example "op
+// Steve") on the host's behalf, and notes it in the command log.
 func (a *App) serverCommand(line string) error {
+	err := a.serverCommandQuiet(line)
+	if err == nil {
+		a.logCommand("The host (from the launcher)", strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "/")))
+	}
+	return err
+}
+
+// serverCommandQuiet is serverCommand for the launcher's own housekeeping
+// (saving before a backup, asking where someone died), which is not
+// something anyone "used" and stays out of the command log.
+func (a *App) serverCommandQuiet(line string) error {
 	line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "/"))
 	if line == "" || strings.ContainsAny(line, "\r\n") {
 		return errors.New("type a command first")

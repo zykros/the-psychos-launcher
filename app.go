@@ -61,6 +61,9 @@ type settings struct {
 	// DiscordWebhook is where the server's chat and events are relayed, if
 	// the host set one. It is a secret: it lets anyone post to that channel.
 	DiscordWebhook string `json:"discordWebhook,omitempty"`
+	// CommandWebhook is a second Discord webhook, for a log of every
+	// command used on the server. Also a secret.
+	CommandWebhook string `json:"commandWebhook,omitempty"`
 	// ServerBackupMinutes is how often the world is backed up while the
 	// server runs: 0 = the default (hourly), negative = never.
 	ServerBackupMinutes int             `json:"serverBackupMinutes,omitempty"`
@@ -116,6 +119,7 @@ type App struct {
 	handover       bool                     // restarting into an update: leave the server running
 	modUpdateCache []ModUpdate              // from the last "check for updates"
 	discord        discordRelay
+	cmdDiscord     discordRelay // the command log channel
 
 	backupBusy    bool
 	backupError   string
@@ -525,6 +529,22 @@ func (a *App) serverDisplayName(fallback string) string {
 	return defaultServerProps(fallback).Name
 }
 
+// logCommand reports a command someone used to the host's command log
+// channel on Discord, if they set one.
+func (a *App) logCommand(who, command string) {
+	a.mu.Lock()
+	hook, name := a.set.CommandWebhook, a.set.Host.Name
+	a.mu.Unlock()
+	if hook == "" {
+		return
+	}
+	command = strings.ReplaceAll(command, "`", "'") // keep it inside the code formatting
+	if !strings.HasPrefix(command, "/") {
+		command = "/" + command
+	}
+	a.cmdDiscord.send(hook, a.serverDisplayName(name), gameEvent{Text: "**" + who + "** used `" + command + "`"})
+}
+
 // toDiscord relays one event to the host's Discord channel, if they set one.
 func (a *App) toDiscord(e gameEvent) {
 	a.mu.Lock()
@@ -759,6 +779,7 @@ func (a *App) state() map[string]any {
 		"props":   readServerProps(srvDir, a.set.Host.Name),
 		"backups": listBackups(srvDir), "backupBusy": a.backupBusy, "backupError": a.backupError,
 		"discordSet": a.set.DiscordWebhook != "", "discordHint": discordHint(a.set.DiscordWebhook), "discordError": a.discord.status(),
+		"commandSet": a.set.CommandWebhook != "", "commandHint": discordHint(a.set.CommandWebhook), "commandError": a.cmdDiscord.status(),
 		"backupMinutes": backupMinutesShown(a.set.ServerBackupMinutes), "keepBackups": keepBackups,
 		"memoryMB": a.set.ServerMemoryMB, "autoMemoryMB": serverMemoryMB(total), "computerMB": total,
 		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
@@ -984,22 +1005,31 @@ func (a *App) uiHandler(token string) http.Handler {
 	// The Discord webhook is saved but never sent back to the page.
 	api("server/discord", func(b map[string]any) (any, error) {
 		hook := strings.TrimSpace(str(b, "webhook"))
+		commands := str(b, "kind") == "commands"
 		if hook != "" && !validDiscordWebhook(hook) {
 			return nil, errors.New("that is not a Discord webhook address. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL")
 		}
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		a.set.DiscordWebhook = hook
+		if commands {
+			a.set.CommandWebhook = hook
+		} else {
+			a.set.DiscordWebhook = hook
+		}
 		return nil, a.save()
 	})
-	api("server/discord-test", func(map[string]any) (any, error) {
+	api("server/discord-test", func(b map[string]any) (any, error) {
 		a.mu.Lock()
 		hook, name := a.set.DiscordWebhook, a.set.Host.Name
+		text := "✅ Test message from " + appName + ". Chat from your Minecraft server will appear here."
+		if str(b, "kind") == "commands" {
+			hook, text = a.set.CommandWebhook, "✅ Test message from "+appName+". Every command used on your Minecraft server will be listed here."
+		}
 		a.mu.Unlock()
 		if hook == "" {
 			return nil, errors.New("save a webhook address first")
 		}
-		_, err := postDiscord(hook, discordPayload(a.serverDisplayName(name), gameEvent{Text: "✅ Test message from " + appName + ". Chat from your Minecraft server will appear here."}))
+		_, err := postDiscord(hook, discordPayload(a.serverDisplayName(name), gameEvent{Text: text}))
 		return nil, err
 	})
 	api("server/restore", func(b map[string]any) (any, error) { return nil, a.restoreBackup(str(b, "name")) })

@@ -57,6 +57,10 @@ The Server tab can send the server's chat, joins, leaves, deaths, advancements a
 - Game chat cannot ping anyone in Discord (`@everyone` and mentions are shown as plain text).
 - The webhook address is a secret: anyone who has it can post to that channel. It is stored only in the launcher's settings on your computer and is never shown again after saving. If it leaks, delete the webhook in Discord and make a new one.
 
+### Command log
+
+A second box under Settings, **Command log**, takes its own webhook (a separate, private channel is a good idea) and posts every command used on the server: who used it and exactly what they typed. That covers commands players and operators type in the game and the ones you send from the launcher (the console box, and Players actions such as kick, teleport and give). The launcher's own housekeeping, such as saving before a backup, is left out.
+
 ## Server status on the Play tab
 
 Each joined pack shows whether its Minecraft server is online, how many are playing and who, and the server's own icon, checked every few seconds while the launcher is open. It asks the server the same way the game's multiplayer list does.

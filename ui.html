@@ -563,6 +563,19 @@
         </div>
         <div class="msg" id="dc-msg" hidden></div>
       </div>
+      <div class="extra" style="margin:4px 0 14px">
+        <div class="extra-head"><b>Command log</b><span class="dim small" id="cl-state" style="margin-right:auto"></span></div>
+        <p class="dim small">Post every command used on the server to a Discord channel: who used it and exactly what they typed,
+          including the ones you send from this launcher. Make a webhook for the channel (a separate, private channel is a good idea)
+          and paste its address here.</p>
+        <div class="row" style="margin-top:8px">
+          <input type="password" id="cl-hook" placeholder="Paste the webhook address" autocomplete="off" spellcheck="false" aria-label="Discord webhook address for the command log">
+          <button id="cl-save">Save</button>
+          <button class="ghost" id="cl-test">Send test</button>
+          <button class="ghost" id="cl-clear" hidden>Remove</button>
+        </div>
+        <div class="msg" id="cl-msg" hidden></div>
+      </div>
       <label class="field"><span>Server address override (optional). Leave empty and friends' multiplayer list gets your public IP and server port automatically.</span>
         <input type="text" id="srv-address" placeholder="Only if the server is somewhere else, e.g. play.example.com" autocomplete="off" spellcheck="false"></label>
       <label class="field" style="max-width:260px"><span id="srv-mem-label">Memory (GB)</span>
@@ -1111,34 +1124,44 @@ function renderShare() {
   }
 }
 
-// ---- discord ----
+// ---- discord: the chat relay ("dc") and the command log ("cl") ----
+const hooks = [
+  { p: 'dc', kind: '', set: 'discordSet', hint: 'discordHint', err: 'discordError', gone: 'Stop sending to Discord and forget the saved webhook?' },
+  { p: 'cl', kind: 'commands', set: 'commandSet', hint: 'commandHint', err: 'commandError', gone: 'Stop logging commands to Discord and forget the saved webhook?' },
+];
 function renderDiscord() {
   const s = state.server;
-  $('dc-state').textContent = s.discordSet ? 'Connected (webhook ending ' + s.discordHint + ')' : 'Not set up';
-  $('dc-state').style.color = s.discordSet ? 'var(--lime)' : '';
-  $('dc-test').disabled = !s.discordSet;
-  $('dc-clear').hidden = !s.discordSet;
-  $('dc-hook').placeholder = s.discordSet ? 'Paste a new address to replace the saved one' : 'Paste the webhook address';
-  if (s.discordError && $('dc-msg').hidden) show($('dc-msg'), 'Last message could not be sent: ' + s.discordError, 'bad');
+  for (const h of hooks) {
+    $(h.p + '-state').textContent = s[h.set] ? 'Connected (webhook ending ' + s[h.hint] + ')' : 'Not set up';
+    $(h.p + '-state').style.color = s[h.set] ? 'var(--lime)' : '';
+    $(h.p + '-test').disabled = !s[h.set];
+    $(h.p + '-clear').hidden = !s[h.set];
+    $(h.p + '-hook').placeholder = s[h.set] ? 'Paste a new address to replace the saved one' : 'Paste the webhook address';
+    if (s[h.err] && $(h.p + '-msg').hidden) show($(h.p + '-msg'), 'Last message could not be sent: ' + s[h.err], 'bad');
+  }
 }
-$('dc-save').onclick = async () => {
-  const hook = $('dc-hook').value.trim();
-  if (!hook) { show($('dc-msg'), 'Paste the webhook address first.', 'bad'); return; }
-  try { await api('server/discord', { webhook: hook }); $('dc-hook').value = ''; show($('dc-msg'), 'Saved. Press Send test to check it.', 'good'); }
-  catch (e) { show($('dc-msg'), e.message, 'bad'); }
-  refresh();
-};
-$('dc-test').onclick = async e => {
-  e.target.disabled = true;
-  try { await api('server/discord-test', {}); show($('dc-msg'), 'Test message sent. Check the Discord channel.', 'good'); }
-  catch (err) { show($('dc-msg'), err.message, 'bad'); }
-  refresh();
-};
-$('dc-clear').onclick = async () => {
-  if (!confirm('Stop sending to Discord and forget the saved webhook?')) return;
-  try { await api('server/discord', { webhook: '' }); show($('dc-msg'), 'Removed.', 'good'); } catch (e) { show($('dc-msg'), e.message, 'bad'); }
-  refresh();
-};
+for (const h of hooks) {
+  const msg = $(h.p + '-msg');
+  $(h.p + '-save').onclick = async () => {
+    const hook = $(h.p + '-hook').value.trim();
+    if (!hook) { show(msg, 'Paste the webhook address first.', 'bad'); return; }
+    try { await api('server/discord', { webhook: hook, kind: h.kind }); $(h.p + '-hook').value = ''; show(msg, 'Saved. Press Send test to check it.', 'good'); }
+    catch (e) { show(msg, e.message, 'bad'); }
+    refresh();
+  };
+  $(h.p + '-hook').onkeydown = e => { if (e.key === 'Enter') $(h.p + '-save').click(); };
+  $(h.p + '-test').onclick = async e => {
+    e.target.disabled = true;
+    try { await api('server/discord-test', { kind: h.kind }); show(msg, 'Test message sent. Check the Discord channel.', 'good'); }
+    catch (err) { show(msg, err.message, 'bad'); }
+    refresh();
+  };
+  $(h.p + '-clear').onclick = async () => {
+    if (!confirm(h.gone)) return;
+    try { await api('server/discord', { webhook: '', kind: h.kind }); show(msg, 'Removed.', 'good'); } catch (e) { show(msg, e.message, 'bad'); }
+    refresh();
+  };
+}
 
 // ---- server icon ----
 let iconVersion = 0;

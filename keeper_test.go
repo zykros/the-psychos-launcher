@@ -1,10 +1,14 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -32,6 +36,7 @@ while read line; do
     "data get entity Alex_99 LastDeathLocation") echo "[12:00:05] [Server thread/INFO]: Found no elements matching LastDeathLocation";;
     "give Zavi minecraft:diamond 16") echo "[12:00:07] [Server thread/INFO]: Gave 16 [Diamond] to Zavi";;
     "give Zavi minecraft:nothing 1") echo "[12:00:07] [Server thread/INFO]: Unknown item 'minecraft:nothing'";;
+    playercmd) echo "[12:00:08] [Server thread/INFO]: Zavi issued server command: /gamemode creative";;
     die) echo "[12:00:06] [Server thread/INFO]: Zavi fell from a high place";;
     list) echo "[12:00:03] [Server thread/INFO]: There are 2 of a max of 20 players online: Zavi, Alex_99";;
     *) echo "[12:00:04] [Server thread/INFO]: got $line";;
@@ -94,6 +99,19 @@ func TestServerOutlivesLauncher(t *testing.T) {
 	}
 
 	second := newLauncher()
+	// Every command used goes to the command log channel.
+	var logMu sync.Mutex
+	var logged []string
+	discord := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var m struct{ Content string }
+		json.NewDecoder(r.Body).Decode(&m)
+		logMu.Lock()
+		logged = append(logged, m.Content)
+		logMu.Unlock()
+		w.WriteHeader(204)
+	}))
+	defer discord.Close()
+	second.set.CommandWebhook = discord.URL
 	if !second.reattachServer() {
 		t.Fatal("the new launcher did not find the running server")
 	}
@@ -155,6 +173,29 @@ func TestServerOutlivesLauncher(t *testing.T) {
 	if err := second.startServer(); err == nil {
 		t.Fatal("starting a second server over the running one should be refused")
 	}
+
+	// The command log: what a player typed, and what the host sent from the
+	// launcher, but not the launcher's own questions to the server.
+	second.serverCommandQuiet("playercmd")
+	want := []string{"**Zavi** used `/gamemode creative`", "**The host (from the launcher)** used `/give Zavi minecraft:diamond 16`", "**The host (from the launcher)** used `/tp Zavi Alex_99`"}
+	waitFor(t, "the command log", func() bool {
+		logMu.Lock()
+		defer logMu.Unlock()
+		all := strings.Join(logged, "\n")
+		for _, w := range want {
+			if !strings.Contains(all, w) {
+				return false
+			}
+		}
+		return true
+	})
+	logMu.Lock()
+	for _, l := range logged {
+		if strings.Contains(l, "data get") || strings.Contains(l, "playercmd") || strings.Contains(l, "`/list`") {
+			t.Errorf("the launcher's own housekeeping was logged: %s", l)
+		}
+	}
+	logMu.Unlock()
 
 	// An ordinary quit still stops the server.
 	second.shutdown()

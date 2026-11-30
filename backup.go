@@ -163,8 +163,8 @@ func (a *App) backupNow() error {
 		s.mu.Lock()
 		before := s.saves
 		s.mu.Unlock()
-		a.serverCommand("save-off")
-		a.serverCommand("save-all flush")
+		a.serverCommandQuiet("save-off")
+		a.serverCommandQuiet("save-all flush")
 		for i := 0; i < 360; i++ {
 			s.mu.Lock()
 			done := s.saves > before || s.keeper == nil
@@ -174,7 +174,7 @@ func (a *App) backupNow() error {
 			}
 			time.Sleep(250 * time.Millisecond)
 		}
-		defer a.serverCommand("save-on")
+		defer a.serverCommandQuiet("save-on")
 	}
 	name, err := zipWorld(dir, time.Now())
 	if err != nil {
