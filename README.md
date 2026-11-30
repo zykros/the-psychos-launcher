@@ -85,6 +85,8 @@ The **Server** tab starts a multiplayer server for the pack you set up on the Sh
 - **Stop server** saves and stops the server, and stops sharing with it. (Closing The Psychos does the same.)
 - **World backups**: while the server runs, the world is backed up automatically (every hour by default; the interval can be changed or turned off), and **Back up now** makes one on demand. Each backup is a zip in the server folder's `backups`; the newest 3 are kept. The running server is told to finish saving first, so a backup is a consistent copy. **Restore** next to a backup puts the world back to it: the server has to be stopped, and the world being replaced is kept beside it as `<world>-before-restore` (one copy) in case you change your mind.
 
+**More settings** in the Settings card holds further switches from `server.properties`: allow flying (keep it on for modded servers, or players using jetpacks, wings or mounts get kicked for "flying"), hardcore, forcing the game mode, command blocks, the Nether, whether monsters, animals and villagers spawn, view and simulation distance, spawn protection, and kicking idle players. They are saved with the same **Save** button and take effect at the next server start.
+
 ## Players
 
 The Server tab has a **Players** view beside the server's own settings. It lists everyone the server knows: who is online now, who has played, and who is an operator, whitelisted or banned.

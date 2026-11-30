@@ -555,6 +555,14 @@
           <select id="sp-mode"><option>survival</option><option>creative</option><option>adventure</option></select></label>
       </div>
       <label class="field"><input type="checkbox" id="sp-pvp">Players can hurt each other (PvP)</label>
+      <details id="more-box" style="margin:0 0 14px">
+        <summary>More settings</summary>
+        <div class="inner">
+          <div id="more-bools"></div>
+          <div class="propgrid" id="more-nums" style="margin-top:10px"></div>
+          <p class="dim small" style="margin:6px 0 0">Saved with the <b>Save</b> button below. The server reads these when it starts, so restart it after changing them.</p>
+        </div>
+      </details>
       <div class="extra" style="margin:4px 0 14px">
         <div class="extra-head"><b>Discord</b></div>
         <p class="dim small">Send the server's news to Discord, each kind to a channel of its own. For each channel, in Discord:
@@ -1293,6 +1301,27 @@ function renderServer() {
     const p = s.props;
     $('sp-name').value = p.name; $('sp-port').value = p.port; $('sp-max').value = p.maxPlayers;
     $('sp-diff').value = p.difficulty; $('sp-mode').value = p.gameMode; $('sp-pvp').checked = p.pvp;
+    // The extra settings: a tick box or a number box for each, built from
+    // what the launcher says exists.
+    $('more-bools').replaceChildren(); $('more-nums').replaceChildren();
+    for (const m of s.more) {
+      if (m.kind === 'bool') {
+        const box = el('input', { type: 'checkbox', id: 'more-' + m.key, checked: m.value === 'true' });
+        const lab = el('label', { className: 'field' }, box, m.label);
+        lab.style.marginBottom = m.help ? '2px' : '';
+        $('more-bools').append(lab);
+        if (m.help) {
+          const help = el('p', { className: 'dim small', textContent: m.help });
+          help.style.margin = '0 0 10px 30px';
+          $('more-bools').append(help);
+        }
+      } else {
+        const inp = el('input', { type: 'number', id: 'more-' + m.key, value: m.value, min: m.min, max: m.max });
+        const lab = el('label', { className: 'field wide' }, el('span', { textContent: `${m.label} (${m.unit}, ${m.min} to ${m.max})` + (m.help ? '. ' + m.help : '') }), inp);
+        inp.style.maxWidth = '160px';
+        $('more-nums').append(lab);
+      }
+    }
     srvLoaded = true;
   }
 }
@@ -1461,7 +1490,9 @@ $('srv-save').onclick = async () => {
   const out = $('srv-save-msg');
   try { await api('server/settings', { address: $('srv-address').value, memoryMB: Math.round((+$('srv-mem').value || 0) * 1024), props: {
       name: $('sp-name').value, port: +$('sp-port').value || 0, maxPlayers: +$('sp-max').value || 0,
-      difficulty: $('sp-diff').value, gameMode: $('sp-mode').value, pvp: $('sp-pvp').checked } });
+      difficulty: $('sp-diff').value, gameMode: $('sp-mode').value, pvp: $('sp-pvp').checked },
+      more: Object.fromEntries(state.server.more.map(m => [m.key, m.kind === 'bool' ? String($('more-' + m.key).checked) : $('more-' + m.key).value.trim()])) });
+    srvLoaded = false;
     out.textContent = state.server.status === 'stopped' ? 'Saved.' : 'Saved. Restart the server for it to take effect.'; out.className = 'small good msg'; }
   catch (err) { out.textContent = err.message; out.className = 'small bad msg'; }
   out.style.marginTop = '0';

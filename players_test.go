@@ -82,3 +82,38 @@ func TestPlayers(t *testing.T) {
 		t.Fatal("whitelist should be off")
 	}
 }
+
+func TestMoreProps(t *testing.T) {
+	dir := t.TempDir()
+	get := func(key string) string {
+		for _, p := range readMoreProps(dir) {
+			if p.Key == key {
+				return p.Value
+			}
+		}
+		return "?"
+	}
+	// Before the server exists, the values it will start with are shown.
+	if get("allow-flight") != "true" || get("view-distance") != "10" || get("hardcore") != "false" {
+		t.Fatal("defaults for a new server")
+	}
+	write(t, filepath.Join(dir, "server.properties"), "motd=hi\nallow-flight=false\nview-distance=banana\n#spawn-npcs=false\n")
+	if get("allow-flight") != "false" || get("view-distance") != "10" || get("spawn-npcs") != "true" {
+		t.Fatal("values from the file, with nonsense ignored")
+	}
+	if err := writeMoreProps(dir, map[string]string{"allow-flight": "true", "view-distance": "8", "spawn-protection": "0"}); err != nil {
+		t.Fatal(err)
+	}
+	props := read(t, filepath.Join(dir, "server.properties"))
+	if get("allow-flight") != "true" || get("view-distance") != "8" || get("spawn-protection") != "0" || !strings.Contains(props, "motd=hi") || strings.Count(props, "allow-flight=") != 1 {
+		t.Fatalf("after saving:\n%s", props)
+	}
+	for _, bad := range []map[string]string{{"view-distance": "99"}, {"allow-flight": "yes"}, {"online-mode": "false"}, {"view-distance": "8\nop-permission-level=4"}} {
+		if writeMoreProps(dir, bad) == nil {
+			t.Fatalf("%v should be refused", bad)
+		}
+	}
+	if read(t, filepath.Join(dir, "server.properties")) != props {
+		t.Fatal("a refused save changed the file")
+	}
+}

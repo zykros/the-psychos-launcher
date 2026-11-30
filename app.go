@@ -820,6 +820,7 @@ func (a *App) state() map[string]any {
 	server := map[string]any{
 		"status": srvStatus, "log": srvLog, "online": len(a.server.onlineNames()), "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
 		"props":   readServerProps(srvDir, a.set.Host.Name),
+		"more":    readMoreProps(srvDir),
 		"backups": listBackups(srvDir), "backupBusy": a.backupBusy, "backupError": a.backupError,
 		"hooks":         hooks,
 		"backupMinutes": backupMinutesShown(a.set.ServerBackupMinutes), "keepBackups": keepBackups,
@@ -1211,6 +1212,19 @@ func (a *App) uiHandler(token string) http.Handler {
 				return nil, errors.New("set up your pack on the Share tab first")
 			}
 			if err := writeServerProps(dir, p); err != nil {
+				return nil, err
+			}
+		}
+		if raw, ok := b["more"].(map[string]any); ok && len(raw) > 0 {
+			dir := a.serverDir()
+			if dir == "" {
+				return nil, errors.New("set up your pack on the Share tab first")
+			}
+			values := map[string]string{}
+			for k, v := range raw {
+				values[k] = fmt.Sprint(v)
+			}
+			if err := writeMoreProps(dir, values); err != nil {
 				return nil, err
 			}
 		}
