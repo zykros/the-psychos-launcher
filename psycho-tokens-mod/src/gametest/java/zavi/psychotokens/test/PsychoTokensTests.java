@@ -20,6 +20,7 @@ import zavi.psychotokens.Config;
 import zavi.psychotokens.PsychoTokens;
 import zavi.psychotokens.ShopHandler;
 import zavi.psychotokens.Tokens;
+import zavi.psychotokens.Warp;
 
 import java.util.ArrayList;
 
@@ -190,6 +191,96 @@ public class PsychoTokensTests implements FabricGameTest {
         } finally {
             PsychoTokens.setConfig(before);
         }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void theShopSellsTheWarp(TestContext ctx) {
+        // A settings file from before the warp existed gets it put on sale, once.
+        Config old = new Config();
+        old.shop = new ArrayList<>();
+        old.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
+        check(Config.upgradeForTest(old) && old.shop.size() == 2 && Warp.SHOP_ID.equals(old.shop.get(0).item) && old.shop.get(0).price == 5,
+                "an older settings file should gain the warp for 5 tokens");
+        check(!Config.upgradeForTest(old) && old.shop.size() == 2, "and only once");
+
+        ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
+        p.getInventory().clear();
+        Tokens.give(p, 7);
+        ShopHandler shop = new ShopHandler(1, p.getInventory(), old);
+        check(Warp.isWarp(shop.getSlot(0).getStack()), "the warp should be on the shelf");
+        shop.onSlotClick(0, 0, SlotActionType.PICKUP, p);
+        check(Warp.count(p) == 1 && Tokens.count(p) == 2, "bought: " + Warp.count(p) + " warps, " + Tokens.count(p) + " tokens left");
+        shop.onSlotClick(0, 0, SlotActionType.PICKUP, p);
+        check(Warp.count(p) == 1 && Tokens.count(p) == 2, "a second warp cannot be afforded");
+        check(!Warp.isWarp(new ItemStack(Items.ECHO_SHARD)) && !Tokens.isToken(Warp.create(1)), "a plain echo shard is not a warp, and a warp is not a token");
+        p.getInventory().clear();
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 200)
+    public void warpingUsesItUpAndProtects(TestContext ctx) {
+        ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
+        ServerPlayerEntity other = FakePlayer.get(ctx.getWorld(), new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000aa"), "Other"));
+        p.getInventory().clear();
+        p.setHealth(p.getMaxHealth());
+        p.setLastDeathPos(java.util.Optional.empty());
+
+        check(!Warp.toGrave(p), "there is no warp to use yet");
+        p.getInventory().offerOrDrop(Warp.create(3));
+        check(!Warp.toGrave(p) && Warp.count(p) == 3, "no grave: nothing happens and the warp is kept");
+        check(!Warp.toPlayer(p, p) && !Warp.toPlayer(p, null) && Warp.count(p) == 3, "no warping to yourself or to nobody");
+
+        BlockPos died = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+        p.setLastDeathPos(java.util.Optional.of(net.minecraft.util.math.GlobalPos.create(ctx.getWorld().getRegistryKey(), died)));
+        check(Warp.grave(p).isPresent(), "the grave should be known");
+        check(Warp.toGrave(p) && Warp.count(p) == 2, "warping to the grave uses one warp up");
+        check(Warp.isSafe(p), "safe after arriving");
+        // (A simulated player cannot be hurt at all, so the rule itself is
+        // asked: "may this player be damaged?")
+        var mayHurt = net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.invoker();
+        check(!mayHurt.allowDamage(p, ctx.getWorld().getDamageSources().generic(), 6f)
+                && !mayHurt.allowDamage(p, ctx.getWorld().getDamageSources().lava(), 6f), "nothing should hurt in the safe time");
+        check(mayHurt.allowDamage(other, ctx.getWorld().getDamageSources().generic(), 6f), "someone who did not warp is not protected");
+
+        check(Warp.toPlayer(p, other) && Warp.count(p) == 1, "warping to a player uses one up");
+
+        // The window: one head for the other player, and the grave.
+        zavi.psychotokens.WarpHandler menu = new zavi.psychotokens.WarpHandler(1, p.getInventory(), java.util.List.of(other));
+        check(menu.getSlot(0).getStack().isOf(Items.PLAYER_HEAD) && menu.getSlot(22).getStack().isOf(Items.SKELETON_SKULL), "the menu should show the player and the grave");
+        for (SlotActionType type : SlotActionType.values()) {
+            menu.onSlotClick(9, 0, type, p); // an empty menu slot
+        }
+        check(menu.getCursorStack().isEmpty() && menu.getSlot(0).getStack().isOf(Items.PLAYER_HEAD), "the menu cannot be taken apart");
+        menu.onSlotClick(22, 0, SlotActionType.PICKUP, p); // the grave
+        check(Warp.count(p) == 0, "picking the grave in the menu warps: " + Warp.count(p) + " left");
+
+        ctx.waitAndRun(Warp.SAFE_TICKS + 5, () -> {
+            check(!Warp.isSafe(p), "the safe time should be over after three seconds");
+            check(mayHurt.allowDamage(p, ctx.getWorld().getDamageSources().generic(), 2f), "and damage works again");
+            p.getInventory().clear();
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void tokensOnTheGroundGetABeam(TestContext ctx) {
+        BlockPos at = ctx.getAbsolutePos(new BlockPos(2, 2, 2));
+        ItemEntity token = new ItemEntity(ctx.getWorld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Tokens.create(1));
+        ItemEntity nugget = new ItemEntity(ctx.getWorld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, new ItemStack(Items.GOLD_NUGGET));
+        ctx.getWorld().spawnEntity(token);
+        ctx.getWorld().spawnEntity(nugget);
+        check(zavi.psychotokens.Beams.isTracked(token) && token.isGlowing(), "a token on the ground should be lit up");
+        check(!zavi.psychotokens.Beams.isTracked(nugget) && !nugget.isGlowing(), "a plain nugget should not");
+        for (int i = 0; i < 6; i++) {
+            zavi.psychotokens.Beams.tick(ctx.getWorld().getServer()); // drawing it must not fail
+        }
+        token.discard();
+        zavi.psychotokens.Beams.tick(ctx.getWorld().getServer());
+        zavi.psychotokens.Beams.tick(ctx.getWorld().getServer());
+        zavi.psychotokens.Beams.tick(ctx.getWorld().getServer());
+        check(!zavi.psychotokens.Beams.isTracked(token), "a token that is picked up or gone loses its beam");
+        nugget.discard();
         ctx.complete();
     }
 }

@@ -39,7 +39,9 @@ public class Config {
     public boolean announceDrops = true;
     /** Title of the shop window. */
     public String shopTitle = "Psycho Shop";
-    /** What the shop sells, in the order shown. Up to 45 offers. */
+    /** Which version of the mod last wrote this file; lets newer versions add their new offers once. */
+    public int configVersion = 0;
+    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_warp. */
     public List<Offer> shop = new ArrayList<>();
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -65,7 +67,34 @@ public class Config {
         c.shop.add(new Offer("minecraft:totem_of_undying", 1, 8));
         c.shop.add(new Offer("minecraft:enchanted_golden_apple", 1, 12));
         c.shop.add(new Offer("minecraft:elytra", 1, 30));
+        c.shop.add(0, new Offer(Warp.SHOP_ID, 1, 5));
+        c.configVersion = 2;
         return c;
+    }
+
+    /**
+     * Brings a settings file written by an older version up to date: the
+     * Psycho Warp is put on sale, once, without touching the host's other
+     * offers. Returns whether anything changed.
+     */
+    static boolean upgrade(Config c) {
+        if (c.configVersion >= 2) {
+            return false;
+        }
+        boolean has = false;
+        for (Offer o : c.shop) {
+            has = has || (o != null && Warp.SHOP_ID.equals(o.item));
+        }
+        if (!has) {
+            c.shop.add(0, new Offer(Warp.SHOP_ID, 1, 5));
+        }
+        c.configVersion = 2;
+        return true;
+    }
+
+    /** For the tests. */
+    public static boolean upgradeForTest(Config c) {
+        return upgrade(c);
     }
 
     /** Reads the settings, writing the default file the first time. A broken file falls back to the defaults. */
@@ -89,6 +118,9 @@ public class Config {
             c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
             if (c.shopTitle == null || c.shopTitle.isBlank()) {
                 c.shopTitle = "Psycho Shop";
+            }
+            if (upgrade(c)) {
+                Files.writeString(p, GSON.toJson(c), StandardCharsets.UTF_8);
             }
             return c;
         } catch (IOException | RuntimeException e) {

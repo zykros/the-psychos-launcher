@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "minecraft:item/echo_shard" },
+  "overrides": [
+    { "predicate": { "custom_model_data": 7702 }, "model": "psychotokens:item/psycho_warp" }
+  ]
+}

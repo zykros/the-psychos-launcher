@@ -70,12 +70,15 @@ func TestGameItems(t *testing.T) {
 	}
 
 	// The Psycho Token is offered when its mod is in the pack.
-	writeZip(t, filepath.Join(dir, "mods", "psychotokens-1.1.0.jar"), map[string]string{"zavi/psychotokens/Tokens.class": "x", "fabric.mod.json": `{"id":"psychotokens"}`})
+	writeZip(t, filepath.Join(dir, "mods", "psychotokens-1.1.0.jar"), map[string]string{"zavi/psychotokens/Tokens.class": "x", "zavi/psychotokens/Warp.class": "x", "fabric.mod.json": `{"id":"psychotokens"}`})
 	all, err = a.gameItems()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := searchItems(all, "psy", 10); len(got) != 1 || got[0].ID != psychoTokenID || got[0].Name != "Psycho Token" {
+	if got := searchItems(all, "psycho warp", 10); len(got) != 1 || got[0].ID != psychoWarpID {
+		t.Fatalf("searching for the warp: %v", got)
+	}
+	if got := searchItems(all, "psycho token", 10); len(got) != 1 || got[0].ID != psychoTokenID || got[0].Name != "Psycho Token" {
 		t.Fatalf("searching for the token: %v", got)
 	}
 

@@ -73,12 +73,21 @@ var bundledServerRe = regexp.MustCompile(`^META-INF/versions/[^/]+/server-[^/]+\
 // is not an item of its own kind (it is a marked gold nugget, which is how
 // the Psycho Tokens mod works without anything on players' computers), so
 // it is given with that mod's own command rather than with "give".
-const psychoTokenID = "psychotokens:psycho_token"
+const (
+	psychoTokenID = "psychotokens:psycho_token"
+	psychoWarpID  = "psychotokens:psycho_warp"
+)
 
 func itemsInZip(zr *zip.Reader) []GameItem {
 	for _, f := range zr.File {
 		if f.Name == "zavi/psychotokens/Tokens.class" {
-			return []GameItem{{ID: psychoTokenID, Name: "Psycho Token"}}
+			out := []GameItem{{ID: psychoTokenID, Name: "Psycho Token"}}
+			for _, g := range zr.File {
+				if g.Name == "zavi/psychotokens/Warp.class" {
+					out = append(out, GameItem{ID: psychoWarpID, Name: "Psycho Warp"})
+				}
+			}
+			return out
 		}
 	}
 	models := map[string]bool{}
@@ -270,6 +279,12 @@ func (a *App) giveItem(name, item string, count int) (string, error) {
 			return "", errors.New("up to 640 Psycho Tokens at a time")
 		}
 		command = fmt.Sprintf("psychotokens give %s %d", name, count)
+	}
+	if item == psychoWarpID {
+		if count > 64 {
+			return "", errors.New("up to 64 Psycho Warps at a time")
+		}
+		command = fmt.Sprintf("psychotokens givewarp %s %d", name, count)
 	}
 	answer, err := a.ask(command, false, func(l string) bool {
 		return strings.HasPrefix(l, "Gave ") || strings.Contains(l, "Unknown item") || strings.Contains(l, "No player was found") ||

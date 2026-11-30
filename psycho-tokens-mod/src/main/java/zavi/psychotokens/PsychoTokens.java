@@ -4,6 +4,8 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.entity.LivingEntity;
@@ -67,17 +69,31 @@ public class PsychoTokens implements ModInitializer {
             }
         });
 
-        // Using a token (right-click with it in hand) opens the shop.
+        // Using a token (right-click with it in hand) opens the shop; using
+        // a Psycho Warp opens the list of places to go.
         UseItemCallback.EVENT.register((player, world, hand) -> {
             ItemStack held = player.getStackInHand(hand);
-            if (!Tokens.isToken(held)) {
+            boolean token = Tokens.isToken(held), warp = Warp.isWarp(held);
+            if (!token && !warp) {
                 return TypedActionResult.pass(held);
             }
             if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
-                openShop(sp);
+                if (token) {
+                    openShop(sp);
+                } else {
+                    openWarp(sp);
+                }
             }
             return TypedActionResult.success(held);
         });
+
+        // Nothing hurts a player in the three seconds after a warp.
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayerEntity sp && Warp.isSafe(sp)));
+
+        // A token on the ground gets a rainbow beam.
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Beams.track(entity));
+        ServerTickEvents.END_SERVER_TICK.register(Beams::tick);
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 CommandManager.literal("psychotokens")
@@ -107,6 +123,16 @@ public class PsychoTokens implements ModInitializer {
                                                     ctx.getSource().sendFeedback(() -> Text.literal("Gave " + n + " Psycho Token" + (n == 1 ? "" : "s") + " to " + p.getName().getString()), true);
                                                     return n;
                                                 }))))
+                        .then(CommandManager.literal("givewarp").requires(s -> s.hasPermissionLevel(2))
+                                .then(CommandManager.argument("player", EntityArgumentType.player())
+                                        .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 64))
+                                                .executes(ctx -> {
+                                                    ServerPlayerEntity p = EntityArgumentType.getPlayer(ctx, "player");
+                                                    int n = IntegerArgumentType.getInteger(ctx, "amount");
+                                                    p.getInventory().offerOrDrop(Warp.create(n));
+                                                    ctx.getSource().sendFeedback(() -> Text.literal("Gave " + n + " Psycho Warp" + (n == 1 ? "" : "s") + " to " + p.getName().getString()), true);
+                                                    return n;
+                                                }))))
                         .then(CommandManager.literal("reload").requires(s -> s.hasPermissionLevel(2))
                                 .executes(ctx -> {
                                     config = Config.load();
@@ -118,6 +144,19 @@ public class PsychoTokens implements ModInitializer {
 
     private static boolean isBoss(LivingEntity entity) {
         return entity instanceof WitherEntity || entity instanceof EnderDragonEntity || entity instanceof WardenEntity || entity instanceof ElderGuardianEntity;
+    }
+
+    public static void openWarp(ServerPlayerEntity player) {
+        java.util.List<ServerPlayerEntity> others = new java.util.ArrayList<>();
+        if (player.getServer() != null) {
+            for (ServerPlayerEntity other : player.getServer().getPlayerManager().getPlayerList()) {
+                if (other != player && !other.isSpectator()) {
+                    others.add(other);
+                }
+            }
+        }
+        player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+                (syncId, inventory, p) -> new WarpHandler(syncId, inventory, others), Text.literal("Psycho Warp: where to?")));
     }
 
     public static void openShop(ServerPlayerEntity player) {

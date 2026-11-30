@@ -9,9 +9,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -29,7 +26,7 @@ import java.util.Optional;
  * shop's own slots; the player's inventory below works as usual, apart from
  * the shortcuts that would move items into the shop.
  */
-public class ShopHandler extends GenericContainerScreenHandler {
+public class ShopHandler extends MenuHandler {
     private static final int ROWS = 6;
     private static final int SHOP_SLOTS = ROWS * 9;
     private static final int BALANCE_SLOT = SHOP_SLOTS - 5; // middle of the bottom row
@@ -38,12 +35,8 @@ public class ShopHandler extends GenericContainerScreenHandler {
     private final List<Config.Offer> offers = new ArrayList<>(); // by slot; null where there is none
 
     public ShopHandler(int syncId, PlayerInventory playerInventory, Config config) {
-        this(syncId, playerInventory, new SimpleInventory(SHOP_SLOTS), config);
-    }
-
-    private ShopHandler(int syncId, PlayerInventory playerInventory, SimpleInventory shop, Config config) {
-        super(ScreenHandlerType.GENERIC_9X6, syncId, playerInventory, shop, ROWS);
-        this.shop = shop;
+        super(ROWS, syncId, playerInventory);
+        this.shop = this.menu;
         for (int i = 0; i < SHOP_SLOTS; i++) {
             offers.add(null);
         }
@@ -76,8 +69,14 @@ public class ShopHandler extends GenericContainerScreenHandler {
 
     /** The stack actually handed over for an offer (empty if the item does not exist). */
     private static ItemStack goods(Config.Offer offer) {
+        if (offer.count < 1) {
+            return ItemStack.EMPTY;
+        }
+        if (Warp.SHOP_ID.equals(offer.item == null ? "" : offer.item.trim())) {
+            return Warp.create(Math.min(offer.count, 64)); // the mod's own item, not one the game has an id for
+        }
         Optional<Item> it = item(offer.item);
-        if (it.isEmpty() || offer.count < 1) {
+        if (it.isEmpty()) {
             return ItemStack.EMPTY;
         }
         return new ItemStack(it.get(), Math.min(offer.count, it.get().getMaxCount() * 9));
@@ -92,6 +91,10 @@ public class ShopHandler extends GenericContainerScreenHandler {
         ItemStack shown = goods.copyWithCount(Math.min(goods.getCount(), goods.getMaxCount()));
         int price = Math.max(0, offer.price);
         List<Text> lore = new ArrayList<>();
+        LoreComponent own = goods.get(DataComponentTypes.LORE);
+        if (own != null) {
+            lore.addAll(own.lines()); // what the item says about itself
+        }
         lore.add(Text.literal("You get: " + goods.getCount()).styled(s -> s.withColor(Formatting.GRAY).withItalic(false)));
         lore.add(Text.literal("Price: " + price + (price == 1 ? " Psycho Token" : " Psycho Tokens")).styled(s -> s.withColor(Formatting.GREEN).withItalic(false)));
         lore.add(Text.literal("Click to buy").styled(s -> s.withColor(Formatting.YELLOW).withItalic(false)));
@@ -116,23 +119,12 @@ public class ShopHandler extends GenericContainerScreenHandler {
     }
 
     @Override
-    public void onSlotClick(int slotIndex, int button, SlotActionType actionType, PlayerEntity player) {
-        boolean inShop = slotIndex >= 0 && slotIndex < SHOP_SLOTS;
-        if (inShop) {
-            if (actionType == SlotActionType.PICKUP || actionType == SlotActionType.QUICK_MOVE) {
-                buy(slotIndex, player);
-            }
-            resync(player);
-            return;
-        }
-        // In the player's own inventory: allow ordinary moving about, but not
-        // the shortcuts that reach into the shop (shift-click, double-click
-        // gathering, dragging across slots, swapping with the hotbar).
-        if (actionType != SlotActionType.PICKUP && actionType != SlotActionType.THROW && actionType != SlotActionType.CLONE) {
-            resync(player);
-            return;
-        }
-        super.onSlotClick(slotIndex, button, actionType, player);
+    protected void onPick(int slot, PlayerEntity player) {
+        buy(slot, player);
+    }
+
+    @Override
+    protected void refresh(PlayerEntity player) {
         showBalance(player);
     }
 
@@ -168,21 +160,5 @@ public class ShopHandler extends GenericContainerScreenHandler {
         if (player instanceof ServerPlayerEntity sp) {
             sp.playSoundToPlayer(ok ? SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP : SoundEvents.ENTITY_VILLAGER_NO, SoundCategory.PLAYERS, 0.8f, 1.0f);
         }
-    }
-
-    /** The player's game guessed what the click would do; put it right. */
-    private void resync(PlayerEntity player) {
-        showBalance(player);
-        this.syncState();
-    }
-
-    @Override
-    public ItemStack quickMove(PlayerEntity player, int slot) {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean canUse(PlayerEntity player) {
-        return true;
     }
 }

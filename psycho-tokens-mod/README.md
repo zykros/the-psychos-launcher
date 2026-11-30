@@ -4,6 +4,8 @@ A small Fabric mod for Minecraft 1.21.1, made for The Psychos server.
 
 - **Psycho Tokens** are a rare drop: a hostile mob killed by a player has a small chance (2% by default) of dropping one. Bosses (wither, ender dragon, warden, elder guardian) always drop several.
 - **Using a token** (right-click with it in your hand) opens the **Psycho Shop**, a chest-style window. Click an item to buy it with tokens. Opening the shop does not use the token up.
+- **A token on the ground gets a rainbow beam** of light rising above it, visible from a distance, plus a glowing outline you can see through walls. It goes when the token is picked up.
+- **The Psycho Warp** is on sale in the shop for 5 tokens. Right-click it to choose where to go: any other player who is online, or your grave (where you last died, in whichever dimension). You arrive unable to be hurt for 3 seconds. One warp is used up per trip. ![the warp](release/warp-preview.png)
 - It runs entirely on the server. Players do not need the mod installed: the token is an ordinary item with a name, a glow and a hidden mark, and the shop is a standard chest window.
 - Players who do have the mod (The Psychos launcher's sync gives it to everyone) see the token with its own picture, the Psychos face: ![the token](release/token-preview.png). Without the mod it looks like a glowing gold nugget and works the same.
 
@@ -19,7 +21,7 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 | `bossTokens` | Tokens a boss drops, every time. |
 | `announceDrops` | Tell the player in chat when a token drops for them. |
 | `shopTitle` | The title of the shop window. |
-| `shop` | What is for sale, in order: `item` (an item id from the game or any mod, such as `minecraft:diamond`), `count` (how many you get) and `price` (in tokens). Up to 45 offers; an item the server does not have is skipped. |
+| `shop` | What is for sale, in order: `item` (an item id from the game or any mod, such as `minecraft:diamond`, or `psychotokens:psycho_warp` for the warp), `count` (how many you get) and `price` (in tokens). Up to 45 offers; an item the server does not have is skipped. |
 
 ## Commands
 
@@ -28,9 +30,13 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 | `/psychotokens balance` | everyone | How many tokens you are carrying |
 | `/psychotokens shop` | anyone holding a token (operators always) | Opens the shop |
 | `/psychotokens give <player> <amount>` | operators | Gives tokens |
+| `/psychotokens givewarp <player> <amount>` | operators | Gives Psycho Warps |
 | `/psychotokens reload` | operators | Re-reads the settings file |
 
 ## Good to know
+
+- Warping to a player does not ask them first; they are told in chat when someone arrives. "Your grave" is the place the game remembers you last died, which is where a gravestone mod puts the grave.
+- Updating from an earlier version puts the warp on sale by itself, once, at the top of your shop; your other offers are left as they are. Change its price or remove it in the settings file like any other offer.
 
 - Tokens are carried, not banked: they sit in your inventory and drop on death like any other item.
 - A token is a gold nugget underneath, so nine of them in a crafting grid make a gold ingot. Don't.
