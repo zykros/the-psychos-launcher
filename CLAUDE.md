@@ -86,7 +86,7 @@ Design decisions:
 - **Everything works from the server alone.** The token is a gold nugget and the two warps (Psycho Death, Psycho Home) are echo shards, each with a hidden mark (`custom_data`), a name and a glint. That is deliberate: players need nothing installed.
 - **Pictures are optional extras.** The jar carries textures and overrides the two vanilla item models, selected by `custom_model_data` 7701 (token), 7702 (Psycho Death) and 7703 (Psycho Home). Players who have the jar (the launcher's sync gives it to everyone) see them.
 - Shops and menus are chest windows whose slots cannot be taken from (`MenuHandler`).
-- The beam over a dropped token is server-sent particles.
+- The beam over a dropped token is server-sent particles (`Beams.draw`), styled after a MapleStory rare-drop beam at the owner's request: white glowing column, pastel rainbow streaks, glow at the foot, sparkles. Nobody here can see it; tune it from the owner's screenshots.
 - Tokens and warps cannot be used as recipe ingredients (`NoCrafting` and the two mixins). A mixin that targets an overloaded method must name it with its full descriptor: by name alone it passes the game tests but only one overload is hooked in the released jar. Check `psychotokens-refmap.json` inside the jar after adding one.
 - Settings live in `config/psychotokens.json`; `configVersion` lets a new version change the shop in an existing file once (version 3, mod 1.2.2, cleared it down to the warp alone; version 4, mod 1.3.0, swapped the warp for Psycho Death and Psycho Home at 1 token each, both at the owner's request).
 

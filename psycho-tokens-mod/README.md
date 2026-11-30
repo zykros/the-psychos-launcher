@@ -4,7 +4,7 @@ A small Fabric mod for Minecraft 1.21.1, made for The Psychos server.
 
 - **Psycho Tokens** are a rare drop: a hostile mob killed by a player has a small chance (2% by default) of dropping one. Bosses (wither, ender dragon, warden, elder guardian) always drop several.
 - **Using a token** (right-click with it in your hand) opens the **Psycho Shop**, a chest-style window. Click an item to buy it with tokens. Opening the shop does not use the token up.
-- **A token on the ground gets a rainbow beam** of light rising above it, visible from a distance, plus a glowing outline you can see through walls. It goes when the token is picked up.
+- **A token on the ground gets a rare-drop beam**: a tall column of white light with soft rainbow streaks turning around it, a glow at its foot and sparkles, visible from a distance, plus a glowing outline you can see through walls. It goes when the token is picked up.
 - **Psycho Death** (1 token in the shop) warps you to any of your saved death points. Right-click it to see them, newest first, and click one to go. You cannot be hurt for 5 seconds after arriving, so you can collect your things safely. One is used up per trip. ![Psycho Death](release/death-preview.png)
 - **Psycho Home** (1 token in the shop) warps you back to your home: your saved spawn, the bed you last slept in or your respawn anchor. Right-click it, then click the bed to go. One is used up per trip. ![Psycho Home](release/home-preview.png)
 - It runs entirely on the server. Players do not need the mod installed: the token is an ordinary item with a name, a glow and a hidden mark, and the shop is a standard chest window.
