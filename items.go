@@ -69,7 +69,18 @@ func itemsInJar(path string) []GameItem {
 
 var bundledServerRe = regexp.MustCompile(`^META-INF/versions/[^/]+/server-[^/]+\.jar$`)
 
+// psychoTokenID stands for the Psycho Token in the item list. The token
+// is not an item of its own kind (it is a marked gold nugget, which is how
+// the Psycho Tokens mod works without anything on players' computers), so
+// it is given with that mod's own command rather than with "give".
+const psychoTokenID = "psychotokens:psycho_token"
+
 func itemsInZip(zr *zip.Reader) []GameItem {
+	for _, f := range zr.File {
+		if f.Name == "zavi/psychotokens/Tokens.class" {
+			return []GameItem{{ID: psychoTokenID, Name: "Psycho Token"}}
+		}
+	}
 	models := map[string]bool{}
 	var langs []*zip.File
 	for _, f := range zr.File {
@@ -253,13 +264,20 @@ func (a *App) giveItem(name, item string, count int) (string, error) {
 	if !a.server.onlineNames()[name] {
 		return "", fmt.Errorf("%s is not online", name)
 	}
-	answer, err := a.ask(fmt.Sprintf("give %s %s %d", name, item, count), false, func(l string) bool {
+	command := fmt.Sprintf("give %s %s %d", name, item, count)
+	if item == psychoTokenID {
+		if count > 640 {
+			return "", errors.New("up to 640 Psycho Tokens at a time")
+		}
+		command = fmt.Sprintf("psychotokens give %s %d", name, count)
+	}
+	answer, err := a.ask(command, false, func(l string) bool {
 		return strings.HasPrefix(l, "Gave ") || strings.Contains(l, "Unknown item") || strings.Contains(l, "No player was found") ||
 			strings.Contains(l, "Can't give more than") || strings.Contains(l, "Incorrect argument") || strings.Contains(l, "<--[HERE]")
 	})
 	if err != nil {
 		// Sent, but the server said nothing we recognise.
-		return fmt.Sprintf("Sent: give %s %d × %s. The server console shows the result.", name, count, item), nil
+		return fmt.Sprintf("Sent: %s. The server console shows the result.", command), nil
 	}
 	if !strings.HasPrefix(answer, "Gave ") {
 		return "", fmt.Errorf("the server refused: %s", answer)

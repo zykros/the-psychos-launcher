@@ -69,6 +69,16 @@ func TestGameItems(t *testing.T) {
 		t.Fatal("search by mod name, and an empty search")
 	}
 
+	// The Psycho Token is offered when its mod is in the pack.
+	writeZip(t, filepath.Join(dir, "mods", "psychotokens-1.1.0.jar"), map[string]string{"zavi/psychotokens/Tokens.class": "x", "fabric.mod.json": `{"id":"psychotokens"}`})
+	all, err = a.gameItems()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := searchItems(all, "psy", 10); len(got) != 1 || got[0].ID != psychoTokenID || got[0].Name != "Psycho Token" {
+		t.Fatalf("searching for the token: %v", got)
+	}
+
 	// Without the Minecraft Launcher's copy of the game, the server's own
 	// download is read instead: a jar with the real server jar inside it.
 	inner := filepath.Join(t.TempDir(), "inner.jar")

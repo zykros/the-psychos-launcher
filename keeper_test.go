@@ -37,6 +37,7 @@ while read line; do
     "give Zavi minecraft:diamond 16") echo "[12:00:07] [Server thread/INFO]: Gave 16 [Diamond] to Zavi";;
     "give Zavi minecraft:nothing 1") echo "[12:00:07] [Server thread/INFO]: Unknown item 'minecraft:nothing'";;
     playercmd) echo "[12:00:08] [Server thread/INFO]: Zavi issued server command: /gamemode creative";;
+    "psychotokens give Zavi 5") echo "[12:00:07] [Server thread/INFO]: Gave 5 Psycho Tokens to Zavi";;
     die) echo "[12:00:06] [Server thread/INFO]: Zavi fell from a high place";;
     list) echo "[12:00:03] [Server thread/INFO]: There are 2 of a max of 20 players online: Zavi, Alex_99";;
     *) echo "[12:00:04] [Server thread/INFO]: got $line";;
@@ -136,6 +137,9 @@ func TestServerOutlivesLauncher(t *testing.T) {
 
 	if note, err := second.giveItem("Zavi", "minecraft:diamond", 16); err != nil || note != "Gave 16 [Diamond] to Zavi." {
 		t.Fatalf("give: %q %v", note, err)
+	}
+	if note, err := second.giveItem("Zavi", psychoTokenID, 5); err != nil || note != "Gave 5 Psycho Tokens to Zavi." {
+		t.Fatalf("giving tokens: %q %v", note, err)
 	}
 	if _, err := second.giveItem("Zavi", "minecraft:nothing", 1); err == nil || !strings.Contains(err.Error(), "Unknown item") {
 		t.Fatalf("an item the server does not know: %v", err)
