@@ -211,6 +211,8 @@
   .modlist label:first-child { border-top: 0; }
   .modlist label.off { color: var(--dim); }
   .modlist .why { margin-left: auto; padding-left: 10px; color: var(--warn); font-size: 12px; white-space: nowrap; }
+  #give-list .why { color: var(--dim); white-space: normal; overflow-wrap: anywhere; text-align: right; }
+  #give-list label:hover { background: var(--raised); }
   footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 22px; line-height: 2; }
   footer .link { padding: 0 4px; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
   footer .bar { height: 5px; max-width: 220px; margin: 2px auto 6px; }
@@ -588,6 +590,23 @@
     <div>not affiliated with Mojang or Microsoft · <button class="ghost link" id="sc-btn" hidden>Add desktop shortcut</button><span id="sc-sep" hidden> · </span><button class="ghost link" id="quit-btn">Quit</button></div>
     <div>Created by: Zavi</div>
   </footer>
+
+  <dialog id="give">
+    <h2 id="give-title">Give an item</h2>
+    <input type="text" id="give-q" placeholder="Search items, e.g. diamond, backpack, katana" autocomplete="off" spellcheck="false" aria-label="Search items">
+    <div class="msg dim small" id="give-hint" hidden></div>
+    <div class="modlist" id="give-list" style="margin-top:8px;max-height:38vh" hidden></div>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <b id="give-picked" style="flex:1 1 200px;min-width:0;overflow-wrap:anywhere" class="dim">Nothing chosen yet</b>
+      <input type="number" id="give-n" value="1" min="1" max="6400" aria-label="How many" style="width:92px">
+      <button class="ghost" data-n="16">16</button><button class="ghost" data-n="64">64</button>
+    </div>
+    <div class="msg" id="give-msg" hidden></div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="give-go" disabled>Give</button>
+      <button class="ghost" id="give-close" style="margin-left:auto">Close</button>
+    </div>
+  </dialog>
 
   <dialog id="crash">
     <h2>Minecraft crashed</h2>
@@ -1308,6 +1327,11 @@ function renderPlayers() {
       };
       acts.push(sel);
     }
+    if (p.online && run) {
+      const g = el('button', { textContent: 'Give item' });
+      g.onclick = () => openGive(p.name);
+      acts.push(g);
+    }
     if (p.online) acts.push(btn('Kick', 'kick'));
     acts.push(p.op ? btn('Remove operator', 'deop') : btn('Make operator', 'op'));
     acts.push(p.whitelisted ? btn('Un-whitelist', 'unwhitelist') : btn('Whitelist', 'whitelist'));
@@ -1318,6 +1342,49 @@ function renderPlayers() {
       el('div', { className: 'acts' }, ...acts));
   }));
 }
+// ---- give an item ----
+let giveTo = '', givePick = null, giveTimer = 0, giveSeq = 0;
+function openGive(name) {
+  giveTo = name; givePick = null;
+  $('give-title').textContent = 'Give an item to ' + name;
+  $('give-q').value = ''; $('give-n').value = 1;
+  $('give-list').hidden = true; show($('give-msg'), ''); show($('give-hint'), 'Type a name. Items from every mod in your pack are included.', 'dim small');
+  renderGivePick();
+  $('give').showModal();
+  $('give-q').focus();
+}
+function renderGivePick() {
+  $('give-picked').textContent = givePick ? `${givePick.name} (${givePick.id})` : 'Nothing chosen yet';
+  $('give-picked').classList.toggle('dim', !givePick);
+  $('give-go').disabled = !givePick;
+  $('give-go').textContent = givePick ? `Give to ${giveTo}` : 'Give';
+}
+async function searchGive() {
+  const q = $('give-q').value.trim(), seq = ++giveSeq;
+  if (!q) { $('give-list').hidden = true; return; }
+  let r;
+  try { r = await api('server/items', { query: q }); }
+  catch (e) { show($('give-hint'), e.message, 'bad'); return; }
+  if (seq !== giveSeq) return; // an older answer arriving late
+  show($('give-hint'), r.items.length ? '' : (r.total ? `Nothing called "${q}" among ${r.total.toLocaleString()} items.` : 'Could not read the item names. Start Minecraft or the server once, then try again.'), 'dim small');
+  $('give-list').hidden = !r.items.length;
+  $('give-list').replaceChildren(...r.items.map(it => {
+    const row = el('label', {}, el('span', { textContent: it.name }), el('span', { className: 'why', textContent: it.id }));
+    row.style.cursor = 'pointer';
+    row.onclick = () => { givePick = it; renderGivePick(); show($('give-msg'), ''); };
+    return row;
+  }));
+}
+$('give-q').oninput = () => { clearTimeout(giveTimer); giveTimer = setTimeout(searchGive, 180); };
+for (const b of document.querySelectorAll('#give [data-n]')) b.onclick = () => { $('give-n').value = b.dataset.n; };
+$('give-close').onclick = () => $('give').close();
+$('give-go').onclick = async () => {
+  if (!givePick) return;
+  $('give-go').disabled = true;
+  try { const r = await api('server/give', { name: giveTo, item: givePick.id, count: +$('give-n').value || 1 }); show($('give-msg'), r.note, 'good'); }
+  catch (e) { show($('give-msg'), e.message, 'bad'); }
+  $('give-go').disabled = false;
+};
 for (const b of document.querySelectorAll('.pl-add')) b.onclick = () => {
   const name = $('pl-name').value.trim();
   if (!name) { show($('pl-msg'), 'Type a Minecraft name first.', 'bad'); return; }

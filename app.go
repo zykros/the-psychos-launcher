@@ -112,6 +112,7 @@ type App struct {
 	started   time.Time
 
 	serverStatus   map[string]*ServerStatus // per joined pack, for the Play tab
+	items          itemCache                // what can be given to players
 	handover       bool                     // restarting into an update: leave the server running
 	modUpdateCache []ModUpdate              // from the last "check for updates"
 	discord        discordRelay
@@ -1038,6 +1039,21 @@ func (a *App) uiHandler(token string) http.Handler {
 		} else {
 			note, err = a.playerAction(str(b, "name"), str(b, "action"))
 		}
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"note": note}, nil
+	})
+	api("server/items", func(b map[string]any) (any, error) {
+		all, err := a.gameItems()
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"total": len(all), "items": searchItems(all, str(b, "query"), 40)}, nil
+	})
+	api("server/give", func(b map[string]any) (any, error) {
+		count, _ := b["count"].(float64)
+		note, err := a.giveItem(str(b, "name"), str(b, "item"), int(count))
 		if err != nil {
 			return nil, err
 		}

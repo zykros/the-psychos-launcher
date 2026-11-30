@@ -30,6 +30,8 @@ while read line; do
     stop) echo "[12:00:09] [Server thread/INFO]: Stopping the server"; exit 0;;
     "data get entity Zavi LastDeathLocation") echo '[12:00:05] [Server thread/INFO]: Zavi has the following entity data: {pos: [I; 12, 64, -30], dimension: "minecraft:the_nether"}';;
     "data get entity Alex_99 LastDeathLocation") echo "[12:00:05] [Server thread/INFO]: Found no elements matching LastDeathLocation";;
+    "give Zavi minecraft:diamond 16") echo "[12:00:07] [Server thread/INFO]: Gave 16 [Diamond] to Zavi";;
+    "give Zavi minecraft:nothing 1") echo "[12:00:07] [Server thread/INFO]: Unknown item 'minecraft:nothing'";;
     die) echo "[12:00:06] [Server thread/INFO]: Zavi fell from a high place";;
     list) echo "[12:00:03] [Server thread/INFO]: There are 2 of a max of 20 players online: Zavi, Alex_99";;
     *) echo "[12:00:04] [Server thread/INFO]: got $line";;
@@ -112,6 +114,16 @@ func TestServerOutlivesLauncher(t *testing.T) {
 	})
 	if _, err := second.teleportToDeath("Alex_99", ""); err == nil || !strings.Contains(err.Error(), "has not died") {
 		t.Fatalf("a player who never died: %v", err)
+	}
+
+	if note, err := second.giveItem("Zavi", "minecraft:diamond", 16); err != nil || note != "Gave 16 [Diamond] to Zavi." {
+		t.Fatalf("give: %q %v", note, err)
+	}
+	if _, err := second.giveItem("Zavi", "minecraft:nothing", 1); err == nil || !strings.Contains(err.Error(), "Unknown item") {
+		t.Fatalf("an item the server does not know: %v", err)
+	}
+	if _, err := second.giveItem("Nobody", "minecraft:diamond", 1); err == nil {
+		t.Fatal("giving to someone who is not online should be refused")
 	}
 
 	// A death seen in the console is written down with where it happened,
