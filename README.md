@@ -59,10 +59,13 @@ The **Discord** box under Settings on the Server tab sends the server's news to 
 | All commands | Every command used, with who used it and exactly what they typed |
 | Achievements | Advancements, goals and challenges players complete |
 | Deaths | Who died and how |
+| Mod list | Your pack's mod list, and what was added (+), removed (−) or updated at every change |
 
 For each channel, make a webhook in Discord (channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL), paste it into the matching box and press **Save**, then **Send test**. **Paste several at once** takes a list with one address per line and what it is for (`Deaths: https://…`).
 
-A kind left empty goes to the Chat channel, so a single webhook there still gets status, achievements and deaths. Commands are the exception: they are only sent if they have a channel of their own. The command log covers what players and operators type in the game and what you send from the launcher (the console box, and Players actions such as kick, teleport and give); the launcher's own housekeeping, such as saving before a backup, is left out.
+A kind left empty goes to the Chat channel, so a single webhook there still gets status, achievements and deaths. Commands and the mod list are the exceptions: they are only sent if they have a channel of their own. The command log covers what players and operators type in the game and what you send from the launcher (the console box, and Players actions such as kick, teleport and give); the launcher's own housekeeping, such as saving before a backup, is left out.
+
+The **Mod list** channel gets the whole list when you first set it, and after that a post each time the pack's mods change: what was added, removed or updated, followed by the full list as it now stands. It notices changes made on the Share tab (add, update, remove, restore, installing a pack) within moments, and files changed by hand in the `mods` folder within about 20 seconds, while the launcher is open.
 
 No mod is needed: the launcher reads this from the server's console. It is one-way (game to Discord). The addresses are stored on your computer and never shown again in the window; treat them like passwords, since anyone who has one can post to that channel. Game chat cannot ping `@everyone` or anyone else.
 

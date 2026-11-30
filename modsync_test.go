@@ -1769,7 +1769,7 @@ func TestChatWatcher(t *testing.T) {
 // chat channel, except commands, which are never sent anywhere by default.
 func TestDiscordChannels(t *testing.T) {
 	hooks := map[string]string{"chat": "C", "deaths": "D"}
-	for kind, want := range map[string]string{"chat": "C", "deaths": "D", "status": "C", "advancements": "C", "commands": ""} {
+	for kind, want := range map[string]string{"chat": "C", "deaths": "D", "status": "C", "advancements": "C", "commands": "", "mods": ""} {
 		if got := hookFor(hooks, kind); got != want {
 			t.Errorf("%s goes to %q, want %q", kind, got, want)
 		}
@@ -1791,13 +1791,13 @@ func TestDiscordChannels(t *testing.T) {
 		return "https://discord.com/api/webhooks/12345678901234567" + n + "/abcdefghijklmnopqrstuvwxyz0123456789"
 	}
 	found, unclear := sortHooks("1. Server Status: " + hook("1") + "\n2. Chats and logins / logouts: " + hook("2") + "\n3. All commands: " + hook("3") +
-		"\n4. Achievements: " + hook("4") + "\n5. Deaths: " + hook("5") + "\nSomething else: " + hook("6") + "\nDeaths: https://example.com/x\njust words")
-	for kind, n := range map[string]string{"status": "1", "chat": "2", "commands": "3", "advancements": "4", "deaths": "5"} {
+		"\n4. Achievements: " + hook("4") + "\n5. Deaths: " + hook("5") + "\n6. mc-mods: " + hook("9") + "\nSomething else: " + hook("6") + "\nDeaths: https://example.com/x\njust words")
+	for kind, n := range map[string]string{"status": "1", "chat": "2", "commands": "3", "advancements": "4", "deaths": "5", "mods": "9"} {
 		if found[kind] != hook(n) {
 			t.Errorf("%s = %q", kind, found[kind])
 		}
 	}
-	if len(found) != 5 || len(unclear) != 2 || strings.Contains(strings.Join(unclear, " "), "abcdefghij") {
+	if len(found) != 6 || len(unclear) != 2 || strings.Contains(strings.Join(unclear, " "), "abcdefghij") {
 		t.Fatalf("found %d, unclear %v", len(found), unclear)
 	}
 

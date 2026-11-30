@@ -34,9 +34,9 @@ func discordHint(u string) string {
 
 // discordKinds are the kinds of news, each of which can go to a Discord
 // channel of its own. A kind with no channel set goes to the chat channel,
-// so one webhook is enough to get everything except commands, which are
-// only ever sent to a channel chosen for them.
-var discordKinds = []string{"status", "chat", "commands", "advancements", "deaths"}
+// so one webhook is enough to get everything except commands and the mod
+// list, which are only ever sent to a channel chosen for them.
+var discordKinds = []string{"status", "chat", "commands", "advancements", "deaths", "mods"}
 
 func isDiscordKind(k string) bool {
 	for _, x := range discordKinds {
@@ -49,7 +49,7 @@ func isDiscordKind(k string) bool {
 
 // hookFor picks the webhook a kind of news goes to.
 func hookFor(hooks map[string]string, kind string) string {
-	if h := hooks[kind]; h != "" || kind == "commands" {
+	if h := hooks[kind]; h != "" || kind == "commands" || kind == "mods" {
 		return h
 	}
 	return hooks["chat"]
@@ -61,7 +61,7 @@ func hookFor(hooks map[string]string, kind string) string {
 func sortHooks(text string) (found map[string]string, unclear []string) {
 	found = map[string]string{}
 	words := []struct{ kind, re string }{
-		{"commands", `command`}, {"advancements", `achiev|advanc`}, {"deaths", `death|die`},
+		{"mods", `\bmods?\b|mod ?list`}, {"commands", `command`}, {"advancements", `achiev|advanc`}, {"deaths", `death|die`},
 		{"status", `status|online|offline|start|stop`}, {"chat", `chat|log ?in|log ?out|join|leave|message`},
 	}
 	urlRe := regexp.MustCompile(`https://\S+`)

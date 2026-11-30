@@ -120,6 +120,7 @@ type App struct {
 	handover       bool                     // restarting into an update: leave the server running
 	modUpdateCache []ModUpdate              // from the last "check for updates"
 	relays         map[string]*discordRelay // one queue per Discord channel
+	modLogMu       sync.Mutex               // one mod list post at a time
 
 	backupBusy    bool
 	backupError   string
@@ -774,6 +775,7 @@ func (a *App) startJob(title string, fn func(Progress) (string, error)) error {
 			a.job.Error = err.Error()
 		}
 		a.mu.Unlock()
+		a.postModChanges() // a job may have changed the mods
 	}()
 	return nil
 }
@@ -1055,9 +1057,13 @@ func (a *App) uiHandler(token string) http.Handler {
 			return nil, errors.New("that is not a Discord webhook address. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL")
 		}
 		a.mu.Lock()
-		defer a.mu.Unlock()
 		a.setHook(kind, hook)
-		return nil, a.save()
+		err := a.save()
+		a.mu.Unlock()
+		if kind == "mods" && hook != "" {
+			go a.postModChanges() // the list as it is now
+		}
+		return nil, err
 	})
 	// Several at once, from a pasted list such as "Deaths: https://...".
 	api("server/discord-list", func(b map[string]any) (any, error) {
@@ -1074,6 +1080,7 @@ func (a *App) uiHandler(token string) http.Handler {
 				saved = append(saved, k)
 			}
 		}
+		go func() { time.Sleep(200 * time.Millisecond); a.postModChanges() }()
 		return map[string]any{"saved": saved, "unclear": unclear}, a.save()
 	})
 	api("server/discord-test", func(b map[string]any) (any, error) {
@@ -1084,6 +1091,7 @@ func (a *App) uiHandler(token string) http.Handler {
 			"commands":     "Every command used on your Minecraft server will be listed here.",
 			"advancements": "Advancements players make will appear here.",
 			"deaths":       "Deaths will be reported here.",
+			"mods":         "The pack's mod list will be kept here, with what was added, removed or updated at every change.",
 		}[kind]
 		a.mu.Lock()
 		hook, name := a.set.Webhooks[kind], a.set.Host.Name
@@ -1375,6 +1383,7 @@ func (a *App) uiHandler(token string) http.Handler {
 		if err != nil {
 			return nil, err
 		}
+		go a.postModChanges()
 		return map[string]string{"note": a.modsChangedNote(fmt.Sprintf("Put back the previous version of %s.", plural(n, "mod")))}, nil
 	})
 	api("host/mod-restore", func(map[string]any) (any, error) {
@@ -1402,6 +1411,7 @@ func (a *App) uiHandler(token string) http.Handler {
 		if err := a.removeMod(file); err != nil {
 			return nil, err
 		}
+		go a.postModChanges()
 		return map[string]string{"note": a.modsChangedNote("Removed " + file + " (it is in mods-removed in your pack folder).")}, nil
 	})
 	api("host/mod-search", func(b map[string]any) (any, error) {
@@ -1589,6 +1599,7 @@ func (a *App) runUI(open bool) error {
 		go a.watchWindow()
 	}
 	go a.firstRunShortcuts()
+	go a.watchMods()
 	go a.watchForUpdates()
 	go a.watchBackups()
 	go a.watchServers()

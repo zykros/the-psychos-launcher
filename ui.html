@@ -574,7 +574,7 @@
           <summary>Paste several at once</summary>
           <div class="inner">
             <p class="dim small" style="margin:0 0 6px">One per line, each with what it is for, for example
-              <code>Deaths: https://discord.com/api/webhooks/…</code>. Recognised: server status, chat, commands, achievements, deaths.</p>
+              <code>Deaths: https://discord.com/api/webhooks/…</code>. Recognised: server status, chat, commands, achievements, deaths, mods.</p>
             <textarea id="hooks-list" rows="5" spellcheck="false" autocomplete="off" aria-label="List of webhook addresses" style="width:100%;resize:vertical"></textarea>
             <div class="row" style="margin-top:8px"><button id="hooks-list-save">Save all</button></div>
             <div class="msg" id="hooks-list-msg" hidden></div>
@@ -1136,6 +1136,7 @@ const hookKinds = [
   ['commands', 'All commands', 'Every command used, with who used it'],
   ['advancements', 'Achievements', 'Advancements, goals and challenges players complete'],
   ['deaths', 'Deaths', 'Who died and how'],
+  ['mods', 'Mod list', "Your pack's mod list, and what was added, removed or updated every time it changes"],
 ];
 for (const [kind, title, what] of hookKinds) {
   const state_ = el('span', { className: 'dim small', id: 'hk-state-' + kind });
@@ -1173,7 +1174,7 @@ function renderDiscord() {
   const hooks = state.server.hooks, chatSet = hooks.chat.set;
   for (const [kind] of hookKinds) {
     const h = hooks[kind], st = $('hk-state-' + kind);
-    st.textContent = h.set ? 'Connected (webhook ending ' + h.hint + ')' : (kind !== 'commands' && kind !== 'chat' && chatSet ? 'Goes to the Chat channel' : 'Not set up');
+    st.textContent = h.set ? 'Connected (webhook ending ' + h.hint + ')' : (kind !== 'commands' && kind !== 'mods' && kind !== 'chat' && chatSet ? 'Goes to the Chat channel' : 'Not set up');
     st.style.color = h.set ? 'var(--lime)' : '';
     $('hk-test-' + kind).disabled = !h.set;
     $('hk-clear-' + kind).hidden = !h.set;
