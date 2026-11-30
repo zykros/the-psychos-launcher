@@ -1,6 +1,7 @@
 package zavi.psychotokens;
 
 import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.CustomModelDataComponent;
 import net.minecraft.component.type.LoreComponent;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.entity.player.PlayerEntity;
@@ -21,6 +22,12 @@ import java.util.List;
  */
 public final class Tokens {
     private static final String MARK = "psycho_token";
+    /**
+     * Tells the game which picture to draw. Players who have the mod (the
+     * launcher's sync gives it to them) see the Psychos face; anyone
+     * without it sees a glowing gold nugget, and everything still works.
+     */
+    public static final int MODEL = 7701;
 
     private Tokens() {}
 
@@ -33,6 +40,7 @@ public final class Tokens {
         stack.set(DataComponentTypes.LORE, new LoreComponent(List.of(
                 Text.literal("A rare drop from monsters.").styled(s -> s.withColor(Formatting.GRAY).withItalic(false)),
                 Text.literal("Right-click to open the shop.").styled(s -> s.withColor(Formatting.YELLOW).withItalic(false)))));
+        stack.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(MODEL));
         stack.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
         stack.set(DataComponentTypes.RARITY, Rarity.EPIC);
         return stack;

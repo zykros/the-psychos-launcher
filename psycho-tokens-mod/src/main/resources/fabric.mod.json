@@ -6,6 +6,7 @@
   "description": "A rare drop, the Psycho Token, that opens a shop when used. Works from the server alone: players need nothing installed.",
   "authors": ["Zavi"],
   "license": "All rights reserved",
+  "icon": "assets/psychotokens/icon.png",
   "environment": "*",
   "entrypoints": { "main": ["zavi.psychotokens.PsychoTokens"] },
   "depends": {

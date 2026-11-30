@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "minecraft:item/gold_nugget" },
+  "overrides": [
+    { "predicate": { "custom_model_data": 7701 }, "model": "psychotokens:item/psycho_token" }
+  ]
+}

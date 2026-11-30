@@ -59,6 +59,12 @@ public class PsychoTokensTests implements FabricGameTest {
         check(!Tokens.isToken(new ItemStack(Items.GOLD_NUGGET, 3)), "a plain gold nugget is not a token");
         check(!Tokens.isToken(ItemStack.EMPTY), "nothing is not a token");
         check(token.getName().getString().equals("Psycho Token"), "name: " + token.getName().getString());
+        var model = token.get(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);
+        check(model != null && model.value() == Tokens.MODEL, "the token should carry its picture number");
+        // A token from before it had a picture is still a token.
+        ItemStack old = Tokens.create(1);
+        old.remove(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);
+        check(Tokens.isToken(old), "an older token without a picture should still count");
 
         ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
         p.getInventory().clear();
