@@ -28,6 +28,8 @@ echo "[12:00:02] [Server thread/INFO]: Zavi joined the game"
 while read line; do
   case "$line" in
     stop) echo "[12:00:09] [Server thread/INFO]: Stopping the server"; exit 0;;
+    "data get entity Zavi LastDeathLocation") echo '[12:00:05] [Server thread/INFO]: Zavi has the following entity data: {pos: [I; 12, 64, -30], dimension: "minecraft:the_nether"}';;
+    "data get entity Alex_99 LastDeathLocation") echo "[12:00:05] [Server thread/INFO]: Found no elements matching LastDeathLocation";;
     list) echo "[12:00:03] [Server thread/INFO]: There are 2 of a max of 20 players online: Zavi, Alex_99";;
     *) echo "[12:00:04] [Server thread/INFO]: got $line";;
   esac
@@ -101,6 +103,15 @@ func TestServerOutlivesLauncher(t *testing.T) {
 		t.Fatalf("teleport: %q %v", note, err)
 	}
 	waitFor(t, "the teleport to arrive", func() bool { return strings.Contains(console(second), "got tp Zavi Alex_99") })
+	if note, err := second.teleportToDeath("Zavi"); err != nil || !strings.Contains(note, "12 64 -30 in the nether") {
+		t.Fatalf("back to death: %q %v", note, err)
+	}
+	waitFor(t, "the death teleport to arrive", func() bool {
+		return strings.Contains(console(second), "got execute in minecraft:the_nether run tp Zavi 12 64 -30")
+	})
+	if _, err := second.teleportToDeath("Alex_99"); err == nil || !strings.Contains(err.Error(), "has not died") {
+		t.Fatalf("a player who never died: %v", err)
+	}
 	if _, err := second.teleport("Zavi", "Nobody"); err == nil {
 		t.Fatal("teleporting to someone who is not online should be refused")
 	}

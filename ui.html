@@ -1242,7 +1242,7 @@ function renderPlayers() {
     // Teleporting needs two people in the game: send this player to
     // another, or bring another to this one.
     const others = list.filter(o => o.online && o.name !== p.name);
-    if (p.online && others.length && run) {
+    if (p.online && run) {
       const sel = el('select', { className: 'tp', ariaLabel: 'Teleport ' + p.name });
       sel.append(el('option', { value: '', textContent: 'Teleport…' }));
       const group = (label, make) => {
@@ -1250,9 +1250,17 @@ function renderPlayers() {
         for (const o of others) g.append(el('option', { value: make(o.name), textContent: o.name }));
         sel.append(g);
       };
-      group(`Send ${p.name} to`, n => p.name + ' ' + n);
-      group(`Bring to ${p.name}`, n => n + ' ' + p.name);
-      sel.onchange = () => { const [who, to] = sel.value.split(' '); if (who) playerDo(who, 'tp', '', to); sel.value = ''; };
+      sel.append(el('option', { value: 'death', textContent: 'Back to where they last died' }));
+      if (others.length) {
+        group(`Send ${p.name} to`, n => p.name + ' ' + n);
+        group(`Bring to ${p.name}`, n => n + ' ' + p.name);
+      }
+      sel.onchange = () => {
+        const [who, to] = sel.value.split(' ');
+        if (who === 'death') playerDo(p.name, 'tp-death');
+        else if (who) playerDo(who, 'tp', '', to);
+        sel.value = '';
+      };
       acts.push(sel);
     }
     if (p.online) acts.push(btn('Kick', 'kick'));

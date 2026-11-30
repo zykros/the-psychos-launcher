@@ -244,6 +244,41 @@ func (a *App) teleport(who, to string) (string, error) {
 	return fmt.Sprintf("Teleported %s to %s.", who, to), nil
 }
 
+var (
+	deathPosRe = regexp.MustCompile(`pos: \[I; (-?\d+), (-?\d+), (-?\d+)\]`)
+	deathDimRe = regexp.MustCompile(`dimension: "([a-z0-9_.-]+:[a-z0-9_./-]+)"`)
+)
+
+// teleportToDeath sends an online player back to where they last died.
+// The game remembers that place for each player; the server is asked for
+// it and then told to move them there, in whichever dimension it was.
+func (a *App) teleportToDeath(name string) (string, error) {
+	if !playerNameRe.MatchString(name) {
+		return "", errors.New("unknown player")
+	}
+	if status, _ := a.server.snapshot(); status != serverRunning {
+		return "", errors.New("the server is not running")
+	}
+	if !a.server.onlineNames()[name] {
+		return "", fmt.Errorf("%s is not online", name)
+	}
+	answer, err := a.ask("data get entity "+name+" LastDeathLocation", func(l string) bool {
+		return strings.HasPrefix(l, name+" has the following entity data") || strings.HasPrefix(l, "Found no elements matching") || strings.HasPrefix(l, "No entity was found")
+	})
+	if err != nil {
+		return "", err
+	}
+	pos, dim := deathPosRe.FindStringSubmatch(answer), deathDimRe.FindStringSubmatch(answer)
+	if pos == nil || dim == nil {
+		return "", fmt.Errorf("%s has not died on this server, so there is nowhere to go back to", name)
+	}
+	if err := a.serverCommand(fmt.Sprintf("execute in %s run tp %s %s %s %s", dim[1], name, pos[1], pos[2], pos[3])); err != nil {
+		return "", err
+	}
+	where := strings.ReplaceAll(strings.TrimPrefix(dim[1], "minecraft:"), "_", " ")
+	return fmt.Sprintf("Sent %s back to where they last died (%s %s %s in %s).", name, pos[1], pos[2], pos[3], where), nil
+}
+
 // resetPlayer removes a player's saved progress (inventory, position,
 // statistics, advancements), so they start over the next time they join.
 // Someone who is online is kicked first: the server saves a player as they

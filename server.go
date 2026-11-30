@@ -37,6 +37,7 @@ type serverProc struct {
 	done   chan struct{}
 
 	online  map[string]bool // players in the game right now
+	waiting []chan string   // each receives the console lines as they arrive
 	started time.Time       // when the server last came up
 	saves   int             // how many times it has reported saving the world
 }
@@ -547,6 +548,14 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 			after = r.Next
 			for _, line := range r.Lines {
 				s.log("%s", line)
+				s.mu.Lock()
+				for _, ch := range s.waiting {
+					select {
+					case ch <- line:
+					default:
+					}
+				}
+				s.mu.Unlock()
 				if e := watcher.parse(line); e != nil {
 					a.toDiscord(*e)
 					setOnline()
@@ -599,6 +608,40 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 		}
 		close(done)
 	}()
+}
+
+// ask types a command into the console and returns the first line of the
+// server's answer for which pick returns true, waiting a few seconds.
+func (a *App) ask(command string, pick func(line string) bool) (string, error) {
+	s := &a.server
+	ch := make(chan string, 64)
+	s.mu.Lock()
+	s.waiting = append(s.waiting, ch)
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		for i, c := range s.waiting {
+			if c == ch {
+				s.waiting = append(s.waiting[:i], s.waiting[i+1:]...)
+				break
+			}
+		}
+		s.mu.Unlock()
+	}()
+	if err := a.serverCommand(command); err != nil {
+		return "", err
+	}
+	timeout := time.After(6 * time.Second)
+	for {
+		select {
+		case line := <-ch:
+			if m := consoleLineRe.FindStringSubmatch(line); m != nil && pick(m[1]) {
+				return m[1], nil
+			}
+		case <-timeout:
+			return "", errors.New("the server did not answer")
+		}
+	}
 }
 
 // serverCommand types a line into the server console (for example "op Steve").
