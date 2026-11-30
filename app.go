@@ -1034,7 +1034,7 @@ func (a *App) uiHandler(token string) http.Handler {
 		if str(b, "action") == "tp" {
 			note, err = a.teleport(str(b, "name"), str(b, "to"))
 		} else if str(b, "action") == "tp-death" {
-			note, err = a.teleportToDeath(str(b, "name"))
+			note, err = a.teleportToDeath(str(b, "name"), str(b, "at"))
 		} else {
 			note, err = a.playerAction(str(b, "name"), str(b, "action"))
 		}

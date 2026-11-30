@@ -150,7 +150,7 @@
   .player.on .dot { background: var(--lime); box-shadow: 0 0 8px rgba(182, 255, 60, .6); }
   .player .acts { display: flex; gap: 6px; flex-wrap: wrap; }
   .player .acts button { padding: 5px 11px; font-size: 13px; }
-  .player .acts select.tp { width: auto; padding: 5px 28px 5px 11px; font-size: 13px; font-weight: 600; }
+  .player .acts select.tp { width: 132px; padding: 5px 28px 5px 11px; font-size: 13px; font-weight: 600; }
   .player .acts button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .chip.warnc { color: var(--warn); border-color: rgba(255, 190, 80, .4); } .chip.badc { color: var(--bad); border-color: var(--bad); }
   .modsearch { display: flex; gap: 8px; margin-top: 8px; }
@@ -1209,9 +1209,9 @@ async function loadPlayers() {
   catch (e) { players = null; playersSig = ''; $('pl-list').replaceChildren(); $('pl-none').hidden = true; show($('pl-hint'), e.message, 'dim small'); return; }
   renderPlayers();
 }
-async function playerDo(name, action, ask, to) {
+async function playerDo(name, action, ask, to, at) {
   if (ask && !confirm(ask)) return;
-  try { const r = await api('server/player', { name, action, to }); show($('pl-msg'), r.note, 'good'); }
+  try { const r = await api('server/player', { name, action, to, at }); show($('pl-msg'), r.note, 'good'); }
   catch (e) { show($('pl-msg'), e.message, 'bad'); }
   playersSig = '';
   loadPlayers();
@@ -1250,14 +1250,21 @@ function renderPlayers() {
         for (const o of others) g.append(el('option', { value: make(o.name), textContent: o.name }));
         sel.append(g);
       };
-      sel.append(el('option', { value: 'death', textContent: 'Back to where they last died' }));
+      // Death points the launcher has recorded; without any, the one the
+      // game itself remembers.
+      if (p.deaths.length) {
+        const g = el('optgroup', { label: `Back to where ${p.name} died` });
+        for (const d of p.deaths) g.append(el('option', { value: 'death ' + d.at,
+          textContent: `${ago(d.at)} · ${d.dim.replace(/^minecraft:/, '').replace(/_/g, ' ')} ${d.x} ${d.y} ${d.z}` + (d.cause ? ' · ' + d.cause : '') }));
+        sel.append(g);
+      } else sel.append(el('option', { value: 'death', textContent: 'Back to where they last died' }));
       if (others.length) {
         group(`Send ${p.name} to`, n => p.name + ' ' + n);
         group(`Bring to ${p.name}`, n => n + ' ' + p.name);
       }
       sel.onchange = () => {
         const [who, to] = sel.value.split(' ');
-        if (who === 'death') playerDo(p.name, 'tp-death');
+        if (who === 'death') playerDo(p.name, 'tp-death', '', '', to || '');
         else if (who) playerDo(who, 'tp', '', to);
         sel.value = '';
       };

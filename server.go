@@ -559,6 +559,9 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 				if e := watcher.parse(line); e != nil {
 					a.toDiscord(*e)
 					setOnline()
+					if e.Died != "" {
+						go a.recordDeath(e.Died, e.Cause) // asks the server where
+					}
 				}
 				if m := consoleLineRe.FindStringSubmatch(line); m != nil {
 					if l := listReplyRe.FindStringSubmatch(m[1]); l != nil {

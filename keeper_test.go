@@ -30,6 +30,7 @@ while read line; do
     stop) echo "[12:00:09] [Server thread/INFO]: Stopping the server"; exit 0;;
     "data get entity Zavi LastDeathLocation") echo '[12:00:05] [Server thread/INFO]: Zavi has the following entity data: {pos: [I; 12, 64, -30], dimension: "minecraft:the_nether"}';;
     "data get entity Alex_99 LastDeathLocation") echo "[12:00:05] [Server thread/INFO]: Found no elements matching LastDeathLocation";;
+    die) echo "[12:00:06] [Server thread/INFO]: Zavi fell from a high place";;
     list) echo "[12:00:03] [Server thread/INFO]: There are 2 of a max of 20 players online: Zavi, Alex_99";;
     *) echo "[12:00:04] [Server thread/INFO]: got $line";;
   esac
@@ -103,14 +104,38 @@ func TestServerOutlivesLauncher(t *testing.T) {
 		t.Fatalf("teleport: %q %v", note, err)
 	}
 	waitFor(t, "the teleport to arrive", func() bool { return strings.Contains(console(second), "got tp Zavi Alex_99") })
-	if note, err := second.teleportToDeath("Zavi"); err != nil || !strings.Contains(note, "12 64 -30 in the nether") {
+	if note, err := second.teleportToDeath("Zavi", ""); err != nil || !strings.Contains(note, "12 64 -30 in the nether") {
 		t.Fatalf("back to death: %q %v", note, err)
 	}
 	waitFor(t, "the death teleport to arrive", func() bool {
 		return strings.Contains(console(second), "got execute in minecraft:the_nether run tp Zavi 12 64 -30")
 	})
-	if _, err := second.teleportToDeath("Alex_99"); err == nil || !strings.Contains(err.Error(), "has not died") {
+	if _, err := second.teleportToDeath("Alex_99", ""); err == nil || !strings.Contains(err.Error(), "has not died") {
 		t.Fatalf("a player who never died: %v", err)
+	}
+
+	// A death seen in the console is written down with where it happened,
+	// and can be picked later. The same place is not recorded twice.
+	deathsOf := func() []DeathPoint { return readDeaths(dir)["Zavi"] }
+	second.serverCommand("die")
+	waitFor(t, "the death to be recorded", func() bool { return len(deathsOf()) == 1 })
+	d := deathsOf()[0]
+	if d.X != "12" || d.Dim != "minecraft:the_nether" || d.Cause != "fell from a high place" {
+		t.Fatalf("recorded %+v", d)
+	}
+	second.serverCommand("die")
+	time.Sleep(700 * time.Millisecond)
+	if len(deathsOf()) != 1 {
+		t.Fatal("the same death point was recorded twice")
+	}
+	if list, _ := second.players(); len(list.Players) == 0 || len(list.Players[0].Deaths)+len(list.Players[1].Deaths) != 1 {
+		t.Fatalf("the player list should carry the death point: %+v", list.Players)
+	}
+	if note, err := second.teleportToDeath("Zavi", d.At); err != nil || !strings.Contains(note, "12 64 -30") {
+		t.Fatalf("back to a recorded death: %q %v", note, err)
+	}
+	if _, err := second.teleportToDeath("Zavi", "2001-01-01T00:00:00Z"); err == nil {
+		t.Fatal("an unknown death point should be refused")
 	}
 	if _, err := second.teleport("Zavi", "Nobody"); err == nil {
 		t.Fatal("teleporting to someone who is not online should be refused")

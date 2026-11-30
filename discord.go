@@ -36,6 +36,8 @@ func discordHint(u string) string {
 type gameEvent struct {
 	Player string // set for chat, shown as the message's author
 	Text   string
+	Died   string // set for a death: who it was
+	Cause  string // and how the console put it ("fell from a high place")
 }
 
 var (
@@ -89,7 +91,7 @@ func (w *chatWatcher) parse(line string) *gameEvent {
 	if strings.HasPrefix(rest, "has made the advancement ") || strings.HasPrefix(rest, "has completed the challenge ") || strings.HasPrefix(rest, "has reached the goal ") {
 		return &gameEvent{Text: "**" + name + "** " + rest}
 	}
-	return &gameEvent{Text: "**" + name + "** " + rest} // what is left is a death message
+	return &gameEvent{Text: "**" + name + "** " + rest, Died: name, Cause: rest} // what is left is a death message
 }
 
 // discordRelay posts events to a webhook, one at a time and in order.
