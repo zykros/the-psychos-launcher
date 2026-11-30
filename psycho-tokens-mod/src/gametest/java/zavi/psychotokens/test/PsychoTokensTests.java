@@ -307,6 +307,9 @@ public class PsychoTokensTests implements FabricGameTest {
             }
             check(menu.getCursorStack().isEmpty() && menu.getSlot(0).getStack().isOf(Items.SKELETON_SKULL) && Warp.count(p, DEATH) == 4, "the menu cannot be taken apart");
 
+            // Right-clicking a Psycho Death uses nothing by itself: it is for choosing.
+            check(!PsychoTokens.useWarp(p, DEATH) && Warp.count(p, DEATH) == 4, "Psycho Death must not be used up by the right-click alone");
+
             // Picking an older one warps there, uses one up and protects for five seconds.
             check(!Warp.isSafe(p), "not protected before warping");
             menu.onSlotClick(2, 0, SlotActionType.PICKUP, p);
@@ -349,19 +352,17 @@ public class PsychoTokensTests implements FabricGameTest {
         BlockPos start = ctx.getAbsolutePos(new BlockPos(1, 2, 1));
         p.teleport(ctx.getWorld(), start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
 
-        // No home saved: the window says so and nothing is used up.
+        // No home saved: right-clicking says so and nothing is used up.
         p.setSpawnPoint(ctx.getWorld().getRegistryKey(), null, 0, false, false);
-        var none = new zavi.psychotokens.HomeHandler(1, p.getInventory());
-        check(none.getSlot(4).getStack().isOf(Items.BARRIER), "with no home the menu says so");
-        none.onSlotClick(4, 0, SlotActionType.PICKUP, p);
-        check(!Warp.toHome(p) && Warp.count(p, HOME) == 2 && p.getBlockPos().equals(start), "no home: nothing happens and the warp is kept");
+        check(!PsychoTokens.useWarp(p, HOME) && Warp.count(p, HOME) == 2 && p.getBlockPos().equals(start), "no home: nothing happens and the warp is kept");
+        p.getItemCooldownManager().remove(Items.ECHO_SHARD);
 
         // A home whose bed is gone is no home either.
         BlockPos bed = ctx.getAbsolutePos(new BlockPos(4, 2, 4));
         p.setSpawnPoint(ctx.getWorld().getRegistryKey(), bed, 0, false, false);
         check(Warp.home(p) == null && !Warp.toHome(p) && Warp.count(p, HOME) == 2, "a missing bed: nothing happens and the warp is kept");
 
-        // A real bed: the window shows it, clicking warps beside it and uses one up.
+        // A real bed makes a home.
         ctx.getWorld().setBlockState(bed.down(), net.minecraft.block.Blocks.STONE.getDefaultState());
         ctx.getWorld().setBlockState(bed.down().north(), net.minecraft.block.Blocks.STONE.getDefaultState());
         ctx.getWorld().setBlockState(bed.down().south(), net.minecraft.block.Blocks.STONE.getDefaultState());
@@ -369,14 +370,16 @@ public class PsychoTokensTests implements FabricGameTest {
         ctx.getWorld().setBlockState(bed.down().west(), net.minecraft.block.Blocks.STONE.getDefaultState());
         ctx.getWorld().setBlockState(bed, net.minecraft.block.Blocks.RED_BED.getDefaultState());
         check(Warp.home(p) != null, "a bed should make a home");
-        var menu = new zavi.psychotokens.HomeHandler(1, p.getInventory());
-        check(menu.getSlot(4).getStack().isOf(Items.RED_BED), "the menu should show the home");
-        for (SlotActionType type : SlotActionType.values()) {
-            menu.onSlotClick(2, 0, type, p); // an empty menu slot
-        }
-        check(menu.getCursorStack().isEmpty() && Warp.count(p, HOME) == 2, "the menu cannot be taken apart");
-        menu.onSlotClick(4, 0, SlotActionType.PICKUP, p);
-        check(Warp.count(p, HOME) == 1, "warping home uses one up: " + Warp.count(p, HOME) + " left");
+        // Right-clicking goes straight home, with no window, and uses one up.
+        check(PsychoTokens.useWarp(p, HOME) && Warp.count(p, HOME) == 1, "warping home uses one up: " + Warp.count(p, HOME) + " left");
+        check(p.currentScreenHandler == p.playerScreenHandler, "no window should open for Psycho Home");
+        // Holding the button down does not burn a second one.
+        p.teleport(ctx.getWorld(), start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+        check(!PsychoTokens.useWarp(p, HOME) && Warp.count(p, HOME) == 1 && p.getBlockPos().equals(start), "a second use straight after must wait");
+        p.getItemCooldownManager().remove(Items.ECHO_SHARD);
+        check(PsychoTokens.useWarp(p, HOME) && Warp.count(p, HOME) == 0, "and works again after the wait");
+        p.getItemCooldownManager().remove(Items.ECHO_SHARD);
+        p.getInventory().offerOrDrop(Warp.create(HOME, 1));
         check(p.getBlockPos().getManhattanDistance(bed) <= 3 && !p.getBlockPos().equals(start), "should be beside the bed, at " + p.getBlockPos() + " (bed " + bed + ")");
         check(!Warp.isSafe(p), "Psycho Home does not protect");
 
@@ -424,7 +427,10 @@ public class PsychoTokensTests implements FabricGameTest {
         check(!zavi.psychotokens.Portals.open(p) && Warp.count(p, Warp.Kind.PORTAL) == 2, "at home: no portal, and it is kept");
         p.teleport(world, start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
 
-        check(zavi.psychotokens.Portals.open(p) && Warp.count(p, Warp.Kind.PORTAL) == 1, "opening uses one up");
+        p.getItemCooldownManager().remove(Items.ECHO_SHARD);
+        check(PsychoTokens.useWarp(p, Warp.Kind.PORTAL) && Warp.count(p, Warp.Kind.PORTAL) == 1, "right-clicking opens the portal at once and uses one up");
+        check(p.currentScreenHandler == p.playerScreenHandler, "no window should open for Psycho Portal");
+        p.getItemCooldownManager().remove(Items.ECHO_SHARD);
         check(zavi.psychotokens.Portals.ticksLeft(p) > 5 * 60 * 20 - 5, "it should be open for five minutes, has " + zavi.psychotokens.Portals.ticksLeft(p) + " ticks");
         check(!zavi.psychotokens.Portals.open(p) && Warp.count(p, Warp.Kind.PORTAL) == 1, "one portal each at a time");
         check(!zavi.psychotokens.Portals.step(p) && p.getBlockPos().equals(start), "the opener is not swept through just for standing where it opened");
@@ -487,6 +493,11 @@ public class PsychoTokensTests implements FabricGameTest {
         p.getInventory().offerOrDrop(Warp.create(Warp.Kind.SUMMON, 2));
 
         check(zavi.psychotokens.Summons.cast(p, java.util.List.of()) == 0 && Warp.count(p, Warp.Kind.SUMMON) == 2, "nobody to summon: nothing is used up");
+        // Right-clicking casts at once, with no window (here nobody else is online, so it only says so).
+        p.getItemCooldownManager().remove(Items.ECHO_SHARD);
+        check(!PsychoTokens.useWarp(p, Warp.Kind.SUMMON) && Warp.count(p, Warp.Kind.SUMMON) == 2 && p.currentScreenHandler == p.playerScreenHandler,
+                "right-clicking with nobody online uses nothing and opens no window");
+        p.getItemCooldownManager().remove(Items.ECHO_SHARD);
         check(!zavi.psychotokens.Summons.answer(yes, true) && yes.getBlockPos().equals(away), "there is nothing to answer before a summon");
 
         check(zavi.psychotokens.Summons.cast(p, java.util.List.of(yes, no, silent)) == 3 && Warp.count(p, Warp.Kind.SUMMON) == 1, "summoning uses one up");
