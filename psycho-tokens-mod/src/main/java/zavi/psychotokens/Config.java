@@ -34,14 +34,16 @@ public class Config {
     /**
      * Ice and Fire's hostile creatures that the game files as animals
      * (ids read from IceAndFire Community Edition 2.0-beta.15). Its other
-     * monsters (cyclops, gorgon, hydra, siren, troll, the dread mobs) are
+     * monsters (cyclops, siren, troll, the dread mobs) are
      * filed as monsters and need no mention.
      */
     static final List<String> ICE_FIRE_MONSTERS = List.of("iceandfire:sea_serpent", "iceandfire:deathworm", "iceandfire:cockatrice");
     /** Ice and Fire's dragons: bosses, at the owner's request. A tamed one never counts. */
     static final List<String> ICE_FIRE_BOSSES = List.of("iceandfire:fire_dragon", "iceandfire:ice_dragon", "iceandfire:lightning_dragon");
     private static final List<String> ALSO_DROP_FROM = join(List.of("tensura"), ICE_FIRE_MONSTERS);
-    private static final List<String> BOSS_MOBS = ICE_FIRE_BOSSES;
+    /** More Ice and Fire bosses, added in 1.6.1 at the owner's request. */
+    static final List<String> ICE_FIRE_MORE_BOSSES = List.of("iceandfire:hydra", "iceandfire:gorgon");
+    private static final List<String> BOSS_MOBS = join(ICE_FIRE_BOSSES, ICE_FIRE_MORE_BOSSES);
 
     private static List<String> join(List<String> a, List<String> b) {
         List<String> out = new ArrayList<>(a);
@@ -85,7 +87,7 @@ public class Config {
         c.shop.add(new Offer(Warp.Kind.HOME.shopId(), 1, 1));
         c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
         c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
-        c.configVersion = 6;
+        c.configVersion = 7;
         return c;
     }
 
@@ -97,11 +99,12 @@ public class Config {
      * Summon for 5 and Psycho Portal for 10. Offers the host added
      * themselves are left alone. Version 6 (1.6.0) adds Ice and Fire's
      * dragons to bossMobs and its other hostile creatures the game files
-     * as animals to alsoDropFrom; what the host listed stays. Returns
-     * whether anything changed.
+     * as animals to alsoDropFrom. Version 7 (1.6.1) adds its hydra and
+     * gorgon to bossMobs. What the host listed stays. Returns whether
+     * anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 6) {
+        if (c.configVersion >= 7) {
             return false;
         }
         if (c.configVersion < 5) {
@@ -113,9 +116,12 @@ public class Config {
         if (c.bossMobs == null) {
             c.bossMobs = new ArrayList<>();
         }
-        addMissing(c.alsoDropFrom, ICE_FIRE_MONSTERS);
-        addMissing(c.bossMobs, ICE_FIRE_BOSSES);
-        c.configVersion = 6;
+        if (c.configVersion < 6) {
+            addMissing(c.alsoDropFrom, ICE_FIRE_MONSTERS);
+            addMissing(c.bossMobs, ICE_FIRE_BOSSES);
+        }
+        addMissing(c.bossMobs, ICE_FIRE_MORE_BOSSES);
+        c.configVersion = 7;
         return true;
     }
 
