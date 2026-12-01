@@ -218,6 +218,27 @@
   .modlist .why { margin-left: auto; padding-left: 10px; color: var(--warn); font-size: 12px; white-space: nowrap; }
   #give-list .why { color: var(--dim); white-space: normal; overflow-wrap: anywhere; text-align: right; }
   #give-list label:hover { background: var(--raised); }
+  /* mod settings */
+  .cfgmod { border: 1px solid var(--line); border-radius: 12px; background: var(--raised); padding: 10px 12px; margin-bottom: 6px; }
+  .cfgmod b { display: block; font-size: 15px; overflow-wrap: anywhere; margin-bottom: 6px; }
+  .cfgmod .files { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cfgmod .files button { padding: 5px 11px; font-size: 13px; font-weight: 500; font-family: ui-monospace, Menlo, Consolas, monospace;
+    background: var(--bg); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+  #cfg { width: min(760px, calc(100vw - 32px)); }
+  #cfg h2 { flex-wrap: wrap; overflow-wrap: anywhere; margin-bottom: 4px; }
+  #cfg-body { max-height: 52vh; overflow: auto; margin-top: 10px; padding: 2px 4px 2px 2px; }
+  #cfg-text { width: 100%; height: 50vh; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
+    line-height: 1.45; white-space: pre; tab-size: 2; display: block; }
+  .cfgsec { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--violet);
+    margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .cfgsec:first-child { margin-top: 2px; }
+  .cfgrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px); gap: 4px 12px; align-items: center; padding: 7px 0; }
+  .cfgrow .lab { font-weight: 600; overflow-wrap: anywhere; }
+  .cfgrow .lab small { display: block; font-weight: 400; color: var(--dim); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cfgrow input[type=text], .cfgrow select { padding: 7px 10px; }
+  .cfgrow input[type=checkbox] { width: 20px; height: 20px; margin: 0; justify-self: start; }
+  .cfgrow.changed .lab { color: var(--lime); }
+  @media (max-width: 520px) { .cfgrow { grid-template-columns: 1fr; } }
   footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 22px; line-height: 2; }
   footer .link { padding: 0 4px; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
   footer .bar { height: 5px; max-width: 220px; margin: 2px auto 6px; }
@@ -479,6 +500,22 @@
     <div class="subtabs" role="tablist">
       <button id="sub-main" class="on">Server</button>
       <button id="sub-players">Players</button>
+      <button id="sub-config">Mod settings</button>
+    </div>
+
+    <div id="srv-config" hidden>
+    <section class="card">
+      <h2>Mod settings <span class="dim small" id="cfg-count" style="font-weight:400"></span></h2>
+      <p class="dim small" style="margin:0 0 10px">Every mod keeps its settings in a file in the server's <b>config</b> folder. They are
+        found here automatically and listed under the mod they belong to. What you change here is for the <b>server only</b>:
+        your own game and your friends' games keep the pack's settings. Mods read their settings when the server starts.</p>
+      <input type="text" id="cfg-q" placeholder="Search mods and files, e.g. tokens, backpacks, graves" autocomplete="off" spellcheck="false" aria-label="Search mod settings">
+      <div class="msg" id="cfg-msg" hidden></div>
+      <div id="cfg-list" style="margin-top:10px"></div>
+      <p class="dim small" style="margin:10px 0 0">A mod that is missing here has not written its settings file yet (most do the
+        first time the server runs) or has none. If you later change one of these files in your pack on the Share tab, the pack's
+        copy replaces the server's at the next start.</p>
+    </section>
     </div>
 
     <div id="srv-players" hidden>
@@ -638,6 +675,28 @@
     <div class="row" style="margin-top:12px">
       <button class="primary" id="give-go" disabled>Give</button>
       <button class="ghost" id="give-close" style="margin-left:auto">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="cfg">
+    <h2><span id="cfg-title"></span></h2>
+    <div class="dim small" id="cfg-sub"></div>
+    <div class="msg warn small" id="cfg-run" hidden></div>
+    <div class="row" style="margin-top:10px">
+      <div class="subtabs" style="margin:0" id="cfg-modes">
+        <button id="cfg-mode-form" class="on">Settings</button>
+        <button id="cfg-mode-text">As text</button>
+      </div>
+      <input type="text" id="cfg-find" placeholder="Find a setting" autocomplete="off" spellcheck="false" aria-label="Find a setting" style="flex:1 1 160px">
+    </div>
+    <div id="cfg-body"></div>
+    <textarea id="cfg-text" spellcheck="false" autocomplete="off" wrap="off" aria-label="The file's text" hidden style="margin-top:10px"></textarea>
+    <div class="dim small" id="cfg-note" style="margin-top:8px"></div>
+    <div class="msg" id="cfg-save-msg" hidden></div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="cfg-save" disabled>Save</button>
+      <button id="cfg-undo" hidden>Undo last save</button>
+      <button class="ghost" id="cfg-close" style="margin-left:auto">Close</button>
     </div>
   </dialog>
 
@@ -1376,10 +1435,14 @@ function renderServer() {
 let subTab = 'main', players = null, playersSig = '';
 function setSubTab(name) {
   subTab = name;
-  $('sub-main').classList.toggle('on', name === 'main'); $('sub-players').classList.toggle('on', name === 'players');
-  $('srv-main').hidden = name !== 'main'; $('srv-players').hidden = name !== 'players';
+  for (const t of ['main', 'players', 'config']) {
+    $('sub-' + t).classList.toggle('on', name === t);
+    $('srv-' + t).hidden = name !== t;
+  }
   if (name === 'players') loadPlayers();
+  if (name === 'config') loadConfigs();
 }
+$('sub-config').onclick = () => setSubTab('config');
 $('sub-main').onclick = () => setSubTab('main');
 $('sub-players').onclick = () => setSubTab('players');
 async function loadPlayers() {
@@ -1602,6 +1665,139 @@ async function loadServerMods() {
   }
 }
 $('srv-mods-box').ontoggle = e => { if (e.target.open) loadServerMods(); };
+
+// ---- mod settings ----
+let cfgGroups = null;
+async function loadConfigs() {
+  try { cfgGroups = await api('server/configs', {}); show($('cfg-msg'), ''); }
+  catch (e) { cfgGroups = []; show($('cfg-msg'), e.message, 'bad'); }
+  renderConfigs();
+}
+function renderConfigs() {
+  const q = $('cfg-q').value.trim().toLowerCase(), list = $('cfg-list');
+  let files = 0, shown = 0;
+  list.replaceChildren();
+  for (const g of cfgGroups || []) {
+    files += g.files.length;
+    const name = g.mod || 'Other files';
+    const whole = name.toLowerCase().includes(q);
+    const fs = g.files.filter(f => whole || f.path.toLowerCase().includes(q));
+    if (!fs.length) continue;
+    shown += fs.length;
+    const box = el('div', { className: 'files' });
+    for (const f of fs) {
+      const b = el('button', { textContent: f.path });
+      b.onclick = () => openConfig(f.path, name);
+      box.append(b);
+    }
+    list.append(el('div', { className: 'cfgmod' }, el('b', { textContent: name }), box));
+  }
+  $('cfg-count').textContent = files ? `${files} files` : '';
+  if (cfgGroups && !files) list.append(el('p', { className: 'dim', textContent: 'No settings files yet. Start the server once: that copies your pack\'s settings to the server and lets the mods write their own.' }));
+  else if (!shown) list.append(el('p', { className: 'dim', textContent: `Nothing called "${$('cfg-q').value.trim()}".` }));
+}
+$('cfg-q').oninput = renderConfigs;
+
+// The editor. cfgView is the file as the launcher sent it; cfgEdits holds
+// the form's changed values by field number.
+let cfgView = null, cfgMode = 'form', cfgEdits = {};
+function cfgWords(key) { // "maxStackSize" / "max_stack-size" -> "Max stack size"
+  const w = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_\-.]+/g, ' ').trim().toLowerCase();
+  return w ? w[0].toUpperCase() + w.slice(1) : key;
+}
+function cfgDirty() { return cfgView && (cfgMode === 'text' ? $('cfg-text').value !== cfgView.text : Object.keys(cfgEdits).length > 0); }
+function cfgMark() { $('cfg-save').disabled = !cfgDirty(); }
+function cfgSetMode(mode) {
+  cfgMode = mode;
+  $('cfg-mode-form').classList.toggle('on', mode === 'form'); $('cfg-mode-text').classList.toggle('on', mode === 'text');
+  $('cfg-body').hidden = $('cfg-find').hidden = mode !== 'form';
+  $('cfg-text').hidden = mode !== 'text';
+  const v = cfgView, notes = [];
+  if (mode === 'form') {
+    if (v.lists) notes.push(`${v.lists} ${v.lists === 1 ? 'setting is a list or block' : 'settings are lists or blocks'} with no box here; change ${v.lists === 1 ? 'it' : 'those'} under "As text".`);
+    if (v.more) notes.push('This file has more settings than fit here; the rest are under "As text".');
+  } else {
+    notes.push(v.format === 'json' ? 'Keep the punctuation (quotes, commas, brackets) as it is; a file that would no longer be readable is not saved.'
+      : 'Change values only, and keep the layout as it is. Lines starting with # are notes from the mod.');
+  }
+  $('cfg-note').textContent = notes.join(' ');
+  cfgMark();
+}
+function renderCfgForm() {
+  const body = $('cfg-body'), q = $('cfg-find').value.trim().toLowerCase();
+  body.replaceChildren();
+  let section = null, n = 0;
+  cfgView.fields.forEach((f, i) => {
+    const key = f.path[f.path.length - 1], sec = f.path.slice(0, -1).map(cfgWords).join(' › ');
+    if (q && !(f.path.join(' ') + ' ' + cfgWords(key) + ' ' + (f.help || '')).toLowerCase().includes(q)) return;
+    if (sec !== section) { section = sec; if (sec) body.append(el('div', { className: 'cfgsec', textContent: sec })); }
+    n++;
+    const now = i in cfgEdits ? cfgEdits[i] : f.value;
+    let input;
+    if (f.kind === 'bool') input = el('input', { type: 'checkbox', checked: now === 'true' });
+    else if (f.options) { input = el('select', {}, ...f.options.map(o => el('option', { textContent: o }))); input.value = now; }
+    else input = el('input', { type: 'text', value: now, autocomplete: 'off', spellcheck: false });
+    if (f.kind === 'number') input.inputMode = 'decimal';
+    input.id = 'cfg-f' + i;
+    const lab = el('label', { className: 'lab', htmlFor: input.id, title: f.path.join('.') }, cfgWords(key));
+    if (f.help) lab.append(el('small', { textContent: f.help }));
+    const row = el('div', { className: 'cfgrow' + (i in cfgEdits ? ' changed' : '') }, lab, input);
+    const changed = () => {
+      const val = f.kind === 'bool' ? String(input.checked) : input.value;
+      if (val === f.value) delete cfgEdits[i]; else cfgEdits[i] = val;
+      row.classList.toggle('changed', i in cfgEdits);
+      show($('cfg-save-msg'), ''); cfgMark();
+    };
+    input.oninput = input.onchange = changed;
+    body.append(row);
+  });
+  if (!n) body.append(el('p', { className: 'dim', textContent: cfgView.fields.length ? 'No setting matches that.' : 'This file has no simple values to show here. Use "As text".' }));
+}
+function showConfig(v, mode) {
+  cfgView = v; cfgEdits = {};
+  const formOK = v.format !== 'text' && !v.formError && v.fields.length > 0;
+  $('cfg-modes').hidden = !formOK;
+  $('cfg-text').value = v.text;
+  $('cfg-undo').hidden = !v.canUndo;
+  const on = state.server.status !== 'stopped';
+  show($('cfg-run'), on ? 'The server is running. Some mods write their settings again when the server stops, which would undo a change made now. Safest: stop the server, change the settings, start it again.' : '', 'warn small');
+  if (formOK) renderCfgForm();
+  cfgSetMode(formOK && mode !== 'text' ? 'form' : 'text');
+}
+async function openConfig(path, mod) {
+  let v;
+  try { v = await api('server/config-file', { path }); }
+  catch (e) { show($('cfg-msg'), e.message, 'bad'); return; }
+  show($('cfg-msg'), '');
+  $('cfg-title').textContent = mod === 'Other files' ? path : mod;
+  $('cfg-sub').textContent = 'config/' + path;
+  $('cfg-find').value = ''; show($('cfg-save-msg'), '');
+  showConfig(v);
+  $('cfg').showModal();
+  $('cfg-body').scrollTop = 0;
+}
+$('cfg-find').oninput = renderCfgForm;
+$('cfg-text').oninput = () => { show($('cfg-save-msg'), ''); cfgMark(); };
+$('cfg-mode-form').onclick = () => { if (cfgMode !== 'form' && (!cfgDirty() || confirm('Go back to the boxes? The changes you typed in the text are not saved and will be dropped.'))) { $('cfg-text').value = cfgView.text; cfgSetMode('form'); } };
+$('cfg-mode-text').onclick = () => { if (cfgMode !== 'text' && (!cfgDirty() || confirm('Switch to the text? The changes you made in the boxes are not saved and will be dropped.'))) { cfgEdits = {}; renderCfgForm(); cfgSetMode('text'); } };
+$('cfg-save').onclick = async () => {
+  const body = { path: cfgView.path, rev: cfgView.rev };
+  if (cfgMode === 'text') body.text = $('cfg-text').value; else body.changes = cfgEdits;
+  $('cfg-save').disabled = true;
+  try {
+    const v = await api('server/config-save', body);
+    showConfig(v, cfgMode);
+    show($('cfg-save-msg'), state.server.status === 'stopped' ? 'Saved. The server uses it the next time it starts.' : 'Saved. Restart the server for it to take effect.', 'good');
+  } catch (e) { show($('cfg-save-msg'), e.message, 'bad'); cfgMark(); }
+};
+$('cfg-undo').onclick = async () => {
+  if (cfgDirty() && !confirm('Undo the last save? The changes you have not saved will be dropped too.')) return;
+  try { showConfig(await api('server/config-undo', { path: cfgView.path }), cfgMode); show($('cfg-save-msg'), 'The file is back to how it was before the last save. Press Undo again to bring the change back.', 'good'); }
+  catch (e) { show($('cfg-save-msg'), e.message, 'bad'); }
+};
+function closeConfig() { if (!cfgDirty() || confirm('Close without saving your changes?')) $('cfg').close(); }
+$('cfg-close').onclick = closeConfig;
+$('cfg').addEventListener('cancel', e => { e.preventDefault(); closeConfig(); }); // the Esc key
 
 // ---- updates (bottom of the page) ----
 let updAction = 'update/check';

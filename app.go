@@ -1201,6 +1201,42 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		return nil, a.save()
 	})
+	// Mod settings: the files in the server's config folder (see modconfig.go).
+	api("server/configs", func(map[string]any) (any, error) { return listModConfigs(a.serverDir()) })
+	api("server/config-file", func(b map[string]any) (any, error) { return readConfig(a.serverDir(), str(b, "path")) })
+	api("server/config-save", func(b map[string]any) (any, error) {
+		dir, path := a.serverDir(), str(b, "path")
+		var err error
+		if text, ok := b["text"].(string); ok {
+			err = saveConfig(dir, path, str(b, "rev"), &text, nil)
+		} else {
+			raw, _ := b["changes"].(map[string]any)
+			changes := map[int]string{}
+			for k, v := range raw {
+				i, cerr := strconv.Atoi(k)
+				s, ok := v.(string)
+				if cerr != nil || !ok {
+					return nil, errors.New("bad request")
+				}
+				changes[i] = s
+			}
+			if len(changes) == 0 {
+				return nil, errors.New("nothing was changed")
+			}
+			err = saveConfig(dir, path, str(b, "rev"), nil, changes)
+		}
+		if err != nil {
+			return nil, err
+		}
+		return readConfig(dir, path)
+	})
+	api("server/config-undo", func(b map[string]any) (any, error) {
+		dir, path := a.serverDir(), str(b, "path")
+		if err := undoConfig(dir, path); err != nil {
+			return nil, err
+		}
+		return readConfig(dir, path)
+	})
 	api("server/settings", func(b map[string]any) (any, error) {
 		addr := strings.TrimSpace(str(b, "address"))
 		if !validServerAddress(addr) {

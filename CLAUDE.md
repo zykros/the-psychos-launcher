@@ -33,6 +33,7 @@ Where things are:
 | `sync.go`, `pack.go`, `host.go` | Pack manifest, sharing, syncing |
 | `mods.go`, `modcheck.go`, `modlog.go` | Update/add/remove/restore mods; compatibility check; Discord mod list |
 | `psychotokens.go` | Offers new Psycho Tokens versions in the Share tab's update check |
+| `modconfig.go` | Server tab → Mod settings: lists the server's `config` files by mod, edits them as a form or as text |
 | `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
 | `players.go`, `playerrestore.go`, `deaths.go`, `items.go` | Players view: actions, restore from backup, death points, give |
 | `backup.go`, `props.go`, `moreprops.go` | World backups, `server.properties` |
@@ -46,6 +47,7 @@ Things that are easy to get wrong:
 - The Psycho Token and the mod's four warps (Psycho Death, Home, Summon, Portal) are not real item ids. The Give dialog gives them with `psychotokens give` / `givedeath` / `givehome` / `givesummon` / `giveportal` (and `givewarp` for a pack still on a mod before 1.3.0). Which ones it offers depends on the classes in the pack's jar (`itemsInZip`).
 - A share and the mod list only ever include `mods`, `config`, `resourcepacks`, `shaderpacks`. Nothing else in a game folder may become readable.
 - Anything typed into the server console from user input must be validated first (player names, item ids, numbers).
+- Mod settings only ever reads and writes files inside the server folder's `config` (`resolveConfig`). The form changes a value by replacing just its characters in the file, never by rewriting the file, so comments and layout survive; keep it that way.
 
 ### Checks before every commit
 
@@ -75,7 +77,7 @@ The workflow runs the tests itself and will not publish if they fail.
 
 ### What has never been run for real
 
-Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs. Say so when touching these.
+Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried). Say so when touching these.
 
 ## Psycho Tokens (the mod)
 
