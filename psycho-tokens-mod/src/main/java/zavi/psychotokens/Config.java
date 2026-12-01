@@ -120,6 +120,51 @@ public class Config {
         return upgrade(c);
     }
 
+    /** Reads settings from the file's text and tidies them; null if the file is empty. */
+    static Config parse(String text) {
+        Config c = GSON.fromJson(text, Config.class);
+        if (c == null) {
+            return null;
+        }
+        if (c.shop == null) {
+            c.shop = new ArrayList<>();
+        }
+        c.dropChance = Math.max(0, Math.min(1, c.dropChance));
+        c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
+        if (c.alsoDropFrom == null) {
+            c.alsoDropFrom = new ArrayList<>();
+        }
+        if (c.bossMobs == null) {
+            c.bossMobs = new ArrayList<>();
+        }
+        c.deathPointsKept = Math.max(1, Math.min(Deaths.MOST, c.deathPointsKept));
+        if (c.shopTitle == null || c.shopTitle.isBlank()) {
+            c.shopTitle = "Psycho Shop";
+        }
+        return c;
+    }
+
+    /**
+     * What the file should be rewritten as, or null to leave it alone. It
+     * is rewritten when an older version's shop was brought up to date, or
+     * when the file lacks a setting a newer version added: the setting is
+     * then written out with its usual value, so the host can see it is
+     * there and change it. The host's own values are never touched.
+     */
+    static String rewritten(String text, Config c) {
+        boolean changed = upgrade(c);
+        com.google.gson.JsonObject inFile = com.google.gson.JsonParser.parseString(text).getAsJsonObject();
+        for (String setting : GSON.toJsonTree(c).getAsJsonObject().keySet()) {
+            changed = changed || !inFile.has(setting);
+        }
+        return changed ? GSON.toJson(c) : null;
+    }
+
+    /** For the tests: the text a settings file would be rewritten as when read, or null if it is left alone. */
+    public static String rewrittenForTest(String text) {
+        return rewritten(text, parse(text));
+    }
+
     /** Reads the settings, writing the default file the first time. A broken file falls back to the defaults. */
     public static Config load() {
         Path p = path();
@@ -130,27 +175,14 @@ public class Config {
                 Files.writeString(p, GSON.toJson(c), StandardCharsets.UTF_8);
                 return c;
             }
-            Config c = GSON.fromJson(Files.readString(p, StandardCharsets.UTF_8), Config.class);
+            String text = Files.readString(p, StandardCharsets.UTF_8);
+            Config c = parse(text);
             if (c == null) {
                 return defaults();
             }
-            if (c.shop == null) {
-                c.shop = new ArrayList<>();
-            }
-            c.dropChance = Math.max(0, Math.min(1, c.dropChance));
-            c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
-            if (c.alsoDropFrom == null) {
-                c.alsoDropFrom = new ArrayList<>();
-            }
-            if (c.bossMobs == null) {
-                c.bossMobs = new ArrayList<>();
-            }
-            c.deathPointsKept = Math.max(1, Math.min(Deaths.MOST, c.deathPointsKept));
-            if (c.shopTitle == null || c.shopTitle.isBlank()) {
-                c.shopTitle = "Psycho Shop";
-            }
-            if (upgrade(c)) {
-                Files.writeString(p, GSON.toJson(c), StandardCharsets.UTF_8);
+            String rewritten = rewritten(text, c);
+            if (rewritten != null) {
+                Files.writeString(p, rewritten, StandardCharsets.UTF_8);
             }
             return c;
         } catch (IOException | RuntimeException e) {

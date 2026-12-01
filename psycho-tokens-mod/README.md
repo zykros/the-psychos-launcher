@@ -18,7 +18,7 @@ The ready-made file is in [`release/`](release/). Put it in the pack's `mods` fo
 
 ## Settings
 
-`config/psychotokens.json` in the server folder is created the first time the server starts with the mod. Edit it and run `/psychotokens reload` (or restart the server).
+`config/psychotokens.json` in the server folder is created the first time the server starts with the mod. Edit it and run `/psychotokens reload` (or restart the server). When a new version of the mod adds a setting, it is written into your file with its usual value the next time the file is read; nothing you set is changed.
 
 | Setting | Meaning |
 | --- | --- |

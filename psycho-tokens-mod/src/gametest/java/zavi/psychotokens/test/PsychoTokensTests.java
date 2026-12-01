@@ -301,6 +301,22 @@ public class PsychoTokensTests implements FabricGameTest {
                         && Warp.Kind.PORTAL.shopId().equals(recent.shop.get(4).item) && recent.shop.get(4).price == 10,
                 "a 1.4 file should gain Psycho Summon for 5 and Psycho Portal for 10 after the warps it has");
 
+        // A file from 1.5.0 that lacks the settings added since gets them written in, at their usual
+        // values, and nothing the host set is changed. (This is the owner's own file.)
+        String file = "{\"dropChance\": 1, \"bossTokens\": 5, \"announceDrops\": true, \"deathPointsKept\": 5, \"shopTitle\": \"Psycho Shop\", \"configVersion\": 5,"
+                + " \"shop\": [{\"item\": \"psychotokens:psycho_death\", \"count\": 1, \"price\": 1}, {\"item\": \"psychotokens:psycho_home\", \"count\": 1, \"price\": 1},"
+                + " {\"item\": \"psychotokens:psycho_summon\", \"count\": 1, \"price\": 7}, {\"item\": \"psychotokens:psycho_portal\", \"count\": 1, \"price\": 10}]}";
+        String written = Config.rewrittenForTest(file);
+        check(written != null, "a file lacking newer settings should be rewritten with them");
+        var json = com.google.gson.JsonParser.parseString(written).getAsJsonObject();
+        check(json.has("alsoDropFrom") && json.getAsJsonArray("alsoDropFrom").size() == 1 && json.getAsJsonArray("alsoDropFrom").get(0).getAsString().equals("tensura"),
+                "alsoDropFrom should be written in, naming Tensura: " + written);
+        check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").isEmpty(), "bossMobs should be written in, empty");
+        check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 4
+                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 5,
+                "the host's own values must be kept: " + written);
+        check(Config.rewrittenForTest(written) == null, "a file that has every setting is left alone");
+
         ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
         p.getInventory().clear();
         Tokens.give(p, 2);
