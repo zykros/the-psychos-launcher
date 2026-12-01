@@ -394,7 +394,8 @@ public class PsychoTokensTests implements FabricGameTest {
             // Picking an older one warps there, uses one up and protects for five seconds.
             check(!Warp.isSafe(p), "not protected before warping");
             menu.onSlotClick(2, 0, SlotActionType.PICKUP, p);
-            check(Warp.count(p, DEATH) == 3 && p.getBlockPos().equals(died[1]), "should be at the oldest kept death point, at " + p.getBlockPos());
+            check(Warp.count(p, DEATH) == 3 && !p.getBlockPos().equals(died[1]) && p.getBlockPos().getManhattanDistance(died[1]) <= 4,
+                    "should be beside the oldest kept death point (not on it), at " + p.getBlockPos() + " for " + died[1]);
             check(Warp.isSafe(p), "safe after arriving");
             // (A simulated player cannot be hurt at all, so the rule itself is
             // asked: "may this player be damaged?")
@@ -423,6 +424,74 @@ public class PsychoTokensTests implements FabricGameTest {
         } finally {
             PsychoTokens.setConfig(before);
         }
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void psychoDeathLandsBesideTheGraveNotOnIt(TestContext ctx) {
+        var world = ctx.getWorld();
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000d7"), "Griever"));
+        p.getInventory().clear();
+        p.setLastDeathPos(java.util.Optional.empty());
+        Deaths.clear(p);
+
+        // A floor, and on it a block standing for the grave, with lava on one side and a wall on another.
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                world.setBlockState(ctx.getAbsolutePos(new BlockPos(x, 1, z)), net.minecraft.block.Blocks.STONE.getDefaultState());
+            }
+        }
+        BlockPos grave = ctx.getAbsolutePos(new BlockPos(4, 2, 4));
+        world.setBlockState(grave, net.minecraft.block.Blocks.CHEST.getDefaultState());
+        world.setBlockState(grave.east(), net.minecraft.block.Blocks.LAVA.getDefaultState());
+        world.setBlockState(grave.west(), net.minecraft.block.Blocks.STONE.getDefaultState());
+        world.setBlockState(grave.west().up(), net.minecraft.block.Blocks.STONE.getDefaultState());
+
+        var land = zavi.psychotokens.Graves.beside(world, grave, 0f);
+        BlockPos feet = BlockPos.ofFloored(land.pos());
+        check(!feet.equals(grave), "the landing must not be on the grave itself");
+        check(Math.abs(feet.getX() - grave.getX()) <= 2 && Math.abs(feet.getZ() - grave.getZ()) <= 2 && feet.getY() == grave.getY(), "it should be within two blocks, on the floor: " + feet);
+        check(world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir() && world.getBlockState(feet.down()).isOf(net.minecraft.block.Blocks.STONE),
+                "it should be clear standing room on solid ground, not the lava or the wall: " + feet);
+        // Looking at the grave: the way the player faces points from the landing towards it.
+        double fx = -Math.sin(Math.toRadians(land.yaw())), fz = Math.cos(Math.toRadians(land.yaw()));
+        double tx = grave.getX() + 0.5 - land.pos().x, tz = grave.getZ() + 0.5 - land.pos().z, len = Math.sqrt(tx * tx + tz * tz);
+        check((fx * tx + fz * tz) / len > 0.95 && land.pitch() > 0, "the player should face the grave and look down at it: yaw " + land.yaw() + " pitch " + land.pitch());
+
+        // The warp itself uses that landing.
+        p.teleport(world, grave.getX() + 0.5, grave.getY() + 4, grave.getZ() + 0.5, 0, 0);
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.invoker().afterDeath(p, world.getDamageSources().generic());
+        var point = new Deaths.Point(world.getRegistryKey(), grave, 0);
+        p.getInventory().offerOrDrop(Warp.create(DEATH, 1));
+        check(Warp.toDeath(p, point) && Warp.count(p, DEATH) == 0, "the warp should go and be used up");
+        check(p.getBlockPos().equals(feet), "the player should land beside the grave, at " + p.getBlockPos() + " not " + feet);
+
+        // With nowhere to stand around it (a grave hanging in the air), the spot itself, as before.
+        BlockPos floating = ctx.getAbsolutePos(new BlockPos(1, 7, 1)); // five blocks above the floor, clear of the wall
+        var onIt = zavi.psychotokens.Graves.beside(world, floating, 33f);
+        check(BlockPos.ofFloored(onIt.pos()).equals(floating) && onIt.yaw() == 33f, "with no ground near, the place itself is used");
+
+        // Asking Universal Graves (here a stand-in with the same names) for the grave near a death.
+        String manager = FakeGraveManager.class.getName();
+        java.util.UUID me = p.getUuid(), other = java.util.UUID.randomUUID();
+        var here = world.getRegistryKey();
+        FakeGraveManager.INSTANCE = null;
+        check(zavi.psychotokens.Graves.graveNear(manager, me, here, grave) == null, "no grave manager yet: no grave");
+        check(zavi.psychotokens.Graves.graveNear("no.such.Mod", me, here, grave) == null, "without Universal Graves: no grave");
+        FakeGraveManager.INSTANCE = new FakeGraveManager();
+        check(zavi.psychotokens.Graves.graveNear(manager, me, here, grave) == null, "a player with no graves has none");
+        FakeGraveManager.INSTANCE.add(me, here.getValue(), grave.add(300, 0, 0), false);            // another death's, far away
+        FakeGraveManager.INSTANCE.add(me, here.getValue(), grave.add(1, 0, 0), true);               // already collected
+        FakeGraveManager.INSTANCE.add(me, net.minecraft.util.Identifier.of("minecraft", "the_nether"), grave, false); // another dimension
+        FakeGraveManager.INSTANCE.add(other, here.getValue(), grave.add(2, 0, 0), false);           // somebody else's
+        check(zavi.psychotokens.Graves.graveNear(manager, me, here, grave) == null, "far, collected, elsewhere or another player's graves do not count");
+        FakeGraveManager.INSTANCE.add(me, here.getValue(), grave.add(9, -3, 2), false);
+        FakeGraveManager.INSTANCE.add(me, here.getValue(), grave.add(4, 1, 0), false);
+        check(grave.add(4, 1, 0).equals(zavi.psychotokens.Graves.graveNear(manager, me, here, grave)), "the nearest of the player's own graves is the one");
+        FakeGraveManager.INSTANCE = null;
+
+        p.getInventory().clear();
+        Deaths.clear(p);
+        ctx.complete();
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE)

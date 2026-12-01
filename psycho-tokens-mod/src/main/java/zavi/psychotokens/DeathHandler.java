@@ -31,7 +31,10 @@ public class DeathHandler extends MenuHandler {
             if (p.time() > 0) {
                 lore.add(Text.literal(ago(now - p.time())).styled(s -> s.withColor(Formatting.GRAY).withItalic(false)));
             }
-            lore.add(Text.literal("Click to warp there").styled(s -> s.withColor(Formatting.YELLOW).withItalic(false)));
+            if (playerInventory.player instanceof ServerPlayerEntity sp && Graves.graveNear(sp, p.dimension(), p.pos()) != null) {
+                lore.add(Text.literal("Your grave is still there").styled(s -> s.withColor(Formatting.GREEN).withItalic(false)));
+            }
+            lore.add(Text.literal("Click to warp beside it").styled(s -> s.withColor(Formatting.YELLOW).withItalic(false)));
             skull.set(DataComponentTypes.LORE, new LoreComponent(lore));
             menu.setStack(i, skull);
         }

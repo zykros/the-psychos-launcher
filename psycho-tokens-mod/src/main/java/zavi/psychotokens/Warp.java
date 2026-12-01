@@ -163,12 +163,15 @@ public final class Warp {
             player.sendMessage(Text.literal("That death point cannot be reached any more.").formatted(Formatting.RED), false);
             return false;
         }
-        BlockPos p = point.pos();
-        if (!go(player, Kind.DEATH, world, p.getX() + 0.5, p.getY() + 0.1, p.getZ() + 0.5, player.getYaw(), player.getPitch())) {
+        // Beside the grave if Universal Graves has one for this death (it is not always on the
+        // exact spot), else beside the place of death; never on top of it.
+        BlockPos grave = Graves.graveNear(player, point.dimension(), point.pos());
+        Graves.Landing land = Graves.beside(world, grave != null ? grave : point.pos(), player.getYaw());
+        if (!go(player, Kind.DEATH, world, land.pos().x, land.pos().y, land.pos().z, land.yaw(), land.pitch())) {
             return false;
         }
         protect(player);
-        player.sendMessage(Text.literal("Warped to your death point. You cannot be hurt for 5 seconds.").formatted(Formatting.RED), false);
+        player.sendMessage(Text.literal((grave != null ? "Warped to your grave." : "Warped to where you died.") + " You cannot be hurt for 5 seconds.").formatted(Formatting.RED), false);
         return true;
     }
 
