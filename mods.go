@@ -406,7 +406,52 @@ func (a *App) installedProjects(mods map[string]PackFile) (map[string]string, er
 	return out, nil
 }
 
-// searchMods looks for mods on Modrinth that fit the pack.
+// modLinkRe picks the project out of a Modrinth address such as
+// https://modrinth.com/mod/sodium (with or without a version after it).
+var modLinkRe = regexp.MustCompile(`^(?:https?://)?(?:www\.)?modrinth\.com/(?:mod|plugin|datapack|project)/([A-Za-z0-9_-]{1,64})(?:[/?#].*)?$`)
+
+// modByName looks one project up by its Modrinth name or id and says whether
+// it fits the pack. Search cannot find a project its author has hidden from
+// search ("unlisted"), though it can still be downloaded; this can.
+func (a *App) modByName(name string, c HostConfig) (*ModHit, error) {
+	var p struct {
+		ID          string   `json:"id"`
+		Title       string   `json:"title"`
+		Description string   `json:"description"`
+		Downloads   int64    `json:"downloads"`
+		IconURL     string   `json:"icon_url"`
+		Type        string   `json:"project_type"`
+		Loaders     []string `json:"loaders"`
+		Games       []string `json:"game_versions"`
+	}
+	if err := a.modrinth("GET", "/v2/project/"+name, nil, &p); err != nil {
+		return nil, err
+	}
+	if !projectIDRe.MatchString(p.ID) {
+		return nil, errors.New("Modrinth has no mod by that name")
+	}
+	has := func(list []string, want ...string) bool {
+		for _, l := range list {
+			for _, w := range want {
+				if l == w {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	if p.Type != "mod" || !has(p.Loaders, modLoaders(c.Loader)...) || !has(p.Games, c.Minecraft) {
+		return nil, fmt.Errorf("%s has no version for %s %s", p.Title, c.Loader, c.Minecraft)
+	}
+	hit := &ModHit{ID: p.ID, Title: p.Title, Description: p.Description, Downloads: p.Downloads}
+	if trustedURL(p.IconURL) {
+		hit.Icon = p.IconURL
+	}
+	return hit, nil
+}
+
+// searchMods looks for mods on Modrinth that fit the pack. A Modrinth address
+// or a mod's exact Modrinth name finds that one mod directly.
 func (a *App) searchMods(query string) ([]ModHit, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
@@ -419,6 +464,14 @@ func (a *App) searchMods(query string) ([]ModHit, error) {
 	installed, err := a.installedProjects(mods)
 	if err != nil {
 		return nil, err
+	}
+	if m := modLinkRe.FindStringSubmatch(query); m != nil {
+		hit, err := a.modByName(m[1], c)
+		if err != nil {
+			return nil, err
+		}
+		_, hit.Installed = installed[hit.ID]
+		return []ModHit{*hit}, nil
 	}
 	var loaderFacet []string
 	for _, l := range modLoaders(c.Loader) {
@@ -447,13 +500,33 @@ func (a *App) searchMods(query string) ([]ModHit, error) {
 		_, hit.Installed = installed[h.ProjectID]
 		out = append(out, hit)
 	}
+	// One word may be a mod's exact Modrinth name: put that mod first if
+	// search did not find it.
+	if projectIDRe.MatchString(query) {
+		if hit, err := a.modByName(query, c); err == nil {
+			found := false
+			for _, h := range out {
+				found = found || h.ID == hit.ID
+			}
+			if !found {
+				_, hit.Installed = installed[hit.ID]
+				out = append([]ModHit{*hit}, out...)
+			}
+		}
+	}
 	return out, nil
 }
 
 var projectIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
+// leftBehind is how much newer a beta must be than the newest full release
+// before the release is taken to be abandoned.
+const leftBehind = 90 * 24 * time.Hour
+
 // bestVersion picks the newest version of a project for the pack, preferring
-// full releases over betas and alphas.
+// full releases over betas and alphas. A release that its mod has plainly
+// moved on from (betas kept coming for months after it) loses to the newest
+// beta: add-ons are built against what the mod is now.
 func (a *App) bestVersion(project string, c HostConfig) (*mrVersion, error) {
 	loaders, _ := json.Marshal(modLoaders(c.Loader))
 	games, _ := json.Marshal([]string{c.Minecraft})
@@ -462,7 +535,7 @@ func (a *App) bestVersion(project string, c HostConfig) (*mrVersion, error) {
 	if err := a.modrinth("GET", "/v2/project/"+project+"/version?"+q.Encode(), nil, &versions); err != nil {
 		return nil, err
 	}
-	var best *mrVersion
+	var best, beta *mrVersion
 	for i := range versions {
 		v := &versions[i]
 		if v.file() == nil {
@@ -472,9 +545,15 @@ func (a *App) bestVersion(project string, c HostConfig) (*mrVersion, error) {
 			(v.VersionType == best.VersionType && v.Published.After(best.Published)) {
 			best = v
 		}
+		if v.VersionType == "beta" && (beta == nil || v.Published.After(beta.Published)) {
+			beta = v
+		}
 	}
 	if best == nil {
 		return nil, fmt.Errorf("it has no version for %s %s", c.Loader, c.Minecraft)
+	}
+	if beta != nil && best.VersionType == "release" && beta.Published.Sub(best.Published) > leftBehind {
+		best = beta
 	}
 	return best, nil
 }
