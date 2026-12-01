@@ -35,6 +35,15 @@ public class Config {
     public double dropChance = 0.02;
     /** Tokens dropped for certain by a boss (wither, ender dragon, warden, elder guardian). */
     public int bossTokens = 5;
+    /**
+     * Mobs that count as monsters although the game does not file them
+     * that way: a whole mod ("tensura") or one kind ("tensura:goblin").
+     * Tensura's mobs are built as tameable creatures, so without this
+     * they would never drop a token. A mob somebody has tamed never counts.
+     */
+    public List<String> alsoDropFrom = new ArrayList<>(List.of("tensura"));
+    /** Extra bosses, by kind ("tensura:orc_disaster"): each always drops bossTokens, like the wither. */
+    public List<String> bossMobs = new ArrayList<>();
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
     /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */
@@ -130,6 +139,12 @@ public class Config {
             }
             c.dropChance = Math.max(0, Math.min(1, c.dropChance));
             c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
+            if (c.alsoDropFrom == null) {
+                c.alsoDropFrom = new ArrayList<>();
+            }
+            if (c.bossMobs == null) {
+                c.bossMobs = new ArrayList<>();
+            }
             c.deathPointsKept = Math.max(1, Math.min(Deaths.MOST, c.deathPointsKept));
             if (c.shopTitle == null || c.shopTitle.isBlank()) {
                 c.shopTitle = "Psycho Shop";

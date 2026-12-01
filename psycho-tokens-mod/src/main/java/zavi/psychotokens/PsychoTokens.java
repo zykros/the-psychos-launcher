@@ -170,9 +170,34 @@ public class PsychoTokens implements ModInitializer {
         return entity.getPrimeAdversary() instanceof ServerPlayerEntity player ? player : null;
     }
 
-    /** Whether something counts as a monster: the game's own, and those other mods add under the same heading. */
-    static boolean isMonster(LivingEntity entity) {
-        return entity instanceof Monster || entity.getType().getSpawnGroup() == net.minecraft.entity.SpawnGroup.MONSTER;
+    /** Whether a list from the settings names this kind of mob, by its mod ("tensura") or in full ("tensura:goblin"). */
+    static boolean listed(java.util.List<String> list, LivingEntity entity) {
+        net.minecraft.util.Identifier id = net.minecraft.registry.Registries.ENTITY_TYPE.getId(entity.getType());
+        for (String entry : list) {
+            String e = entry == null ? "" : entry.trim().toLowerCase(java.util.Locale.ROOT);
+            if (!e.isEmpty() && (e.equals(id.getNamespace()) || e.equals(id.toString()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A mob that belongs to somebody (a pet, a subordinate) is never a monster to farm. */
+    static boolean isTamed(LivingEntity entity) {
+        return entity instanceof net.minecraft.entity.Tameable pet && pet.getOwnerUuid() != null;
+    }
+
+    /**
+     * Whether something counts as a monster: the game's own, those other
+     * mods file under the same heading, and the mobs of the mods named in
+     * the settings (alsoDropFrom).
+     */
+    static boolean isMonster(LivingEntity entity, Config c) {
+        if (isTamed(entity)) {
+            return false;
+        }
+        return entity instanceof Monster || entity.getType().getSpawnGroup() == net.minecraft.entity.SpawnGroup.MONSTER
+                || (entity instanceof net.minecraft.entity.mob.MobEntity && listed(c.alsoDropFrom, entity));
     }
 
     /** Something died: a monster killed by a player may drop a token; a boss always does. Returns how many dropped. */
@@ -182,7 +207,7 @@ public class PsychoTokens implements ModInitializer {
         }
         Config c = config;
         ServerPlayerEntity killer = killerOf(entity, source);
-        boolean boss = isBoss(entity), monster = isMonster(entity);
+        boolean boss = !isTamed(entity) && (isBoss(entity) || listed(c.bossMobs, entity)), monster = isMonster(entity, c);
         int tokens = 0;
         String why;
         if (killer == null) {
@@ -191,7 +216,9 @@ public class PsychoTokens implements ModInitializer {
             tokens = c.bossTokens;
             why = "a boss, killed by " + killer.getGameProfile().getName();
         } else if (!monster) {
-            why = "not a monster (" + entity.getType().getSpawnGroup().getName() + ")";
+            why = isTamed(entity) ? "it belongs to somebody (tamed)"
+                    : "not counted as a monster (" + net.minecraft.registry.Registries.ENTITY_TYPE.getId(entity.getType()) + ", filed under "
+                    + entity.getType().getSpawnGroup().getName() + "); add it to alsoDropFrom in the settings to change that";
         } else if (entity.getRandom().nextDouble() < c.dropChance) {
             tokens = 1;
             why = "killed by " + killer.getGameProfile().getName() + ", chance " + percent(c.dropChance) + "%";

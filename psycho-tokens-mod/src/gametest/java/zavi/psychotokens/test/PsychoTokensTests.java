@@ -214,6 +214,52 @@ public class PsychoTokensTests implements FabricGameTest {
         ctx.complete();
     }
 
+    // Mobs of a mod named in the settings count as monsters (Tensura's are not the game's kind of
+    // monster, and the real mod cannot be run here); a tamed one never does.
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "drops")
+    public void mobsNamedInTheSettingsDropTokens(TestContext ctx) {
+        Config before = PsychoTokens.config();
+        try {
+            ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
+            Config c = shopConfig();
+            c.dropChance = 1.0;
+            PsychoTokens.setConfig(c);
+            tokensOnGround(ctx);
+
+            var wolf = ctx.spawnMob(EntityType.WOLF, 2, 2, 2);
+            wolf.damage(ctx.getWorld().getDamageSources().playerAttack(p), 10000f);
+            check(tokensOnGround(ctx) == 0, "a wolf is not a monster and is on no list");
+
+            c.alsoDropFrom.add("minecraft:wolf");
+            var listed = ctx.spawnMob(EntityType.WOLF, 2, 2, 2);
+            listed.damage(ctx.getWorld().getDamageSources().playerAttack(p), 10000f);
+            check(tokensOnGround(ctx) == 1, "a kind named in alsoDropFrom should drop a token");
+
+            var pet = ctx.spawnMob(EntityType.WOLF, 2, 2, 2);
+            pet.setOwnerUuid(java.util.UUID.randomUUID());
+            pet.setTamed(true, false);
+            pet.damage(ctx.getWorld().getDamageSources().playerAttack(p), 10000f);
+            check(pet.isDead() && tokensOnGround(ctx) == 0, "somebody's pet must never drop a token");
+
+            c.alsoDropFrom.clear();
+            c.alsoDropFrom.add("Minecraft"); // a whole mod, however it is typed
+            var cow = ctx.spawnMob(EntityType.COW, 2, 2, 2);
+            cow.damage(ctx.getWorld().getDamageSources().playerAttack(p), 10000f);
+            check(tokensOnGround(ctx) == 1, "naming a whole mod should count all its mobs");
+
+            c.alsoDropFrom.clear();
+            c.dropChance = 0.0;
+            c.bossMobs.add("minecraft:cow");
+            c.bossTokens = 3;
+            var bossCow = ctx.spawnMob(EntityType.COW, 2, 2, 2);
+            bossCow.damage(ctx.getWorld().getDamageSources().playerAttack(p), 10000f);
+            check(tokensOnGround(ctx) == 3, "a kind named in bossMobs should always drop the boss amount");
+        } finally {
+            PsychoTokens.setConfig(before);
+        }
+        ctx.complete();
+    }
+
     private static final Warp.Kind DEATH = Warp.Kind.DEATH, HOME = Warp.Kind.HOME;
 
     @GameTest(templateName = EMPTY_STRUCTURE)
