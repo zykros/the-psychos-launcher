@@ -59,9 +59,18 @@ public class DemonModel extends BipedEntityModel<DemonEntity> {
         return TexturedModelData.of(data, 128, 128);
     }
 
+    /** The wash of colour a follower of one of the seven is drawn in (white for none). */
+    private int tint = -1;
+
+    @Override
+    public void render(net.minecraft.client.util.math.MatrixStack matrices, net.minecraft.client.render.VertexConsumer vertices, int light, int overlay, int color) {
+        super.render(matrices, vertices, light, overlay, net.minecraft.util.math.ColorHelper.Argb.mixColor(color, tint));
+    }
+
     @Override
     public void setAngles(DemonEntity demon, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
         super.setAngles(demon, limbAngle, limbDistance, age, headYaw, headPitch);
+        tint = demon.sworn() ? 0xFF000000 | DemonEntity.TINTS[demon.faction() - 1] : -1;
         zavi.psychonether.Rank rank = demon.rank;
         boolean noble = rank.kind != zavi.psychonether.Rank.Kind.MOB;
         ruff.visible = !noble;   // the great demons' collars are painted on

@@ -1,5 +1,6 @@
 package zavi.psychonether;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityData;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
@@ -70,6 +71,13 @@ import java.util.UUID;
  */
 public class DemonEntity extends HostileEntity {
     private static final TrackedData<Boolean> CASTING = DataTracker.registerData(DemonEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    /** Which of the seven colours it serves: 0 for none, else its place in Rank.COLOURS plus one. The player's game is told, to colour it. */
+    private static final TrackedData<Integer> FACTION = DataTracker.registerData(DemonEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    public static final Identifier SWORN_DAMAGE = Identifier.of(PsychoNether.ID, "faction_damage"), SWORN_ARMOUR = Identifier.of(PsychoNether.ID, "faction_armour"),
+            SWORN_SPEED = Identifier.of(PsychoNether.ID, "faction_speed");
+    /** The seven factions' names in the names file, and the colour each one's demons are washed in (red, green, blue). */
+    public static final String[] FACTIONS = {"violet", "verdant", "azure", "amber", "pearl", "onyx", "crimson"};
+    public static final int[] TINTS = {0xB98CFF, 0x8CE07A, 0x8CC8FF, 0xFFC864, 0xFFE6F2, 0x6E6E82, 0xFF7A7A};
     public static final Identifier GROWN = Identifier.of(PsychoNether.ID, "grown");
     /** How near a player must be to count as fighting a demon. */
     public static final int RANGE = 48;
@@ -101,6 +109,11 @@ public class DemonEntity extends HostileEntity {
         super(type, world);
         this.rank = rank;
         this.experiencePoints = rank.xp;
+        for (int i = 0; i < Rank.COLOURS.length; i++) {
+            if (Rank.COLOURS[i] == rank) {
+                dataTracker.set(FACTION, i + 1);   // a colour is the head of its own faction
+            }
+        }
         this.bar = rank.bar() ? new ServerBossBar(getDisplayName(), rank.kind == Rank.Kind.BOSS ? BossBar.Color.PURPLE : BossBar.Color.RED,
                 rank.kind == Rank.Kind.BOSS ? BossBar.Style.NOTCHED_6 : BossBar.Style.PROGRESS) : null;
         if (bar != null && rank.kind == Rank.Kind.BOSS) {
@@ -128,6 +141,7 @@ public class DemonEntity extends HostileEntity {
     protected void initDataTracker(DataTracker.Builder builder) {
         super.initDataTracker(builder);
         builder.add(CASTING, false);
+        builder.add(FACTION, 0);
     }
 
     @Override
@@ -160,6 +174,85 @@ public class DemonEntity extends HostileEntity {
 
     public double grownHealth() {
         return grownHealth;
+    }
+
+    // ---- whom it serves ----
+
+    /** Which colour it serves: 0 for none, else that colour's place in Rank.COLOURS plus one. */
+    public int faction() {
+        return dataTracker.get(FACTION);
+    }
+
+    /** Whether it is a follower of one of the colours (the colours themselves are not: they are who is followed). */
+    public boolean sworn() {
+        return faction() > 0 && !rank.colour() && !rank.lord();
+    }
+
+    /**
+     * Swears it to a colour (1 to 7), or to none (0). A follower carries its colour's name and wash, hits with its
+     * colour's touch (see tryAttack) and has its colour's build: Azure and Pearl are armoured, Amber and Crimson
+     * hit harder, Onyx and Crimson are quick. The colours themselves and the lord cannot be sworn to anyone.
+     */
+    public void setFaction(int faction) {
+        if (rank.colour() || rank.lord()) {
+            return;
+        }
+        int f = Math.max(0, Math.min(Rank.COLOURS.length, faction));
+        dataTracker.set(FACTION, f);
+        build(EntityAttributes.GENERIC_ATTACK_DAMAGE, SWORN_DAMAGE, f == 4 ? 0.25 : f == 7 ? 0.1 : 0, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        build(EntityAttributes.GENERIC_ARMOR, SWORN_ARMOUR, f == 3 ? 4 : f == 5 ? 8 : 0, EntityAttributeModifier.Operation.ADD_VALUE);
+        build(EntityAttributes.GENERIC_MOVEMENT_SPEED, SWORN_SPEED, f == 6 ? 0.2 : f == 7 ? 0.15 : 0, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        if (bar != null && !hasCustomName()) {
+            bar.setName(getDisplayName());
+        }
+    }
+
+    private void build(RegistryEntry<EntityAttribute> attribute, Identifier id, double value, EntityAttributeModifier.Operation how) {
+        EntityAttributeInstance has = getAttributeInstance(attribute);
+        if (has != null) {
+            has.removeModifier(id);
+            if (value != 0) {
+                has.addTemporaryModifier(new EntityAttributeModifier(id, value, how));
+            }
+        }
+    }
+
+    /** A follower is called by its colour: a "Crimson Shade". */
+    @Override
+    protected Text getDefaultName() {
+        return sworn() ? Text.translatable("faction.psycho_nether.follower", Text.translatable("faction.psycho_nether." + FACTIONS[faction() - 1]), super.getDefaultName())
+                : super.getDefaultName();
+    }
+
+    /**
+     * A follower's blow carries its colour's touch: Violet withers and drinks, Verdant poisons, Azure chills,
+     * Amber throws, Pearl weakens, Onyx blinds, Crimson burns. Only what it struck is touched.
+     */
+    @Override
+    public boolean tryAttack(Entity target) {
+        boolean hit = super.tryAttack(target);
+        if (hit && sworn() && target instanceof LivingEntity victim && !(victim instanceof DemonEntity)) {
+            switch (faction()) {
+                case 1 -> {
+                    victim.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 80, 0), this);
+                    heal(2);
+                }
+                case 2 -> victim.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON, 100, 0), this);
+                case 3 -> {
+                    victim.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 1), this);
+                    victim.setFrozenTicks(Math.max(victim.getFrozenTicks(), 160));
+                }
+                case 4 -> {
+                    victim.takeKnockback(0.9, getX() - victim.getX(), getZ() - victim.getZ());
+                    victim.velocityModified = true;
+                }
+                case 5 -> victim.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 100, 0), this);
+                case 6 -> victim.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 70, 0), this);
+                case 7 -> victim.setOnFireFor(4);
+                default -> { }
+            }
+        }
+        return hit;
     }
 
     // ---- what it is ----
@@ -227,6 +320,7 @@ public class DemonEntity extends HostileEntity {
         nbt.putInt("Phase", phase);
         nbt.putBoolean("Greeted", greeted);
         nbt.putBoolean("Rooted", rooted);
+        nbt.putInt("Faction", faction());
     }
 
     @Override
@@ -235,6 +329,7 @@ public class DemonEntity extends HostileEntity {
         phase = Math.max(1, Math.min(3, nbt.getInt("Phase")));
         greeted = nbt.getBoolean("Greeted");
         rooted = nbt.getBoolean("Rooted");
+        setFaction(nbt.getInt("Faction"));
         if (bar != null && hasCustomName()) {
             bar.setName(getDisplayName());
         }
@@ -386,7 +481,7 @@ public class DemonEntity extends HostileEntity {
     private void aura(ServerWorld world) {
         int much = rank.kind == Rank.Kind.BOSS ? 7 : rank.kind == Rank.Kind.MINI_BOSS ? 4 : rank == Rank.GREATER ? 2 : 1;
         double w = getWidth() * 0.6, h = getHeight();
-        world.spawnParticles(rank == Rank.IMP || rank == Rank.LESSER ? Bolts.CRIMSON : rank == Rank.KNIGHT ? Bolts.DARK : Bolts.VIOLET,
+        world.spawnParticles(sworn() ? Bolts.FACTION[faction() - 1] : rank == Rank.IMP || rank == Rank.LESSER ? Bolts.CRIMSON : rank == Rank.KNIGHT ? Bolts.DARK : Bolts.VIOLET,
                 getX(), getY() + h * 0.5, getZ(), much, w, h * 0.35, w, 0);
         if (rank.kind != Rank.Kind.MOB) {
             world.spawnParticles(Bolts.DARK, getX(), getY() + 0.2, getZ(), much, w * 1.6, 0.1, w * 1.6, 0);
@@ -1057,6 +1152,7 @@ public class DemonEntity extends HostileEntity {
                 d.refreshPositionAndAngles(getX(), getY() + 0.2, getZ(), 0, 0);
             }
             d.initialize(world, world.getLocalDifficulty(d.getBlockPos()), SpawnReason.MOB_SUMMONED, null);
+            d.setFaction(faction());   // those it calls serve whom it serves
             d.setTarget(getTarget());
             world.spawnEntity(d);
             world.spawnParticles(ParticleTypes.LARGE_SMOKE, d.getX(), d.getY() + 0.5, d.getZ(), 15, 0.3, 0.5, 0.3, 0.01);

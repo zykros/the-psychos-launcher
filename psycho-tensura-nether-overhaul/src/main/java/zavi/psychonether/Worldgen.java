@@ -383,12 +383,27 @@ public final class Worldgen {
         }
 
         static void spawner(StructureWorldAccess world, BlockBox box, Random random, int x, int y, int z, Rank rank) {
+            spawner(world, box, random, x, y, z, rank, 0);
+        }
+
+        /** A spawner whose demons serve the given colour (0 for none): what it makes is written out with its faction. */
+        static void spawner(StructureWorldAccess world, BlockBox box, Random random, int x, int y, int z, Rank rank, int faction) {
             BlockPos p = new BlockPos(x, y, z);
             if (box.contains(p)) {
                 world.setBlockState(p.down(), Blocks.CHISELED_POLISHED_BLACKSTONE.getDefaultState(), 2);
                 world.setBlockState(p, Blocks.SPAWNER.getDefaultState(), 2);
                 if (world.getBlockEntity(p) instanceof MobSpawnerBlockEntity s) {
                     s.setEntityType(PsychoNether.type(rank), random);
+                    if (faction > 0) {
+                        var registries = world.getRegistryManager();
+                        net.minecraft.nbt.NbtCompound all = s.createNbt(registries), data = new net.minecraft.nbt.NbtCompound(), entity = new net.minecraft.nbt.NbtCompound();
+                        entity.putString("id", net.minecraft.registry.Registries.ENTITY_TYPE.getId(PsychoNether.type(rank)).toString());
+                        entity.putInt("Faction", faction);
+                        data.put("entity", entity);
+                        all.put("SpawnData", data);
+                        all.remove("SpawnPotentials");
+                        s.read(all, registries);
+                    }
                 }
             }
         }
@@ -404,6 +419,10 @@ public final class Worldgen {
         }
 
         static void demon(StructureWorldAccess world, BlockBox box, int x, int y, int z, Rank rank) {
+            demon(world, box, x, y, z, rank, 0);
+        }
+
+        static void demon(StructureWorldAccess world, BlockBox box, int x, int y, int z, Rank rank, int faction) {
             BlockPos p = new BlockPos(x, y, z);
             if (!box.contains(p)) {
                 return;
@@ -412,6 +431,7 @@ public final class Worldgen {
             if (d != null) {
                 d.refreshPositionAndAngles(x + 0.5, y, z + 0.5, 0, 0);
                 d.initialize(world, world.getLocalDifficulty(p), SpawnReason.STRUCTURE, null);
+                d.setFaction(faction);
                 d.setPersistent();
                 world.spawnEntityAndPassengers(d);
             }
@@ -1565,7 +1585,7 @@ public final class Worldgen {
         }
 
         private void spawnerAt(StructureWorldAccess world, BlockBox box, Random random, int dx, int dy, int dz, Rank rank) {
-            spawner(world, box, random, wx(dx, dz), cy + dy, wz(dx, dz), rank);
+            spawner(world, box, random, wx(dx, dz), cy + dy, wz(dx, dz), rank, colour + 1);
         }
 
         private void chestAt(StructureWorldAccess world, BlockBox box, Random random, int dx, int dy, int dz, String table) {
@@ -1573,7 +1593,7 @@ public final class Worldgen {
         }
 
         private void demonAt(StructureWorldAccess world, BlockBox box, int dx, int dz, Rank rank) {
-            demon(world, box, wx(dx, dz), cy, wz(dx, dz), rank);
+            demon(world, box, wx(dx, dz), cy, wz(dx, dz), rank, colour + 1);
         }
 
         /**

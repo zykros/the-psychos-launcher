@@ -31,6 +31,8 @@ public final class Bolts {
     static final DustParticleEffect WHITE = new DustParticleEffect(new Vector3f(1.0f, 0.97f, 0.85f), 1.4f);
     static final DustParticleEffect GOLD = new DustParticleEffect(new Vector3f(1.0f, 0.6f, 0.1f), 1.4f);
     static final DustParticleEffect CRIMSON = new DustParticleEffect(new Vector3f(0.75f, 0.04f, 0.08f), 1.1f);
+    /** The dust that comes off a follower of each colour, in Rank.COLOURS' order. */
+    static final DustParticleEffect[] FACTION = {VIOLET, GREEN, ICE, GOLD, WHITE, DARK, CRIMSON};
 
     private static final class Bolt {
         ServerWorld world;

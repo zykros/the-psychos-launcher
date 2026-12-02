@@ -485,6 +485,10 @@ for rid, lines in make_sounds.LINES.items():
         lang[key + '.said'] = '\u300c%s\u300d %s' % (japanese.split('] ')[-1] if japanese.count('[') == 1 else ''.join(part.split('] ')[-1] for part in japanese.split('[') if part), meaning)
 for effect, (_, _, subtitle) in make_sounds.EFFECTS.items():
     lang['subtitles.psycho_nether.sfx.' + effect] = subtitle
+# A follower of one of the seven colours is named after it: "Crimson Shade".
+lang['faction.psycho_nether.follower'] = '%s %s'
+for colour in ('violet', 'verdant', 'azure', 'amber', 'pearl', 'onyx', 'crimson'):
+    lang['faction.psycho_nether.' + colour] = colour.capitalize()
 lang.update(ACHIEVE_NAMES)
 put(A + 'lang/en_us.json', lang)
 

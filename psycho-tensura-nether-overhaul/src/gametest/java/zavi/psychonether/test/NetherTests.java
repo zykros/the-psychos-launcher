@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
@@ -120,6 +122,58 @@ public class NetherTests implements FabricGameTest {
             }
             boss.begin(order[next[0]++]);
         }));
+    }
+
+    // A demon sworn to a colour carries its name, its build and its touch, keeps them when saved, and passes none of it to a colour itself.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void aFollowerFightsItsColoursWay(TestContext ctx) {
+        named(() -> {
+            DemonEntity d = spawn(ctx, Rank.LESSER, 2, 2);
+            d.setAiDisabled(true);
+            check(d.faction() == 0 && !d.sworn() && d.getName().getString().equals(Rank.LESSER.title), "a demon serves nobody until it is sworn");
+            double damage = d.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE), armour = d.getAttributeValue(EntityAttributes.GENERIC_ARMOR),
+                    speed = d.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED);
+            String[] names = {"Violet", "Verdant", "Azure", "Amber", "Pearl", "Onyx", "Crimson"};
+            for (int f = 1; f <= 7; f++) {
+                d.setFaction(f);
+                check(d.sworn() && d.getName().getString().equals(names[f - 1] + " " + Rank.LESSER.title), "a follower should be called by its colour, not " + d.getName().getString());
+                check(Math.abs(d.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) - damage * (f == 4 ? 1.25 : f == 7 ? 1.1 : 1)) < 0.001, names[f - 1] + ": damage");
+                check(Math.abs(d.getAttributeValue(EntityAttributes.GENERIC_ARMOR) - armour - (f == 3 ? 4 : f == 5 ? 8 : 0)) < 0.001, names[f - 1] + ": armour");
+                check(Math.abs(d.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) - speed * (f == 6 ? 1.2 : f == 7 ? 1.15 : 1)) < 0.001, names[f - 1] + ": speed");
+                var victim = ctx.spawnMob(EntityType.IRON_GOLEM, 4, 2, 4);
+                victim.setAiDisabled(true);
+                d.setHealth(d.getMaxHealth() - 5);
+                float was = d.getHealth();
+                check(d.tryAttack(victim), "the blow should land");
+                boolean touched = switch (f) {
+                    case 1 -> victim.hasStatusEffect(StatusEffects.WITHER) && d.getHealth() > was;
+                    case 2 -> victim.hasStatusEffect(StatusEffects.POISON);
+                    case 3 -> victim.hasStatusEffect(StatusEffects.SLOWNESS) && victim.getFrozenTicks() > 0;
+                    case 4 -> true;   // (a golem cannot be thrown: nothing to see on this stand-in)
+                    case 5 -> victim.hasStatusEffect(StatusEffects.WEAKNESS);
+                    case 6 -> victim.hasStatusEffect(StatusEffects.DARKNESS);
+                    default -> victim.isOnFire();
+                };
+                check(touched, "a " + names[f - 1] + " follower's blow should carry its colour's touch");
+                victim.discard();
+            }
+            // Saved and read back, it still serves (and is built) as it did.
+            d.setFaction(5);
+            net.minecraft.nbt.NbtCompound saved = new net.minecraft.nbt.NbtCompound();
+            d.writeCustomDataToNbt(saved);
+            DemonEntity again = PsychoNether.type(Rank.LESSER).create(ctx.getWorld());
+            again.readCustomDataFromNbt(saved);
+            check(again.faction() == 5 && Math.abs(again.getAttributeValue(EntityAttributes.GENERIC_ARMOR) - armour - 8) < 0.001, "a follower read back should still serve its colour");
+            // A colour heads its own faction and can be sworn to nobody; the lord serves none.
+            DemonEntity azure = PsychoNether.type(Rank.AZURE).create(ctx.getWorld());
+            azure.setFaction(7);
+            check(azure.faction() == 3 && !azure.sworn() && azure.getName().getString().equals(Rank.AZURE.title), "a colour is the head of its own faction, and nobody's follower");
+            DemonEntity lord = PsychoNether.type(Rank.PRIMORDIAL).create(ctx.getWorld());
+            lord.setFaction(2);
+            check(lord.faction() == 0, "the lord serves no colour");
+            d.discard();
+        });
+        ctx.complete();
     }
 
     // The seven colours' own skills, each run from start to finish against a stand-in victim.

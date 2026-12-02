@@ -165,6 +165,24 @@ The Primordial of a castle is there from the start and never wanders off; it dro
 
 To find one: `/locate structure psycho_nether:castle_violet` (or `castle_verdant`, `castle_azure`, `castle_amber`, `castle_pearl`, `castle_onyx`, `castle_crimson`). There is about one of each colour every 900 blocks or so of Nether. A castle hollows out the room it needs, so it can be found sunk into solid rock as well as standing in a cavern. Castles only appear in parts of the Nether nobody has visited yet. **A castle from 1.12.0 that was found but not yet fully walked round may finish itself with a 1.13.0 castle's other half**: rare, and only in a world where 1.12.0 was used to explore new Nether.
 
+## The seven factions (1.14.0)
+
+Every demon in a castle serves that castle's colour, and so does every demon its spawners breed and every demon a colour calls to its side in a fight. A follower is called by its colour ("Crimson Shade", "Azure Lesser Demon"), is washed in it, sheds dust of it, and fights its colour's way. ![four ranks: unsworn on the left, then one column for each colour](release/factions.png)
+
+| Faction | Its followers' blows | Their build |
+| --- | --- | --- |
+| Violet | wither you for 4 seconds and heal the demon a little | |
+| Verdant | poison you for 5 seconds | |
+| Azure | slow you for 3 seconds and frost you over | 4 more armour |
+| Amber | throw you back hard | a quarter more damage |
+| Pearl | weaken you for 5 seconds | 8 more armour |
+| Onyx | darken your sight for 3.5 seconds | a fifth faster |
+| Crimson | set you alight for 4 seconds | 15% faster, a tenth more damage |
+
+Demons met in the open Nether, in towers and in the Sanctum serve nobody and are as they were. The Primordials themselves are the heads of their factions, not followers, and are unchanged; the lord serves no colour. For those who run a server: `/summon psycho_nether:shade ~ ~ ~ {Faction:7}` makes a follower by hand (1 Violet, 2 Verdant, 3 Azure, 4 Amber, 5 Pearl, 6 Onyx, 7 Crimson).
+
+Castles that were already in your world before 1.14.0 keep the unsworn demons they have.
+
 ## The land
 
 Three new Nether biomes:

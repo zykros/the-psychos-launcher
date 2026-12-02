@@ -309,10 +309,19 @@ final class NetherPlacing {
             spawners = 0;
             chests = 0;
             for (BlockPos p : BlockPos.iterate(cx0 - half0, feet0 - Worldgen.Castle.DEEP, cz0 - half0, cx0 + half0, feet0 + Worldgen.Castle.TOP, cz0 + half0)) {
-                if (nether.getBlockEntity(p) instanceof MobSpawnerBlockEntity) {
+                if (nether.getBlockEntity(p) instanceof MobSpawnerBlockEntity nest0) {
                     spawners++;
+                    int serves0 = nest0.createNbt(nether.getRegistryManager()).getCompound("SpawnData").getCompound("entity").getInt("Faction");
+                    if (serves0 != colour + 1) {
+                        return what0 + " should breed demons of its own colour, but a spawner's are of faction " + serves0;
+                    }
                 } else if (nether.getBlockEntity(p) instanceof ChestBlockEntity) {
                     chests++;
+                }
+            }
+            for (DemonEntity d : all0) {
+                if (d.faction() != colour + 1 || (d.rank != lord0) != d.sworn() || (d.sworn() && !d.getName().getString().startsWith(Character.toUpperCase(name0.charAt(7)) + name0.substring(8) + " "))) {
+                    return what0 + " should be held by its own colour's demons, but has " + d.getName().getString() + " of faction " + d.faction();
                 }
             }
             if (spawners != plan0.spawners() || chests != plan0.chests()) {

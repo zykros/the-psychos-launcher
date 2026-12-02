@@ -76,6 +76,20 @@ public class Shot implements ClientModInitializer {
             land(client, server);
             return;
         }
+        if ("faction".equals(System.getenv("SHOT"))) {
+            switch (inWorld) {
+                case 20 -> server.execute(() -> factions(server));
+                case 40 -> server.execute(() -> stand(server, 0, 13, 6f));
+                case 140 -> picture(client, "factions");
+                case 145 -> server.execute(() -> stand(server, -6, 6, 4f));
+                case 200 -> picture(client, "factions-left");
+                case 205 -> server.execute(() -> stand(server, 6, 6, 4f));
+                case 260 -> picture(client, "factions-right");
+                case 280 -> client.scheduleStop();
+                default -> { }
+            }
+            return;
+        }
         switch (inWorld) {
             case 20 -> server.execute(() -> setUp(server));
             case 40 -> server.execute(() -> stand(server, 0, 24, -3f));
@@ -135,6 +149,36 @@ public class Shot implements ClientModInitializer {
             world.spawnEntity(d);
             row.add(d);
             x += 2.2 + rank.width * 1.6;
+        }
+    }
+
+    /** SHOT=faction: four ranks in rows, unsworn on the left and then one column for each of the seven colours. */
+    private void factions(MinecraftServer server) {
+        ServerPlayerEntity player = player(server);
+        ServerWorld world = server.getOverworld();
+        world.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
+        world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+        world.setWeather(100000, 0, false, false);
+        world.setTimeOfDay(6000);
+        player.changeGameMode(GameMode.CREATIVE);
+        floor = new BlockPos(player.getBlockX(), 120, player.getBlockZ());
+        for (int x = -20; x <= 20; x++) {
+            for (int z = -16; z <= 16; z++) {
+                world.setBlockState(floor.add(x, 0, z), ((x + z) & 1) == 0 ? Blocks.SMOOTH_STONE.getDefaultState() : Blocks.STONE.getDefaultState());
+            }
+        }
+        Rank[] ranks = {Rank.IMP, Rank.SHADE, Rank.LESSER, Rank.GREATER};
+        for (int f = 0; f <= 7; f++) {
+            for (int r = 0; r < ranks.length; r++) {
+                DemonEntity d = PsychoNether.type(ranks[r]).create(world);
+                d.refreshPositionAndAngles(floor.getX() + 0.5 + (f - 3.5) * 3, floor.getY() + 1, floor.getZ() + 0.5 - r * 3, 0, 0);
+                d.setAiDisabled(true);
+                d.setPersistent();
+                d.setFaction(f);
+                d.headYaw = 0;
+                d.bodyYaw = 0;
+                world.spawnEntity(d);
+            }
         }
     }
 

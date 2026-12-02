@@ -1,7 +1,7 @@
 {
-  "version": "1.13.0",
-  "file": "psycho-tensura-nether-overhaul-1.13.0.jar",
-  "sha512": "d09de3a6690e2875d97a8092287bd4363b7e8b22ec95b1da33803a74ff27dbbffe2b0ed279c516bf686b1767a2877db351e49d4779b2d49ea8ff13920a24a269",
-  "size": 6180304,
+  "version": "1.14.0",
+  "file": "psycho-tensura-nether-overhaul-1.14.0.jar",
+  "sha512": "460eca1bcb23bbf7095c24808b2338289194e3e05688e9a6a6d4adc92638f88350a3c3a3d7e447ca95a8e5d56ec1c7dbb81f0a1104566eb5125b1e989b42d56d",
+  "size": 6183083,
   "minecraft": "1.21.1"
 }
