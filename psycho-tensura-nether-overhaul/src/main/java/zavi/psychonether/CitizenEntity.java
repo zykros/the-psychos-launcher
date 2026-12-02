@@ -109,29 +109,34 @@ public class CitizenEntity extends MerchantEntity {
     protected void fillRecipes() {
         TradeOfferList offers = getOffers();
         Item horn = PsychoNether.DEMON_HORN;
+        // What they sell is Tensura's, where the server has Tensura; the ordinary thing after each is what is sold where it has not.
         switch (job()) {
-            case 0 -> {
-                offers.add(sell(horn, 6, new ItemStack(Items.DIAMOND, 1), 8));
-                offers.add(sell(horn, 14, new ItemStack(Items.NETHERITE_SCRAP, 1), 4));
-                offers.add(sell(horn, 10, new ItemStack(Items.DIAMOND_SWORD), 2));
-                offers.add(sell(horn, 12, new ItemStack(Items.DIAMOND_CHESTPLATE), 2));
-                offers.add(sell(Items.GOLD_INGOT, 4, new ItemStack(PsychoNether.ABYSS_BRICKS, 16), 12));
+            case 0 -> {   // the smith: Tensura's metals, cheapest to dearest
+                offers.add(sell(horn, 4, Goods.tensura("low_magisteel_ingot", 1, new ItemStack(Items.IRON_INGOT, 4)), 12));
+                offers.add(sell(horn, 10, Goods.tensura("high_magisteel_ingot", 1, new ItemStack(Items.DIAMOND, 1)), 8));
+                offers.add(sell(horn, 16, Goods.tensura("mithril_ingot", 1, new ItemStack(Items.NETHERITE_SCRAP, 1)), 6));
+                offers.add(sell(horn, 22, Goods.tensura("pure_magisteel_ingot", 1, new ItemStack(Items.DIAMOND_SWORD)), 4));
+                offers.add(sell(horn, 30, Goods.tensura("adamantite_ingot", 1, new ItemStack(Items.DIAMOND_CHESTPLATE)), 3));
+                offers.add(sell(horn, 48, Goods.tensura("hihiirokane_ingot", 1, new ItemStack(Items.NETHERITE_INGOT)), 2));
                 offers.add(sell(horn, 32, new ItemStack(PsychoNether.DEMON_CORE), 1));
+                offers.add(sell(Items.GOLD_INGOT, 4, new ItemStack(PsychoNether.ABYSS_BRICKS, 16), 12));
             }
-            case 1 -> {
-                offers.add(sell(horn, 2, new ItemStack(Items.COOKED_PORKCHOP, 8), 12));
-                offers.add(sell(horn, 5, new ItemStack(Items.GOLDEN_APPLE, 1), 6));
-                offers.add(sell(horn, 4, new ItemStack(Items.ENDER_PEARL, 2), 8));
-                offers.add(sell(horn, 6, new ItemStack(Items.EXPERIENCE_BOTTLE, 8), 8));
+            case 1 -> {   // the merchant: magic crystals, food, and horns for gold
+                offers.add(sell(horn, 3, Goods.tensura("low_quality_magic_crystal", 1, new ItemStack(Items.EXPERIENCE_BOTTLE, 4)), 12));
+                offers.add(sell(horn, 8, Goods.tensura("medium_quality_magic_crystal", 1, new ItemStack(Items.EXPERIENCE_BOTTLE, 8)), 8));
+                offers.add(sell(horn, 20, Goods.tensura("high_quality_magic_crystal", 1, new ItemStack(Items.GOLDEN_APPLE, 2)), 4));
+                offers.add(sell(horn, 2, Goods.tensura("cooked_spear_toro_meat", 6, new ItemStack(Items.COOKED_PORKCHOP, 8)), 12));
+                offers.add(sell(horn, 6, Goods.tensura("magic_stone", 4, new ItemStack(Items.ENDER_PEARL, 2)), 8));
                 offers.add(sell(Items.GOLD_INGOT, 3, new ItemStack(PsychoNether.DEMON_LANTERN, 4), 12));
                 offers.add(sell(Items.GOLD_INGOT, 2, new ItemStack(PsychoNether.SOULBLOOM, 4), 12));
                 offers.add(new TradeOffer(new TradedItem(Items.GOLD_INGOT, 3), new ItemStack(horn, 1), 16, 1, 0f));
             }
-            default -> {
-                offers.add(sell(horn, 4, PotionContentsComponent.createStack(Items.POTION, Potions.LONG_FIRE_RESISTANCE), 6));
-                offers.add(sell(horn, 5, PotionContentsComponent.createStack(Items.POTION, Potions.STRONG_HEALING), 8));
-                offers.add(sell(horn, 6, PotionContentsComponent.createStack(Items.POTION, Potions.STRONG_REGENERATION), 6));
-                offers.add(sell(horn, 6, PotionContentsComponent.createStack(Items.SPLASH_POTION, Potions.STRONG_HARMING), 6));
+            default -> {   // the alchemist: Tensura's healing and arcane potions
+                offers.add(sell(horn, 3, Goods.tensura("low_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.HEALING)), 12));
+                offers.add(sell(horn, 8, Goods.tensura("high_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.STRONG_HEALING)), 8));
+                offers.add(sell(horn, 20, Goods.tensura("full_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.STRONG_REGENERATION)), 4));
+                offers.add(sell(horn, 4, Goods.tensura("low_arcane_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.LONG_FIRE_RESISTANCE)), 12));
+                offers.add(sell(horn, 10, Goods.tensura("high_arcane_potion", 1, PotionContentsComponent.createStack(Items.SPLASH_POTION, Potions.STRONG_HARMING)), 8));
                 offers.add(sell(horn, 8, new ItemStack(PsychoNether.AURA_CRYSTAL, 4), 8));
                 offers.add(sell(horn, 20, new ItemStack(Items.TOTEM_OF_UNDYING), 1));
             }

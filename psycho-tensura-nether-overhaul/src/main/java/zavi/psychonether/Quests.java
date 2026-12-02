@@ -49,17 +49,33 @@ public final class Quests {
         return new ItemStack(PsychoNether.DEMON_HORN, n);
     }
 
+    private static ItemStack t(String id, int n, ItemStack fallback) {
+        return Goods.tensura(id, n, fallback);
+    }
+
+    // The rewards are Tensura's own (potions, magic crystals, its metals up to hihi'irokane, daemon and dragon essence);
+    // the ordinary thing after each is what is paid on a server without Tensura.
     public static final List<Quest> ALL = List.of(
-            new Quest("Pest Control", "Cull 10 Imps", rank(Rank.IMP), 10, () -> List.of(horns(8), new ItemStack(Items.GOLD_INGOT, 6))),
-            new Quest("Things in the Dark", "Banish 6 Shades", rank(Rank.SHADE), 6, () -> List.of(horns(12), new ItemStack(Items.ENDER_PEARL, 4))),
-            new Quest("The Jesters' Court", "Slay 10 Lesser Demons", rank(Rank.LESSER), 10, () -> List.of(horns(16), new ItemStack(Items.DIAMOND, 4))),
-            new Quest("Big Game", "Slay 5 Greater Demons", rank(Rank.GREATER), 5, () -> List.of(horns(20), new ItemStack(Items.NETHERITE_SCRAP, 2))),
-            new Quest("The Tower's Master", "Slay an Arch Demon", rank(Rank.ARCH), 1, () -> List.of(new ItemStack(PsychoNether.DEMON_CORE), new ItemStack(Items.DIAMOND, 8))),
-            new Quest("The Altar's Keeper", "Slay an Abyss Knight", rank(Rank.KNIGHT), 1, () -> List.of(new ItemStack(Items.TOTEM_OF_UNDYING), new ItemStack(Items.NETHERITE_INGOT, 1))),
-            new Quest("A Colour Falls", "Defeat any Primordial", rank(Rank.COLOURS), 1, () -> List.of(new ItemStack(Items.NETHERITE_INGOT, 3), new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 2))),
-            new Quest("The Lord of the Nether", "Defeat the Abyssal Primordial", rank(Rank.PRIMORDIAL), 1, () -> List.of(new ItemStack(Items.NETHERITE_BLOCK, 1), new ItemStack(Items.NETHER_STAR, 1))),
-            new Quest("Dragonslayer", "Slay the Abyss Dragon", e -> e instanceof DragonEntity, 1, () -> List.of(new ItemStack(Items.NETHERITE_BLOCK, 2), new ItemStack(Items.NETHER_STAR, 2), horns(64))),
-            new Quest("The Long Hunt", "Slay 8 Greater Demons (can be taken again)", rank(Rank.GREATER), 8, () -> List.of(horns(24), new ItemStack(Items.DIAMOND, 4))));
+            new Quest("Pest Control", "Cull 10 Imps", rank(Rank.IMP), 10,
+                    () -> List.of(horns(8), t("low_potion", 4, new ItemStack(Items.GOLD_INGOT, 6)))),
+            new Quest("Things in the Dark", "Banish 6 Shades", rank(Rank.SHADE), 6,
+                    () -> List.of(horns(12), t("low_quality_magic_crystal", 4, new ItemStack(Items.ENDER_PEARL, 4)))),
+            new Quest("The Jesters' Court", "Slay 10 Lesser Demons", rank(Rank.LESSER), 10,
+                    () -> List.of(horns(16), t("low_magisteel_ingot", 6, new ItemStack(Items.DIAMOND, 4)), t("high_potion", 2, new ItemStack(Items.GOLDEN_APPLE, 1)))),
+            new Quest("Big Game", "Slay 5 Greater Demons", rank(Rank.GREATER), 5,
+                    () -> List.of(horns(20), t("high_magisteel_ingot", 4, new ItemStack(Items.NETHERITE_SCRAP, 2)), t("medium_quality_magic_crystal", 2, new ItemStack(Items.DIAMOND, 2)))),
+            new Quest("The Tower's Master", "Slay an Arch Demon", rank(Rank.ARCH), 1,
+                    () -> List.of(new ItemStack(PsychoNether.DEMON_CORE), t("mithril_ingot", 4, new ItemStack(Items.DIAMOND, 8)), t("daemon_essence", 1, new ItemStack(Items.EXPERIENCE_BOTTLE, 16)))),
+            new Quest("The Altar's Keeper", "Slay an Abyss Knight", rank(Rank.KNIGHT), 1,
+                    () -> List.of(new ItemStack(Items.TOTEM_OF_UNDYING), t("pure_magisteel_ingot", 3, new ItemStack(Items.NETHERITE_INGOT, 1)), t("full_potion", 1, new ItemStack(Items.GOLDEN_APPLE, 2)))),
+            new Quest("A Colour Falls", "Defeat any Primordial", rank(Rank.COLOURS), 1,
+                    () -> List.of(t("adamantite_ingot", 4, new ItemStack(Items.NETHERITE_INGOT, 3)), t("high_quality_magic_crystal", 2, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 2)), t("daemon_essence", 2, new ItemStack(Items.DIAMOND, 8)))),
+            new Quest("The Lord of the Nether", "Defeat the Abyssal Primordial", rank(Rank.PRIMORDIAL), 1,
+                    () -> List.of(t("hihiirokane_ingot", 4, new ItemStack(Items.NETHERITE_BLOCK, 1)), t("full_potion", 3, new ItemStack(Items.NETHER_STAR, 1)), t("daemon_essence", 4, new ItemStack(Items.DIAMOND_BLOCK, 2)))),
+            new Quest("Dragonslayer", "Slay the Abyss Dragon", e -> e instanceof DragonEntity, 1,
+                    () -> List.of(t("hihiirokane_ingot", 8, new ItemStack(Items.NETHERITE_BLOCK, 2)), t("dragon_essence", 2, new ItemStack(Items.NETHER_STAR, 2)), horns(64))),
+            new Quest("The Long Hunt", "Slay 8 Greater Demons (can be taken again)", rank(Rank.GREATER), 8,
+                    () -> List.of(horns(24), t("high_magisteel_ingot", 2, new ItemStack(Items.DIAMOND, 4)), t("high_potion", 2, new ItemStack(Items.GOLDEN_APPLE, 1)))));
 
     private Quests() {}
 

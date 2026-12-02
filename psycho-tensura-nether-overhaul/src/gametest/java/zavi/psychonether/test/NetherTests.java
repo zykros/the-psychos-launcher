@@ -224,7 +224,7 @@ public class NetherTests implements FabricGameTest {
             for (int job = 0; job < zavi.psychonether.CitizenEntity.JOBS.length; job++) {
                 var citizen = ctx.spawnMob(PsychoNether.CITIZEN, 2, 2, 2);
                 citizen.setJob(job);
-                check(citizen.job() == job && citizen.getOffers().size() >= 6, "a " + zavi.psychonether.CitizenEntity.JOBS[job] + " should have things to sell, not " + citizen.getOffers().size());
+                check(citizen.job() == job && citizen.getOffers().size() >= 7 && citizen.getOffers().stream().noneMatch(o -> o.getSellItem().isEmpty()), "a " + zavi.psychonether.CitizenEntity.JOBS[job] + " should have things to sell, not " + citizen.getOffers().size());
                 check(citizen.getOffers().get(0).getOriginalFirstBuyItem().isOf(PsychoNether.DEMON_HORN), "and takes Demon Horns for them");
                 check(citizen.cannotDespawn() && citizen.isFireImmune(), "citizens stay, and do not burn");
                 citizen.discard();
@@ -274,6 +274,15 @@ public class NetherTests implements FabricGameTest {
             zavi.psychonether.Quests.read(player);
             check(zavi.psychonether.Quests.count(player, shade) && !zavi.psychonether.Quests.count(player, imp), "the second is on shades");
             check(zavi.psychonether.Quests.ALL.size() == 10, "ten bounties in all");
+            // Tensura's goods, by name: where there is no such thing (as here), the ordinary thing beside it.
+            var fallback = new net.minecraft.item.ItemStack(net.minecraft.item.Items.GOLD_INGOT, 6);
+            check(zavi.psychonether.Goods.tensura("low_potion", 4, fallback) == fallback, "without Tensura, the fallback is what is given");
+            var found = zavi.psychonether.Goods.of("minecraft", "diamond", 3, fallback);
+            check(found.isOf(net.minecraft.item.Items.DIAMOND) && found.getCount() == 3, "an item that exists is found by its name");
+            check(zavi.psychonether.Goods.of("minecraft", "diamond_sword", 5, fallback).getCount() == 1, "and never more of it than one stack can hold");
+            for (var quest : zavi.psychonether.Quests.ALL) {
+                check(!quest.reward().get().isEmpty() && quest.reward().get().stream().noneMatch(net.minecraft.item.ItemStack::isEmpty), quest.title() + " should pay something real");
+            }
             imp.discard();
             shade.discard();
         });

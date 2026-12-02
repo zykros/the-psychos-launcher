@@ -14,11 +14,15 @@ The Nether has a kingdom in it: a walled town of the monsters who chose trade ov
 
 Eight **citizens** live there: an ogre smith, goblin merchants and lizardman alchemists. They fight nobody and the demons leave them be. Right-click one to trade; they take **Demon Horns** as money (a merchant will also sell you horns for gold), and their shelves refill once a game day:
 
+Since 1.5.0 the shops deal in **Tensura's own goods** (prices in Demon Horns):
+
 | Citizen | Sells |
 | --- | --- |
-| Smith | Diamonds, netherite scrap, a diamond sword and chestplate, Abyss Bricks, and for 32 horns a Demon Core |
-| Merchant | Food, golden apples, ender pearls, bottles of experience, Demon Lanterns, Soulbloom |
-| Alchemist | Potions of fire resistance, healing and regeneration, splash harming, Aura Crystals, and for 20 horns a Totem of Undying |
+| Smith | Low Magisteel 4, High Magisteel 10, Mithril 16, Pure Magisteel 22, Adamantite 30, Hihi'Irokane 48 (an ingot each), a Demon Core 32; Abyss Bricks for gold |
+| Merchant | Low, Medium and High Quality Magic Crystals 3 / 8 / 20, Cooked Spear Toro Meat, Magic Stones; Demon Lanterns and Soulbloom for gold; a horn for 3 gold |
+| Alchemist | Low Potion 3, High Potion 8, Full Potion 20, Low Arcane Potion 4, High Arcane Potion 10, Aura Crystals, a Totem of Undying 20 |
+
+On a server without Tensura each of those shelves holds an ordinary thing instead (iron, diamonds, the game's own potions and so on).
 
 ### Guards (1.4.0)
 
@@ -28,18 +32,20 @@ Eight **Capital Guards** (armoured hobgoblins) stand watch: two at each of the t
 
 By the fountain stands a **Quest Board**. Right-click it to take a bounty; hunt what it names (your count shows above the hotbar); right-click any quest board again to be paid. The bounties run in order, and each player has their own place in the list, kept with the world:
 
-| # | Bounty | Task | Reward |
+| # | Bounty | Task | Reward (with Tensura) |
 | --- | --- | --- | --- |
-| 1 | Pest Control | Cull 10 Imps | 8 Demon Horns, 6 gold |
-| 2 | Things in the Dark | Banish 6 Shades | 12 horns, 4 ender pearls |
-| 3 | The Jesters' Court | Slay 10 Lesser Demons | 16 horns, 4 diamonds |
-| 4 | Big Game | Slay 5 Greater Demons | 20 horns, 2 netherite scrap |
-| 5 | The Tower's Master | Slay an Arch Demon | a Demon Core, 8 diamonds |
-| 6 | The Altar's Keeper | Slay an Abyss Knight | a Totem of Undying, a netherite ingot |
-| 7 | A Colour Falls | Defeat any Primordial | 3 netherite ingots, 2 enchanted golden apples |
-| 8 | The Lord of the Nether | Defeat the Abyssal Primordial | a netherite block, a nether star |
-| 9 | Dragonslayer | Slay the Abyss Dragon | 2 netherite blocks, 2 nether stars, 64 horns |
-| 10 | The Long Hunt | Slay 8 Greater Demons | 24 horns, 4 diamonds; can be taken again and again |
+| 1 | Pest Control | Cull 10 Imps | 8 Demon Horns, 4 Low Potions |
+| 2 | Things in the Dark | Banish 6 Shades | 12 horns, 4 Low Quality Magic Crystals |
+| 3 | The Jesters' Court | Slay 10 Lesser Demons | 16 horns, 6 Low Magisteel, 2 High Potions |
+| 4 | Big Game | Slay 5 Greater Demons | 20 horns, 4 High Magisteel, 2 Medium Quality Magic Crystals |
+| 5 | The Tower's Master | Slay an Arch Demon | a Demon Core, 4 Mithril, a Daemon Essence |
+| 6 | The Altar's Keeper | Slay an Abyss Knight | a Totem of Undying, 3 Pure Magisteel, a Full Potion |
+| 7 | A Colour Falls | Defeat any Primordial | 4 Adamantite, 2 High Quality Magic Crystals, 2 Daemon Essence |
+| 8 | The Lord of the Nether | Defeat the Abyssal Primordial | 4 Hihi'Irokane, 3 Full Potions, 4 Daemon Essence |
+| 9 | Dragonslayer | Slay the Abyss Dragon | 8 Hihi'Irokane, 2 Dragon Essence, 64 horns |
+| 10 | The Long Hunt | Slay 8 Greater Demons | 24 horns, 2 High Magisteel, 2 High Potions; can be taken again and again |
+
+Without Tensura the rewards are ordinary ones (gold, diamonds, netherite, nether stars). The kills themselves also give Tensura EP by Tensura's own rules, as every demon has EP.
 
 Each also pays experience, more the further down the list. A kill counts for whoever struck the last blow or last hurt the demon. Only a kill made after the bounty was taken counts.
 
