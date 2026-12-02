@@ -34,6 +34,7 @@ Where things are:
 | `mods.go`, `modcheck.go`, `modlog.go` | Update/add/remove/restore mods; compatibility check; Discord mod list |
 | `psychotokens.go` | Offers new Psycho Tokens versions in the Share tab's update check |
 | `modconfig.go` | Server tab → Mod settings: lists the server's `config` files by mod, edits them as a form or as text |
+| `modreload.go` | Mod settings → Reload: finds the running server's `<command> reload` commands from its answer to `help`, and runs them |
 | `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
 | `players.go`, `playerrestore.go`, `deaths.go`, `items.go` | Players view: actions, restore from backup, death points, give |
 | `backup.go`, `props.go`, `moreprops.go` | World backups, `server.properties` |
@@ -48,6 +49,7 @@ Things that are easy to get wrong:
 - A share and the mod list only ever include `mods`, `config`, `resourcepacks`, `shaderpacks`. Nothing else in a game folder may become readable.
 - Anything typed into the server console from user input must be validated first (player names, item ids, numbers).
 - Add a mod: Modrinth's search does not show a project its author marked "unlisted" (IceAndFire Community Edition, `iceandfire-ce`, is one), so the search box also takes a Modrinth address or exact name (`modByName`). Since 0.28.1 a search that names Ice and Fire lists it anyway (`unlistedMods`; add other well-known unlisted mods there), and a search that finds nothing is tried again without small words such as "and" (Modrinth needs every word to match, so "ice and fire" missed "Ice & Fire"). `bestVersion` prefers a full release, except one its mod left behind: when the newest beta is over 90 days newer, the beta is added (add-ons such as Tensura Compat: Ice & Fire are built against the beta line and crash on the old release).
+- Reload buttons run only commands found in the server's own `help` answer, and only their reload option (`reloadCommands`, `reloadMod`); never a command name sent by the page. The `help` answer is kept out of the console view (`hushHelp`). The `help` line format (`/graves (gui|reload)`) is written from memory of Minecraft's output and tested against the stand-in only, never a real server.
 - Mod settings only ever reads and writes files inside the server folder's `config` (`resolveConfig`). The form changes a value by replacing just its characters in the file, never by rewriting the file, so comments and layout survive; keep it that way.
 
 ### Checks before every commit
@@ -78,7 +80,7 @@ The workflow runs the tests itself and will not publish if they fail.
 
 ### What has never been run for real
 
-Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried). Say so when touching these.
+Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried), finding and running mods' reload commands on a real server. Say so when touching these.
 
 ## Psycho Tokens (the mod)
 

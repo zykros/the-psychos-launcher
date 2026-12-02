@@ -45,6 +45,9 @@ while read line; do
     "psychotokens givenote Zavi 1") echo "[12:00:07] [Server thread/INFO]: Gave 1 Psycho Death Note to Zavi";;
     "psychotokens give Zavi 5") echo "[12:00:07] [Server thread/INFO]: Gave 5 Psycho Tokens to Zavi";;
     die) echo "[12:00:06] [Server thread/INFO]: Zavi fell from a high place";;
+    help) echo "[12:00:10] [Server thread/INFO]: /advancement (grant|revoke)"; echo "[12:00:10] [Server thread/INFO]: /graves (gui|reload|player)"; echo "[12:00:10] [Server thread/INFO]: /help [<command>]"; echo "[12:00:10] [Server thread/INFO]: /whitelist (add|list|off|on|reload|remove)";;
+    "help help") echo "[12:00:10] [Server thread/INFO]: /help <command>";;
+    "graves reload") echo "[12:00:11] [Server thread/INFO]: Reloaded the graves config";;
     list) echo "[12:00:03] [Server thread/INFO]: There are 2 of a max of 20 players online: Zavi, Alex_99";;
     *) echo "[12:00:04] [Server thread/INFO]: got $line";;
   esac

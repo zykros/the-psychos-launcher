@@ -40,6 +40,10 @@ type serverProc struct {
 	waiting []chan string   // each receives the console lines as they arrive
 	started time.Time       // when the server last came up
 	saves   int             // how many times it has reported saving the world
+
+	hushHelp   int             // above zero while the launcher reads the server's command list, which stays out of the console
+	reloads    []ReloadCommand // the server's reload commands, as found for the run that began at reloadsFor
+	reloadsFor time.Time
 }
 
 func (s *serverProc) log(format string, a ...any) {
@@ -557,7 +561,12 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 			failures = 0
 			after = r.Next
 			for _, line := range r.Lines {
-				s.log("%s", line)
+				s.mu.Lock()
+				hush := s.hushHelp > 0
+				s.mu.Unlock()
+				if m := consoleLineRe.FindStringSubmatch(line); !hush || m == nil || !strings.HasPrefix(m[1], "/") {
+					s.log("%s", line)
+				}
 				s.mu.Lock()
 				for _, ch := range s.waiting {
 					select {
