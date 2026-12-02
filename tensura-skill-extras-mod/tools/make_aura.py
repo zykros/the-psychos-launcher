@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Draws the mod's pictures: the Aura Pressure flame (animated), the ring
+"""Makes the mod's pictures: the Aura Pressure flame (animated), the ring
 it lays on the ground, the two skill icons and the mod's icon.
 
     python3 tools/make_aura.py
 
-The flame is modelled on the aura in the anime: a tall egg of blue fire,
-bright at its rim, with pink and violet tongues licking off its edge. It is
-drawn from smooth noise that scrolls upward and wraps, so the animation
-loops without a seam.
+The flame is cut from a short video (see flame); the ring and the icons
+are drawn here.
 """
 import os
 import numpy as np
@@ -15,8 +13,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "tensura_skill_extras")
-SIZE = 256      # the flame is drawn at this many pixels square
-FRAMES = 12     # and this many frames, two ticks each
+SIZE = 256      # each frame of the flame is this many pixels square
+FRAMES = 24     # and there are this many, four ticks each: a loop of about five seconds
 rng = np.random.default_rng(7701)
 
 
@@ -42,53 +40,41 @@ def ramp(x, stops):
 
 
 def flame():
-    coarse, fine, wisps = noise(SIZE, 30, 2.6), noise(SIZE, 13, 3.0), noise(SIZE, 16, 4.0)
-    ys, xs = np.mgrid[0:SIZE, 0:SIZE]
-    u = (xs + 0.5) / SIZE * 2 - 1            # -1 left .. 1 right
-    v = 1 - (ys + 0.5) / SIZE * 2            # -1 bottom .. 1 top
-    # An egg: widest a little below the middle, drawn in to a point at the top.
-    centre = -0.12
-    vv = (v - centre) / np.where(v > centre, 0.97, 0.80)
-    width = 0.74 * np.where(v > centre, np.sqrt(np.clip(1 - vv * vv, 0, 1)) ** 1.25, np.sqrt(np.clip(1 - vv * vv, 0, 1)))
-    stops = [
-        (0.00, (90, 150, 255, 40)),     # the heart of it: thin and pale, the user shows through
-        (0.40, (40, 95, 245, 62)),      # deep blue
-        (0.72, (45, 125, 255, 130)),
-        (0.88, (110, 200, 255, 215)),   # the bright rim
-        (0.94, (225, 245, 255, 245)),
-        (0.975, (255, 110, 225, 235)),  # pink edge
-        (1.04, (215, 60, 250, 170)),    # violet tongues
-        (1.14, (120, 50, 255, 0)),
-        (9.00, (120, 50, 255, 0)),
-    ]
+    """The flame's frames, cut from tools/aura-source.mp4: a five-second video of the aura on black, made
+    with Venice AI (a still from nano-banana-pro, animated by wan-3-0-image-to-video with the same picture
+    as its first and last frame, so it loops). Black becomes see-through; needs ffmpeg."""
+    import glob
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(HERE, "aura-source.mp4"), os.path.join(folder, "%03d.png")], check=True)
+        files = sorted(glob.glob(os.path.join(folder, "*.png")))[:-1]      # the last frame is the first again
+        video = [np.asarray(Image.open(f).convert("RGB"), dtype=float) / 255.0 for f in files]
+    # One box round the flame in every frame, so it does not jump about.
+    lit = np.max(np.stack([v.max(axis=2) for v in video]), axis=0) > 0.10
+    rows, cols = np.where(lit.any(axis=1))[0], np.where(lit.any(axis=0))[0]
+    middle = (cols[0] + cols[-1]) / 2.0
+    half = (cols[-1] - cols[0]) / 2.0 + 6
+    left, right = int(round(middle - half)), int(round(middle + half))
+    top, bottom = max(0, rows[0] - 6), min(lit.shape[0], rows[-1] + 3)
+    print("flame is %.3f times as wide as tall (AuraVisual.FLAME_WIDTH / FLAME_HEIGHT)" % ((right - left) / (bottom - top)))
     frames = []
-    for f in range(FRAMES):
-        up = f * SIZE // FRAMES
-        a = np.roll(coarse, -up, axis=0)             # rises once per loop
-        b = np.roll(fine, -2 * up, axis=0)           # the small licks rise twice as fast
-        w = np.roll(wisps, -up, axis=0)
-        # Distance from the middle line as a share of the egg's width there; noise pushes the edge in and out,
-        # more strongly towards the top, which is what makes tongues.
-        lick = 0.10 + 0.26 * np.clip((v + 1) / 2, 0, 1) ** 1.5
-        with np.errstate(divide="ignore", invalid="ignore"):
-            d = np.abs(u) / np.maximum(width, 1e-4)
-        d = np.where(width <= 1e-4, 9.0, d)
-        # Ridged noise (bright along thin lines) gives sharp tongues instead of soft blobs.
-        d = d + (a - 0.5) * 1.6 * lick - (1 - np.abs(2 * b - 1)) ** 3 * 0.9 * lick + 0.25 * lick
-        rgba = ramp(np.clip(d, 0, 9), stops)
-        # Streaks of brighter fire rising through the inside.
-        inside = np.clip(1 - d, 0, 1)
-        streak = (1 - np.abs(2 * w - 1)) ** 6 * np.clip(inside * 3, 0, 1)
-        rgba[..., :3] += streak[..., None] * np.array([90, 110, 30])
-        rgba[..., 3] += streak * 95
-        # Fade the foot out so it does not end in a hard line on the ground.
-        rgba[..., 3] *= np.clip((v + 1.0) / 0.10, 0, 1)
-        frames.append(np.clip(rgba, 0, 255))
+    for k in range(FRAMES):
+        rgb = video[int(round(k * len(video) / FRAMES)) % len(video)][top:bottom, left:right]
+        peak = rgb.max(axis=2)
+        light = rgb @ np.array([0.35, 0.45, 0.20])
+        # How solid: the bright rim and pink edge fully, the deep blue inside about half, black not at all.
+        alpha = np.clip((light - 0.03) * 1.55, 0, 1)
+        colour = rgb / np.maximum(peak, 0.05)[..., None]                    # the colour itself, as bright as it goes: how strong it is lives in alpha alone, or faint flames come out dark by day
+        rgba = np.dstack([colour, alpha]) * 255
+        image = Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA").resize((SIZE, SIZE), Image.LANCZOS)
+        frames.append(np.asarray(image, dtype=float))
     strip = np.concatenate(frames, axis=0).astype(np.uint8)
+    strip[strip[..., 3] < 6] = 0                                            # clean, compressible emptiness
     path = os.path.join(ASSETS, "textures", "item", "aura_flame.png")
     Image.fromarray(strip, "RGBA").save(path, optimize=True)
     with open(path + ".mcmeta", "w") as meta:
-        meta.write('{ "animation": { "frametime": 2, "interpolate": true } }\n')
+        meta.write('{ "animation": { "frametime": 4, "interpolate": true } }\n')
     return frames
 
 
@@ -119,9 +105,9 @@ def ring():
 
 def icons(frame):
     """Skill icons are 32 pixels, like Tensura's own."""
-    flame_small = Image.fromarray(frame.astype(np.uint8), "RGBA").resize((26, 30), Image.LANCZOS)
+    flame_small = Image.fromarray(frame.astype(np.uint8), "RGBA").resize((22, 30), Image.LANCZOS)
     icon = Image.new("RGBA", (32, 32), (14, 10, 40, 255))
-    icon.alpha_composite(flame_small, (3, 1))
+    icon.alpha_composite(flame_small, (5, 1))
     px = icon.load()
     for y in range(32):                     # a small dark figure standing in it
         for x in range(32):
@@ -155,9 +141,9 @@ def icons(frame):
     frame_edge(regen, (120, 200, 255, 255))
     regen.save(os.path.join(ASSETS, "textures", "skill", "intrinsic", "energy_regeneration.png"))
 
-    big = Image.fromarray(frame.astype(np.uint8), "RGBA").resize((128, 128), Image.LANCZOS)
+    big = Image.fromarray(frame.astype(np.uint8), "RGBA").resize((86, 120), Image.LANCZOS)
     mod = Image.new("RGBA", (128, 128), (14, 10, 40, 255))
-    mod.alpha_composite(big)
+    mod.alpha_composite(big, (21, 4))
     mod.save(os.path.join(ASSETS, "icon.png"))
 
 

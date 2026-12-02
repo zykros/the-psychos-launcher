@@ -35,10 +35,10 @@ import java.util.UUID;
 public final class AuraVisual {
     static final String TAG = "tensura_skill_extras_aura";
     /** The flame's picture is this many times as wide and as tall as the aura reaches: the egg shape of the anime's aura. */
-    public static final float FLAME_WIDTH = 2.3f;
+    public static final float FLAME_WIDTH = 1.9f;
     public static final float FLAME_HEIGHT = 3.0f;
-    /** This much of the picture's height is sunk below the user's feet, so the egg's wide part stands on the ground. */
-    private static final float FLAME_SUNK = 0.14f;
+    /** This much of the picture's height is sunk below the user's feet, so the egg's foot rests in the ground, not on it. */
+    private static final float FLAME_SUNK = 0.03f;
     private static final int LINGER_TICKS = 3;
     private static final int RESIZE_EVERY = 4;
     private static final Vector3f BLUE = new Vector3f(0.35f, 0.65f, 1f);
