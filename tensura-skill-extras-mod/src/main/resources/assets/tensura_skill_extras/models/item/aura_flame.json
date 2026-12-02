@@ -1,0 +1,12 @@
+{
+  "textures": { "picture": "tensura_skill_extras:item/aura_flame", "particle": "tensura_skill_extras:item/aura_flame" },
+  "elements": [
+    {
+      "from": [0, 0, 8], "to": [16, 16, 8],
+      "faces": {
+        "north": { "uv": [16, 0, 0, 16], "texture": "#picture" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#picture" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "tensura_skill_extras.skill.energy_regeneration": "Energy Regeneration",
+  "tensura_skill_extras.skill.energy_regeneration.description": "A slime's body is energy itself. While switched on, Aura and Magicules come back faster. Slimes only.",
+  "tensura_skill_extras.skill.aura_pressure": "Aura Pressure",
+  "tensura_skill_extras.skill.aura_pressure.description": "Hold to unleash your aura. It grows the longer you hold, slowing everything inside it until nothing can move. Drinks your Aura. Slimes only.",
+  "tensura_skill_extras.aura_pressure.slowed": "%s's Aura Pressure weighs on you",
+  "tensura_skill_extras.aura_pressure.held": "%s's Aura Pressure holds you still",
+  "item.tensura_skill_extras.aura_flame": "Aura",
+  "item.tensura_skill_extras.aura_ring": "Aura Ring"
+}

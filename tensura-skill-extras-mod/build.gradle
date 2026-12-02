@@ -1,0 +1,108 @@
+plugins {
+    id 'fabric-loom' version '1.11.8'
+}
+
+version = project.mod_version
+group = 'zavi.skillextras'
+base { archivesName = 'tensura-skill-extras' }
+
+// Tensura: Reincarnated and the libraries it is built on are other people's
+// mods, so they are not kept in this repository. The versions the pack
+// (Slimes Adventure 1.13.4) uses are downloaded from Modrinth into libs/
+// the first time, only to compile against: nothing of theirs goes into the jar.
+def modrinth = [
+    'tensura.jar'     : 'https://cdn.modrinth.com/data/Br0kXPwc/versions/YQ5c2eA3/tensura-fabric-2.0.1.3.jar',
+    'manascore.jar'   : 'https://cdn.modrinth.com/data/wRRSWpd1/versions/SmuyLaPd/manascore-fabric-4.0.0.2.jar',
+    'architectury.jar': 'https://cdn.modrinth.com/data/lhGA9TYQ/versions/Pzc2FP5K/architectury-13.0.11-fabric.jar',
+]
+def libs = file('libs')
+modrinth.each { name, url ->
+    def target = new File(libs, name)
+    if (!target.exists()) {
+        libs.mkdirs()
+        ant.get(src: url, dest: target, quiet: true)
+    }
+}
+// ManasCore is a jar of jars (one per part: skills, races, ...).
+def manasParts = new File(libs, 'manascore')
+if (!manasParts.exists()) {
+    copy {
+        from zipTree(new File(libs, 'manascore.jar'))
+        include 'META-INF/jars/*.jar'
+        eachFile { it.path = it.name }
+        includeEmptyDirs = false
+        into manasParts
+    }
+}
+
+sourceSets {
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+    // Not shipped: starts a game and saves pictures of the aura (see Shot).
+    clienttest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+loom {
+    mods {
+        tensura_skill_extras { sourceSet sourceSets.main }
+        tensura_skill_extras_test { sourceSet sourceSets.gametest }
+        tensura_skill_extras_shot { sourceSet sourceSets.clienttest }
+    }
+    runs {
+        gametest {
+            server()
+            name "Game Test"
+            source sourceSets.gametest
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.get().asFile}/gametest-report.xml"
+            runDir "build/gametest"
+        }
+        clientShot {
+            client()
+            name "Client Shot"
+            source sourceSets.clienttest
+            runDir "build/clientshot"
+            programArgs "--quickPlaySingleplayer", "shot", "--width", "960", "--height", "600"
+        }
+    }
+}
+
+// Only for looking at the aura under shaders: "gradle runClientShot -Pshaders".
+if (project.hasProperty('shaders')) {
+    repositories {
+        exclusiveContent {
+            forRepository { maven { url "https://api.modrinth.com/maven" } }
+            filter { includeGroup "maven.modrinth" }
+        }
+    }
+}
+
+dependencies {
+    if (project.hasProperty('shaders')) {
+        modLocalRuntime "maven.modrinth:sodium:mc1.21.1-0.6.13-fabric"
+        modLocalRuntime "maven.modrinth:iris:1.8.8+1.21.1-fabric"
+        localRuntime "org.anarres:jcpp:1.4.14"
+        localRuntime "io.github.douira:glsl-transformer:2.0.1"
+        localRuntime "org.antlr:antlr4-runtime:4.13.1"
+    }
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Mojang's own names, as Tensura is written with: Yarn's names clash with some of Tensura's methods.
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    modCompileOnly files(new File(libs, 'tensura.jar'), new File(libs, 'architectury.jar'))
+    modCompileOnly fileTree(manasParts) { include '*.jar' }
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
+java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
