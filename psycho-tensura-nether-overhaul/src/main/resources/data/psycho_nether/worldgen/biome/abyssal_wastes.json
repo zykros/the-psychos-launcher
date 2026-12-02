@@ -13,7 +13,7 @@
       },
       "probability": 0.06
     },
-    "ambient_sound": "minecraft:ambient.basalt_deltas.loop",
+    "ambient_sound": "psycho_nether:ambient.abyssal_wastes",
     "mood_sound": {
       "sound": "minecraft:ambient.basalt_deltas.mood",
       "tick_delay": 6000,
@@ -61,6 +61,7 @@
       "minecraft:ore_ancient_debris_large",
       "minecraft:ore_debris_small",
       "psycho_nether:ground_cover",
+      "psycho_nether:abyss_grass_patch",
       "psycho_nether:obsidian_blobs",
       "psycho_nether:aura_crystals_few",
       "psycho_nether:abyss_spires",

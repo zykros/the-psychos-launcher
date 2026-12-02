@@ -8,7 +8,7 @@ A Fabric mod for Minecraft 1.21.1, made for The Psychos server. It turns the Net
 
 ## The Infernal Capital (1.3.0)
 
-The Nether has a kingdom in it: a walled town of the monsters who chose trade over war, built in a great hall cut out of the rock. Four lamp-lit streets meet at a fountain of lava. There is a smithy with an open forge, a two-storey alchemist's, a row of three shops with serving hatches and awnings, houses (some of two storeys), a garden of soulbloom, and a keep with a throne that stands empty. Since 1.3.1 every building is a proper one: brick below, timber corner posts, real doors and windows, and a pitched roof of nether wood. **No monster spawns inside its walls.** Find one with `/locate structure psycho_nether:infernal_capital` (they are rare).
+The Nether has a kingdom in it: a walled town of the monsters who chose trade over war, built in a great hall cut out of the rock. Four lamp-lit streets meet at a fountain of lava. There is a smithy with an open forge, a two-storey alchemist's, a row of three shops with serving hatches and awnings, houses (some of two storeys), a garden of soulbloom, and a keep with a throne that stands empty. Every building is a proper one, and since 1.7.0 in the style of the story's monster capital: a stone footing, walls of white plaster in a dark timber frame, real doors and windows, and a pitched roof lacquered red or teal. **No monster spawns inside its walls.** Find one with `/locate structure psycho_nether:infernal_capital` (they are rare).
 
 ![the Infernal Capital](release/capital-preview.png)
 
@@ -95,7 +95,7 @@ Every Primordial and the lord stop holding back at two thirds and at one third o
 
 ## Voices and sounds (1.1.0)
 
-The demons speak, in Japanese. Each has a line when it first sees a player, and calls out the name of a skill as it uses it: Black Flame, Black Lightning, Shadow Motion, Abyss Cannon, Hellflare. The lord also speaks when it stops holding back and when it falls. There are 59 lines in 15 voices (the dragon has two). The great demons always speak, and what they said is shown above the hotbar with its meaning; the lesser ones speak only now and then. Subtitles (in the game's accessibility settings) show every line in English. The skills have their own sounds too (8 of them). Voices are on the game's **Voice/Speech** volume slider.
+The demons speak, in Japanese. Each has a line when it first sees a player, and calls out the name of a skill as it uses it: Black Flame, Black Lightning, Shadow Motion, Abyss Cannon, Hellflare. The lord also speaks when it stops holding back and when it falls. There are 64 lines in 19 voices (the dragon has two, the capital's people five). The great demons always speak, and what they said is shown above the hotbar with its meaning; the lesser ones speak only now and then. Subtitles (in the game's accessibility settings) show every line in English. The skills have their own sounds too (8 of them). Voices are on the game's **Voice/Speech** volume slider.
 
 The voices are ElevenLabs' stock voices, made by `tools/make_sounds.py`. No real person's or actor's voice is imitated. Each line was checked by having it transcribed back; a few skill names are spelled in kana in the script because the voice misread their kanji.
 
@@ -135,10 +135,18 @@ New blocks (1.2.0), all found in the land and the buildings:
 | Demon Lantern | set into the floors of towers and sanctums | As bright as glowstone |
 | Soulbloom | Aura Hollows and the Boneyard | A glowing flower |
 | Emberthorn | Abyssal Wastes and the Boneyard | A bramble that burns whoever walks through it (demons excepted) |
+| Magic Ore (1.8.0) | veins in the rock of every Nether biome | Mined with an iron pickaxe or better, gives 1 to 3 of Tensura's Magic Ore Shards (amethyst shards without Tensura) and experience |
+| Aura Moss (1.8.0) | the floor of the Aura Hollows, the tops of floating islands | A softly glowing magenta moss |
+| Ember Stone (1.8.0) | the floor of the Abyssal Wastes | Black rock with glowing ember cracks; safe to walk on |
+| Grave Soil (1.8.0) | the floor of the Boneyard | Pale ash and bone |
+| Spirit Crystal (1.8.0) | one crystal cluster in four, and dotted through the Aura Hollows | A bright cyan crystal, nearly as bright as glowstone |
+| Abyss Grass (1.8.0) | all three biomes | Tufts of violet grass |
 
 ![inside a tower](release/tower-inside-preview.png)
 
-**The Nether repainted** (1.6.1): the mod repaints seven of the Nether's own blocks in the look of the anime the pack is built on: clean, cel-painted rock in violet and indigo lit by glowing cyan magicule veins. Netherrack, nether bricks, soul sand, soul soil, blackstone, basalt, and glowstone (now a cluster of cyan magic-ore crystals). They are simply part of the mod, for everyone who has it; a resource pack you add yourself still goes on top. (Until 1.6.1 they were a separate pack inside the mod that was meant to switch itself on, and never did.) ![the repainted blocks](release/nether-textures.png)
+**The whole Nether repainted** (1.7.0), at four times the game's detail, in the look of the anime the pack is built on: clean, cel-painted, violet and indigo rock lit by glowing cyan, with lacquered red and teal wood. 44 of the Nether's own block pictures are replaced: netherrack and its ores, all the nether brick and blackstone blocks (plain, cracked, chiseled, polished, gilded), basalt, soul sand and soil, both fungus forests (their moss, trunks, caps, planks and shroomlight), ancient debris, crying obsidian, glowstone (cyan magic-ore crystals), magma, and **lava itself**, which is now a brighter golden lava with painted swirls that still flows and still burns. Stairs, slabs, walls and fences made of those blocks change with them. They are simply part of the mod; a resource pack you add yourself still goes on top. ![the repainted blocks](release/nether-textures.png)
+
+**Sounds** (1.7.0): each of the three biomes has its own air (a low rumble and embers in the Wastes, a shimmering hum in the Hollows, a moaning wind in the Boneyard). The capital's people speak, in Japanese: a shopkeeper greets you when you come to trade, a guard calls a challenge when it turns on a monster and has a word for a player who comes close. The quest board has its own sounds for taking a bounty and being paid.
 
 Two buildings, found all over the Nether (`/locate structure psycho_nether:demon_tower` and `psycho_nether:abyssal_sanctum`):
 

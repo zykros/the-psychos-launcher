@@ -6,6 +6,10 @@
     "psycho_nether:abyss_bricks",
     "psycho_nether:abyss_tiles",
     "psycho_nether:demon_lantern",
-    "psycho_nether:quest_board"
+    "psycho_nether:quest_board",
+    "psycho_nether:plaster",
+    "psycho_nether:magic_ore",
+    "psycho_nether:ember_stone",
+    "psycho_nether:spirit_crystal"
   ]
 }

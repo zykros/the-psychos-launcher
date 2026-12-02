@@ -33,7 +33,12 @@ public final class Sounds {
             Map.entry(Rank.KNIGHT, List.of("arrive", "slam")),
             Map.entry(Rank.ARCH, List.of("arrive", "flame", "lightning", "shadow", "summon")),
             Map.entry(Rank.PRIMORDIAL, List.of("arrive", "flame", "lightning", "shadow", "slam", "summon", "cannon", "hellfire", "phase2", "phase3", "death")));
-    public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon", "dragon_roar");
+    public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon", "dragon_roar", "quest_take", "quest_done");
+    /** The people of the capital: who says what. */
+    public static final Map<String, List<String>> PEOPLE = Map.of("citizen_smith", List.of("greet"), "citizen_merchant", List.of("greet"),
+            "citizen_alchemist", List.of("greet"), "guard", List.of("alert", "greet"));
+    /** The air of each of the three biomes (named in the biomes' own files). */
+    public static final List<String> AMBIENCE = List.of("abyssal_wastes", "aura_hollows", "fallen_boneyard");
     /** The Abyss Dragon speaks too. */
     public static final List<String> DRAGON = List.of("arrive", "breath");
 
@@ -45,6 +50,8 @@ public final class Sounds {
         VOICE.forEach((rank, moments) -> moments.forEach(moment -> add("voice." + rank.id + "." + moment)));
         EFFECTS.forEach(effect -> add("sfx." + effect));
         DRAGON.forEach(moment -> add("voice.abyss_dragon." + moment));
+        PEOPLE.forEach((who, moments) -> moments.forEach(moment -> add("voice." + who + "." + moment)));
+        AMBIENCE.forEach(biome -> add("ambient." + biome));
     }
 
     private static void add(String name) {
@@ -55,6 +62,11 @@ public final class Sounds {
     /** A rank's line for a moment, or null if it has nothing to say then. */
     public static SoundEvent voice(Rank rank, String moment) {
         return ALL.get("voice." + rank.id + "." + moment);
+    }
+
+    /** A line of one of the capital's people ("citizen_smith", "guard"...), or null. */
+    public static SoundEvent person(String who, String moment) {
+        return ALL.get("voice." + who + "." + moment);
     }
 
     public static SoundEvent dragon(String moment) {

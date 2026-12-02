@@ -49,7 +49,7 @@ public class PsychoNether implements ModInitializer {
     public static EntityType<CitizenEntity> CITIZEN;
     public static EntityType<DragonEntity> DRAGON;
     public static EntityType<GuardEntity> GUARD;
-    public static Block QUEST_BOARD;
+    public static Block QUEST_BOARD, PLASTER, MAGIC_ORE, AURA_MOSS, EMBER_STONE, GRAVE_SOIL, SPIRIT_CRYSTAL, ABYSS_GRASS;
     public static Block DEMON_ALTAR, AURA_CRYSTAL, ABYSS_STONE, ABYSS_BRICKS, ABYSS_TILES, DEMON_LANTERN, SOULBLOOM, EMBERTHORN;
     public static Item DEMON_HORN, DEMON_CORE, PRIMORDIAL_SIGIL, PRIMORDIAL_HEART, ABYSSAL_BLADE;
 
@@ -92,6 +92,14 @@ public class PsychoNether implements ModInitializer {
                 .dimensions(0.7f, 2.1f).makeFireImmune().maxTrackingRange(10).build());
         FabricDefaultAttributeRegistry.register(GUARD, GuardEntity.attributes());
         QUEST_BOARD = block("quest_board", new QuestBoardBlock(AbstractBlock.Settings.create().mapColor(MapColor.DARK_CRIMSON).strength(3.0f, 1200.0f).sounds(BlockSoundGroup.NETHER_WOOD)), Rarity.UNCOMMON);
+        MAGIC_ORE = block("magic_ore", new MagicOreBlock(AbstractBlock.Settings.create().mapColor(MapColor.PURPLE).strength(3.0f, 3.0f).requiresTool().luminance(s -> 5).sounds(BlockSoundGroup.NETHER_ORE)), Rarity.COMMON);
+        AURA_MOSS = block("aura_moss", new Block(AbstractBlock.Settings.create().mapColor(MapColor.MAGENTA).strength(0.6f).luminance(s -> 4).sounds(BlockSoundGroup.MOSS_BLOCK)), Rarity.COMMON);
+        EMBER_STONE = block("ember_stone", new Block(AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(1.8f, 6.0f).requiresTool().luminance(s -> 6).sounds(BlockSoundGroup.BASALT)), Rarity.COMMON);
+        GRAVE_SOIL = block("grave_soil", new Block(AbstractBlock.Settings.create().mapColor(MapColor.LIGHT_GRAY).strength(0.5f).sounds(BlockSoundGroup.SOUL_SOIL)), Rarity.COMMON);
+        SPIRIT_CRYSTAL = block("spirit_crystal", new Block(AbstractBlock.Settings.create().mapColor(MapColor.CYAN).strength(1.5f).luminance(s -> 14).sounds(BlockSoundGroup.AMETHYST_BLOCK)), Rarity.UNCOMMON);
+        ABYSS_GRASS = block("abyss_grass", new HellPlant(AbstractBlock.Settings.create().mapColor(MapColor.PURPLE).noCollision().breakInstantly().luminance(s -> 3)
+                .sounds(BlockSoundGroup.ROOTS).offset(AbstractBlock.OffsetType.XZ).pistonBehavior(net.minecraft.block.piston.PistonBehavior.DESTROY).replaceable()), Rarity.COMMON);
+        PLASTER = block("plaster", new Block(AbstractBlock.Settings.create().mapColor(MapColor.WHITE).strength(1.5f, 6.0f).requiresTool().sounds(BlockSoundGroup.STONE)), Rarity.COMMON);
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register(Quests::onDeath);
 
         DEMON_ALTAR = block("demon_altar", new DemonAltarBlock(AbstractBlock.Settings.create().mapColor(MapColor.BLACK)
@@ -142,6 +150,10 @@ public class PsychoNether implements ModInitializer {
                         entries.add(Registries.ITEM.get(id(rank.id + "_spawn_egg")));
                     }
                     entries.add(QUEST_BOARD.asItem());
+                    entries.add(PLASTER.asItem());
+                    for (Block b : new Block[]{MAGIC_ORE, AURA_MOSS, EMBER_STONE, GRAVE_SOIL, SPIRIT_CRYSTAL, ABYSS_GRASS}) {
+                        entries.add(b.asItem());
+                    }
                     entries.add(Registries.ITEM.get(id("citizen_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("guard_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("abyss_dragon_spawn_egg")));

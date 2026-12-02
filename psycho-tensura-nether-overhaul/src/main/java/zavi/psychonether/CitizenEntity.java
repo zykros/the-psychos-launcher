@@ -43,7 +43,7 @@ import net.minecraft.world.World;
 public class CitizenEntity extends MerchantEntity {
     private static final TrackedData<Integer> JOB = DataTracker.registerData(CitizenEntity.class, TrackedDataHandlerRegistry.INTEGER);
     public static final String[] JOBS = {"smith", "merchant", "alchemist"};
-    private int restock;
+    private int restock, lastGreeting = -400;
 
     public CitizenEntity(EntityType<? extends CitizenEntity> type, World world) {
         super(type, world);
@@ -95,6 +95,12 @@ public class CitizenEntity extends MerchantEntity {
             if (!getWorld().isClient && !getOffers().isEmpty()) {
                 setCustomer(player);
                 sendOffers(player, getDisplayName(), 1);
+                // A word of welcome, in Japanese (not every single time: a shopkeeper who never stops is a nuisance).
+                net.minecraft.sound.SoundEvent hello = Sounds.person("citizen_" + JOBS[job()], "greet");
+                if (hello != null && age - lastGreeting > 400) {
+                    lastGreeting = age;
+                    getWorld().playSound(null, getX(), getEyeY(), getZ(), hello, net.minecraft.sound.SoundCategory.VOICE, 1.2f, 1f);
+                }
             }
             return ActionResult.success(getWorld().isClient);
         }

@@ -88,6 +88,9 @@ public final class Worldgen {
         // Floating islands hang in the open caverns of every Nether biome.
         BiomeModifications.addFeature(elsewhere, GenerationStep.Feature.UNDERGROUND_DECORATION,
                 RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("floating_islands")));
+        // Magic ore runs through the rock of the whole Nether.
+        BiomeModifications.addFeature(BiomeSelectors.foundInTheNether(), GenerationStep.Feature.UNDERGROUND_ORES,
+                RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("ore_magic")));
     }
 
     // ---- small helpers ----
@@ -145,7 +148,8 @@ public final class Worldgen {
         public boolean generate(FeatureContext<DefaultFeatureConfig> ctx) {
             StructureWorldAccess world = ctx.getWorld();
             Random random = ctx.getRandom();
-            BlockState crystal = PsychoNether.AURA_CRYSTAL.getDefaultState();
+            // Mostly violet aura crystal; one cluster in four is cyan spirit crystal.
+            BlockState crystal = (random.nextInt(4) == 0 ? PsychoNether.SPIRIT_CRYSTAL : PsychoNether.AURA_CRYSTAL).getDefaultState();
             // One time in three it hangs from the ceiling instead: a chain, then a shard pointing down.
             if (random.nextInt(3) == 0 && world.getBlockState(ctx.getOrigin()).isAir()) {
                 BlockPos.Mutable up = ctx.getOrigin().mutableCopy();
@@ -744,9 +748,11 @@ public final class Worldgen {
             BlockState stairs = (crimson ? Blocks.CRIMSON_STAIRS : Blocks.WARPED_STAIRS).getDefaultState();
             BlockState glass = Blocks.PURPLE_STAINED_GLASS.getDefaultState();
             int top = storeys * 4, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-            fill(world, box, x0, 0, z0, x1, 3, z1, null);
+            // A stone footing, then walls of white plaster in a dark timber frame, as the houses of the story's monster capital have.
+            fill(world, box, x0, 0, z0, x1, 0, z1, null);
+            fill(world, box, x0, 1, z0, x1, top - 1, z1, PsychoNether.PLASTER.getDefaultState());
             if (storeys > 1) {
-                fill(world, box, x0, 4, z0, x1, top - 1, z1, planks);
+                fill(world, box, x0, 4, z0, x1, 4, z1, stem);   // a beam round the house where the storeys meet
             }
             fill(world, box, x0 + 1, 0, z0 + 1, x1 - 1, top - 1, z1 - 1, air);
             for (int[] corner : new int[][]{{x0, z0}, {x0, z1}, {x1, z0}, {x1, z1}}) {
@@ -1078,8 +1084,8 @@ public final class Worldgen {
                         }
                         BlockPos p = at.add(dx, dy, dz);
                         int h = hash(p.getX(), p.getY(), p.getZ()) % 10;
-                        BlockState state = dy == 0 ? (h < 6 ? PsychoNether.ABYSS_STONE : h < 8 ? Blocks.SOUL_SOIL : Blocks.BLACKSTONE).getDefaultState()
-                                : (h < 4 ? PsychoNether.ABYSS_STONE : h < 8 ? Blocks.BLACKSTONE : Blocks.BASALT).getDefaultState();
+                        BlockState state = dy == 0 ? (h < 5 ? PsychoNether.AURA_MOSS : h < 8 ? PsychoNether.ABYSS_STONE : Blocks.SOUL_SOIL).getDefaultState()
+                                : (h < 4 ? PsychoNether.ABYSS_STONE : h < 7 ? Blocks.BLACKSTONE : h < 9 ? Blocks.BASALT : PsychoNether.MAGIC_ORE).getDefaultState();
                         world.setBlockState(p, state, 2);
                     }
                 }
@@ -1174,14 +1180,17 @@ public final class Worldgen {
 
         /** What a biome's ground is made of at a spot, or null for a biome that is not one of ours. */
         public static BlockState ground(RegistryKey<Biome> biome, int roll, boolean top) {
-            if (biome == ABYSSAL_WASTES) {
-                return (roll < 62 ? PsychoNether.ABYSS_STONE : roll < 88 ? Blocks.BLACKSTONE : roll < 95 ? Blocks.BASALT : Blocks.MAGMA_BLOCK).getDefaultState();
+            if (biome == ABYSSAL_WASTES) {   // black rock with embers glowing in it
+                return (roll < 48 ? PsychoNether.ABYSS_STONE : roll < 68 ? PsychoNether.EMBER_STONE : roll < 90 ? Blocks.BLACKSTONE : roll < 97 ? Blocks.BASALT : Blocks.MAGMA_BLOCK).getDefaultState();
             }
-            if (biome == AURA_HOLLOWS) {
-                return (roll < 70 ? PsychoNether.ABYSS_STONE : roll < 80 ? Blocks.CRYING_OBSIDIAN : roll < 86 && top ? PsychoNether.AURA_CRYSTAL : roll < 93 ? Blocks.OBSIDIAN : Blocks.NETHERRACK).getDefaultState();
+            if (biome == AURA_HOLLOWS) {   // glowing moss over crystal-veined rock
+                if (top) {
+                    return (roll < 55 ? PsychoNether.AURA_MOSS : roll < 80 ? PsychoNether.ABYSS_STONE : roll < 88 ? Blocks.CRYING_OBSIDIAN : roll < 94 ? PsychoNether.AURA_CRYSTAL : PsychoNether.SPIRIT_CRYSTAL).getDefaultState();
+                }
+                return (roll < 75 ? PsychoNether.ABYSS_STONE : roll < 88 ? Blocks.OBSIDIAN : PsychoNether.MAGIC_ORE).getDefaultState();
             }
-            if (biome == FALLEN_BONEYARD) {
-                return (roll < 62 ? Blocks.SOUL_SOIL : roll < 84 ? Blocks.SOUL_SAND : roll < 93 ? Blocks.BONE_BLOCK : Blocks.NETHERRACK).getDefaultState();
+            if (biome == FALLEN_BONEYARD) {   // the ash and bone of a graveyard
+                return (roll < 45 ? PsychoNether.GRAVE_SOIL : roll < 68 ? Blocks.SOUL_SOIL : roll < 84 ? Blocks.SOUL_SAND : roll < 94 ? Blocks.BONE_BLOCK : Blocks.NETHERRACK).getDefaultState();
             }
             return null;
         }

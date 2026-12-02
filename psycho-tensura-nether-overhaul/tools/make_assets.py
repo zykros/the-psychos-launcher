@@ -295,8 +295,8 @@ save(tile('demon_altar_side'), A + 'textures/block/demon_altar_side.png')
 save(tile('demon_altar_top'), A + 'textures/block/demon_altar_top.png')
 save(Image.eval(tile('demon_altar_side').convert('RGB'), lambda v: v * 2 // 3).convert('RGBA'), A + 'textures/block/demon_altar_bottom.png')
 save(tile('aura_crystal'), A + 'textures/block/aura_crystal.png')
-STONES = ('abyss_stone', 'abyss_bricks', 'abyss_tiles', 'demon_lantern', 'quest_board')
-PLANTS = ('soulbloom', 'emberthorn')
+STONES = ('abyss_stone', 'abyss_bricks', 'abyss_tiles', 'demon_lantern', 'quest_board', 'plaster', 'magic_ore', 'aura_moss', 'ember_stone', 'grave_soil', 'spirit_crystal')
+PLANTS = ('soulbloom', 'emberthorn', 'abyss_grass')
 for name in STONES:
     save(tile(name), A + 'textures/block/%s.png' % name)
 
@@ -318,9 +318,46 @@ for name in PLANTS:
 # The Nether's own blocks repainted. They go in with the mod's own pictures (under the game's name for each), so they are
 # simply there for everyone who has the mod; a resource pack a player adds on top still wins. (Until 1.6.1 they were a
 # separate pack inside the mod that was meant to switch itself on, and never did.)
-for name in ('netherrack', 'nether_bricks', 'soul_sand', 'soul_soil', 'blackstone', 'basalt_side', 'magma', 'glowstone'):
-    if os.path.exists(ART + 'vanilla_' + name + '.png') and name != 'magma':   # (magma is animated in the game: left as it is)
-        save(tile('vanilla_' + name), R + 'assets/minecraft/textures/block/%s.png' % name)
+import glob
+MC = R + 'assets/minecraft/textures/block/'
+for path in sorted(glob.glob(ART + 'vanilla_*.png')):
+    name = os.path.basename(path)[len('vanilla_'):-4]
+    if name not in ('magma', 'lava'):
+        save(tile('vanilla_' + name), MC + name + '.png')
+
+def strip(frames, path, frametime, interpolate=False):
+    """An animated block picture: its frames one under another, and the small file that tells the game how fast to play them."""
+    w, h = frames[0].size
+    out = Image.new('RGBA', (w, h * len(frames)))
+    for i, frame in enumerate(frames):
+        out.paste(frame, (0, i * h))
+    save(out, path)
+    put(path + '.mcmeta', {'animation': {'frametime': frametime, 'interpolate': interpolate}})
+
+def scrolled(im, dx, dy):
+    w, h = im.size
+    out = Image.new('RGBA', (w, h))
+    for ox in (dx % w - w, dx % w):
+        for oy in (dy % h - h, dy % h):
+            out.paste(im, (ox, oy))
+    return out
+
+if os.path.exists(ART + 'vanilla_lava.png'):
+    # Lava: one drawing, made to move by sliding it (and brightening it in a slow wave), so that the last frame runs into the first.
+    lava = tile('vanilla_lava')
+    def glow(im, k):
+        return Image.eval(im.convert('RGB'), lambda v: min(255, int(v * k))).convert('RGBA')
+    import math
+    still = [glow(scrolled(lava, i * 4, i * 2 * 2), 1.0 + 0.08 * math.sin(i / 16 * 2 * math.pi)) for i in range(16)]
+    strip(still, MC + 'lava_still.png', 3, True)
+    big = Image.new('RGBA', (128, 128))
+    for ox in (0, 64):
+        for oy in (0, 64):
+            big.paste(lava, (ox, oy))
+    strip([scrolled(big, 0, i * 8) for i in range(16)], MC + 'lava_flow.png', 2)
+if os.path.exists(ART + 'vanilla_magma.png'):
+    magma = tile('vanilla_magma').convert('RGB')
+    strip([Image.eval(magma, lambda v, k=k: min(255, int(v * k))).convert('RGBA') for k in (0.9, 1.05, 1.2, 1.05)], MC + 'magma.png', 10, True)
 
 # ---- the mod's icon: the demon lord's face ----
 lord = View(ART + 'abyssal_primordial_front.png')
@@ -358,7 +395,9 @@ lang = {'itemGroup.psycho_nether': 'Psycho Nether',
         'block.psycho_nether.demon_altar': 'Demon Altar', 'block.psycho_nether.aura_crystal': 'Aura Crystal',
         'biome.psycho_nether.abyssal_wastes': 'Abyssal Wastes', 'biome.psycho_nether.aura_hollows': 'Aura Hollows',
         'biome.psycho_nether.fallen_boneyard': 'Boneyard of the Fallen'}
-lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.guard_spawn_egg': 'Capital Guard Spawn Egg', 'block.psycho_nether.quest_board': 'Quest Board',
+lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.guard_spawn_egg': 'Capital Guard Spawn Egg', 'block.psycho_nether.quest_board': 'Quest Board', 'block.psycho_nether.plaster': 'Timbered Plaster', 'block.psycho_nether.magic_ore': 'Magic Ore', 'block.psycho_nether.aura_moss': 'Aura Moss',
+        'block.psycho_nether.ember_stone': 'Ember Stone', 'block.psycho_nether.grave_soil': 'Grave Soil', 'block.psycho_nether.spirit_crystal': 'Spirit Crystal',
+        'block.psycho_nether.abyss_grass': 'Abyss Grass',
              'entity.psycho_nether.citizen': 'Citizen of the Capital', 'item.psycho_nether.citizen_spawn_egg': 'Citizen Spawn Egg',
              'entity.psycho_nether.abyss_dragon': 'Abyss Dragon', 'item.psycho_nether.abyss_dragon_spawn_egg': 'Abyss Dragon Spawn Egg'})
 for rid, title in RANKS:
@@ -368,7 +407,9 @@ for rid, title in RANKS:
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_sounds
-TITLES = dict(RANKS + [('abyss_dragon', 'Abyss Dragon')])
+TITLES = dict(RANKS + [('abyss_dragon', 'Abyss Dragon'), ('citizen_smith', 'Smith'), ('citizen_merchant', 'Merchant'), ('citizen_alchemist', 'Alchemist'), ('guard', 'Capital Guard')])
+for biome in make_sounds.AMBIENCE:
+    lang['subtitles.psycho_nether.ambient.' + biome] = 'The air of the Nether'
 for rid, lines in make_sounds.LINES.items():
     for moment, (japanese, meaning) in lines.items():
         key = 'subtitles.psycho_nether.voice.%s.%s' % (rid, moment)
@@ -411,8 +452,13 @@ for rid, pools in drops.items():
     put(D + 'loot_table/entities/%s.json' % rid, table('minecraft:entity', *pools))
 put(D + 'loot_table/blocks/aura_crystal.json', table('minecraft:block', (1, [entry(NS + ':aura_crystal')])))
 for name in STONES + PLANTS:
+    if name == 'magic_ore':
+        continue   # (what it drops is decided in code: see MagicOreBlock)
     put(D + 'loot_table/blocks/%s.json' % name, table('minecraft:block', (1, [entry(NS + ':' + name)])))
-put(R + 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + ':aura_crystal'] + [NS + ':' + n for n in STONES]})
+put(R + 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + ':aura_crystal'] + [NS + ':' + n for n in STONES if n not in ('aura_moss', 'grave_soil')]})
+put(R + 'data/minecraft/tags/block/mineable/shovel.json', {'replace': False, 'values': [NS + ':grave_soil']})
+put(R + 'data/minecraft/tags/block/mineable/hoe.json', {'replace': False, 'values': [NS + ':aura_moss']})
+put(R + 'data/minecraft/tags/block/needs_iron_tool.json', {'replace': False, 'values': [NS + ':magic_ore']})
 common = [entry('minecraft:gold_ingot', 1, 5, 10), entry('minecraft:gold_nugget', 4, 16, 10), entry('minecraft:quartz', 3, 9, 8), entry(H, 1, 3, 10),
           entry('minecraft:blaze_rod', 1, 3, 6), entry('minecraft:ender_pearl', 1, 3, 5), entry('minecraft:obsidian', 2, 6, 6),
           entry('minecraft:crying_obsidian', 1, 4, 5), entry('minecraft:golden_apple', 1, 1, 3), entry('minecraft:diamond', 1, 3, 4),
@@ -479,6 +525,11 @@ for flower in PLANTS:
             {'type': 'minecraft:matching_blocks', 'blocks': 'minecraft:air'}, {'type': 'minecraft:would_survive', 'state': {'Name': NS + ':' + flower}}]}}]}}})
     placed(flower + '_patch', NS + ':' + flower + '_patch', 16)
 placed('abyss_blobs', NS + ':abyss_blobs', 30)
+# Magic ore: veins in netherrack and in abyss stone, through the whole height of every Nether biome.
+put(W + 'configured_feature/ore_magic.json', {'type': 'minecraft:ore', 'config': {'size': 7, 'discard_chance_on_air_exposure': 0.0, 'targets': [
+    {'target': {'predicate_type': 'minecraft:block_match', 'block': 'minecraft:netherrack'}, 'state': {'Name': NS + ':magic_ore'}},
+    {'target': {'predicate_type': 'minecraft:block_match', 'block': NS + ':abyss_stone'}, 'state': {'Name': NS + ':magic_ore'}}]}})
+placed('ore_magic', NS + ':ore_magic', 14)
 placed('obsidian_blobs', NS + ':obsidian_blobs', 24)
 placed('soul_blobs', NS + ':soul_blobs', 50)
 placed('bone_blobs', NS + ':bone_blobs', 16)
@@ -497,7 +548,7 @@ put(W + 'placed_feature/floating_islands.json', {'feature': NS + ':floating_isla
 # The ground itself: once for each chunk, over the whole of it (the feature looks at every column itself).
 put(W + 'placed_feature/ground_cover.json', {'feature': NS + ':ground_cover', 'placement': []})
 # Our own features always in this order, after the game's (the game insists every biome agrees on the order).
-ORDER = ['ground_cover', 'abyss_blobs', 'obsidian_blobs', 'soul_blobs', 'bone_blobs', 'aura_crystals', 'aura_crystals_few', 'aura_crystals_rare', 'abyss_spires', 'bone_ribs',
+ORDER = ['ground_cover', 'abyss_blobs', 'abyss_grass_patch', 'obsidian_blobs', 'soul_blobs', 'bone_blobs', 'aura_crystals', 'aura_crystals_few', 'aura_crystals_rare', 'abyss_spires', 'bone_ribs',
          'soulbloom_patch', 'emberthorn_patch', 'lava_falls', 'floating_islands']
 
 def mob(kind, weight, lo, hi):
@@ -511,7 +562,7 @@ def biome(name, fog, particle, chance, sound, step2, step4, decoration, own, mon
         'has_precipitation': False, 'temperature': 2.0, 'downfall': 0.0,
         'effects': {'fog_color': fog, 'sky_color': 7254527, 'water_color': 4159204, 'water_fog_color': 329011,
                     'particle': {'options': {'type': particle}, 'probability': chance},
-                    'ambient_sound': 'minecraft:ambient.%s.loop' % sound,
+                    'ambient_sound': NS + ':ambient.' + name if os.path.exists(A + 'sounds/ambient/%s.ogg' % name) else 'minecraft:ambient.%s.loop' % sound,
                     'mood_sound': {'sound': 'minecraft:ambient.%s.mood' % sound, 'tick_delay': 6000, 'block_search_extent': 8, 'offset': 2.0},
                     'additions_sound': {'sound': 'minecraft:ambient.%s.additions' % sound, 'tick_chance': 0.0111},
                     'music': {'sound': 'minecraft:music.nether.%s' % sound, 'min_delay': 12000, 'max_delay': 24000, 'replace_current_music': False}},
@@ -527,15 +578,15 @@ def d(rid, w, lo, hi):
     return mob(NS + ':' + rid, w, lo, hi)
 # Abyssal Wastes: black rock, spires and ash under a blood-dark haze.
 biome('abyssal_wastes', 0x24040a, 'minecraft:ash', 0.06, 'basalt_deltas', [], ['large_basalt_columns'], ['basalt_blobs', 'blackstone_blobs'] + WASTES,
-      ['ground_cover', 'obsidian_blobs', 'aura_crystals_few', 'abyss_spires', 'emberthorn_patch', 'lava_falls', 'floating_islands'],
+      ['ground_cover', 'abyss_grass_patch', 'obsidian_blobs', 'aura_crystals_few', 'abyss_spires', 'emberthorn_patch', 'lava_falls', 'floating_islands'],
       [d('arch_demon', 2, 1, 1), d('lesser_demon', 60, 1, 2), d('imp', 50, 2, 4), d('shade', 20, 1, 1), d('greater_demon', 15, 1, 1), mob('minecraft:ghast', 10, 1, 1), mob('minecraft:magma_cube', 10, 1, 2)])
 # Aura Hollows: caverns lit violet by aura crystals, the air full of drifting motes.
 biome('aura_hollows', 0x2c0a4a, 'minecraft:reverse_portal', 0.02, 'warped_forest', [], [], WASTES,
-      ['ground_cover', 'obsidian_blobs', 'aura_crystals', 'soulbloom_patch', 'lava_falls', 'floating_islands'],
+      ['ground_cover', 'abyss_grass_patch', 'obsidian_blobs', 'aura_crystals', 'soulbloom_patch', 'lava_falls', 'floating_islands'],
       [d('arch_demon', 2, 1, 1), d('shade', 60, 1, 2), d('imp', 40, 2, 4), d('greater_demon', 20, 1, 1), d('lesser_demon', 20, 1, 2), mob('minecraft:enderman', 5, 1, 1)])
 # Boneyard of the Fallen: soul soil and the rib cages of giants.
 biome('fallen_boneyard', 0x101c22, 'minecraft:ash', 0.02, 'soul_sand_valley', ['basalt_pillar'], [], SSV,
-      ['ground_cover', 'bone_blobs', 'aura_crystals_few', 'bone_ribs', 'soulbloom_patch', 'emberthorn_patch', 'lava_falls', 'floating_islands'],
+      ['ground_cover', 'abyss_grass_patch', 'bone_blobs', 'aura_crystals_few', 'bone_ribs', 'soulbloom_patch', 'emberthorn_patch', 'lava_falls', 'floating_islands'],
       [d('arch_demon', 1, 1, 1), d('lesser_demon', 50, 1, 2), d('shade', 40, 1, 1), d('imp', 30, 2, 4), mob('minecraft:skeleton', 20, 2, 4), mob('minecraft:ghast', 10, 1, 1), d('greater_demon', 8, 1, 1)])
 ours = [NS + ':abyssal_wastes', NS + ':aura_hollows', NS + ':fallen_boneyard']
 put(R + 'data/minecraft/tags/worldgen/biome/is_nether.json', {'replace': False, 'values': ours})

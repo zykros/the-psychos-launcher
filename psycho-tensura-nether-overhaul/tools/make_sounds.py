@@ -28,6 +28,10 @@ VOICES = {  # rank id -> a stock ElevenLabs voice
     'primordial_onyx': 'JBFqnCBsd6RMkjVDRZzb',     # George: warm, captivating
     'primordial_crimson': 'IKne3meq5aSn9XLyUdCD',  # Charlie: deep, confident
     'abyss_dragon': 'pqHfZKP75CvOlQylNhV4',        # Bill: old, wise
+    'citizen_smith': 'iP95p4xoKVk53GoZ742B',       # Chris: down-to-earth
+    'citizen_merchant': 'TX3LPaxmHKxFdv7VOQHJ',    # Liam: energetic
+    'citizen_alchemist': 'cjVigY5qzO86Huf0OWal',   # Eric: smooth
+    'guard': 'onwK4e9ZLuTAKqWW03F9',               # Daniel: steady
 }
 # rank id -> {moment: (what is said, with [how], and what it means)}
 # A few words are written in kana on purpose: the voice read their kanji wrongly (checked by having the
@@ -122,6 +126,20 @@ LINES = {
         'arrive': ('[booming, laughing] はっはっはっは！わが巣に来るとは、いい度胸だ！', 'Ha ha ha ha! To come to my roost: you have nerve!'),
         'breath': ('[roaring] はいとなれ！', 'Become ash!'),
     },
+    # The people of the capital: a greeting when you come to trade, and the guards' challenge to a monster.
+    'citizen_smith': {
+        'greet': ('[hearty, friendly] らっしゃい！いいもの、そろってるぜ！', 'Welcome! I have good things in stock!'),
+    },
+    'citizen_merchant': {
+        'greet': ('[cheerful, bright] いらっしゃいませ！どうぞ、見ていってください！', 'Welcome! Please, have a look around!'),
+    },
+    'citizen_alchemist': {
+        'greet': ('[calm, gentle] ようこそ。おくすりを、おさがしですか？', 'Welcome. Are you looking for medicine?'),
+    },
+    'guard': {
+        'alert': ('[stern, shouting] とまれ！ここから先は、通さん！', 'Halt! You shall not pass!'),
+        'greet': ('[polite, firm] ようこそ、みやこへ。もめごとは、なしで頼む。', 'Welcome to the capital. No trouble, please.'),
+    },
 }
 # The sounds of the skills themselves: name -> (what to make, seconds, what the subtitle says)
 EFFECTS = {
@@ -133,7 +151,16 @@ EFFECTS = {
     'hellfire': ('A ring of fire sweeps outward across the ground: a roaring wave of flames rushing past with a low rumble', 2.5, 'Hellfire spreads'),
     'slam': ('A giant lands with a ground-shattering impact: a deep boom, cracking stone and falling rubble', 1.8, 'The ground is shattered'),
     'dragon_roar': ('A colossal dragon roars: a deep earth-shaking bellow rising to a fierce screech, huge beast, echoing cavern', 3.0, 'The Abyss Dragon roars'),
+    'quest_take': ('A paper notice is torn from a board, then a short bright magical chime, game interface sound', 1.2, 'A bounty is taken'),
+    'quest_done': ('A short triumphant fantasy fanfare with sparkling chimes, quest complete jingle, bright and happy', 2.5, 'A bounty is paid'),
     'summon': ('A dark summoning portal opens: eerie reversed whispers and a swelling otherworldly swirl ending in a low thump', 2.2, 'Demons are summoned'),
+}
+
+# The air of each of the three biomes: a long sound that the game plays round and round while you are there.
+AMBIENCE = {
+    'abyssal_wastes': 'Dark fantasy underworld ambience: a low distant rumble, slow bubbling lava far away, a dry wind over black rock, faint crackle of embers, no music, seamless loop',
+    'aura_hollows': 'Mystical crystal cavern ambience: a soft shimmering magical hum, gentle glassy chimes far off, slow airy drones, water dripping in a vast cave, no music, seamless loop',
+    'fallen_boneyard': 'Haunted graveyard cavern ambience: a cold hollow wind moaning softly through giant bones, faint distant ghostly whispers, occasional soft rattle, no music, seamless loop',
 }
 
 def post(url, body):
@@ -169,6 +196,21 @@ def main():
             print('effect', name)
             to_ogg(post('https://api.elevenlabs.io/v1/sound-generation', {'text': prompt, 'duration_seconds': seconds, 'prompt_influence': 0.5}), path)
         table[name.replace('/', '.')] = {'subtitle': 'subtitles.psycho_nether.' + name.replace('/', '.'), 'sounds': ['psycho_nether:' + name]}
+    for biome, prompt in AMBIENCE.items():
+        name = 'ambient/' + biome
+        path = OUT + 'sounds/' + name + '.ogg'
+        if force or not os.path.exists(path):
+            print('ambience', name)
+            try:
+                mp3 = post('https://api.elevenlabs.io/v1/sound-generation', {'text': prompt, 'duration_seconds': 20, 'prompt_influence': 0.4, 'loop': True})
+            except Exception:
+                mp3 = post('https://api.elevenlabs.io/v1/sound-generation', {'text': prompt, 'duration_seconds': 20, 'prompt_influence': 0.4})
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with tempfile.NamedTemporaryFile(suffix='.mp3') as f:   # (quieter than a voice, and not trimmed: it must join end to end)
+                f.write(mp3); f.flush()
+                subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', f.name, '-af', 'loudnorm=I=-24:TP=-3', '-ac', '2', '-ar', '44100',
+                                '-c:a', 'libvorbis', '-q:a', '4', path], check=True)
+        table['ambient.' + biome] = {'sounds': [{'name': 'psycho_nether:' + name, 'stream': True}]}
     with open(OUT + 'sounds.json', 'w') as f:
         json.dump(table, f, indent=2, ensure_ascii=False)
         f.write('\n')

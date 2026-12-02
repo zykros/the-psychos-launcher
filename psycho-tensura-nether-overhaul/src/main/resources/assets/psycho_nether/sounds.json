@@ -353,6 +353,36 @@
       "psycho_nether:voice/abyss_dragon/breath"
     ]
   },
+  "voice.citizen_smith.greet": {
+    "subtitle": "subtitles.psycho_nether.voice.citizen_smith.greet",
+    "sounds": [
+      "psycho_nether:voice/citizen_smith/greet"
+    ]
+  },
+  "voice.citizen_merchant.greet": {
+    "subtitle": "subtitles.psycho_nether.voice.citizen_merchant.greet",
+    "sounds": [
+      "psycho_nether:voice/citizen_merchant/greet"
+    ]
+  },
+  "voice.citizen_alchemist.greet": {
+    "subtitle": "subtitles.psycho_nether.voice.citizen_alchemist.greet",
+    "sounds": [
+      "psycho_nether:voice/citizen_alchemist/greet"
+    ]
+  },
+  "voice.guard.alert": {
+    "subtitle": "subtitles.psycho_nether.voice.guard.alert",
+    "sounds": [
+      "psycho_nether:voice/guard/alert"
+    ]
+  },
+  "voice.guard.greet": {
+    "subtitle": "subtitles.psycho_nether.voice.guard.greet",
+    "sounds": [
+      "psycho_nether:voice/guard/greet"
+    ]
+  },
   "sfx.flame_cast": {
     "subtitle": "subtitles.psycho_nether.sfx.flame_cast",
     "sounds": [
@@ -401,10 +431,46 @@
       "psycho_nether:sfx/dragon_roar"
     ]
   },
+  "sfx.quest_take": {
+    "subtitle": "subtitles.psycho_nether.sfx.quest_take",
+    "sounds": [
+      "psycho_nether:sfx/quest_take"
+    ]
+  },
+  "sfx.quest_done": {
+    "subtitle": "subtitles.psycho_nether.sfx.quest_done",
+    "sounds": [
+      "psycho_nether:sfx/quest_done"
+    ]
+  },
   "sfx.summon": {
     "subtitle": "subtitles.psycho_nether.sfx.summon",
     "sounds": [
       "psycho_nether:sfx/summon"
+    ]
+  },
+  "ambient.abyssal_wastes": {
+    "sounds": [
+      {
+        "name": "psycho_nether:ambient/abyssal_wastes",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.aura_hollows": {
+    "sounds": [
+      {
+        "name": "psycho_nether:ambient/aura_hollows",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.fallen_boneyard": {
+    "sounds": [
+      {
+        "name": "psycho_nether:ambient/fallen_boneyard",
+        "stream": true
+      }
     ]
   }
 }

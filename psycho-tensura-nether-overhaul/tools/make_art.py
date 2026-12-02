@@ -75,6 +75,7 @@ TILE = ('A seamless tileable square game block texture, viewed flat straight on,
         'in the style of the painted backgrounds of a bright Japanese isekai fantasy anime: clean cel shading, flat colours with soft gradients, '
         'simple readable shapes, a gentle luminous magical glow, not gritty, not photorealistic, '
         'even lighting, no perspective, no text, no border, no vignette. The surface: %s')
+ROCK = 'deep indigo-violet cavern rock in soft rounded cel-painted chunks with a few thin glowing cyan veins'
 BLOCKS = {
     'aura_crystal': 'dense faceted violet-purple crystal, bright magenta highlights on the facets, deep indigo in the cracks, glowing',
     'demon_altar_top': 'black stone slab carved with a glowing violet summoning circle of runes and a red gem at the exact centre, symmetrical',
@@ -83,6 +84,13 @@ BLOCKS = {
     'abyss_stone': 'rough natural rock of very dark violet-black stone with faint glowing purple veins',
     'abyss_bricks': 'neat large bricks of dark violet-black stone with thin lighter mortar lines, a few bricks faintly glowing purple at the edges',
     'abyss_tiles': 'polished square floor tiles of dark violet stone, four tiles in a two by two grid with thin gold inlay lines between them',
+    # 1.8.0: more blocks of the mod's own, for the land itself.
+    'magic_ore': ROCK + ', set with several bright glowing cyan-blue magic ore crystals, luminous',
+    'aura_moss': 'a thick carpet of softly glowing violet-magenta moss with tiny bright pink motes of light, soft and even',
+    'ember_stone': 'dark charcoal-black rock in rounded cel-painted chunks with thin glowing orange ember cracks and a few bright sparks',
+    'grave_soil': 'pale ashen grey-lavender soil scattered with small white bone fragments and tiny skull shapes',
+    'spirit_crystal': 'dense faceted bright cyan-blue crystal with white highlights on the facets and deep blue in the cracks, glowing',
+    'plaster': 'a wall panel of a traditional Japanese-style town house: clean white plaster, framed at the top and bottom edges by a dark timber beam, with one thin dark timber post down the middle',
     'quest_board': 'a wooden town notice board: dark crimson wood planks in a sturdy frame, with several cream paper notices pinned to it, one with a red wax seal and one with a small skull sketch',
     'demon_lantern': 'a glowing lantern block face: a black iron cage frame around a bright warm violet-pink flame light, symmetrical',
 }
@@ -96,11 +104,48 @@ VANILLA = {
     'basalt_side': 'dark slate-blue columnar rock with vertical ridges and a faint violet sheen',
     'magma': 'black crust broken by bright glowing orange-yellow lava cracks',
     'glowstone': 'a tight cluster of brightly glowing cyan-blue magic ore crystals with white highlights, luminous',
+    # 1.7.0: the rest of the Nether. (ROCK is the look netherrack was given.)
+    'nether_quartz_ore': ROCK + ', set with several chunky white-blue quartz crystals',
+    'nether_gold_ore': ROCK + ', set with several bright gold nuggets that gleam',
+    'ancient_debris_side': 'ancient relic metal in dark bronze-brown horizontal layers with thin glowing teal seams between the layers',
+    'ancient_debris_top': 'ancient relic metal in dark bronze-brown with one glowing teal spiral in the centre',
+    'crimson_nylium': 'a lush carpet of bright crimson-magenta moss with tiny pink spores, soft and even',
+    'crimson_nylium_side': ROCK + ', with bright crimson-magenta moss covering the top quarter and hanging down in short drips',
+    'warped_nylium': 'a lush carpet of bright teal-turquoise moss with tiny pale cyan spores, soft and even',
+    'warped_nylium_side': ROCK + ', with bright teal-turquoise moss covering the top quarter and hanging down in short drips',
+    'nether_wart_block': 'bulbous glossy crimson fungus caps packed together, with pink highlights',
+    'warped_wart_block': 'bulbous glossy teal fungus caps packed together, with pale cyan highlights',
+    'shroomlight': 'a glowing lantern mushroom surface: soft warm golden-orange cells with bright yellow centres, luminous',
+    'crimson_stem': 'the bark of a giant fungus trunk, dark maroon, with vertical grooves and thin glowing magenta veins running up it',
+    'crimson_stem_top': 'the cut end of a giant fungus trunk: concentric rings in pink and maroon with a dark maroon rim',
+    'warped_stem': 'the bark of a giant fungus trunk, dark blue-green, with vertical grooves and thin glowing cyan veins running up it',
+    'warped_stem_top': 'the cut end of a giant fungus trunk: concentric rings in teal and pale cyan with a dark blue-green rim',
+    'crimson_planks': 'four horizontal wooden planks lacquered deep vermilion red, with thin dark seams between them, clean and glossy like a shrine',
+    'warped_planks': 'four horizontal wooden planks lacquered deep teal-blue, with thin dark seams between them, clean and glossy like a shrine roof',
+    'stripped_crimson_stem': 'a smooth dark reddish-brown timber beam with fine vertical wood grain',
+    'stripped_crimson_stem_top': 'the cut end of a dark reddish-brown timber beam: neat concentric rings',
+    'stripped_warped_stem': 'a smooth dark blue-grey timber beam with fine vertical wood grain',
+    'stripped_warped_stem_top': 'the cut end of a dark blue-grey timber beam: neat concentric rings',
+    'basalt_top': 'the top of a slate-blue rock column: a rounded hexagonal pattern of column ends',
+    'polished_basalt_side': 'polished slate-blue stone with smooth vertical fluting and a soft violet sheen',
+    'polished_basalt_top': 'polished slate-blue stone with one neat concentric circle pattern',
+    'blackstone_top': 'smooth black stone in rounded cel-painted slabs with small glowing cyan magic-ore flecks, seen from above',
+    'polished_blackstone': 'one smooth polished black stone slab with a thin bevelled edge and a faint cyan reflection',
+    'polished_blackstone_bricks': 'neat black stone bricks with thin softly glowing violet mortar lines, clean and regular',
+    'cracked_polished_blackstone_bricks': 'neat black stone bricks with thin softly glowing violet mortar lines, several bricks cracked with cyan light in the cracks',
+    'chiseled_polished_blackstone': 'a black stone block carved with one glowing violet demon-crest sigil in a square frame, symmetrical',
+    'gilded_blackstone': 'black stone slabs threaded with bright gold veins and gold nuggets',
+    'crying_obsidian': 'glossy deep-purple obsidian with glowing bright violet tears running down it',
+    'red_nether_bricks': 'neat deep crimson castle bricks with thin softly glowing pink mortar lines, clean and regular',
+    'cracked_nether_bricks': 'neat dark navy-violet castle bricks with thin softly glowing cyan mortar lines, several bricks cracked',
+    'chiseled_nether_bricks': 'a dark navy-violet stone block carved with one glowing cyan rune in a square frame, symmetrical',
+    'lava': 'the surface of molten lava: bright golden-orange with swirling lighter yellow currents and a few darker orange eddies, glowing, bold cel-painted swirls',
 }
 PLANT = ('A single small fantasy plant for a video game, drawn in a clean anime cel-shaded style, viewed straight on from the side, '
          'centred, growing up from the bottom edge, thick dark outline, no pot, no ground, no text. Background: one flat solid green colour. The plant: %s')
 PLANTS = {
     'soulbloom': 'a soulbloom: a slender dark stem with two curled black leaves and one large open flower of glowing teal-white petals with a bright cyan centre',
+    'abyss_grass': 'a tuft of abyss grass: a small clump of slender curling violet-purple grass blades with glowing pink tips',
     'emberthorn': 'an emberthorn: a twisting thorny black bramble with small glowing orange-red buds like embers',
 }
 

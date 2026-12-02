@@ -30,7 +30,8 @@ public class HellPlant extends PlantBlock {
     @Override
     protected boolean canPlantOnTop(BlockState floor, BlockView world, BlockPos pos) {
         return floor.isIn(BlockTags.NYLIUM) || floor.isOf(Blocks.NETHERRACK) || floor.isOf(Blocks.SOUL_SOIL) || floor.isOf(Blocks.SOUL_SAND)
-                || floor.isOf(Blocks.BLACKSTONE) || floor.isOf(Blocks.BONE_BLOCK) || floor.isOf(Blocks.CRYING_OBSIDIAN) || floor.isOf(PsychoNether.ABYSS_STONE);
+                || floor.isOf(Blocks.BLACKSTONE) || floor.isOf(Blocks.BONE_BLOCK) || floor.isOf(Blocks.CRYING_OBSIDIAN) || floor.isOf(PsychoNether.ABYSS_STONE)
+                || floor.isOf(PsychoNether.AURA_MOSS) || floor.isOf(PsychoNether.GRAVE_SOIL) || floor.isOf(PsychoNether.EMBER_STONE);
     }
 
     @Override

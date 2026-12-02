@@ -58,11 +58,30 @@ public class GuardEntity extends PathAwareEntity {
         return super.initialize(world, difficulty, reason, data);
     }
 
+    private int lastCall = -600;
+    private boolean fighting;
+
     @Override
     protected void mobTick() {
         super.mobTick();
+        // Its challenge, called out when it turns on a monster; and a word to a player who comes close, now and then.
+        boolean now = getTarget() != null && getTarget().isAlive();
+        if (now && !fighting && age - lastCall > 200) {
+            say("alert");
+        } else if (!now && age % 100 == 0 && age - lastCall > 1200 && getWorld().getClosestPlayer(this, 5) != null) {
+            say("greet");
+        }
+        fighting = now;
         if (age % 40 == 0 && getHealth() < getMaxHealth()) {
             heal(2f);
+        }
+    }
+
+    private void say(String moment) {
+        net.minecraft.sound.SoundEvent line = Sounds.person("guard", moment);
+        if (line != null) {
+            lastCall = age;
+            getWorld().playSound(null, getX(), getEyeY(), getZ(), line, net.minecraft.sound.SoundCategory.VOICE, 1.4f, 1f);
         }
     }
 

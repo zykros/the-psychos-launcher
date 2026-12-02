@@ -24,7 +24,7 @@ public class PsychoNetherClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityModelLayerRegistry.registerModelLayer(LAYER, DemonModel::data);
-        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(), PsychoNether.SOULBLOOM, PsychoNether.EMBERTHORN);
+        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(), PsychoNether.SOULBLOOM, PsychoNether.EMBERTHORN, PsychoNether.ABYSS_GRASS);
         for (Rank rank : Rank.values()) {
             EntityRendererRegistry.register(PsychoNether.type(rank), ctx -> new Renderer(ctx, rank));
         }

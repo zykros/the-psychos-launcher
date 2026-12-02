@@ -205,6 +205,15 @@ public class NetherTests implements FabricGameTest {
                 check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/sfx/" + effect + ".ogg") != null && listed.contains("\"sfx." + effect + "\""), effect + " has no sound file");
             }
             check(voices == 57, "57 voice lines, not " + voices);
+            for (var who : zavi.psychonether.Sounds.PEOPLE.entrySet()) {
+                for (String moment : who.getValue()) {
+                    check(zavi.psychonether.Sounds.person(who.getKey(), moment) != null
+                            && PsychoNether.class.getResource("/assets/psycho_nether/sounds/voice/" + who.getKey() + "/" + moment + ".ogg") != null, who.getKey() + "'s line for " + moment + " has no sound file");
+                }
+            }
+            for (String biome : zavi.psychonether.Sounds.AMBIENCE) {
+                check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/ambient/" + biome + ".ogg") != null && listed.contains("\"ambient." + biome + "\""), "the air of " + biome + " has no sound file");
+            }
             for (String moment : zavi.psychonether.Sounds.DRAGON) {
                 check(zavi.psychonether.Sounds.dragon(moment) != null && PsychoNether.class.getResource("/assets/psycho_nether/sounds/voice/abyss_dragon/" + moment + ".ogg") != null,
                         "the dragon's line for " + moment + " has no sound file");
@@ -306,6 +315,24 @@ public class NetherTests implements FabricGameTest {
         }));
     }
 
+    // Magic ore, mined: something useful falls out of it (amethyst here, where there is no Tensura), and it grows nowhere it should not.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void magicOreGivesShards(TestContext ctx) {
+        named(() -> {
+            BlockPos at = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+            ctx.getWorld().setBlockState(at, PsychoNether.MAGIC_ORE.getDefaultState());
+            var drops = net.minecraft.block.Block.getDroppedStacks(PsychoNether.MAGIC_ORE.getDefaultState(), ctx.getWorld(), at, null, null, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE));
+            check(drops.size() == 1 && drops.get(0).isOf(net.minecraft.item.Items.AMETHYST_SHARD) && drops.get(0).getCount() >= 1 && drops.get(0).getCount() <= 3,
+                    "magic ore should give one to three shards, not " + drops);
+            ctx.getWorld().setBlockState(at, Blocks.AIR.getDefaultState());
+            check(PsychoNether.ABYSS_GRASS.getDefaultState().canPlaceAt(ctx.getWorld(), at) == ctx.getWorld().getBlockState(at.down()).isOf(PsychoNether.AURA_MOSS), "abyss grass does not grow on ordinary ground");
+            ctx.getWorld().setBlockState(at.down(), PsychoNether.AURA_MOSS.getDefaultState());
+            check(PsychoNether.ABYSS_GRASS.getDefaultState().canPlaceAt(ctx.getWorld(), at), "abyss grass grows on aura moss");
+            ctx.getWorld().setBlockState(at.down(), Blocks.AIR.getDefaultState());
+        });
+        ctx.complete();
+    }
+
     // The altar: a Demon Core calls the Primordial, once.
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void theAltarCallsThePrimordial(TestContext ctx) {
@@ -345,7 +372,9 @@ public class NetherTests implements FabricGameTest {
             var structures = server.getRegistryManager().get(RegistryKeys.STRUCTURE);
             check(Worldgen.Tower.floorsFor(8) == 5 && Worldgen.Tower.floorsFor(48) == 6 && Worldgen.Tower.floorsFor(500) == 10, "a tower has five floors in a low cavern and up to ten in a tall one");
             check(Worldgen.Roost.tallFor(10) == 16 && Worldgen.Roost.tallFor(60) == 38 && Worldgen.Roost.tallFor(500) == 44, "a roost's spire is as tall as its cavern allows, within reason");
-            check(Worldgen.Cover.ground(Worldgen.ABYSSAL_WASTES, 0, true).isOf(PsychoNether.ABYSS_STONE) && Worldgen.Cover.ground(Worldgen.FALLEN_BONEYARD, 0, true).isOf(Blocks.SOUL_SOIL)
+            check(Worldgen.Cover.ground(Worldgen.ABYSSAL_WASTES, 0, true).isOf(PsychoNether.ABYSS_STONE) && Worldgen.Cover.ground(Worldgen.FALLEN_BONEYARD, 0, true).isOf(PsychoNether.GRAVE_SOIL)
+                    && Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 0, true).isOf(PsychoNether.AURA_MOSS) && Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 0, false).isOf(PsychoNether.ABYSS_STONE)
+                    && Worldgen.Cover.ground(Worldgen.ABYSSAL_WASTES, 50, true).isOf(PsychoNether.EMBER_STONE)
                     && Worldgen.Cover.ground(net.minecraft.world.biome.BiomeKeys.NETHER_WASTES, 0, true) == null, "each of our biomes has its own ground, and the game's own are left alone");
             for (String building : new String[]{"demon_tower", "abyssal_sanctum", "infernal_capital", "dragon_roost", "waystation"}) {
                 check(structures.get(PsychoNether.id(building)) != null, building + " should be in the game");

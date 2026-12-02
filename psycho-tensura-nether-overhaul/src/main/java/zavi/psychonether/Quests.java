@@ -130,7 +130,7 @@ public final class Quests {
             place[1] = 0;
             player.sendMessage(Text.literal("✦ Bounty taken: " + quest.title).formatted(Formatting.GOLD, Formatting.BOLD), false);
             player.sendMessage(Text.literal("  " + quest.task + ". Come back to a quest board when it is done.").formatted(Formatting.YELLOW), false);
-            player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_BOOK_PAGE_TURN, SoundCategory.PLAYERS, 1f, 1f);
+            player.getWorld().playSound(null, player.getBlockPos(), Sounds.effect("quest_take") != null ? Sounds.effect("quest_take") : SoundEvents.ITEM_BOOK_PAGE_TURN, SoundCategory.PLAYERS, 1f, 1f);
         } else if (place[1] < quest.need) {
             player.sendMessage(Text.literal("Bounty: " + quest.title + " (" + quest.task + "): " + place[1] + " of " + quest.need + ".").formatted(Formatting.YELLOW), false);
         } else {
@@ -139,7 +139,7 @@ public final class Quests {
             }
             player.addExperience(50 + place[0] * 50);
             player.sendMessage(Text.literal("✦ Bounty paid: " + quest.title + "!").formatted(Formatting.GREEN, Formatting.BOLD), false);
-            player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1f, 1f);
+            player.getWorld().playSound(null, player.getBlockPos(), Sounds.effect("quest_done") != null ? Sounds.effect("quest_done") : SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1f, 1f);
             if (place[0] < ALL.size() - 1) {
                 place[0]++;
                 player.sendMessage(Text.literal("  Read the board again for the next one: " + ALL.get(place[0]).title + ".").formatted(Formatting.YELLOW), false);
