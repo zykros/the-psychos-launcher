@@ -187,6 +187,20 @@ public final class DeathNote {
         return null;
     }
 
+    /** For the tests: every display entity of the scene around a player. */
+    public static List<Entity> entitiesOf(ServerPlayerEntity player) {
+        List<Entity> out = new ArrayList<>();
+        for (Scene s : scenes) {
+            if (s.player == player) {
+                out.addAll(s.babies);
+                if (s.giant != null) {
+                    out.add(s.giant);
+                }
+            }
+        }
+        return out;
+    }
+
     public static boolean ate(ServerPlayerEntity player) {
         return scenes.stream().anyMatch(s -> s.player == player && s.eaten);
     }

@@ -70,6 +70,19 @@ public class Config {
      * writer. Only when that name is a player who is online. 0 for never.
      */
     public double deathNoteKillChance = 0.1;
+    /**
+     * Psycho invasions: about how many minutes pass, for each player,
+     * between visits from the little Psychos (a big head opens near them,
+     * the little ones hop out, wander about for 3 to 10 seconds and hop
+     * back in, leaving a few tokens; harmless).
+     * Each gap is anything from half to one and a half times this. 0 for never.
+     */
+    public double invasionEveryMinutes = 30;
+    /** How many little Psychos come on a visit (1 to 24). */
+    public int invasionMinis = 10;
+    /** Tokens the Psychos leave behind when a visit ends: a random number from the first to the second. Both 0 for none. */
+    public int invasionTokensMin = 1;
+    public int invasionTokensMax = 5;
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
     /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */
@@ -201,6 +214,10 @@ public class Config {
         c.dropChance = Math.max(0, Math.min(1, c.dropChance));
         c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
         c.deathNoteKillChance = Math.max(0, Math.min(1, c.deathNoteKillChance));
+        c.invasionEveryMinutes = Math.max(0, Math.min(100000, c.invasionEveryMinutes));
+        c.invasionMinis = Math.max(1, Math.min(24, c.invasionMinis));
+        c.invasionTokensMin = Math.max(0, Math.min(64, c.invasionTokensMin));
+        c.invasionTokensMax = Math.max(c.invasionTokensMin, Math.min(64, c.invasionTokensMax));
         if (c.alsoDropFrom == null) {
             c.alsoDropFrom = new ArrayList<>();
         }

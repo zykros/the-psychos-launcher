@@ -93,6 +93,8 @@ public class PsychoTokens implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Portals::tick);
         ServerTickEvents.END_SERVER_TICK.register(Summons::tick);
         ServerTickEvents.END_SERVER_TICK.register(DeathNote::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Invasions::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Invasions::stopAll);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(DeathNote::stopAll);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Portals::closeAll);
 
@@ -144,6 +146,10 @@ public class PsychoTokens implements ModInitializer {
                         .then(CommandManager.literal("no").executes(ctx -> Summons.answer(ctx.getSource().getPlayerOrThrow(), false) ? 1 : 0))
                         // The name from before there were two warps; older launchers still use it.
                         .then(giveWarp("givewarp", Warp.Kind.DEATH))
+                        .then(CommandManager.literal("invade").requires(s -> s.hasPermissionLevel(2))
+                                .executes(ctx -> invade(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                                .then(CommandManager.argument("player", EntityArgumentType.player())
+                                        .executes(ctx -> invade(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))))
                         .then(CommandManager.literal("debug").requires(s -> s.hasPermissionLevel(2))
                                 .executes(ctx -> {
                                     ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
@@ -163,6 +169,15 @@ public class PsychoTokens implements ModInitializer {
                                             + Math.round(config.dropChance * 1000) / 10.0 + "%, " + config.shop.size() + " shop offers."), true);
                                     return 1;
                                 }))));
+    }
+
+    private static int invade(net.minecraft.server.command.ServerCommandSource source, ServerPlayerEntity player) {
+        if (!Invasions.start(player)) {
+            source.sendError(Text.literal("The Psychos cannot visit " + player.getName().getString() + " just now (they are already there, or the player is dead or a spectator)."));
+            return 0;
+        }
+        source.sendFeedback(() -> Text.literal("The Psychos are visiting " + player.getName().getString() + "."), true);
+        return 1;
     }
 
     /** Operators watching why kills do or do not drop tokens (/psychotokens debug). */

@@ -781,6 +781,7 @@ public class PsychoTokensTests implements FabricGameTest {
         check(zavi.psychotokens.DeathNote.check(p) && zavi.psychotokens.DeathNote.isHappeningTo(p), "writing a name should spring the note");
         check(count(p, Items.WRITABLE_BOOK) == 0, "the note is used up");
         check(!zavi.psychotokens.DeathNote.isHappeningTo(bystander), "it happens to the writer, not to anyone else");
+        var noteEntities = new java.util.HashSet<net.minecraft.entity.Entity>(); // (other tests' Psychos may be near: count only this one's)
 
         ctx.waitAndRun(10, () -> named(() -> {
             // Pinned: carried off the spot, they are put back.
@@ -793,6 +794,7 @@ public class PsychoTokensTests implements FabricGameTest {
         ctx.waitAndRun(zavi.psychotokens.DeathNote.SWARM_TICKS, () -> named(() -> {
             check(zavi.psychotokens.DeathNote.babiesAround(p) == zavi.psychotokens.DeathNote.BABIES, "all the little ones should be there: " + zavi.psychotokens.DeathNote.babiesAround(p));
             check(zavi.psychotokens.DeathNote.giantOver(p) == null, "the big one has not come yet");
+            noteEntities.addAll(zavi.psychotokens.DeathNote.entitiesOf(p));
             var near = world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity.class, new Box(here).expand(2.2), e -> true);
             check(near.size() >= zavi.psychotokens.DeathNote.BABIES, "they should have closed in around the writer: " + near.size() + " within reach");
         }));
@@ -804,6 +806,7 @@ public class PsychoTokensTests implements FabricGameTest {
             var model = stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);
             check(model != null && model.value() == zavi.psychotokens.Portals.OPEN_MOUTH_MODEL, "with its mouth open");
             check(!zavi.psychotokens.DeathNote.ate(p), "not eaten yet");
+            noteEntities.addAll(zavi.psychotokens.DeathNote.entitiesOf(p));
         }));
         ctx.waitAndRun(zavi.psychotokens.DeathNote.EATEN + 5, () -> named(() -> {
             // (A simulated player cannot die, so the moment itself is what is checked.)
@@ -814,11 +817,110 @@ public class PsychoTokensTests implements FabricGameTest {
         }));
         ctx.waitAndRun(zavi.psychotokens.DeathNote.OVER + 8, () -> named(() -> {
             check(!zavi.psychotokens.DeathNote.isHappeningTo(p), "it should be over");
-            var left = world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity.class, new Box(here).expand(14), e -> true);
-            check(left.isEmpty(), "nothing should be left behind: " + left.size());
+            long left = noteEntities.stream().filter(e -> !e.isRemoved()).count();
+            check(noteEntities.size() == zavi.psychotokens.DeathNote.BABIES + 1 && left == 0, "nothing should be left behind: " + left + " of " + noteEntities.size());
             check(!p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS), "and the writer is let go");
             PsychoTokens.setConfig(beforeNote);
             p.getInventory().clear();
+            ctx.complete();
+        }));
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    public void thePsychosVisitAndGoHomeAgain(TestContext ctx) {
+        named(() -> {
+        var world = ctx.getWorld();
+        var Visits = new Object() { // (only to keep the lines below short)
+            int out(ServerPlayerEntity who) { return zavi.psychotokens.Invasions.minisOut(who); }
+        };
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000a7"), "Host"));
+        zavi.psychotokens.Invasions.stopAll(world.getServer());
+        // On the world's own flat ground (the bottom of the test's area), so the little ones have ground wherever they wander.
+        BlockPos here = ctx.getAbsolutePos(new BlockPos(4, 0, 4));
+        check(world.getBlockState(here).isAir() && !world.getBlockState(here.down()).isAir(), "the test should stand on the world's ground");
+        p.getInventory().clear();
+        p.clearStatusEffects();
+        p.setHealth(p.getMaxHealth());
+        p.teleport(world, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        // How often: never when the gap is 0, otherwise between half and one and a half times it.
+        var random = world.getRandom();
+        check(zavi.psychotokens.Invasions.nextDelay(0, random) == -1, "a gap of 0 means never");
+        for (int i = 0; i < 50; i++) {
+            int ticks = zavi.psychotokens.Invasions.nextDelay(30, random);
+            check(ticks >= 30 * 1200 / 2 && ticks <= 30 * 1200 * 3 / 2, "a 30 minute gap should come out at 15 to 45 minutes, got " + ticks / 1200.0);
+        }
+
+        final int stay = 120; // six seconds out and about (a real visit picks 3 to 10 at random)
+        check(zavi.psychotokens.Invasions.SHORTEST == 60 && zavi.psychotokens.Invasions.LONGEST == 200, "visits last 3 to 10 seconds");
+        // (Six little ones and three tokens are asked for outright: other tests change the shared settings while this runs.)
+        check(zavi.psychotokens.Invasions.start(p, stay, 6, 3) && zavi.psychotokens.Invasions.isVisiting(p), "a visit should start");
+        check(!zavi.psychotokens.Invasions.start(p), "one visit at a time");
+        int allOut = zavi.psychotokens.Invasions.FIRST_OUT + 6 * zavi.psychotokens.Invasions.EVERY;
+        int goHome = zavi.psychotokens.Invasions.FIRST_OUT + stay;
+        java.util.List<net.minecraft.util.math.Vec3d> earlier = new ArrayList<>();
+        var mine = new java.util.HashSet<net.minecraft.entity.Entity>(); // (other tests' Psychos may be near: count only this visit's)
+        net.minecraft.util.math.Vec3d[] door = new net.minecraft.util.math.Vec3d[1];
+
+        ctx.waitAndRun(zavi.psychotokens.Invasions.MOUTH_OPENS + 2, () -> named(() -> {
+            var head = zavi.psychotokens.Invasions.headFor(p);
+            check(head != null && !head.isRemoved(), "the big head should have appeared");
+            double away = Math.sqrt(head.squaredDistanceTo(p));
+            check(away > 3 && away < 10, "a few blocks from the player, not on top of them: " + away);
+            var model = ((net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) head).getStackReference(0).get().get(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);
+            check(model != null && model.value() == zavi.psychotokens.Portals.OPEN_MOUTH_MODEL, "with its mouth open");
+            check(Visits.out(p) == 0, "nobody is out yet");
+            door[0] = head.getPos();
+            for (ItemEntity old : world.getEntitiesByClass(ItemEntity.class, new Box(BlockPos.ofFloored(door[0])).expand(3), e -> Tokens.isToken(e.getStack()))) {
+                old.discard(); // (so the tokens counted at the end are this visit's)
+            }
+        }));
+        ctx.waitAndRun(allOut + 8, () -> named(() -> {
+            check(Visits.out(p) == 6, "all the little ones should be out: " + Visits.out(p));
+            earlier.addAll(zavi.psychotokens.Invasions.miniPositions(p));
+            mine.addAll(zavi.psychotokens.Invasions.entitiesOf(p));
+        }));
+        ctx.waitAndRun(allOut + 70, () -> named(() -> {
+            var now = zavi.psychotokens.Invasions.miniPositions(p);
+            check(now.size() == 6, "still all there");
+            int moved = 0, near = 0;
+            for (int i = 0; i < 6; i++) {
+                moved += now.get(i).distanceTo(earlier.get(i)) > 0.5 ? 1 : 0;
+                near += now.get(i).distanceTo(p.getPos()) < 8 ? 1 : 0;
+                check(now.get(i).y >= here.getY() - 0.01 && now.get(i).y <= here.getY() + 3, "they keep to the ground (or what other tests built on it): " + now.get(i));
+            }
+            check(moved >= 4, "they should be wandering about, " + moved + " of 6 moved");
+            check(near == 6, "around the player: " + near + " of 6 within reach");
+            // Harmless: the player is where they were, unhurt, with nothing done to them.
+            check(p.getBlockPos().equals(here) && p.getHealth() == p.getMaxHealth() && p.getStatusEffects().isEmpty(), "the player must be left alone");
+        }));
+        ctx.waitAndRun(goHome + 110, () -> named(() -> {
+            check(!zavi.psychotokens.Invasions.isVisiting(p), "they should have gone home and the head closed");
+            long left = mine.stream().filter(e -> !e.isRemoved()).count();
+            check(mine.size() == 7 && left == 0, "nothing should be left behind: " + left + " of " + mine.size());
+            // Where the head stood: the tokens they left, as many as the settings say.
+            int tokens = 0;
+            for (ItemEntity e : world.getEntitiesByClass(ItemEntity.class, new Box(BlockPos.ofFloored(door[0])).expand(3), e -> Tokens.isToken(e.getStack()))) {
+                tokens += e.getStack().getCount();
+                e.discard();
+            }
+            check(tokens == 3, "they should leave their 3 tokens here, left " + tokens);
+            // A player who walks off mid-visit: they hurry home, it ends early, and nothing is left for nobody.
+            check(zavi.psychotokens.Invasions.start(p, 200, 6, 3), "another visit can start afterwards");
+        }));
+        ctx.waitAndRun(goHome + 110 + allOut + 10, () -> named(() -> {
+            check(Visits.out(p) == 6, "out again: " + Visits.out(p) + ", visiting " + zavi.psychotokens.Invasions.isVisiting(p) + ", head " + zavi.psychotokens.Invasions.headFor(p));
+            mine.clear();
+            mine.addAll(zavi.psychotokens.Invasions.entitiesOf(p));
+            door[0] = zavi.psychotokens.Invasions.headFor(p).getPos();
+            p.teleport(world, here.getX() + 60.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        }));
+        ctx.waitAndRun(goHome + 110 + allOut + 10 + 110, () -> named(() -> {
+            check(!zavi.psychotokens.Invasions.isVisiting(p), "with the player gone they should go home early");
+            long left = mine.stream().filter(e -> !e.isRemoved()).count();
+            check(left == 0, "and leave nothing behind: " + left);
+            var tokens = world.getEntitiesByClass(ItemEntity.class, new Box(BlockPos.ofFloored(door[0])).expand(3), e -> Tokens.isToken(e.getStack()));
+            check(tokens.isEmpty(), "no tokens are left for a player who walked off");
             ctx.complete();
         }));
         });
