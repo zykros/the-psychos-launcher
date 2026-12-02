@@ -64,7 +64,15 @@ final class NetherPlacing {
         if (arch.size() != 1) {
             return "a tower should have one Arch Demon on its roof, not " + arch.size();
         }
-        int roof = arch.get(0).getBlockY() - 1, base = roof - Worldgen.Tower.TOP;
+        // A tower has as many floors as its cavern has room for: find its foot (the fire on the ground floor) to know how many.
+        int roof = arch.get(0).getBlockY() - 1, base = roof;
+        while (base > roof - 80 && !nether.getBlockState(new BlockPos(tower.getX(), base + 1, tower.getZ())).isOf(Blocks.SOUL_CAMPFIRE)) {
+            base--;
+        }
+        int height = roof - base, floors = height / Worldgen.Tower.FLOOR;
+        if (floors < 5 || floors > 10 || height % Worldgen.Tower.FLOOR != 0) {
+            return "a tower should have five to ten whole floors, not a height of " + height;
+        }
         int spawners = 0, chests = 0;
         for (BlockPos p : BlockPos.iterate(tower.getX() - 8, base, tower.getZ() - 8, tower.getX() + 8, roof + 5, tower.getZ() + 8)) {
             if (nether.getBlockEntity(p) instanceof MobSpawnerBlockEntity) {
@@ -73,20 +81,20 @@ final class NetherPlacing {
                 chests++;
             }
         }
-        if (spawners != 3 || chests != 2) {
-            return "a tower should have 3 spawners and 2 chests, not " + spawners + " and " + chests;
+        if (spawners != floors / 2 + 1 || chests != (floors - 1) / 2) {
+            return "a tower of " + floors + " floors should have " + (floors / 2 + 1) + " spawners and " + (floors - 1) / 2 + " chests, not " + spawners + " and " + chests;
         }
         // Every step of the stair can be stood on, and the next is never more than one block up.
         int stood = 0;
-        for (int h = 1; h <= Worldgen.Tower.TOP; h++) {
+        for (int h = 1; h <= height; h++) {
             double a = 2 * h * 0.18;
             BlockPos step = new BlockPos(tower.getX() + (int) Math.round(Math.cos(a) * 4.4), base + h, tower.getZ() + (int) Math.round(Math.sin(a) * 4.4));
             if (!nether.getBlockState(step).isAir() && nether.getBlockState(step.up()).isAir() && nether.getBlockState(step.up(2)).isAir()) {
                 stood++;
             }
         }
-        if (stood != Worldgen.Tower.TOP) {
-            return "only " + stood + " of the tower's " + Worldgen.Tower.TOP + " stair steps can be stood on";
+        if (stood != height) {
+            return "only " + stood + " of the tower's " + height + " stair steps can be stood on";
         }
         // The sanctum: the altar, the Abyss Knight, and a ladder all the way down.
         Box under = new Box(sanctum.getX() - 24, 0, sanctum.getZ() - 24, sanctum.getX() + 24, 256, sanctum.getZ() + 24);
@@ -169,6 +177,48 @@ final class NetherPlacing {
             return "a roost should have one dragon over it, not " + dragons.size();
         }
         dragons.get(0).discard();
+        // A waystation: its two guards, its two shopkeepers and its quest board.
+        BlockPos station = null;
+        for (int n = 0; n < 12 && station == null; n++) {
+            int x = 1000 + n * 200, z = 3200;
+            if (run(server, source, "place structure psycho_nether:waystation " + x + " 64 " + z, why) == 1) {
+                station = new BlockPos((x >> 4 << 4) + 8, 0, (z >> 4 << 4) + 8);
+            }
+        }
+        if (station == null) {
+            return "could not raise a waystation (" + why[0] + ")";
+        }
+        Box yard = new Box(station.getX() - 11, 0, station.getZ() - 11, station.getX() + 11, 256, station.getZ() + 11);
+        var keepers = nether.getEntitiesByClass(zavi.psychonether.CitizenEntity.class, yard, c -> true);
+        var watch = nether.getEntitiesByClass(zavi.psychonether.GuardEntity.class, yard, g -> true);
+        if (keepers.size() != 2 || watch.size() != 2) {
+            return "a waystation should have 2 shopkeepers and 2 guards, not " + keepers.size() + " and " + watch.size();
+        }
+        if (!nether.getBlockState(new BlockPos(station.getX() + 4, keepers.get(0).getBlockY(), station.getZ() + 3)).isOf(PsychoNether.QUEST_BOARD)) {
+            return "a waystation should have a quest board";
+        }
+        keepers.forEach(c -> c.discard());
+        watch.forEach(g -> g.discard());
+        // A floating island, in a pocket of air cleared for it; and a lava fall that refuses where there is no ceiling to spring from.
+        int ix = 1008, iy = 90, iz = 3608;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                nether.getChunk((ix >> 4) + dx, (iz >> 4) + dz);
+            }
+        }
+        for (BlockPos p : BlockPos.iterate(ix - 14, iy - 22, iz - 14, ix + 14, iy + 10, iz + 14)) {
+            nether.setBlockState(p, Blocks.AIR.getDefaultState(), 2);
+        }
+        try {
+            if (server.getCommandManager().getDispatcher().execute("place feature psycho_nether:floating_island " + ix + " " + iy + " " + iz, source) <= 0) {
+                return "an island should form in open air";
+            }
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException | RuntimeException e) {
+            return "an island should form in open air: " + e.getMessage();
+        }
+        if (!nether.getBlockState(new BlockPos(ix, iy, iz)).isOpaque() || !nether.getBlockState(new BlockPos(ix, iy - 20, iz)).isAir() || !nether.getBlockState(new BlockPos(ix + 12, iy, iz)).isAir()) {
+            return "the island should be solid at its heart and hang in the air";
+        }
         return null;
     }
 }

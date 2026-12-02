@@ -343,7 +343,11 @@ public class NetherTests implements FabricGameTest {
                 check(biomes.get(key.getValue()) != null, "the biome " + key.getValue() + " should be in the game");
             }
             var structures = server.getRegistryManager().get(RegistryKeys.STRUCTURE);
-            for (String building : new String[]{"demon_tower", "abyssal_sanctum", "infernal_capital", "dragon_roost"}) {
+            check(Worldgen.Tower.floorsFor(8) == 5 && Worldgen.Tower.floorsFor(48) == 6 && Worldgen.Tower.floorsFor(500) == 10, "a tower has five floors in a low cavern and up to ten in a tall one");
+            check(Worldgen.Roost.tallFor(10) == 16 && Worldgen.Roost.tallFor(60) == 38 && Worldgen.Roost.tallFor(500) == 44, "a roost's spire is as tall as its cavern allows, within reason");
+            check(Worldgen.Cover.ground(Worldgen.ABYSSAL_WASTES, 0, true).isOf(PsychoNether.ABYSS_STONE) && Worldgen.Cover.ground(Worldgen.FALLEN_BONEYARD, 0, true).isOf(Blocks.SOUL_SOIL)
+                    && Worldgen.Cover.ground(net.minecraft.world.biome.BiomeKeys.NETHER_WASTES, 0, true) == null, "each of our biomes has its own ground, and the game's own are left alone");
+            for (String building : new String[]{"demon_tower", "abyssal_sanctum", "infernal_capital", "dragon_roost", "waystation"}) {
                 check(structures.get(PsychoNether.id(building)) != null, building + " should be in the game");
             }
             ServerWorld nether = server.getWorld(World.NETHER);

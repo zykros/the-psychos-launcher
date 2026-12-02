@@ -54,7 +54,7 @@ public final class Worldgen {
     public static final RegistryKey<Biome> FALLEN_BONEYARD = RegistryKey.of(RegistryKeys.BIOME, PsychoNether.id("fallen_boneyard"));
 
     public static StructureType<Coded> STRUCTURE;
-    public static StructurePieceType TOWER, SANCTUM, CAPITAL, ROOST;
+    public static StructurePieceType TOWER, SANCTUM, CAPITAL, ROOST, WAYSTATION;
 
     private Worldgen() {}
 
@@ -67,6 +67,10 @@ public final class Worldgen {
         SANCTUM = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("sanctum"), (StructurePieceType.Simple) Sanctum::new);
         CAPITAL = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("capital"), (StructurePieceType.Simple) Capital::new);
         ROOST = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("roost"), (StructurePieceType.Simple) Roost::new);
+        WAYSTATION = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("waystation"), (StructurePieceType.Simple) Waystation::new);
+        Registry.register(Registries.FEATURE, PsychoNether.id("floating_island"), new Island());
+        Registry.register(Registries.FEATURE, PsychoNether.id("lava_fall"), new LavaFall());
+        Registry.register(Registries.FEATURE, PsychoNether.id("ground_cover"), new Cover());
 
         // Where the three biomes sit among the Nether's own (temperature, humidity; the rest are 0).
         NetherBiomes.addNetherBiome(ABYSSAL_WASTES, MultiNoiseUtil.createNoiseHypercube(0.45f, 0.45f, 0f, 0f, 0f, 0f, 0f));
@@ -81,6 +85,9 @@ public final class Worldgen {
         BiomeModifications.addSpawn(elsewhere, SpawnGroup.MONSTER, PsychoNether.type(Rank.GREATER), 1, 1, 1);
         BiomeModifications.addFeature(elsewhere, GenerationStep.Feature.UNDERGROUND_DECORATION,
                 RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("aura_crystals_rare")));
+        // Floating islands hang in the open caverns of every Nether biome.
+        BiomeModifications.addFeature(elsewhere, GenerationStep.Feature.UNDERGROUND_DECORATION,
+                RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("floating_islands")));
     }
 
     // ---- small helpers ----
@@ -138,11 +145,29 @@ public final class Worldgen {
         public boolean generate(FeatureContext<DefaultFeatureConfig> ctx) {
             StructureWorldAccess world = ctx.getWorld();
             Random random = ctx.getRandom();
+            BlockState crystal = PsychoNether.AURA_CRYSTAL.getDefaultState();
+            // One time in three it hangs from the ceiling instead: a chain, then a shard pointing down.
+            if (random.nextInt(3) == 0 && world.getBlockState(ctx.getOrigin()).isAir()) {
+                BlockPos.Mutable up = ctx.getOrigin().mutableCopy();
+                for (int i = 0; i < 16 && world.getBlockState(up).isAir(); i++) {
+                    up.move(Direction.UP);
+                }
+                if (solid(world, up)) {
+                    int chain = random.nextInt(4), shard = 2 + random.nextInt(4);
+                    for (int i = 1; i <= chain + shard; i++) {
+                        BlockPos p = up.down(i);
+                        if (!world.getBlockState(p).isAir()) {
+                            break;
+                        }
+                        world.setBlockState(p, i <= chain ? Blocks.CHAIN.getDefaultState() : crystal, 2);
+                    }
+                    return true;
+                }
+            }
             BlockPos floor = floorBelow(world, ctx.getOrigin(), 14);
             if (floor == null) {
                 return false;
             }
-            BlockState crystal = PsychoNether.AURA_CRYSTAL.getDefaultState();
             for (int n = 0, shards = 3 + random.nextInt(4); n < shards; n++) {
                 BlockPos base = n == 0 ? floor : floorBelow(world, floor.add(random.nextInt(7) - 3, 3, random.nextInt(7) - 3), 7);
                 if (base == null) {
@@ -269,28 +294,43 @@ public final class Worldgen {
             ChunkPos chunk = ctx.chunkPos();
             int x = chunk.getCenterX(), z = chunk.getCenterZ();
             VerticalBlockSample column = ctx.chunkGenerator().getColumnSample(x, z, ctx.world(), ctx.noiseConfig());
-            int top = Math.min(110, ctx.world().getTopY() - 20);
-            // The lowest open floor above the lava sea with headroom over it.
-            for (int y = 34; y < top; y++) {
+            // Every open floor in this column, from just over the lava sea to near the roof of the world, however
+            // tall the world is (a mod that makes the Nether taller, such as Amplified Nether, simply gives more of them).
+            int bottom = ctx.chunkGenerator().getMinimumY(), top = bottom + ctx.chunkGenerator().getWorldHeight() - 20;
+            java.util.List<int[]> floors = new java.util.ArrayList<>();   // {height, clear air above it}
+            for (int y = bottom + 34; y < top; y++) {
                 if (!column.getState(y).isAir() || column.getState(y - 1).isAir() || !column.getState(y - 1).getFluidState().isEmpty()) {
                     continue;
                 }
-                boolean room = true;
-                for (int up = 1; up <= 7 && room; up++) {
-                    room = column.getState(y + up).isAir();
+                int room = 1;
+                while (room < 80 && y + room < top + 16 && column.getState(y + room).isAir()) {
+                    room++;
                 }
-                if (room) {
-                    int floor = y;
-                    return Optional.of(new StructurePosition(new BlockPos(x, floor, z),
-                            collector -> collector.addPiece(switch (kind) {
-                                case "sanctum" -> new Sanctum(x, floor, z);
-                                case "capital" -> new Capital(x, floor, z);
-                                case "roost" -> new Roost(x, floor, z);
-                                default -> new Tower(x, floor, z);
-                            })));
+                if (room >= 8) {
+                    floors.add(new int[]{y, room});
+                }
+                y += room;
+            }
+            if (floors.isEmpty()) {
+                return Optional.empty();
+            }
+            // Towers, roosts and the capital want the most open air there is; a sanctum or a waystation may be on any floor.
+            int[] chosen = floors.get(ctx.random().nextInt(floors.size()));
+            if (!"sanctum".equals(kind) && !"waystation".equals(kind)) {
+                for (int[] f : floors) {
+                    if (f[1] > chosen[1]) {
+                        chosen = f;
+                    }
                 }
             }
-            return Optional.empty();
+            int floor = chosen[0], room = chosen[1];
+            return Optional.of(new StructurePosition(new BlockPos(x, floor, z), collector -> collector.addPiece(switch (kind) {
+                case "sanctum" -> new Sanctum(x, floor, z);
+                case "capital" -> new Capital(x, floor, z);
+                case "roost" -> new Roost(x, floor, z, Roost.tallFor(room));
+                case "waystation" -> new Waystation(x, floor, z);
+                default -> new Tower(x, floor, z, Tower.floorsFor(room));
+            })));
         }
 
         @Override
@@ -378,24 +418,40 @@ public final class Worldgen {
     }
 
     /**
-     * The Demon Tower: a round keep of black brick, five floors joined by a
+     * The Demon Tower: a round keep of black brick, its floors joined by a
      * winding stair, with spawners and chests on the way up and an Arch
      * Demon waiting on the roof. It carries the Demon Core the altar wants.
+     * It has five floors, or more where the cavern it stands in is tall
+     * enough: up to ten.
      */
     public static class Tower extends Built {
-        public static final int R = 7, FLOOR = 7, FLOORS = 5, TOP = FLOOR * FLOORS;
+        public static final int R = 7, FLOOR = 7, TOP = FLOOR * 5;
+        private final int floors;
 
-        Tower(int cx, int cy, int cz) {
-            super(TOWER, cx, cy, cz, new BlockBox(cx - R - 1, cy - 8, cz - R - 1, cx + R + 1, cy + TOP + 6, cz + R + 1));
+        /** How many floors fit under this much open air: five at the least, ten at the most. */
+        public static int floorsFor(int room) {
+            return Math.max(5, Math.min(10, (room - 6) / FLOOR));
+        }
+
+        Tower(int cx, int cy, int cz, int floors) {
+            super(TOWER, cx, cy, cz, new BlockBox(cx - R - 1, cy - 8, cz - R - 1, cx + R + 1, cy + FLOOR * floors + 6, cz + R + 1));
+            this.floors = floors;
         }
 
         public Tower(NbtCompound nbt) {
             super(TOWER, nbt);
+            floors = Math.max(5, Math.min(10, nbt.getInt("floors")));
+        }
+
+        @Override
+        protected void writeNbt(StructureContext context, NbtCompound nbt) {
+            super.writeNbt(context, nbt);
+            nbt.putInt("floors", floors);
         }
 
         @Override
         public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator, Random random, BlockBox box, ChunkPos chunkPos, BlockPos pivot) {
-            int base = cy - 1; // the ground floor is level with the ground outside
+            int base = cy - 1, top = FLOOR * floors; // the ground floor is level with the ground outside
             for (int dx = -R; dx <= R; dx++) {
                 for (int dz = -R; dz <= R; dz++) {
                     int x = cx + dx, z = cz + dz, d2 = dx * dx + dz * dz;
@@ -406,17 +462,17 @@ public final class Worldgen {
                     for (int y = base - 7; y < base; y++) {
                         set(world, box, x, y, z, Blocks.BLACKSTONE.getDefaultState());
                     }
-                    for (int h = 0; h <= TOP + 1; h++) {
+                    for (int h = 0; h <= top + 1; h++) {
                         int y = base + h;
                         BlockState state;
-                        if (h == TOP + 1) {   // battlements round the roof
+                        if (h == top + 1) {   // battlements round the roof
                             state = wall && ((dx + dz) & 1) == 0 ? brick(x, y, z) : Blocks.AIR.getDefaultState();
                         } else if (wall) {
                             boolean gap = (Math.abs(dx) <= 1 && Math.abs(dz) >= R - 1) || (Math.abs(dz) <= 1 && Math.abs(dx) >= R - 1);
                             int up = h % FLOOR;
                             if (gap && h >= 1 && h <= 3 && Math.abs(dx) <= 1) {
                                 state = Blocks.AIR.getDefaultState();   // doors, north and south
-                            } else if (gap && h > FLOOR && h < TOP && (up == 3 || up == 4)) {
+                            } else if (gap && h > FLOOR && h < top && (up == 3 || up == 4)) {
                                 state = Blocks.PURPLE_STAINED_GLASS.getDefaultState();
                             } else {
                                 state = brick(x, y, z);
@@ -432,7 +488,7 @@ public final class Worldgen {
             }
             // The stair: two steps to every block of height, winding up the inside of the wall.
             for (int pass = 0; pass < 2; pass++) {
-                for (int h = 1; h <= TOP; h++) {
+                for (int h = 1; h <= top; h++) {
                     for (int k = 0; k < 2; k++) {
                         double a = (2 * h + k) * 0.18;
                         for (double r : new double[]{4.4, 5.4}) {
@@ -448,25 +504,26 @@ public final class Worldgen {
                     }
                 }
             }
-            for (int f = 0; f < FLOORS; f++) {
+            // Every odd floor a nest of demons (worse the higher it is), every even one above the ground a chest.
+            Rank[] nests = {Rank.IMP, Rank.LESSER, Rank.SHADE, Rank.LESSER, Rank.GREATER};
+            for (int f = 0; f < floors; f++) {
                 int y = base + f * FLOOR;
                 for (int[] at : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) {
                     lantern(world, box, cx + at[0], y + FLOOR - 1, cz + at[1]);
                 }
-                if (f == 1 || f == 3) {
-                    spawner(world, box, random, cx, y + 2, cz, f == 1 ? Rank.IMP : Rank.LESSER);
-                }
-                if (f == 2 || f == 4) {
+                if (f % 2 == 1) {
+                    spawner(world, box, random, cx, y + 2, cz, nests[Math.min(nests.length - 1, f / 2)]);
+                } else if (f >= 2) {
                     chest(world, box, random, cx, y + 1, cz, "chests/demon_tower");
                     pillar(world, box, cx + 2, y + 1, cz + 2, 2);
                     pillar(world, box, cx - 2, y + 1, cz - 2, 2);
                 }
-                if (f == 4) {
+                if (f == floors - 1) {
                     spawner(world, box, random, cx + 2, y + 2, cz - 2, Rank.GREATER);
                 }
             }
             set(world, box, cx, base + 1, cz, Blocks.SOUL_CAMPFIRE.getDefaultState());
-            int roof = base + TOP;
+            int roof = base + top;
             for (int[] at : new int[][]{{4, 4}, {-4, 4}, {4, -4}, {-4, -4}}) {
                 pillar(world, box, cx + at[0], roof + 1, cz + at[1], 3);
                 set(world, box, cx + at[0], roof + 4, cz + at[1], Blocks.SOUL_LANTERN.getDefaultState());
@@ -640,7 +697,28 @@ public final class Worldgen {
             super(CAPITAL, nbt);
         }
 
-        private void fill(StructureWorldAccess world, BlockBox box, int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
+        /** For the waystation, which is built with the same tools. */
+        protected Capital(StructurePieceType type, int cx, int cy, int cz, BlockBox box) {
+            super(type, cx, cy, cz, box);
+        }
+
+        protected Capital(StructurePieceType type, NbtCompound nbt) {
+            super(type, nbt);
+        }
+
+        protected void guard(StructureWorldAccess world, BlockBox box, int dx, int dz) {
+            BlockPos p = new BlockPos(cx + dx, cy, cz + dz);
+            if (box.contains(p)) {
+                GuardEntity guard = PsychoNether.GUARD.create(world.toServerWorld());
+                if (guard != null) {
+                    guard.refreshPositionAndAngles(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                    guard.initialize(world, world.getLocalDifficulty(p), SpawnReason.STRUCTURE, null);
+                    world.spawnEntityAndPassengers(guard);
+                }
+            }
+        }
+
+        protected void fill(StructureWorldAccess world, BlockBox box, int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
             for (int x = Math.max(cx + x0, box.getMinX()); x <= Math.min(cx + x1, box.getMaxX()); x++) {
                 for (int z = Math.max(cz + z0, box.getMinZ()); z <= Math.min(cz + z1, box.getMaxZ()); z++) {
                     for (int y = y0; y <= y1; y++) {
@@ -650,7 +728,7 @@ public final class Worldgen {
             }
         }
 
-        private void put(StructureWorldAccess world, BlockBox box, int dx, int dy, int dz, BlockState state) {
+        protected void put(StructureWorldAccess world, BlockBox box, int dx, int dy, int dz, BlockState state) {
             set(world, box, cx + dx, cy + dy, cz + dz, state);
         }
 
@@ -659,7 +737,7 @@ public final class Worldgen {
          * barrel and a workbench inside, and a pitched roof of nether-wood stairs with an overhang. With two
          * storeys, the upper one is timber, reached by a ladder.
          */
-        private void house(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, int storeys, Direction door, boolean crimson) {
+        protected void house(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, int storeys, Direction door, boolean crimson) {
             BlockState air = Blocks.AIR.getDefaultState();
             BlockState planks = (crimson ? Blocks.CRIMSON_PLANKS : Blocks.WARPED_PLANKS).getDefaultState();
             BlockState stem = (crimson ? Blocks.STRIPPED_CRIMSON_STEM : Blocks.STRIPPED_WARPED_STEM).getDefaultState();
@@ -722,7 +800,7 @@ public final class Worldgen {
         }
 
         /** A shop: a house whose street side has a wide serving hatch over a counter, under an awning. */
-        private void shop(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, boolean crimson, BlockState awning) {
+        protected void shop(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, boolean crimson, BlockState awning) {
             house(world, box, x0, z0, x1, z1, 1, Direction.EAST, crimson);
             int mx = (x0 + x1) / 2;
             for (int x = mx - 1; x <= mx + 1; x++) {
@@ -754,7 +832,7 @@ public final class Worldgen {
             }
         }
 
-        private void citizen(StructureWorldAccess world, BlockBox box, int dx, int dz, int job) {
+        protected void citizen(StructureWorldAccess world, BlockBox box, int dx, int dz, int job) {
             BlockPos p = new BlockPos(cx + dx, cy, cz + dz);
             if (!box.contains(p)) {
                 return;
@@ -903,13 +981,27 @@ public final class Worldgen {
      */
     public static class Roost extends Built {
         public static final int TALL = 16;
+        private final int tall;
 
-        Roost(int cx, int cy, int cz) {
-            super(ROOST, cx, cy, cz, new BlockBox(cx - 8, cy - 6, cz - 8, cx + 8, cy + TALL + 4, cz + 8));
+        /** How tall a spire to raise under this much open air: 16 at the least, 44 at the most, leaving the dragon room to fly. */
+        public static int tallFor(int room) {
+            return Math.max(TALL, Math.min(44, room - 22));
+        }
+
+        Roost(int cx, int cy, int cz, int tall) {
+            super(ROOST, cx, cy, cz, new BlockBox(cx - 8, cy - 6, cz - 8, cx + 8, cy + tall + 4, cz + 8));
+            this.tall = tall;
         }
 
         public Roost(NbtCompound nbt) {
             super(ROOST, nbt);
+            tall = Math.max(TALL, Math.min(44, nbt.getInt("tall")));
+        }
+
+        @Override
+        protected void writeNbt(StructureContext context, NbtCompound nbt) {
+            super.writeNbt(context, nbt);
+            nbt.putInt("tall", tall);
         }
 
         @Override
@@ -917,20 +1009,20 @@ public final class Worldgen {
             for (int dx = -7; dx <= 7; dx++) {
                 for (int dz = -7; dz <= 7; dz++) {
                     int d2 = dx * dx + dz * dz, x = cx + dx, z = cz + dz;
-                    for (int y = -6; y <= TALL + 3; y++) {
+                    for (int y = -6; y <= tall + 3; y++) {
                         BlockState state = null;
-                        if (y < TALL) {   // the pillar, wider at the foot
-                            double r = 2.5 + Math.max(0, 4 - y) * 0.5;
+                        if (y < tall) {   // the pillar, wider at the foot
+                            double r = 2.5 + Math.max(0, 6 - y) * 0.5 + (tall - y < 3 ? 1.0 : 0);   // wider at the foot, and flaring under the nest
                             if (d2 <= r * r) {
                                 int h = hash(x, y, z) % 10;
                                 state = (h < 5 ? Blocks.BLACKSTONE : h < 8 ? Blocks.BASALT : PsychoNether.ABYSS_STONE).getDefaultState();
                             } else if (y >= 0 && d2 <= 49) {
                                 state = Blocks.AIR.getDefaultState();
                             }
-                        } else if (y == TALL) {   // the nest's floor
+                        } else if (y == tall) {   // the nest's floor
                             state = d2 <= 40 ? (hash(x, y, z) % 6 == 0 ? Blocks.GOLD_BLOCK : Blocks.BLACKSTONE).getDefaultState() : null;
                         } else if (d2 <= 49) {
-                            state = y == TALL + 1 && d2 > 30 ? Blocks.BONE_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState();   // a rim of bones
+                            state = y == tall + 1 && d2 > 30 ? Blocks.BONE_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState();   // a rim of bones
                         }
                         if (state != null) {
                             set(world, box, x, cy + y, z, state);
@@ -938,18 +1030,248 @@ public final class Worldgen {
                     }
                 }
             }
-            chest(world, box, random, cx + 2, cy + TALL + 1, cz, "chests/sanctum_treasure");
-            chest(world, box, random, cx - 2, cy + TALL + 1, cz, "chests/sanctum_treasure");
-            set(world, box, cx, cy + TALL + 1, cz, Blocks.DRAGON_EGG.getDefaultState());
-            BlockPos above = new BlockPos(cx, cy + TALL + 8, cz);
+            chest(world, box, random, cx + 2, cy + tall + 1, cz, "chests/sanctum_treasure");
+            chest(world, box, random, cx - 2, cy + tall + 1, cz, "chests/sanctum_treasure");
+            set(world, box, cx, cy + tall + 1, cz, Blocks.DRAGON_EGG.getDefaultState());
+            BlockPos above = new BlockPos(cx, cy + tall + 8, cz);
             if (box.contains(above)) {
                 DragonEntity dragon = PsychoNether.DRAGON.create(world.toServerWorld());
                 if (dragon != null) {
-                    dragon.refreshPositionAndAngles(cx + 0.5, cy + TALL + 8, cz + 0.5, 0, 0);
+                    dragon.refreshPositionAndAngles(cx + 0.5, cy + tall + 8, cz + 0.5, 0, 0);
                     dragon.initialize(world, world.getLocalDifficulty(above), SpawnReason.STRUCTURE, null);
                     world.spawnEntityAndPassengers(dragon);
                 }
             }
+        }
+    }
+
+    /**
+     * An island hanging in the open air of a cavern: flat on top, tapering
+     * to a point below, with crystals and soulbloom growing on it. Some
+     * carry a chest under a lantern, some a nest of demons, and chains
+     * trail from the underside.
+     */
+    public static class Island extends Feature<DefaultFeatureConfig> {
+        public Island() {
+            super(DefaultFeatureConfig.CODEC);
+        }
+
+        @Override
+        public boolean generate(FeatureContext<DefaultFeatureConfig> ctx) {
+            StructureWorldAccess world = ctx.getWorld();
+            Random random = ctx.getRandom();
+            BlockPos at = ctx.getOrigin();
+            int r = 4 + random.nextInt(4), deep = r + 2;
+            // Only where it would truly float: open air above, below and to every side.
+            for (int[] d : new int[][]{{0, 6, 0}, {0, -deep - 6, 0}, {r + 3, 0, 0}, {-r - 3, 0, 0}, {0, 0, r + 3}, {0, 0, -r - 3}, {0, 0, 0}, {0, -deep, 0}}) {
+                if (!world.getBlockState(at.add(d[0], d[1], d[2])).isAir()) {
+                    return false;
+                }
+            }
+            for (int dy = 0; dy >= -deep; dy--) {
+                double rr = r * Math.pow(1.0 + (double) dy / (deep + 1), 0.8) + 0.4;
+                int reach = (int) Math.ceil(rr);
+                for (int dx = -reach; dx <= reach; dx++) {
+                    for (int dz = -reach; dz <= reach; dz++) {
+                        if (dx * dx + dz * dz > rr * rr) {
+                            continue;
+                        }
+                        BlockPos p = at.add(dx, dy, dz);
+                        int h = hash(p.getX(), p.getY(), p.getZ()) % 10;
+                        BlockState state = dy == 0 ? (h < 6 ? PsychoNether.ABYSS_STONE : h < 8 ? Blocks.SOUL_SOIL : Blocks.BLACKSTONE).getDefaultState()
+                                : (h < 4 ? PsychoNether.ABYSS_STONE : h < 8 ? Blocks.BLACKSTONE : Blocks.BASALT).getDefaultState();
+                        world.setBlockState(p, state, 2);
+                    }
+                }
+            }
+            for (int n = 0, things = 3 + random.nextInt(5); n < things; n++) {   // what grows on top
+                BlockPos p = at.add(random.nextInt(r * 2 - 1) - r + 1, 1, random.nextInt(r * 2 - 1) - r + 1);
+                if (world.getBlockState(p).isAir() && solid(world, p.down())) {
+                    if (random.nextInt(3) == 0) {
+                        for (int y = 0, tall = 1 + random.nextInt(3); y < tall; y++) {
+                            world.setBlockState(p.up(y), PsychoNether.AURA_CRYSTAL.getDefaultState(), 2);
+                        }
+                    } else if (PsychoNether.SOULBLOOM.getDefaultState().canPlaceAt(world, p)) {
+                        world.setBlockState(p, PsychoNether.SOULBLOOM.getDefaultState(), 2);
+                    }
+                }
+            }
+            int kind = random.nextInt(4);
+            if (kind == 0) {   // a chest under a lantern
+                world.setBlockState(at.up(), Blocks.CHEST.getDefaultState(), 2);
+                if (world.getBlockEntity(at.up()) instanceof ChestBlockEntity c) {
+                    c.setLootTable(RegistryKey.of(RegistryKeys.LOOT_TABLE, PsychoNether.id("chests/demon_tower")), random.nextLong());
+                }
+                world.setBlockState(at.add(1, 1, 0), Blocks.POLISHED_BLACKSTONE_BRICK_WALL.getDefaultState(), 2);
+                world.setBlockState(at.add(1, 2, 0), PsychoNether.DEMON_LANTERN.getDefaultState(), 2);
+            } else if (kind == 1) {   // a nest of demons
+                world.setBlockState(at.up(), Blocks.SPAWNER.getDefaultState(), 2);
+                if (world.getBlockEntity(at.up()) instanceof MobSpawnerBlockEntity nest) {
+                    nest.setEntityType(PsychoNether.type(random.nextBoolean() ? Rank.IMP : Rank.LESSER), random);
+                }
+            }
+            for (int n = 0, chains = 1 + random.nextInt(3); n < chains; n++) {   // chains trailing from the underside, a lantern on the end
+                BlockPos.Mutable p = at.add(random.nextInt(5) - 2, -1, random.nextInt(5) - 2).mutableCopy();
+                while (p.getY() > at.getY() - deep - 2 && !world.getBlockState(p).isAir()) {
+                    p.move(Direction.DOWN);
+                }
+                int length = 2 + random.nextInt(5);
+                for (int i = 0; i < length && world.getBlockState(p).isAir(); i++, p.move(Direction.DOWN)) {
+                    world.setBlockState(p, i == length - 1 ? Blocks.SOUL_LANTERN.getDefaultState().with(LanternBlock.HANGING, true) : Blocks.CHAIN.getDefaultState(), 2);
+                }
+            }
+            return true;
+        }
+    }
+
+    /** A fall of lava from high in a cavern's roof: a spring set into the ceiling over a long drop. */
+    public static class LavaFall extends Feature<DefaultFeatureConfig> {
+        public LavaFall() {
+            super(DefaultFeatureConfig.CODEC);
+        }
+
+        @Override
+        public boolean generate(FeatureContext<DefaultFeatureConfig> ctx) {
+            StructureWorldAccess world = ctx.getWorld();
+            BlockPos.Mutable up = ctx.getOrigin().mutableCopy();
+            if (!world.getBlockState(up).isAir()) {
+                return false;
+            }
+            for (int i = 0; i < 24 && world.getBlockState(up).isAir(); i++) {
+                up.move(Direction.UP);
+            }
+            // The ceiling block itself becomes the spring, if it is boxed in by rock above and around, with a long drop under it.
+            if (!solid(world, up) || !solid(world, up.up())) {
+                return false;
+            }
+            for (Direction side : Direction.Type.HORIZONTAL) {
+                if (!solid(world, up.offset(side))) {
+                    return false;
+                }
+            }
+            for (int drop = 1; drop <= 14; drop++) {
+                if (!world.getBlockState(up.down(drop)).isAir()) {
+                    return false;
+                }
+            }
+            world.setBlockState(up, Blocks.LAVA.getDefaultState(), 2);
+            world.scheduleFluidTick(up, net.minecraft.fluid.Fluids.LAVA, 0);
+            return true;
+        }
+    }
+
+    /**
+     * The ground itself, in the mod's three biomes: every floor of
+     * netherrack is turned to that biome's own stone, two blocks deep.
+     * (It is done here, after the land is shaped, so that it works
+     * whatever shapes the land: the game alone, or a mod such as
+     * Amplified Nether.)
+     */
+    public static class Cover extends Feature<DefaultFeatureConfig> {
+        public Cover() {
+            super(DefaultFeatureConfig.CODEC);
+        }
+
+        /** What a biome's ground is made of at a spot, or null for a biome that is not one of ours. */
+        public static BlockState ground(RegistryKey<Biome> biome, int roll, boolean top) {
+            if (biome == ABYSSAL_WASTES) {
+                return (roll < 62 ? PsychoNether.ABYSS_STONE : roll < 88 ? Blocks.BLACKSTONE : roll < 95 ? Blocks.BASALT : Blocks.MAGMA_BLOCK).getDefaultState();
+            }
+            if (biome == AURA_HOLLOWS) {
+                return (roll < 70 ? PsychoNether.ABYSS_STONE : roll < 80 ? Blocks.CRYING_OBSIDIAN : roll < 86 && top ? PsychoNether.AURA_CRYSTAL : roll < 93 ? Blocks.OBSIDIAN : Blocks.NETHERRACK).getDefaultState();
+            }
+            if (biome == FALLEN_BONEYARD) {
+                return (roll < 62 ? Blocks.SOUL_SOIL : roll < 84 ? Blocks.SOUL_SAND : roll < 93 ? Blocks.BONE_BLOCK : Blocks.NETHERRACK).getDefaultState();
+            }
+            return null;
+        }
+
+        @Override
+        public boolean generate(FeatureContext<DefaultFeatureConfig> ctx) {
+            StructureWorldAccess world = ctx.getWorld();
+            int x0 = ctx.getOrigin().getX() & ~15, z0 = ctx.getOrigin().getZ() & ~15;
+            int bottom = world.getBottomY() + 1, top = ctx.getGenerator().getMinimumY() + ctx.getGenerator().getWorldHeight() - 1;
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            boolean any = false;
+            for (int x = x0; x < x0 + 16; x++) {
+                for (int z = z0; z < z0 + 16; z++) {
+                    boolean airAbove = false;
+                    for (int y = top; y >= bottom; y--) {
+                        p.set(x, y, z);
+                        BlockState here = world.getBlockState(p);
+                        if (here.isAir()) {
+                            airAbove = true;
+                            continue;
+                        }
+                        if (airAbove && here.isOf(Blocks.NETHERRACK)) {
+                            var biome = world.getBiome(p).getKey();
+                            if (biome.isPresent()) {
+                                for (int depth = 0; depth < 2; depth++) {
+                                    p.set(x, y - depth, z);
+                                    BlockState made = ground(biome.get(), hash(x, y - depth, z) % 100, depth == 0);
+                                    if (made == null || !world.getBlockState(p).isOf(Blocks.NETHERRACK)) {
+                                        break;
+                                    }
+                                    world.setBlockState(p, made, 2);
+                                    any = true;
+                                }
+                            }
+                        }
+                        airAbove = false;
+                    }
+                }
+            }
+            return any;
+        }
+    }
+
+    /**
+     * A waystation: a small walled yard on the road, far more common than
+     * a capital. A shop with a merchant, an alchemist at a brewing stand,
+     * a quest board, a fire, and two guards at the gate. No monster spawns
+     * inside it.
+     */
+    public static class Waystation extends Capital {
+        public static final int HALF = 9;
+
+        Waystation(int cx, int cy, int cz) {
+            super(WAYSTATION, cx, cy, cz, new BlockBox(cx - HALF, cy - 5, cz - HALF, cx + HALF, cy + 12, cz + HALF));
+        }
+
+        public Waystation(NbtCompound nbt) {
+            super(WAYSTATION, nbt);
+        }
+
+        @Override
+        public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator, Random random, BlockBox box, ChunkPos chunkPos, BlockPos pivot) {
+            BlockState air = Blocks.AIR.getDefaultState(), lamp = PsychoNether.DEMON_LANTERN.getDefaultState();
+            for (int dx = -HALF; dx <= HALF; dx++) {
+                for (int dz = -HALF; dz <= HALF; dz++) {
+                    boolean edge = Math.abs(dx) == HALF || Math.abs(dz) == HALF, gate = dz == HALF && Math.abs(dx) <= 1;
+                    fill(world, box, dx, -5, dz, dx, -2, dz, PsychoNether.ABYSS_STONE.getDefaultState());
+                    put(world, box, dx, -1, dz, (Math.abs(dx) <= 1 ? Blocks.POLISHED_BLACKSTONE_BRICKS : PsychoNether.ABYSS_TILES).getDefaultState());
+                    for (int y = 0; y <= 11; y++) {
+                        boolean wall = edge && !(gate && y <= 2) && (y <= 3 || (y == 4 && ((dx + dz) & 1) == 0));
+                        put(world, box, dx, y, dz, wall ? brick(cx + dx, cy + y, cz + dz) : air);
+                    }
+                }
+            }
+            for (int sx : new int[]{-1, 1}) {
+                for (int sz : new int[]{-1, 1}) {
+                    put(world, box, sx * HALF, 5, sz * HALF, lamp);
+                }
+            }
+            shop(world, box, -7, -7, -2, -1, true, Blocks.RED_WOOL.getDefaultState());
+            put(world, box, 5, 0, -6, Blocks.BREWING_STAND.getDefaultState());
+            put(world, box, 6, 0, -6, Blocks.BOOKSHELF.getDefaultState());
+            put(world, box, 6, 1, -6, lamp);
+            put(world, box, 4, 0, 3, PsychoNether.QUEST_BOARD.getDefaultState());
+            put(world, box, 4, 1, 3, lamp);
+            put(world, box, -4, 0, 4, Blocks.SOUL_CAMPFIRE.getDefaultState());
+            citizen(world, box, -5, -4, 1);
+            citizen(world, box, 5, -4, 2);
+            guard(world, box, -3, 7);
+            guard(world, box, 3, 7);
         }
     }
 }

@@ -60,12 +60,14 @@
       "minecraft:ore_quartz_nether",
       "minecraft:ore_ancient_debris_large",
       "minecraft:ore_debris_small",
-      "psycho_nether:soul_blobs",
+      "psycho_nether:ground_cover",
       "psycho_nether:bone_blobs",
       "psycho_nether:aura_crystals_few",
       "psycho_nether:bone_ribs",
       "psycho_nether:soulbloom_patch",
-      "psycho_nether:emberthorn_patch"
+      "psycho_nether:emberthorn_patch",
+      "psycho_nether:lava_falls",
+      "psycho_nether:floating_islands"
     ],
     [],
     [

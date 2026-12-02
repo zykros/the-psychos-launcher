@@ -466,7 +466,7 @@ def blobs(name, block, lo, hi):
         'radius': {'type': 'minecraft:uniform', 'min_inclusive': lo, 'max_inclusive': hi},
         'state': {'Name': block}, 'target': {'Name': 'minecraft:netherrack'}}})
 
-for own in ('aura_crystals', 'abyss_spire', 'bone_ribs'):
+for own in ('aura_crystals', 'abyss_spire', 'bone_ribs', 'floating_island', 'lava_fall', 'ground_cover'):
     put(W + 'configured_feature/%s.json' % own, {'type': NS + ':' + own, 'config': {}})
 blobs('obsidian_blobs', 'minecraft:crying_obsidian', 1, 3)
 blobs('soul_blobs', 'minecraft:soul_soil', 3, 7)
@@ -477,19 +477,28 @@ for flower in PLANTS:
         'feature': {'type': 'minecraft:simple_block', 'config': {'to_place': {'type': 'minecraft:simple_state_provider', 'state': {'Name': NS + ':' + flower}}}},
         'placement': [{'type': 'minecraft:block_predicate_filter', 'predicate': {'type': 'minecraft:all_of', 'predicates': [
             {'type': 'minecraft:matching_blocks', 'blocks': 'minecraft:air'}, {'type': 'minecraft:would_survive', 'state': {'Name': NS + ':' + flower}}]}}]}}})
-    placed(flower + '_patch', NS + ':' + flower + '_patch', 8)
-placed('abyss_blobs', NS + ':abyss_blobs', 22)
-placed('obsidian_blobs', NS + ':obsidian_blobs', 12)
-placed('soul_blobs', NS + ':soul_blobs', 30)
-placed('bone_blobs', NS + ':bone_blobs', 8)
-placed('aura_crystals', NS + ':aura_crystals', 14)
-placed('aura_crystals_few', NS + ':aura_crystals', 2)
-placed('aura_crystals_rare', NS + ':aura_crystals', 1, rarity=3)
-placed('abyss_spires', NS + ':abyss_spire', 8)
-placed('bone_ribs', NS + ':bone_ribs', 5)
+    placed(flower + '_patch', NS + ':' + flower + '_patch', 16)
+placed('abyss_blobs', NS + ':abyss_blobs', 30)
+placed('obsidian_blobs', NS + ':obsidian_blobs', 24)
+placed('soul_blobs', NS + ':soul_blobs', 50)
+placed('bone_blobs', NS + ':bone_blobs', 16)
+placed('aura_crystals', NS + ':aura_crystals', 28)
+placed('aura_crystals_few', NS + ':aura_crystals', 5)
+placed('aura_crystals_rare', NS + ':aura_crystals', 1, rarity=2)
+placed('abyss_spires', NS + ':abyss_spire', 16)
+placed('bone_ribs', NS + ':bone_ribs', 10)
+# (The numbers above were doubled in 1.6.0: they are spread over the whole height of the Nether, and the owner's is twice as tall.)
+placed('lava_falls', NS + ':lava_fall', 6)
+# An island in about one chunk in four, in the open upper air.
+put(W + 'placed_feature/floating_islands.json', {'feature': NS + ':floating_island', 'placement': [
+    {'type': 'minecraft:rarity_filter', 'chance': 4}, {'type': 'minecraft:in_square'},
+    {'type': 'minecraft:height_range', 'height': {'type': 'minecraft:uniform', 'min_inclusive': {'above_bottom': 48}, 'max_inclusive': {'below_top': 24}}},
+    {'type': 'minecraft:biome'}]})
+# The ground itself: once for each chunk, over the whole of it (the feature looks at every column itself).
+put(W + 'placed_feature/ground_cover.json', {'feature': NS + ':ground_cover', 'placement': []})
 # Our own features always in this order, after the game's (the game insists every biome agrees on the order).
-ORDER = ['abyss_blobs', 'obsidian_blobs', 'soul_blobs', 'bone_blobs', 'aura_crystals', 'aura_crystals_few', 'aura_crystals_rare', 'abyss_spires', 'bone_ribs',
-         'soulbloom_patch', 'emberthorn_patch']
+ORDER = ['ground_cover', 'abyss_blobs', 'obsidian_blobs', 'soul_blobs', 'bone_blobs', 'aura_crystals', 'aura_crystals_few', 'aura_crystals_rare', 'abyss_spires', 'bone_ribs',
+         'soulbloom_patch', 'emberthorn_patch', 'lava_falls', 'floating_islands']
 
 def mob(kind, weight, lo, hi):
     return {'type': kind, 'weight': weight, 'minCount': lo, 'maxCount': hi}
@@ -518,26 +527,27 @@ def d(rid, w, lo, hi):
     return mob(NS + ':' + rid, w, lo, hi)
 # Abyssal Wastes: black rock, spires and ash under a blood-dark haze.
 biome('abyssal_wastes', 0x24040a, 'minecraft:ash', 0.06, 'basalt_deltas', [], ['large_basalt_columns'], ['basalt_blobs', 'blackstone_blobs'] + WASTES,
-      ['abyss_blobs', 'obsidian_blobs', 'aura_crystals_few', 'abyss_spires', 'emberthorn_patch'],
+      ['ground_cover', 'obsidian_blobs', 'aura_crystals_few', 'abyss_spires', 'emberthorn_patch', 'lava_falls', 'floating_islands'],
       [d('arch_demon', 2, 1, 1), d('lesser_demon', 60, 1, 2), d('imp', 50, 2, 4), d('shade', 20, 1, 1), d('greater_demon', 15, 1, 1), mob('minecraft:ghast', 10, 1, 1), mob('minecraft:magma_cube', 10, 1, 2)])
 # Aura Hollows: caverns lit violet by aura crystals, the air full of drifting motes.
 biome('aura_hollows', 0x2c0a4a, 'minecraft:reverse_portal', 0.02, 'warped_forest', [], [], WASTES,
-      ['abyss_blobs', 'obsidian_blobs', 'aura_crystals', 'soulbloom_patch'],
+      ['ground_cover', 'obsidian_blobs', 'aura_crystals', 'soulbloom_patch', 'lava_falls', 'floating_islands'],
       [d('arch_demon', 2, 1, 1), d('shade', 60, 1, 2), d('imp', 40, 2, 4), d('greater_demon', 20, 1, 1), d('lesser_demon', 20, 1, 2), mob('minecraft:enderman', 5, 1, 1)])
 # Boneyard of the Fallen: soul soil and the rib cages of giants.
 biome('fallen_boneyard', 0x101c22, 'minecraft:ash', 0.02, 'soul_sand_valley', ['basalt_pillar'], [], SSV,
-      ['soul_blobs', 'bone_blobs', 'aura_crystals_few', 'bone_ribs', 'soulbloom_patch', 'emberthorn_patch'],
+      ['ground_cover', 'bone_blobs', 'aura_crystals_few', 'bone_ribs', 'soulbloom_patch', 'emberthorn_patch', 'lava_falls', 'floating_islands'],
       [d('arch_demon', 1, 1, 1), d('lesser_demon', 50, 1, 2), d('shade', 40, 1, 1), d('imp', 30, 2, 4), mob('minecraft:skeleton', 20, 2, 4), mob('minecraft:ghast', 10, 1, 1), d('greater_demon', 8, 1, 1)])
 ours = [NS + ':abyssal_wastes', NS + ':aura_hollows', NS + ':fallen_boneyard']
 put(R + 'data/minecraft/tags/worldgen/biome/is_nether.json', {'replace': False, 'values': ours})
 
 for kind, name, step, spacing, separation, salt in (('tower', 'demon_tower', 'surface_structures', 20, 9, 77012301), ('sanctum', 'abyssal_sanctum', 'underground_decoration', 30, 12, 77012302),
-                                                    ('capital', 'infernal_capital', 'surface_structures', 44, 20, 77012303), ('roost', 'dragon_roost', 'surface_structures', 40, 18, 77012304)):
+                                                    ('capital', 'infernal_capital', 'surface_structures', 32, 14, 77012303), ('roost', 'dragon_roost', 'surface_structures', 40, 18, 77012304),
+                                                    ('waystation', 'waystation', 'surface_structures', 14, 6, 77012305)):
     put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': ['#minecraft:is_nether']})
     put(W + 'structure/%s.json' % name, {'type': NS + ':coded', 'kind': kind, 'biomes': '#%s:has_structure/%s' % (NS, name),
                                          'step': step, 'terrain_adaptation': 'none',
                                          # No monster spawns inside the capital's walls.
-                                         'spawn_overrides': {'monster': {'bounding_box': 'full', 'spawns': []}} if kind == 'capital' else {}})
+                                         'spawn_overrides': {'monster': {'bounding_box': 'full', 'spawns': []}} if kind in ('capital', 'waystation') else {}})
     put(W + 'structure_set/%s.json' % name, {'structures': [{'structure': NS + ':' + name, 'weight': 1}],
                                              'placement': {'type': 'minecraft:random_spread', 'spacing': spacing, 'separation': separation, 'salt': salt}})
 

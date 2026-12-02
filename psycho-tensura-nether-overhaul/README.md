@@ -115,6 +115,15 @@ Three new Nether biomes:
 - **Aura Hollows**: caverns lit violet by aura crystals, the air full of drifting motes. ![Aura Hollows](release/aura-hollows-preview.png)
 - **Boneyard of the Fallen**: soul soil and the rib cages of giants. ![Boneyard](release/boneyard-preview.png)
 
+Since 1.6.0 the land is fitted to a tall Nether (it was tried with the **Amplified Nether** mod installed, which the owner uses; it works the same without it):
+
+- **The ground of each biome is its own**: abyss stone and blackstone across the Abyssal Wastes, abyss stone veined with crying obsidian and crystal in the Aura Hollows, soul soil, soul sand and bone in the Boneyard. No more bare netherrack with patches on it.
+- **Twice as much of everything that grows**, since it is spread over the whole height.
+- **Aura crystals hang from cavern roofs** on chains as well as growing from the floor, and **lava falls** pour from high ceilings.
+- **Floating islands** hang in the open air of the big caverns, in every Nether biome: abyss stone with crystals and soulbloom on top and chains trailing below. About one in four carries a chest under a lantern, and one in four a nest of demons.
+- **Buildings stand at any height**, not only near the lava sea. A **Demon Tower** has five floors or, in a tall cavern, up to ten (more nests and chests on the way up). A **Dragon's Roost** is a spire as tall as its cavern allows (16 to 44 blocks), with room left above for the dragon.
+- **Waystations**: small walled yards, far more common than a capital, each with a shop and its merchant, an alchemist, a quest board, a fire and two guards at the gate. No monster spawns inside. (`/locate structure psycho_nether:waystation`.) Capitals are a little more common than before, too.
+
 A few demons and the odd aura crystal also turn up in every other Nether biome. Since 1.2.0 an **Arch Demon** now and then walks the three biomes by itself (rare; it carries a Demon Core like the ones on the towers, and unlike those it may wander off).
 
 New blocks (1.2.0), all found in the land and the buildings:
