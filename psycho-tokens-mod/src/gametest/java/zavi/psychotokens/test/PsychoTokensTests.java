@@ -275,6 +275,72 @@ public class PsychoTokensTests implements FabricGameTest {
         ctx.complete();
     }
 
+    // Bosses grow with the Tensura power of the players fighting them. Tensura cannot be run here, so
+    // it is asked through a stand-in with the same names; the numbers are passed in, never set on the
+    // settings the other tests share.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void bossesGrowWithTensuraPower(TestContext ctx) {
+        named(() -> {
+            ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
+            String fake = FakeTensuraStorages.class.getName();
+            check(zavi.psychotokens.Tensura.ep(p) == 0, "without Tensura on the server, everybody's EP is 0");
+            check(zavi.psychotokens.Tensura.ep("no.such.Mod", p) == 0, "a missing mod means 0");
+            var zombie = ctx.spawnMob(EntityType.ZOMBIE, 2, 2, 2);
+            check(zavi.psychotokens.Tensura.ep(fake, zombie) == 0, "somebody Tensura knows nothing of has 0");
+            FakeTensuraStorages.EP.put(zombie.getUuid(), 123456.0);
+            check(zavi.psychotokens.Tensura.ep(fake, zombie) == 123456.0, "the EP Tensura gives should be read: " + zavi.psychotokens.Tensura.ep(fake, zombie));
+            FakeTensuraStorages.EP.remove(zombie.getUuid());
+
+            var none = zavi.psychotokens.BossScaling.factorsFor(10000, 10000, 0.5, 0.25, 8);
+            check(none.health() == 1 && none.damage() == 1, "at the starting EP a boss is its ordinary self");
+            check(zavi.psychotokens.BossScaling.factorsFor(0, 10000, 0.5, 0.25, 8).health() == 1, "and under it, or with no Tensura");
+            var twice = zavi.psychotokens.BossScaling.factorsFor(40000, 10000, 0.5, 0.25, 8);
+            check(Math.abs(twice.health() - 2.0) < 1e-9 && Math.abs(twice.damage() - 1.5) < 1e-9, "two doublings: twice the health, half as much damage again, not " + twice);
+            var capped = zavi.psychotokens.BossScaling.factorsFor(1e15, 10000, 0.5, 0.25, 8);
+            check(capped.health() == 8 && capped.damage() == 8, "never past the most allowed: " + capped);
+
+            // A grown boss has more health, keeps the share it had left, and hits harder.
+            float ordinary = zombie.getMaxHealth();
+            zombie.setHealth(ordinary / 2);
+            zavi.psychotokens.BossScaling.apply(zombie, 3, 2);
+            check(Math.abs(zombie.getMaxHealth() - ordinary * 3) < 0.01 && Math.abs(zombie.getHealth() - ordinary * 1.5f) < 0.01,
+                    "three times the health, still half full: " + zombie.getHealth() + "/" + zombie.getMaxHealth());
+            var cow = ctx.spawnMob(EntityType.COW, 4, 2, 4);
+            float had = cow.getHealth();
+            cow.damage(ctx.getWorld().getDamageSources().mobAttack(zombie), 2f);
+            check(Math.abs((had - cow.getHealth()) - 4f) < 0.01, "a hit of 2 from a boss grown to twice the damage should do 4, not " + (had - cow.getHealth()));
+            var other = ctx.spawnMob(EntityType.COW, 4, 2, 2);
+            other.damage(ctx.getWorld().getDamageSources().mobAttack(cow), 2f);
+            check(Math.abs((other.getMaxHealth() - other.getHealth()) - 2f) < 0.01, "anything else hits as it always did");
+
+            // Growing again swaps the old boost for the new one rather than stacking them, and going
+            // back to normal takes it all away.
+            zavi.psychotokens.BossScaling.apply(zombie, 4, 2);
+            check(Math.abs(zombie.getMaxHealth() - ordinary * 4) < 0.01 && Math.abs(zombie.getHealth() - ordinary * 2f) < 0.01, "four times, not three times four: " + zombie.getMaxHealth());
+            zavi.psychotokens.BossScaling.apply(zombie, 1, 1);
+            check(Math.abs(zombie.getMaxHealth() - ordinary) < 0.01 && Math.abs(zombie.getHealth() - ordinary / 2) < 0.01, "back to its ordinary self: " + zombie.getHealth() + "/" + zombie.getMaxHealth());
+            var third = ctx.spawnMob(EntityType.COW, 2, 2, 4);
+            third.damage(ctx.getWorld().getDamageSources().mobAttack(zombie), 2f);
+            check(Math.abs((third.getMaxHealth() - third.getHealth()) - 2f) < 0.01, "and hitting as it always did");
+
+            // Second by second: it grows for the strongest player near, never shrinks while anybody is
+            // still there, and is itself again once everybody has been gone for half a minute.
+            var two = new zavi.psychotokens.BossScaling.Factors(2, 1.5);
+            check(zavi.psychotokens.BossScaling.seeForTest(zombie, true, two) && Math.abs(zombie.getMaxHealth() - ordinary * 2) < 0.01, "a strong player comes near: it grows");
+            check(!zavi.psychotokens.BossScaling.seeForTest(zombie, true, two), "and is not told to grow again every second");
+            check(!zavi.psychotokens.BossScaling.seeForTest(zombie, true, new zavi.psychotokens.BossScaling.Factors(1, 1)) && Math.abs(zombie.getMaxHealth() - ordinary * 2) < 0.01,
+                    "a weaker player left alone with it does not make it shrink mid-fight");
+            for (int second = 1; second < 30; second++) {
+                zavi.psychotokens.BossScaling.seeForTest(zombie, false, two);
+            }
+            check(Math.abs(zombie.getMaxHealth() - ordinary * 2) < 0.01, "29 seconds alone: still grown");
+            zavi.psychotokens.BossScaling.seeForTest(zombie, false, two);
+            check(Math.abs(zombie.getMaxHealth() - ordinary) < 0.01 && zavi.psychotokens.BossScaling.healthFactor(zombie) == 1, "half a minute alone: its ordinary self again");
+            zombie.discard();
+        });
+        ctx.complete();
+    }
+
     private static final Warp.Kind DEATH = Warp.Kind.DEATH, HOME = Warp.Kind.HOME;
 
     @GameTest(templateName = EMPTY_STRUCTURE)
@@ -327,12 +393,16 @@ public class PsychoTokensTests implements FabricGameTest {
         check(json.has("alsoDropFrom") && json.getAsJsonArray("alsoDropFrom").size() == 4 && json.getAsJsonArray("alsoDropFrom").get(0).getAsString().equals("tensura")
                         && written.contains("\"iceandfire:sea_serpent\"") && written.contains("\"iceandfire:deathworm\"") && written.contains("\"iceandfire:cockatrice\""),
                 "alsoDropFrom should be written in, naming Tensura and Ice and Fire's animal-filed monsters: " + written);
-        check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").size() == 5 && written.contains("\"iceandfire:hydra\"") && written.contains("\"iceandfire:gorgon\"") && written.contains("\"iceandfire:fire_dragon\"")
+        check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").size() == 9 && written.contains("\"bosses_of_mass_destruction:lich\"") && written.contains("\"bosses_of_mass_destruction:void_blossom\"") && written.contains("\"iceandfire:hydra\"") && written.contains("\"iceandfire:gorgon\"") && written.contains("\"iceandfire:fire_dragon\"")
                         && written.contains("\"iceandfire:ice_dragon\"") && written.contains("\"iceandfire:lightning_dragon\""),
-                "bossMobs should be written in, naming Ice and Fire's dragons, hydra and gorgon: " + written);
+                "bossMobs should be written in, naming Ice and Fire's dragons, hydra and gorgon and the four Bosses of Mass Destruction: " + written);
+        check(json.getAsJsonArray("scaledBosses").size() == 1 && json.getAsJsonArray("scaledBosses").get(0).getAsString().equals("bosses_of_mass_destruction")
+                        && json.get("bossScalingStartEP").getAsDouble() == 10000 && json.get("bossScalingHealth").getAsDouble() == 0.5
+                        && json.get("bossScalingDamage").getAsDouble() == 0.25 && json.get("bossScalingMost").getAsDouble() == 8,
+                "the boss scaling settings should be written in: " + written);
         // (That file is from 1.5: it also gains the Psycho Death Note, at the end of the shop.)
         check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 5
-                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 8
+                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 9
                         && json.getAsJsonArray("shop").get(4).getAsJsonObject().get("item").getAsString().equals(zavi.psychotokens.DeathNote.SHOP_ID),
                 "the host's own values must be kept: " + written);
 
@@ -343,15 +413,20 @@ public class PsychoTokensTests implements FabricGameTest {
         check(relisted != null, "a version 5 file should gain the Ice and Fire entries");
         var again = com.google.gson.JsonParser.parseString(relisted).getAsJsonObject();
         check(again.getAsJsonArray("alsoDropFrom").size() == 4 && again.getAsJsonArray("alsoDropFrom").get(1).getAsString().equals("IceAndFire:Deathworm")
-                        && again.getAsJsonArray("bossMobs").size() == 6 && again.getAsJsonArray("bossMobs").get(0).getAsString().equals("tensura:orc_disaster")
-                        && again.get("configVersion").getAsInt() == 8,
+                        && again.getAsJsonArray("bossMobs").size() == 10 && again.getAsJsonArray("bossMobs").get(0).getAsString().equals("tensura:orc_disaster")
+                        && again.get("configVersion").getAsInt() == 9,
                 "the host's entries stay and nothing is doubled: " + relisted);
         // A 1.6.0 file (version 6) whose host took a dragon off the list: hydra and gorgon are added, the dragon is not put back.
         String sixth = file.replace("\"configVersion\": 5,", "\"configVersion\": 6, \"alsoDropFrom\": [\"tensura\"], \"bossMobs\": [\"iceandfire:ice_dragon\"],");
         var seventh = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(sixth)).getAsJsonObject();
-        check(seventh.getAsJsonArray("bossMobs").size() == 3 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 8
+        check(seventh.getAsJsonArray("bossMobs").size() == 7 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 9
                         && seventh.getAsJsonArray("shop").size() == 5,
-                "a 1.6.0 file should gain only the hydra and gorgon: " + seventh);
+                "a 1.6.0 file should gain only the hydra, the gorgon and the four Bosses of Mass Destruction: " + seventh);
+        // The owner's file today (version 8, mod 1.8.0): the four bosses are added, the shop is not touched.
+        String eighth = written.replace("\"configVersion\": 9", "\"configVersion\": 8").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace("\"bosses_of_mass_destruction:lich\",", "");
+        var ninth = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(eighth)).getAsJsonObject();
+        check(ninth.getAsJsonArray("bossMobs").size() == 9 && ninth.getAsJsonArray("shop").size() == 5 && ninth.get("configVersion").getAsInt() == 9,
+                "a 1.8.0 file should gain the Bosses of Mass Destruction it lacks and nothing else: " + ninth);
         String trimmed = relisted.replace("\"iceandfire:fire_dragon\",", "");
         check(Config.rewrittenForTest(trimmed) == null, "an entry the host removes afterwards is not put back");
         check(Config.rewrittenForTest(written) == null, "a file that has every setting is left alone");

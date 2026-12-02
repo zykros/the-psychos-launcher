@@ -43,7 +43,13 @@ public class Config {
     private static final List<String> ALSO_DROP_FROM = join(List.of("tensura"), ICE_FIRE_MONSTERS);
     /** More Ice and Fire bosses, added in 1.6.1 at the owner's request. */
     static final List<String> ICE_FIRE_MORE_BOSSES = List.of("iceandfire:hydra", "iceandfire:gorgon");
-    private static final List<String> BOSS_MOBS = join(ICE_FIRE_BOSSES, ICE_FIRE_MORE_BOSSES);
+    /**
+     * The four bosses of Bosses of Mass Destruction, added in 1.9.0 at the
+     * owner's request (ids read from BOMD 1.10.2 for 1.21.1).
+     */
+    static final List<String> BOMD_BOSSES = List.of("bosses_of_mass_destruction:lich", "bosses_of_mass_destruction:obsidilith",
+            "bosses_of_mass_destruction:gauntlet", "bosses_of_mass_destruction:void_blossom");
+    private static final List<String> BOSS_MOBS = join(join(ICE_FIRE_BOSSES, ICE_FIRE_MORE_BOSSES), BOMD_BOSSES);
 
     private static List<String> join(List<String> a, List<String> b) {
         List<String> out = new ArrayList<>(a);
@@ -64,6 +70,20 @@ public class Config {
     public List<String> alsoDropFrom = new ArrayList<>(ALSO_DROP_FROM);
     /** Extra bosses, by kind ("tensura:orc_disaster"): each always drops bossTokens, like the wither. */
     public List<String> bossMobs = new ArrayList<>(BOSS_MOBS);
+    /**
+     * Bosses that grow with the Tensura power (EP) of the players fighting
+     * them: a whole mod ("bosses_of_mass_destruction") or one kind. Empty
+     * for none. Does nothing on a server without Tensura.
+     */
+    public List<String> scaledBosses = new ArrayList<>(List.of("bosses_of_mass_destruction"));
+    /** A player at or under this EP meets those bosses as they ordinarily are. */
+    public double bossScalingStartEP = 10000;
+    /** For every doubling of EP past that, the boss gains this share of its health (0.5 is half as much again)... */
+    public double bossScalingHealth = 0.5;
+    /** ...and hits this share harder. */
+    public double bossScalingDamage = 0.25;
+    /** The most times its ordinary health or damage a boss can reach. */
+    public double bossScalingMost = 8;
     /**
      * Chance (0 to 1) that a Psycho Death Note really works: that the
      * player whose name was written is the one eaten, instead of the
@@ -107,7 +127,7 @@ public class Config {
         c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
         c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
         c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
-        c.configVersion = 8;
+        c.configVersion = 9;
         return c;
     }
 
@@ -121,11 +141,12 @@ public class Config {
      * dragons to bossMobs and its other hostile creatures the game files
      * as animals to alsoDropFrom. Version 7 (1.6.1) adds its hydra and
      * gorgon to bossMobs. Version 8 (1.7.0) puts the Psycho Death Note on
-     * sale for 3, at the end of the shop. What the host listed stays. Returns whether
-     * anything changed.
+     * sale for 3, at the end of the shop. Version 9 (1.9.0) adds the four
+     * bosses of Bosses of Mass Destruction to bossMobs. What the host
+     * listed stays. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 8) {
+        if (c.configVersion >= 9) {
             return false;
         }
         if (c.configVersion < 5) {
@@ -144,8 +165,11 @@ public class Config {
         if (c.configVersion < 7) {
             addMissing(c.bossMobs, ICE_FIRE_MORE_BOSSES);
         }
-        noteOnSale(c);
-        c.configVersion = 8;
+        if (c.configVersion < 8) {
+            noteOnSale(c);
+        }
+        addMissing(c.bossMobs, BOMD_BOSSES);
+        c.configVersion = 9;
         return true;
     }
 
@@ -224,6 +248,13 @@ public class Config {
         if (c.bossMobs == null) {
             c.bossMobs = new ArrayList<>();
         }
+        if (c.scaledBosses == null) {
+            c.scaledBosses = new ArrayList<>();
+        }
+        c.bossScalingStartEP = Math.max(1, c.bossScalingStartEP);
+        c.bossScalingHealth = Math.max(0, Math.min(100, c.bossScalingHealth));
+        c.bossScalingDamage = Math.max(0, Math.min(100, c.bossScalingDamage));
+        c.bossScalingMost = Math.max(1, Math.min(1000, c.bossScalingMost));
         c.deathPointsKept = Math.max(1, Math.min(Deaths.MOST, c.deathPointsKept));
         if (c.shopTitle == null || c.shopTitle.isBlank()) {
             c.shopTitle = "Psycho Shop";

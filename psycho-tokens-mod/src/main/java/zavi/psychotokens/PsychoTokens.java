@@ -94,6 +94,11 @@ public class PsychoTokens implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Summons::tick);
         ServerTickEvents.END_SERVER_TICK.register(DeathNote::tick);
         ServerTickEvents.END_SERVER_TICK.register(Invasions::tick);
+
+        // Bosses named in the settings grow with the Tensura power of whoever fights them.
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> BossScaling.track(entity));
+        ServerTickEvents.END_SERVER_TICK.register(BossScaling::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(BossScaling::stopAll);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Invasions::stopAll);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(DeathNote::stopAll);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Portals::closeAll);
