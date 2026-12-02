@@ -68,8 +68,8 @@ final class TensuraChecks {
         SlimeOnly.check(slime);
         check(skills.getSkill(TensuraHook.AURA_PRESSURE.get()).isEmpty() && skills.getSkill(TensuraHook.ENERGY_REGENERATION.get()).isEmpty(),
                 "a human does not keep a slime's skills");
-        check(slime.getAttribute(TensuraAttributes.AURA_REGENERATION_MULTIPLIER).getModifier(EnergyRegenerationSkill.MODIFIER) == null,
-                "and the regeneration bonus went with the skill");
+        TensuraStorages.getExistenceFrom(slime).setAura(0);
+        check(EnergyRegenerationSkill.second(slime) == 0 && TensuraStorages.getExistenceFrom(slime).getAura() == 0, "and Energy Regeneration gives them nothing");
 
         ServerPlayer human = player(ctx, "Humey", 2);
         check(RaceAPI.getRaceFrom(human).setRace(TensuraRaces.HUMAN.get(), false), "could not make the second test player human");
@@ -78,39 +78,53 @@ final class TensuraChecks {
         ctx.succeed();
     }
 
-    /** Energy Regeneration doubles both regenerations while on, triples them once mastered, and gives nothing while off. */
+    /** Energy Regeneration gives back a percentage of the maximum each second while on, twice that once mastered, never past the maximum. */
     static void regeneration(GameTestHelper ctx) {
         ServerPlayer slime = player(ctx, "Regen", 3);
         RaceAPI.getRaceFrom(slime).setRace(TensuraRaces.SLIME.get(), false);
-        double aura = slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER);
-        double magicule = slime.getAttributeValue(TensuraAttributes.MAGICULE_REGENERATION_MULTIPLIER);
         SlimeOnly.check(slime);
         ManasSkillInstance regen = SkillAPI.getSkillsFrom(slime).getSkill(TensuraHook.ENERGY_REGENERATION.get()).get();
-        check(regen.canBeToggled(slime), "it can be switched");
-        check(near(slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER), aura * 2), "aura comes back twice as fast: "
-                + slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER) + " from " + aura);
-        check(near(slime.getAttributeValue(TensuraAttributes.MAGICULE_REGENERATION_MULTIPLIER), magicule * 2), "magicules come back twice as fast: "
-                + slime.getAttributeValue(TensuraAttributes.MAGICULE_REGENERATION_MULTIPLIER) + " from " + magicule);
+        check(regen.canBeToggled(slime) && regen.isToggled(), "it is a switch, and starts on");
+        EnergyHelper.setMaxAura(slime, 2000);
+        EnergyHelper.setMaxMagicule(slime, 6000);
+        IExistence energy = TensuraStorages.getExistenceFrom(slime);
+        energy.setAura(100);
+        energy.setMagicule(100);
+        check(near(EnergyRegenerationSkill.second(slime), 100), "a second gives 5% of 2000 aura");
+        check(near(energy.getAura(), 200), "aura went from 100 to 200: " + energy.getAura());
+        check(near(energy.getMagicule(), 400), "magicules went up by 5% of 6000: " + energy.getMagicule());
+
+        energy.setAura(1950);
+        EnergyRegenerationSkill.second(slime);
+        check(energy.getAura() == 2000, "it stops at the maximum: " + energy.getAura());
+        energy.setAura(2500);
+        EnergyRegenerationSkill.second(slime);
+        check(energy.getAura() == 2500, "and leaves alone aura that is already over it: " + energy.getAura());
 
         regen.setToggled(false);
         regen.onToggleOff(slime);
-        check(near(slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER), aura)
-                && near(slime.getAttributeValue(TensuraAttributes.MAGICULE_REGENERATION_MULTIPLIER), magicule), "switched off, both are as they were");
-        regen.onTick(slime);
-        check(near(slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER), aura), "and stay so while it ticks switched off");
+        energy.setAura(100);
+        check(EnergyRegenerationSkill.second(slime) == 0 && energy.getAura() == 100, "switched off, it gives nothing");
 
         regen.setToggled(true);
         regen.onToggleOn(slime);
         regen.setMastery(regen.getMaxMastery());
-        regen.onTick(slime);
         check(regen.isMastered(slime), "mastered");
-        check(near(slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER), aura * 3), "mastered, aura comes back three times as fast: "
-                + slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER));
+        check(near(EnergyRegenerationSkill.second(slime), 200) && near(energy.getAura(), 300), "mastered, it gives 10%: " + energy.getAura());
 
-        // A death gives the player a fresh set of attributes: the next tick of the skill puts the bonus back.
-        slime.getAttribute(TensuraAttributes.AURA_REGENERATION_MULTIPLIER).removeModifier(EnergyRegenerationSkill.MODIFIER);
-        regen.onTick(slime);
-        check(near(slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER), aura * 3), "the bonus is put back if it is lost");
+        // It rests while its owner holds an Aura Pressure, so that skill's cost is really paid.
+        AuraVisual.show(slime, 3);
+        check(EnergyRegenerationSkill.second(slime) == 0 && near(energy.getAura(), 300), "nothing while an Aura Pressure is held");
+        AuraVisual.hide(slime.getUUID());
+        check(EnergyRegenerationSkill.second(slime) > 0, "and it carries on afterwards");
+
+        // What 1.0.0 left on a player (it doubled Tensura's regeneration multipliers) is taken off.
+        double before = slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER);
+        slime.getAttribute(TensuraAttributes.AURA_REGENERATION_MULTIPLIER).addOrReplacePermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                EnergyRegenerationSkill.OLD_MODIFIER, 1.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        check(slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER) > before, "the old bonus is on");
+        EnergyRegenerationSkill.second(slime);
+        check(near(slime.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER), before), "the old bonus is removed");
         ctx.succeed();
     }
 
@@ -131,45 +145,44 @@ final class TensuraChecks {
         IExistence energy = TensuraStorages.getExistenceFrom(slime);
         EnergyHelper.setMaxAura(slime, 10000);
         double max = EnergyHelper.getMaxAura(slime);
-        check(max == 10000, "the test slime has 10000 aura at most: " + max);
         energy.setAura(max);
         Config c = Config.get();
 
         check(pressure.canActivateSkill(slime, 0), "it can be used");
         pressure.onPressed(slime, 0, 0);
         double spent = 0;
-        for (int t = 0; t < 100; t++) {
+        for (int t = 0; t < 150; t++) {
             if (t % 20 == 0) {
-                spent += c.costAfter(t, max);
+                spent += c.costAfter(t);
             }
             check(pressure.onHeld(slime, t, 0), "held on at tick " + t + " with " + energy.getAura() + " aura");
         }
-        check(near(energy.getAura(), max - spent), "five seconds cost " + spent + " aura: had " + max + ", has " + energy.getAura());
-        check(spent > 5 * c.costAfter(0, max), "and each second cost more than the last");
+        check(near(energy.getAura(), max - spent), "the first seconds cost " + spent + " aura: had " + max + ", has " + energy.getAura());
+        check(spent > 8 * c.costAfter(0) && spent < 8 * 15, "a plain number that creeps up from 10 a second, whatever the maximum: " + spent);
         check(AuraVisual.showing(slime.getUUID()), "the aura is showing");
-        check(near(AuraVisual.radiusOf(slime.getUUID()), c.radiusAfter(96)), "at the size for 5 seconds held: " + AuraVisual.radiusOf(slime.getUUID()));
+        check(near(AuraVisual.radiusOf(slime.getUUID()), c.radiusAfter(148)), "at the size for 7 seconds held: " + AuraVisual.radiusOf(slime.getUUID()));
+        check(AuraVisual.radiusOf(slime.getUUID()) < 6, "which is still small: it grows slowly");
         double speed = zombie.getAttributeValue(Attributes.MOVEMENT_SPEED);
-        check(speed > 0 && speed < zombieSpeed * 0.5, "the zombie is slowed but not stopped: " + speed + " of " + zombieSpeed);
+        check(speed > zombieSpeed * 0.4 && speed < zombieSpeed * 0.7, "the zombie is at about half speed: " + speed + " of " + zombieSpeed);
 
-        energy.setAura(max);
-        for (int t = 100; t < 170; t++) {
+        for (int t = 150; t < 310; t++) {
             check(pressure.onHeld(slime, t, 0), "held on at tick " + t);
         }
-        check(zombie.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0, "after 8 seconds the zombie cannot move: " + zombie.getAttributeValue(Attributes.MOVEMENT_SPEED));
+        check(zombie.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0, "after 15 seconds the zombie cannot move: " + zombie.getAttributeValue(Attributes.MOVEMENT_SPEED));
         check(slime.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0, "the user can");
 
         // Out of aura: the next second is refused, and no aura is taken that was not there.
-        energy.setAura(c.costAfter(180, max) * 0.5);
-        for (int t = 170; t < 180; t++) {
+        energy.setAura(c.costAfter(320) * 0.5);
+        for (int t = 310; t < 320; t++) {
             check(pressure.onHeld(slime, t, 0), "still held at tick " + t);
         }
         double left = energy.getAura();
-        check(!pressure.onHeld(slime, 180, 0), "it ends when the aura cannot pay for another second");
+        check(!pressure.onHeld(slime, 320, 0), "it ends when the aura cannot pay for another second");
         check(energy.getAura() == left, "and takes none of what little aura was left: " + energy.getAura() + " of " + left);
         check(!AuraVisual.showing(slime.getUUID()), "running dry takes the aura away");
         check(pressure.onCoolDown(0), "and starts the wait before the next use");
         int wait = pressure.getCoolDown(0);
-        pressure.onRelease(slime, 180, 0, 0);
+        pressure.onRelease(slime, 320, 0, 0);
         check(pressure.getCoolDown(0) == wait, "letting go of the key afterwards changes nothing");
 
         // Let go while it is still going: the same ending.

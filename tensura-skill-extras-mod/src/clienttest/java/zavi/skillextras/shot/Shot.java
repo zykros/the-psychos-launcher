@@ -43,7 +43,7 @@ public class Shot implements ClientModInitializer {
                 Config c = Config.get();
                 AuraVisual.show(u, c.radiusAfter(held));
                 Pressure.apply(u, c.radiusAfter(held), c.slowAfter(held));
-                held++;
+                held += 3; // three times the real pace, to keep the run short
             }
         });
     }
@@ -76,7 +76,7 @@ public class Shot implements ClientModInitializer {
             case 100 -> held = 0;
             case 112 -> picture(client, "1-unleashed");
             case 160 -> server.execute(() -> stand(server, 16, 4, 6f));
-            case 200 -> picture(client, "2-growing-5s");
+            case 200 -> picture(client, "2-growing");
             case 205 -> server.execute(() -> stand(server, 30, 6, 0f));
             case 320 -> picture(client, "3-full-day");
             case 325 -> server.execute(() -> server.overworld().setDayTime(18000));
@@ -98,7 +98,7 @@ public class Shot implements ClientModInitializer {
     private void tensura(Minecraft client, MinecraftServer server) {
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);
         final int press = 120;
-        if (inWorld > press && inWorld <= press + 420 && (inWorld - press) % 20 == 0) {
+        if (inWorld > press && inWorld <= press + 1100 && (inWorld - press) % 40 == 0) {
             int second = (inWorld - press) / 20;
             server.execute(() -> TensuraShot.report(player, watched, second + "s"));
         }
@@ -115,11 +115,11 @@ public class Shot implements ClientModInitializer {
             case press - 10 -> picture(client, "tensura-0-slime");
             case press -> server.execute(() -> TensuraShot.press(player));
             case press + 30 -> picture(client, "tensura-1-unleashed");
-            case press + 100 -> picture(client, "tensura-2-after-5s");
-            case press + 200 -> picture(client, "tensura-3-after-10s");
-            case press + 300 -> server.execute(() -> TensuraShot.release(player));
-            case press + 340 -> picture(client, "tensura-4-released");
-            case press + 430 -> client.stop();
+            case press + 300 -> picture(client, "tensura-2-after-15s");
+            case press + 600 -> picture(client, "tensura-3-after-30s");
+            case press + 900 -> server.execute(() -> TensuraShot.release(player));
+            case press + 940 -> picture(client, "tensura-4-released");
+            case press + 1110 -> client.stop();
             default -> {}
         }
     }

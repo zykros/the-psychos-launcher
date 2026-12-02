@@ -31,12 +31,13 @@ final class TensuraShot {
         Skills skills = SkillAPI.getSkillsFrom(player);
         say("slime=" + set + " hasPressure=" + skills.getSkill(TensuraHook.AURA_PRESSURE.get()).isPresent()
                 + " hasRegen=" + skills.getSkill(TensuraHook.ENERGY_REGENERATION.get()).isPresent()
-                + " auraRegenMultiplier=" + player.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER)
-                + " magiculeRegenMultiplier=" + player.getAttributeValue(TensuraAttributes.MAGICULE_REGENERATION_MULTIPLIER));
+                + " auraRegenMultiplier=" + player.getAttributeValue(TensuraAttributes.AURA_REGENERATION_MULTIPLIER));
         TensuraStorages.getAbilityFrom(player).setAbilitySlot(0, TensuraHook.AURA_PRESSURE.get(), 0);
         TensuraStorages.getAbilityFrom(player).markDirty();
         EnergyHelper.setMaxAura(player, 400); // about what a young slime has
         TensuraStorages.getExistenceFrom(player).setAura(400);
+        EnergyHelper.setMaxMagicule(player, 400);
+        TensuraStorages.getExistenceFrom(player).setMagicule(40);
     }
 
     static void press(ServerPlayer player) {
@@ -53,6 +54,7 @@ final class TensuraShot {
 
     static void report(ServerPlayer player, LivingEntity watched, String when) {
         say(when + ": aura=" + Math.round(TensuraStorages.getExistenceFrom(player).getAura()) + "/" + Math.round(EnergyHelper.getMaxAura(player))
+                + " magicule=" + Math.round(TensuraStorages.getExistenceFrom(player).getMagicule()) + "/" + Math.round(EnergyHelper.getMaxMagicule(player))
                 + " radius=" + AuraVisual.radiusOf(player.getUUID()) + " showing=" + AuraVisual.showing(player.getUUID())
                 + " held=" + SkillAPI.getSkillsFrom(player).getHeldSkills().size()
                 + " cowSpeed=" + watched.getAttributeValue(Attributes.MOVEMENT_SPEED) + " ownSpeed=" + player.getAttributeValue(Attributes.MOVEMENT_SPEED));

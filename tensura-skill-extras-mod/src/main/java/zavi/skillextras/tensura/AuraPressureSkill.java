@@ -43,11 +43,11 @@ public class AuraPressureSkill extends Skill {
         return true;
     }
 
-    /** What the next second costs: a share of the user's whole aura that grows with the aura's size. */
+    /** What the next second costs: a plain amount of aura that grows with the aura's size. */
     @Override
     public double getAuraCost(LivingEntity entity, ManasSkillInstance instance, int mode) {
         int heldTicks = instance.getTag() == null ? 0 : instance.getTag().getInt(HELD);
-        double cost = Config.get().costAfter(heldTicks, EnergyHelper.getMaxAura(entity));
+        double cost = Config.get().costAfter(heldTicks);
         return instance.isMastered(entity) ? cost * 0.75 : cost;
     }
 

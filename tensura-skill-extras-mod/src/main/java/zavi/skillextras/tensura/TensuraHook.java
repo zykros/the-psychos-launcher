@@ -7,6 +7,8 @@ import io.github.manasmods.manascore.skill.impl.SkillRegistry;
 import io.github.manasmods.tensura.config.ability.AbilityConfig;
 import io.github.manasmods.tensura.config.ability.SkillConfig;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import zavi.skillextras.SkillExtras;
 
 import java.util.List;
@@ -32,7 +34,25 @@ public final class TensuraHook {
         ENERGY_REGENERATION = SkillRegistry.SKILLS.register(SkillExtras.id("energy_regeneration"), EnergyRegenerationSkill::new);
         AURA_PRESSURE = SkillRegistry.SKILLS.register(SkillExtras.id("aura_pressure"), AuraPressureSkill::new);
         ServerTickEvents.END_SERVER_TICK.register(SlimeOnly::tick);
+        ServerTickEvents.END_SERVER_TICK.register(TensuraHook::regenerate);
         SkillExtras.LOG.info("Tensura Skill Extras: Energy Regeneration and Aura Pressure are registered, for slimes only.");
+    }
+
+    private static boolean broken;
+
+    /** Once a second, Energy Regeneration gives every player who has it on their share back. */
+    private static void regenerate(MinecraftServer server) {
+        if (broken || server.getTickCount() % 20 != 0) {
+            return;
+        }
+        try {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                EnergyRegenerationSkill.second(player);
+            }
+        } catch (Throwable e) {
+            broken = true;
+            SkillExtras.LOG.error("Energy Regeneration does not work with this version of Tensura and is switched off.", e);
+        }
     }
 
     /** The skills of this mod, all of them for slimes only. */

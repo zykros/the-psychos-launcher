@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
-  "file": "tensura-skill-extras-1.0.0.jar",
-  "sha512": "2b6d5a000cb044fc2034fba4765cff417193c8859fe88e23a8b4a5b157fa74f17ca532d4153657f3102b5074c5c4d6ccc05f3a89f321d64187710f7d332e3af5",
-  "size": 802742,
+  "version": "1.1.0",
+  "file": "tensura-skill-extras-1.1.0.jar",
+  "sha512": "c40a6a44615af8d38863537729ceeb47c1bb46537b9b4c734d8d8b1c3884a566db97a1275e9cc17c4b89b49d38b74eb440ec4f54d627dcd1bce60092f1ecbf32",
+  "size": 803851,
   "minecraft": "1.21.1"
 }

@@ -68,24 +68,42 @@ public class SkillExtrasTests implements FabricGameTest {
     public void sums(GameTestHelper ctx) {
         Config c = new Config();
         check(c.radiusAfter(0) == 3.0, "starts at 3 blocks, was " + c.radiusAfter(0));
-        check(Math.abs(c.radiusAfter(100) - 7.5) < 1e-9, "half grown after 5 seconds, was " + c.radiusAfter(100));
-        check(c.radiusAfter(200) == 12.0 && c.radiusAfter(5000) == 12.0, "full size at 10 seconds and no bigger after");
-        check(c.slowAfter(0) == 0 && Math.abs(c.slowAfter(80) - 0.5) < 1e-9, "half speed after 4 seconds, was " + c.slowAfter(80));
-        check(c.slowAfter(160) == 1.0 && c.slowAfter(9999) == 1.0, "stopped at 8 seconds");
-        check(Math.abs(c.costAfter(0, 10000) - 100) < 1e-9, "1% of 10000 aura at the start, was " + c.costAfter(0, 10000));
-        check(Math.abs(c.costAfter(200, 10000) - 400) < 1e-9, "4% at full size, was " + c.costAfter(200, 10000));
-        check(c.costAfter(0, 350) == 25.0 && c.costAfter(200, 350) == 60.0 && c.costAfter(900, 350) == 60.0,
-                "a young slime pays the least there is, 25 growing to 60: " + c.costAfter(0, 350) + ", " + c.costAfter(200, 350));
-        check(c.costAfter(100, 350) > 20, "which is more than the 20 a second they can get back, so it is never free");
+        check(Math.abs(c.radiusAfter(300) - 7.5) < 1e-9, "half grown after 15 seconds, was " + c.radiusAfter(300));
+        check(c.radiusAfter(600) == 12.0 && c.radiusAfter(5000) == 12.0, "full size at 30 seconds and no bigger after");
+        check(c.slowAfter(0) == 0 && Math.abs(c.slowAfter(150) - 0.5) < 1e-9, "half speed after 7.5 seconds, was " + c.slowAfter(150));
+        check(c.slowAfter(300) == 1.0 && c.slowAfter(9999) == 1.0, "stopped at 15 seconds");
+        check(c.costAfter(0) == 10.0, "10 aura a second at the start, was " + c.costAfter(0));
+        check(Math.abs(c.costAfter(300) - 20) < 1e-9, "20 half grown, was " + c.costAfter(300));
+        check(c.costAfter(600) == 30.0 && c.costAfter(9000) == 30.0, "30 at full size and no more after, was " + c.costAfter(600));
         Config odd = new Config();
         odd.pressureStartRadius = -5;
         odd.pressureMaxRadius = 1000;
         odd.pressureGrowSeconds = 0;
-        odd.auraRegenBonus = Double.NaN;
+        odd.auraRegenPercent = Double.NaN;
         odd = tidy(odd);
-        check(odd.pressureStartRadius == 1 && odd.pressureMaxRadius == 64 && odd.pressureGrowSeconds == 0.5 && odd.auraRegenBonus == 0,
+        check(odd.pressureStartRadius == 1 && odd.pressureMaxRadius == 64 && odd.pressureGrowSeconds == 0.5 && odd.auraRegenPercent == 0,
                 "hand-edited nonsense is brought back within limits");
+        check(odd.configVersion == 2, "and the file is marked as the current version");
+        // A file written by 1.0.0 (no version in it): the old, faster pace gives way to the new one; other choices are kept.
+        Config old = read("{\"pressureGrowSeconds\": 10.0, \"pressureStopSeconds\": 8.0, \"pressureMaxRadius\": 20.0, \"auraRegenBonus\": 1.0}");
+        check(old.pressureGrowSeconds == 30.0 && old.pressureStopSeconds == 15.0, "a 1.0.0 file gets the slower pace: " + old.pressureGrowSeconds + ", " + old.pressureStopSeconds);
+        check(old.pressureMaxRadius == 20.0, "and keeps what else was set: " + old.pressureMaxRadius);
+        // A file from this version keeps the pace its owner chose.
+        Config mine = read("{\"configVersion\": 2, \"pressureGrowSeconds\": 12.0}");
+        check(mine.pressureGrowSeconds == 12.0, "a current file keeps its own pace: " + mine.pressureGrowSeconds);
         ctx.succeed();
+    }
+
+    private static Config read(String json) {
+        try {
+            java.nio.file.Path file = java.nio.file.Files.createTempFile("skillextras", ".json");
+            java.nio.file.Files.writeString(file, json);
+            Config read = Config.load(file);
+            java.nio.file.Files.deleteIfExists(file);
+            return read;
+        } catch (java.io.IOException e) {
+            throw new GameTestAssertException("could not read settings back: " + e);
+        }
     }
 
     private static Config tidy(Config c) {

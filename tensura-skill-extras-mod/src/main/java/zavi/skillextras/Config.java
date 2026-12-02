@@ -2,6 +2,7 @@ package zavi.skillextras;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -15,12 +16,20 @@ import java.nio.file.Path;
  * file is written with these defaults the first time the server starts.
  */
 public class Config {
+    /**
+     * Which version of the mod's settings this file was written for. 2 (mod 1.1.0) made Aura Pressure
+     * slower and its cost a plain number, and Energy Regeneration a percentage: a file from before that
+     * gets the new pace once, and its old cost and bonus settings are dropped.
+     */
+    public int configVersion = VERSION;
+    static final int VERSION = 2;
+
     // Energy Regeneration
-    /** How much faster aura comes back while the skill is on: 1.0 is "as much again" (twice as fast). */
-    public double auraRegenBonus = 1.0;
+    /** While the skill is on, this percentage of the slime's maximum aura comes back every second, on top of Tensura's own regeneration. */
+    public double auraRegenPercent = 5.0;
     /** The same for magicules. */
-    public double magiculeRegenBonus = 1.0;
-    /** Both bonuses are multiplied by this once the skill is mastered. */
+    public double magiculeRegenPercent = 5.0;
+    /** Both percentages are multiplied by this once the skill is mastered. */
     public double masteredRegenMultiplier = 2.0;
 
     // Aura Pressure
@@ -29,21 +38,13 @@ public class Config {
     /** How far it reaches once fully grown. */
     public double pressureMaxRadius = 12.0;
     /** How long the key must be held for the aura to grow to full size. */
-    public double pressureGrowSeconds = 10.0;
+    public double pressureGrowSeconds = 30.0;
     /** How long the key must be held before everything inside stands still. */
-    public double pressureStopSeconds = 8.0;
-    /** What it costs each second when just unleashed, as a percentage of the user's maximum aura. */
-    public double pressureCostPercentStart = 1.0;
-    /** What it costs each second at full size. */
-    public double pressureCostPercentFull = 4.0;
-    /**
-     * The least it costs each second, however small the user's aura: this much when just unleashed...
-     * (A young slime gets about 10 aura back every second by itself, 20 with Energy Regeneration on,
-     * so anything less than that would make the skill free for them.)
-     */
-    public double pressureCostMinimumStart = 25.0;
-    /** ...and this much at full size. */
-    public double pressureCostMinimumFull = 60.0;
+    public double pressureStopSeconds = 15.0;
+    /** How much aura it costs each second when just unleashed: a plain number, whatever the user's maximum. */
+    public double pressureCostStart = 10.0;
+    /** How much it costs each second at full size. */
+    public double pressureCostFull = 30.0;
     /** How long before it can be used again after letting go. */
     public double pressureCooldownSeconds = 10.0;
     /** The same, once the skill is mastered. */
@@ -68,7 +69,16 @@ public class Config {
         Config config = new Config();
         try {
             if (Files.exists(file)) {
-                Config read = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), Config.class);
+                JsonObject json = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), JsonObject.class);
+                if (json != null && (!json.has("configVersion") || json.get("configVersion").getAsInt() < 2)) {
+                    // Written by 1.0.0: its pace was found too fast, so the new one replaces it.
+                    json.remove("pressureGrowSeconds");
+                    json.remove("pressureStopSeconds");
+                }
+                if (json != null) {
+                    json.addProperty("configVersion", VERSION);
+                }
+                Config read = GSON.fromJson(json, Config.class);
                 if (read != null) {
                     config = read;
                 }
@@ -90,17 +100,16 @@ public class Config {
 
     /** Keeps hand-edited numbers within what the skills can work with. */
     Config tidied() {
-        auraRegenBonus = clamp(auraRegenBonus, 0, 100);
-        magiculeRegenBonus = clamp(magiculeRegenBonus, 0, 100);
+        configVersion = VERSION;
+        auraRegenPercent = clamp(auraRegenPercent, 0, 100);
+        magiculeRegenPercent = clamp(magiculeRegenPercent, 0, 100);
         masteredRegenMultiplier = clamp(masteredRegenMultiplier, 1, 100);
         pressureStartRadius = clamp(pressureStartRadius, 1, 64);
         pressureMaxRadius = clamp(pressureMaxRadius, pressureStartRadius, 64);
         pressureGrowSeconds = clamp(pressureGrowSeconds, 0.5, 600);
         pressureStopSeconds = clamp(pressureStopSeconds, 0.5, 600);
-        pressureCostPercentStart = clamp(pressureCostPercentStart, 0, 100);
-        pressureCostPercentFull = clamp(pressureCostPercentFull, 0, 100);
-        pressureCostMinimumStart = clamp(pressureCostMinimumStart, 0, 1e9);
-        pressureCostMinimumFull = clamp(pressureCostMinimumFull, 0, 1e9);
+        pressureCostStart = clamp(pressureCostStart, 0, 1e9);
+        pressureCostFull = clamp(pressureCostFull, 0, 1e9);
         pressureCooldownSeconds = clamp(pressureCooldownSeconds, 0, 3600);
         pressureCooldownSecondsMastered = clamp(pressureCooldownSecondsMastered, 0, 3600);
         return this;
@@ -121,11 +130,9 @@ public class Config {
         return Math.min(1.0, heldTicks / (pressureStopSeconds * 20.0));
     }
 
-    /** What a second of it costs by then, for someone with this much aura at most. */
-    public double costAfter(int heldTicks, double maxAura) {
+    /** What a second of it costs by then, in aura. */
+    public double costAfter(int heldTicks) {
         double grown = Math.min(1.0, heldTicks / (pressureGrowSeconds * 20.0));
-        double percent = pressureCostPercentStart + (pressureCostPercentFull - pressureCostPercentStart) * grown;
-        double least = pressureCostMinimumStart + (pressureCostMinimumFull - pressureCostMinimumStart) * grown;
-        return Math.max(least, maxAura * percent / 100.0);
+        return pressureCostStart + (pressureCostFull - pressureCostStart) * grown;
     }
 }
