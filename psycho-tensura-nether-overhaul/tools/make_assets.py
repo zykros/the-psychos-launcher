@@ -284,7 +284,7 @@ def cut_out(name, size=64):
     small.putalpha(alpha)
     return small
 
-for name in ('demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart', 'abyssal_blade'):
+for name in ('demonite', 'demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart', 'abyssal_blade'):
     save(cut_out(name), A + 'textures/item/%s.png' % name)
 
 # ---- blocks: drawings of the surface, brought down to 64 pixels ----
@@ -295,7 +295,7 @@ save(tile('demon_altar_side'), A + 'textures/block/demon_altar_side.png')
 save(tile('demon_altar_top'), A + 'textures/block/demon_altar_top.png')
 save(Image.eval(tile('demon_altar_side').convert('RGB'), lambda v: v * 2 // 3).convert('RGBA'), A + 'textures/block/demon_altar_bottom.png')
 save(tile('aura_crystal'), A + 'textures/block/aura_crystal.png')
-STONES = ('abyss_stone', 'abyss_bricks', 'abyss_tiles', 'demon_lantern', 'quest_board', 'plaster', 'magic_ore', 'aura_moss', 'ember_stone', 'grave_soil', 'spirit_crystal')
+STONES = ('abyss_stone', 'abyss_bricks', 'abyss_tiles', 'demon_lantern', 'quest_board', 'plaster', 'demonite_ore', 'aura_moss', 'ember_stone', 'grave_soil', 'spirit_crystal')
 PLANTS = ('soulbloom', 'emberthorn', 'abyss_grass')
 for name in STONES:
     save(tile(name), A + 'textures/block/%s.png' % name)
@@ -369,7 +369,7 @@ RANKS = [('imp', 'Imp'), ('shade', 'Shade'), ('lesser_demon', 'Lesser Demon'), (
          ('primordial_violet', 'Violet Primordial'), ('primordial_verdant', 'Verdant Primordial'), ('primordial_azure', 'Azure Primordial'),
          ('primordial_amber', 'Amber Primordial'), ('primordial_pearl', 'Pearl Primordial'), ('primordial_onyx', 'Onyx Primordial'),
          ('primordial_crimson', 'Crimson Primordial'), ('abyssal_primordial', 'Abyssal Primordial')]
-for name in ('demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart'):
+for name in ('demonite', 'demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart'):
     put(A + 'models/item/%s.json' % name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':item/' + name}})
 put(A + 'models/item/abyssal_blade.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + ':item/abyssal_blade'}})
 for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon']:
@@ -395,7 +395,7 @@ lang = {'itemGroup.psycho_nether': 'Psycho Nether',
         'block.psycho_nether.demon_altar': 'Demon Altar', 'block.psycho_nether.aura_crystal': 'Aura Crystal',
         'biome.psycho_nether.abyssal_wastes': 'Abyssal Wastes', 'biome.psycho_nether.aura_hollows': 'Aura Hollows',
         'biome.psycho_nether.fallen_boneyard': 'Boneyard of the Fallen'}
-lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.guard_spawn_egg': 'Capital Guard Spawn Egg', 'block.psycho_nether.quest_board': 'Quest Board', 'block.psycho_nether.plaster': 'Timbered Plaster', 'block.psycho_nether.magic_ore': 'Magic Ore', 'block.psycho_nether.aura_moss': 'Aura Moss',
+lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.guard_spawn_egg': 'Capital Guard Spawn Egg', 'block.psycho_nether.quest_board': 'Quest Board', 'block.psycho_nether.plaster': 'Timbered Plaster', 'block.psycho_nether.demonite_ore': 'Demonite Ore', 'item.psycho_nether.demonite': 'Demonite', 'block.psycho_nether.aura_moss': 'Aura Moss',
         'block.psycho_nether.ember_stone': 'Ember Stone', 'block.psycho_nether.grave_soil': 'Grave Soil', 'block.psycho_nether.spirit_crystal': 'Spirit Crystal',
         'block.psycho_nether.abyss_grass': 'Abyss Grass',
              'entity.psycho_nether.citizen': 'Citizen of the Capital', 'item.psycho_nether.citizen_spawn_egg': 'Citizen Spawn Egg',
@@ -452,13 +452,20 @@ for rid, pools in drops.items():
     put(D + 'loot_table/entities/%s.json' % rid, table('minecraft:entity', *pools))
 put(D + 'loot_table/blocks/aura_crystal.json', table('minecraft:block', (1, [entry(NS + ':aura_crystal')])))
 for name in STONES + PLANTS:
-    if name == 'magic_ore':
-        continue   # (what it drops is decided in code: see MagicOreBlock)
+    if name == 'demonite_ore':   # the ore gives demonite (more with Fortune), or itself to a silk-touch tool
+        silk = {'condition': 'minecraft:match_tool', 'predicate': {'predicates': {'minecraft:enchantments': [{'enchantments': 'minecraft:silk_touch', 'levels': {'min': 1}}]}}}
+        put(D + 'loot_table/blocks/demonite_ore.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:alternatives', 'children': [
+            {'type': 'minecraft:item', 'name': NS + ':demonite_ore', 'conditions': [silk]},
+            {'type': 'minecraft:item', 'name': NS + ':demonite', 'functions': [
+                {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}},
+                {'function': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:ore_drops'},
+                {'function': 'minecraft:explosion_decay'}]}]}]}]})
+        continue
     put(D + 'loot_table/blocks/%s.json' % name, table('minecraft:block', (1, [entry(NS + ':' + name)])))
 put(R + 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + ':aura_crystal'] + [NS + ':' + n for n in STONES if n not in ('aura_moss', 'grave_soil')]})
 put(R + 'data/minecraft/tags/block/mineable/shovel.json', {'replace': False, 'values': [NS + ':grave_soil']})
 put(R + 'data/minecraft/tags/block/mineable/hoe.json', {'replace': False, 'values': [NS + ':aura_moss']})
-put(R + 'data/minecraft/tags/block/needs_iron_tool.json', {'replace': False, 'values': [NS + ':magic_ore']})
+put(R + 'data/minecraft/tags/block/needs_iron_tool.json', {'replace': False, 'values': [NS + ':demonite_ore']})
 common = [entry('minecraft:gold_ingot', 1, 5, 10), entry('minecraft:gold_nugget', 4, 16, 10), entry('minecraft:quartz', 3, 9, 8), entry(H, 1, 3, 10),
           entry('minecraft:blaze_rod', 1, 3, 6), entry('minecraft:ender_pearl', 1, 3, 5), entry('minecraft:obsidian', 2, 6, 6),
           entry('minecraft:crying_obsidian', 1, 4, 5), entry('minecraft:golden_apple', 1, 1, 3), entry('minecraft:diamond', 1, 3, 4),
@@ -525,11 +532,11 @@ for flower in PLANTS:
             {'type': 'minecraft:matching_blocks', 'blocks': 'minecraft:air'}, {'type': 'minecraft:would_survive', 'state': {'Name': NS + ':' + flower}}]}}]}}})
     placed(flower + '_patch', NS + ':' + flower + '_patch', 16)
 placed('abyss_blobs', NS + ':abyss_blobs', 30)
-# Magic ore: veins in netherrack and in abyss stone, through the whole height of every Nether biome.
-put(W + 'configured_feature/ore_magic.json', {'type': 'minecraft:ore', 'config': {'size': 7, 'discard_chance_on_air_exposure': 0.0, 'targets': [
-    {'target': {'predicate_type': 'minecraft:block_match', 'block': 'minecraft:netherrack'}, 'state': {'Name': NS + ':magic_ore'}},
-    {'target': {'predicate_type': 'minecraft:block_match', 'block': NS + ':abyss_stone'}, 'state': {'Name': NS + ':magic_ore'}}]}})
-placed('ore_magic', NS + ':ore_magic', 14)
+# Demonite ore: veins in netherrack and in abyss stone, through the whole height of every Nether biome.
+put(W + 'configured_feature/ore_demonite.json', {'type': 'minecraft:ore', 'config': {'size': 7, 'discard_chance_on_air_exposure': 0.0, 'targets': [
+    {'target': {'predicate_type': 'minecraft:block_match', 'block': 'minecraft:netherrack'}, 'state': {'Name': NS + ':demonite_ore'}},
+    {'target': {'predicate_type': 'minecraft:block_match', 'block': NS + ':abyss_stone'}, 'state': {'Name': NS + ':demonite_ore'}}]}})
+placed('ore_demonite', NS + ':ore_demonite', 14)
 placed('obsidian_blobs', NS + ':obsidian_blobs', 24)
 placed('soul_blobs', NS + ':soul_blobs', 50)
 placed('bone_blobs', NS + ':bone_blobs', 16)

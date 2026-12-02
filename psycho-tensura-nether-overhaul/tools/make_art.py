@@ -65,6 +65,7 @@ DEMONS = {  # name: (background, what it is)
 ICON = ('A single video game inventory item icon in clean bold pixel-art style, viewed straight on, centred, filling most of the picture, '
         'thick dark outline, no text, no border, no shadow. Background: one flat solid green colour. The item: %s')
 ITEMS = {
+    'demonite': 'a demonite shard: one jagged dark crimson-red crystal shard with a glowing red heart and a black base',
     'demon_horn': 'a single curved demon horn, bone-white at the sharp tip shading to dark crimson at the broken base',
     'demon_core': 'a demon core: a dark crimson crystal orb with a glowing red-orange heart inside and thin black cracks, faint red aura',
     'primordial_heart': 'a primordial heart: a dark violet anatomical-style crystal heart with glowing light-blue veins and a soft blue-violet aura',
@@ -85,7 +86,7 @@ BLOCKS = {
     'abyss_bricks': 'neat large bricks of dark violet-black stone with thin lighter mortar lines, a few bricks faintly glowing purple at the edges',
     'abyss_tiles': 'polished square floor tiles of dark violet stone, four tiles in a two by two grid with thin gold inlay lines between them',
     # 1.8.0: more blocks of the mod's own, for the land itself.
-    'magic_ore': ROCK + ', set with several bright glowing cyan-blue magic ore crystals, luminous',
+    'demonite_ore': ROCK + ', set with several jagged dark crimson-red crystals with glowing red hearts, like shards of demon stone',
     'aura_moss': 'a thick carpet of softly glowing violet-magenta moss with tiny bright pink motes of light, soft and even',
     'ember_stone': 'dark charcoal-black rock in rounded cel-painted chunks with thin glowing orange ember cracks and a few bright sparks',
     'grave_soil': 'pale ashen grey-lavender soil scattered with small white bone fragments and tiny skull shapes',

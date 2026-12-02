@@ -10,7 +10,7 @@
           "block": "minecraft:netherrack"
         },
         "state": {
-          "Name": "psycho_nether:magic_ore"
+          "Name": "psycho_nether:demonite_ore"
         }
       },
       {
@@ -19,7 +19,7 @@
           "block": "psycho_nether:abyss_stone"
         },
         "state": {
-          "Name": "psycho_nether:magic_ore"
+          "Name": "psycho_nether:demonite_ore"
         }
       }
     ]

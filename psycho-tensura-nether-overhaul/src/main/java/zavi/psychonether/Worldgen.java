@@ -88,9 +88,9 @@ public final class Worldgen {
         // Floating islands hang in the open caverns of every Nether biome.
         BiomeModifications.addFeature(elsewhere, GenerationStep.Feature.UNDERGROUND_DECORATION,
                 RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("floating_islands")));
-        // Magic ore runs through the rock of the whole Nether.
+        // Demonite ore runs through the rock of the whole Nether.
         BiomeModifications.addFeature(BiomeSelectors.foundInTheNether(), GenerationStep.Feature.UNDERGROUND_ORES,
-                RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("ore_magic")));
+                RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("ore_demonite")));
     }
 
     // ---- small helpers ----
@@ -1085,7 +1085,7 @@ public final class Worldgen {
                         BlockPos p = at.add(dx, dy, dz);
                         int h = hash(p.getX(), p.getY(), p.getZ()) % 10;
                         BlockState state = dy == 0 ? (h < 5 ? PsychoNether.AURA_MOSS : h < 8 ? PsychoNether.ABYSS_STONE : Blocks.SOUL_SOIL).getDefaultState()
-                                : (h < 4 ? PsychoNether.ABYSS_STONE : h < 7 ? Blocks.BLACKSTONE : h < 9 ? Blocks.BASALT : PsychoNether.MAGIC_ORE).getDefaultState();
+                                : (h < 4 ? PsychoNether.ABYSS_STONE : h < 7 ? Blocks.BLACKSTONE : h < 9 ? Blocks.BASALT : PsychoNether.DEMONITE_ORE).getDefaultState();
                         world.setBlockState(p, state, 2);
                     }
                 }
@@ -1187,7 +1187,7 @@ public final class Worldgen {
                 if (top) {
                     return (roll < 55 ? PsychoNether.AURA_MOSS : roll < 80 ? PsychoNether.ABYSS_STONE : roll < 88 ? Blocks.CRYING_OBSIDIAN : roll < 94 ? PsychoNether.AURA_CRYSTAL : PsychoNether.SPIRIT_CRYSTAL).getDefaultState();
                 }
-                return (roll < 75 ? PsychoNether.ABYSS_STONE : roll < 88 ? Blocks.OBSIDIAN : PsychoNether.MAGIC_ORE).getDefaultState();
+                return (roll < 75 ? PsychoNether.ABYSS_STONE : roll < 88 ? Blocks.OBSIDIAN : PsychoNether.DEMONITE_ORE).getDefaultState();
             }
             if (biome == FALLEN_BONEYARD) {   // the ash and bone of a graveyard
                 return (roll < 45 ? PsychoNether.GRAVE_SOIL : roll < 68 ? Blocks.SOUL_SOIL : roll < 84 ? Blocks.SOUL_SAND : roll < 94 ? Blocks.BONE_BLOCK : Blocks.NETHERRACK).getDefaultState();

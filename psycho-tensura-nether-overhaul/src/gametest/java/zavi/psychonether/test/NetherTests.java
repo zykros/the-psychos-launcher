@@ -315,16 +315,24 @@ public class NetherTests implements FabricGameTest {
         }));
     }
 
-    // Magic ore, mined: something useful falls out of it (amethyst here, where there is no Tensura), and it grows nowhere it should not.
+    // Demonite ore, mined: demonite falls out of it, and a silk-touch tool takes the ore itself; the merchant buys demonite for horns.
     @GameTest(templateName = EMPTY_STRUCTURE)
-    public void magicOreGivesShards(TestContext ctx) {
+    public void demoniteOreGivesDemonite(TestContext ctx) {
         named(() -> {
             BlockPos at = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
-            ctx.getWorld().setBlockState(at, PsychoNether.MAGIC_ORE.getDefaultState());
-            var drops = net.minecraft.block.Block.getDroppedStacks(PsychoNether.MAGIC_ORE.getDefaultState(), ctx.getWorld(), at, null, null, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE));
-            check(drops.size() == 1 && drops.get(0).isOf(net.minecraft.item.Items.AMETHYST_SHARD) && drops.get(0).getCount() >= 1 && drops.get(0).getCount() <= 3,
-                    "magic ore should give one to three shards, not " + drops);
-            ctx.getWorld().setBlockState(at, Blocks.AIR.getDefaultState());
+            var ore = PsychoNether.DEMONITE_ORE.getDefaultState();
+            var drops = net.minecraft.block.Block.getDroppedStacks(ore, ctx.getWorld(), at, null, null, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE));
+            check(drops.size() == 1 && drops.get(0).isOf(PsychoNether.DEMONITE) && drops.get(0).getCount() >= 1 && drops.get(0).getCount() <= 3,
+                    "demonite ore should give one to three demonite, not " + drops);
+            var silk = new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE);
+            silk.addEnchantment(ctx.getWorld().getRegistryManager().get(RegistryKeys.ENCHANTMENT).entryOf(net.minecraft.enchantment.Enchantments.SILK_TOUCH), 1);
+            var whole = net.minecraft.block.Block.getDroppedStacks(ore, ctx.getWorld(), at, null, null, silk);
+            check(whole.size() == 1 && whole.get(0).isOf(PsychoNether.DEMONITE_ORE.asItem()), "a silk-touch tool should take the ore itself, not " + whole);
+            var merchant = ctx.spawnMob(PsychoNether.CITIZEN, 2, 2, 2);
+            merchant.setJob(1);
+            check(merchant.getOffers().stream().anyMatch(o -> o.getOriginalFirstBuyItem().isOf(PsychoNether.DEMONITE) && o.getOriginalFirstBuyItem().getCount() == 4 && o.getSellItem().isOf(PsychoNether.DEMON_HORN)),
+                    "a merchant should give a Demon Horn for four demonite");
+            merchant.discard();
             check(PsychoNether.ABYSS_GRASS.getDefaultState().canPlaceAt(ctx.getWorld(), at) == ctx.getWorld().getBlockState(at.down()).isOf(PsychoNether.AURA_MOSS), "abyss grass does not grow on ordinary ground");
             ctx.getWorld().setBlockState(at.down(), PsychoNether.AURA_MOSS.getDefaultState());
             check(PsychoNether.ABYSS_GRASS.getDefaultState().canPlaceAt(ctx.getWorld(), at), "abyss grass grows on aura moss");

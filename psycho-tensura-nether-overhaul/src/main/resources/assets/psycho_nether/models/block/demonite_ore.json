@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "psycho_nether:block/magic_ore"
+    "all": "psycho_nether:block/demonite_ore"
   }
 }
