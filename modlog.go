@@ -193,7 +193,7 @@ func chunk(head, lang string, lines []string) []string {
 // mods are in the middle of being changed, it does nothing.
 func (a *App) postModChanges() {
 	a.mu.Lock()
-	c, hook, busy := a.set.Host, a.set.Webhooks["mods"], a.job.Running
+	c, hook, busy := a.set.Host, a.liveHook("mods"), a.job.Running
 	a.mu.Unlock()
 	if hook == "" || busy || c.GameDir == "" || c.ID == "" {
 		return

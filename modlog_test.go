@@ -135,3 +135,33 @@ func TestRealModCheck(t *testing.T) {
 		t.Logf("  %s", p.Text)
 	}
 }
+
+// A kind of news that is switched off, or Discord switched off as a whole,
+// sends nothing; the webhook stays saved and works again when switched on.
+func TestDiscordSwitches(t *testing.T) {
+	a := &App{}
+	a.set.Webhooks = map[string]string{"chat": "C", "deaths": "D", "mods": "M"}
+	want := func(kind, hook string) {
+		t.Helper()
+		if got := a.liveHook(kind); got != hook {
+			t.Errorf("%s goes to %q, want %q", kind, got, hook)
+		}
+	}
+	want("chat", "C")
+	want("status", "C") // no channel of its own: the chat channel
+	a.set.WebhooksOff = map[string]bool{"chat": true, "deaths": true}
+	want("chat", "")
+	want("deaths", "")
+	want("status", "C") // its own switch is still on
+	want("mods", "M")
+	a.set.WebhooksOff = map[string]bool{"status": true}
+	want("status", "")
+	want("chat", "C")
+	a.set.WebhooksOff, a.set.DiscordOff = nil, true
+	for _, k := range discordKinds {
+		want(k, "")
+	}
+	if a.set.Webhooks["deaths"] != "D" {
+		t.Error("switching off forgot a webhook")
+	}
+}

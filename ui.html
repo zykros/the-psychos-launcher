@@ -157,10 +157,28 @@
   .player .acts select.tp { width: 132px; padding: 5px 28px 5px 11px; font-size: 13px; font-weight: 600; }
   .player .acts button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .chip.warnc { color: var(--warn); border-color: rgba(255, 190, 80, .4); } .chip.badc { color: var(--bad); border-color: var(--bad); }
-  .hookrow { padding: 10px 0; border-top: 1px solid var(--line); }
-  .hookrow:first-child { border-top: 0; }
-  .hookhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-  .hookrow .row { margin-top: 6px; }
+  .hookrow { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); margin-bottom: 6px; }
+  .hookrow.off, #hooks.alloff .hookrow { background: none; }
+  .hookrow.off .hookhead b, #hooks.alloff .hookhead b { color: var(--dim); }
+  .hookhead { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; }
+  .hookhead b { font-size: 15px; }
+  .hookhead .chip { margin-left: auto; white-space: normal; }
+  .hookrow .what { margin: 2px 0 0 52px; }
+  .hookrow .row { margin: 8px 0 0 52px; }
+  .hookrow .row button { padding: 5px 11px; font-size: 13px; }
+  @media (max-width: 480px) { .hookrow .row button.ghost { padding: 5px 7px; } }
+  .hookrow .row input { padding: 7px 10px; }
+  .hookrow .msg { margin-left: 52px; }
+  @media (max-width: 480px) { .hookrow .what, .hookrow .row, .hookrow .msg { margin-left: 0; } }
+  /* an on/off switch */
+  input.switch { appearance: none; -webkit-appearance: none; width: 42px; height: 24px; border-radius: 999px; background: var(--bg);
+    border: 1px solid var(--line); position: relative; cursor: pointer; flex: none; margin: 0 8px 0 0; vertical-align: middle; transition: background .15s, border-color .15s; }
+  input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--dim); transition: transform .15s, background .15s; }
+  input.switch:checked { background: rgba(182, 255, 60, .18); border-color: var(--lime); }
+  input.switch:checked::after { transform: translateX(18px); background: var(--lime); }
+  input.switch:disabled { opacity: .4; cursor: default; }
+  @media (prefers-reduced-motion: reduce) { input.switch, input.switch::after { transition: none; } }
+  @media (max-width: 480px) { .subtabs { display: flex; } .subtabs button { flex: 1 1 auto; padding: 6px 8px; font-size: 13.5px; white-space: nowrap; } }
   textarea { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 13px; }
   .modsearch { display: flex; gap: 8px; margin-top: 8px; }
   .modsearch input { flex: 1; min-width: 0; }
@@ -514,6 +532,37 @@
       <button id="sub-main" class="on">Server</button>
       <button id="sub-players">Players</button>
       <button id="sub-config">Mod settings</button>
+      <button id="sub-discord">Discord</button>
+    </div>
+
+    <div id="srv-discord" hidden>
+    <section class="card">
+      <h2 style="flex-wrap:wrap">Discord <span class="pill" id="dc-pill" style="margin-right:auto;white-space:nowrap">Off</span>
+        <label class="small" style="font-weight:600;white-space:nowrap"><input type="checkbox" class="switch" id="dc-on">Send to Discord</label></h2>
+      <p class="dim small" style="margin:0 0 4px">Sends your server's news to Discord channels. Each kind of news has a switch: turn one off
+        to pause it, and its channel stays saved for when you turn it back on. The switch above pauses everything at once.</p>
+      <details>
+        <summary>How to connect a channel</summary>
+        <div class="inner dim small" style="padding-top:4px">
+          In Discord, on the channel you want: <b>Edit channel → Integrations → Webhooks → New Webhook → Copy Webhook URL</b>, then
+          paste it in the matching box below and press Save. A kind with no channel of its own goes to the Chat channel (commands and
+          the mod list are only sent to a channel chosen for them). Treat the addresses like passwords: anyone who has one can post
+          to that channel. The launcher never shows a saved address again.
+        </div>
+      </details>
+      <div class="msg" id="dc-msg" hidden></div>
+      <div id="hooks" style="margin-top:8px"></div>
+      <details style="margin-top:10px">
+        <summary>Paste several addresses at once</summary>
+        <div class="inner">
+          <p class="dim small" style="margin:0 0 6px">One per line, each with what it is for, for example
+            <code>Deaths: https://discord.com/api/webhooks/…</code>. Recognised: server status, chat, commands, achievements, deaths, mods.</p>
+          <textarea id="hooks-list" rows="5" spellcheck="false" autocomplete="off" aria-label="List of webhook addresses" style="width:100%;resize:vertical"></textarea>
+          <div class="row" style="margin-top:8px"><button id="hooks-list-save">Save all</button></div>
+          <div class="msg" id="hooks-list-msg" hidden></div>
+        </div>
+      </details>
+    </section>
     </div>
 
     <div id="srv-config" hidden>
@@ -626,24 +675,6 @@
           <p class="dim small" style="margin:6px 0 0">Saved with the <b>Save</b> button below. The server reads these when it starts, so restart it after changing them.</p>
         </div>
       </details>
-      <div class="extra" style="margin:4px 0 14px">
-        <div class="extra-head"><b>Discord</b></div>
-        <p class="dim small">Send the server's news to Discord, each kind to a channel of its own. For each channel, in Discord:
-          channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, then paste it in the matching box. A kind
-          left empty goes to the Chat channel (commands are only sent if they have a channel). Treat the addresses like
-          passwords: anyone who has one can post to that channel.</p>
-        <div id="hooks"></div>
-        <details style="margin-top:10px">
-          <summary>Paste several at once</summary>
-          <div class="inner">
-            <p class="dim small" style="margin:0 0 6px">One per line, each with what it is for, for example
-              <code>Deaths: https://discord.com/api/webhooks/…</code>. Recognised: server status, chat, commands, achievements, deaths, mods.</p>
-            <textarea id="hooks-list" rows="5" spellcheck="false" autocomplete="off" aria-label="List of webhook addresses" style="width:100%;resize:vertical"></textarea>
-            <div class="row" style="margin-top:8px"><button id="hooks-list-save">Save all</button></div>
-            <div class="msg" id="hooks-list-msg" hidden></div>
-          </div>
-        </details>
-      </div>
       <label class="field"><span>Server address override (optional). Leave empty and friends' multiplayer list gets your public IP and server port automatically.</span>
         <input type="text" id="srv-address" placeholder="Only if the server is somewhere else, e.g. play.example.com" autocomplete="off" spellcheck="false"></label>
       <label class="field" style="max-width:260px"><span id="srv-mem-label">Memory (GB)</span>
@@ -1294,65 +1325,96 @@ const hookKinds = [
   ['deaths', 'Deaths', 'Who died and how'],
   ['mods', 'Mod list', "What was added, removed or updated every time your pack's mods change. The full list is posted once at the start, and again whenever you press Post full list"],
 ];
+const hookEditing = {}; // kinds whose address box is open to replace a saved one
 for (const [kind, title, what] of hookKinds) {
-  const state_ = el('span', { className: 'dim small', id: 'hk-state-' + kind });
+  const on = el('input', { type: 'checkbox', className: 'switch', id: 'hk-on-' + kind, ariaLabel: 'Send ' + title.toLowerCase() + ' to Discord' });
+  const state_ = el('span', { className: 'chip', id: 'hk-state-' + kind });
   const input = el('input', { type: 'password', id: 'hk-in-' + kind, placeholder: 'Paste the webhook address', autocomplete: 'off', spellcheck: false, ariaLabel: 'Discord webhook address for ' + title.toLowerCase() });
-  input.style.flex = '1 1 220px'; input.style.minWidth = '0';
-  const save = el('button', { textContent: 'Save' }), test = el('button', { className: 'ghost', textContent: 'Send test', id: 'hk-test-' + kind });
-  const clear = el('button', { className: 'ghost', textContent: 'Remove', id: 'hk-clear-' + kind, hidden: true });
-  const msg = el('div', { className: 'msg', id: 'hk-msg-' + kind, hidden: true });
+  input.style.flex = '1 1 200px'; input.style.minWidth = '0';
+  const save = el('button', { textContent: 'Save' }), cancel = el('button', { className: 'ghost', textContent: 'Cancel', id: 'hk-cancel-' + kind });
+  const test = el('button', { textContent: 'Send test', id: 'hk-test-' + kind }), change = el('button', { className: 'ghost', textContent: 'Change channel' });
+  const clear = el('button', { className: 'ghost', textContent: 'Remove' });
+  const msg = el('div', { className: 'msg small', id: 'hk-msg-' + kind, hidden: true });
+  on.onchange = async () => {
+    try { await api('server/discord-toggle', { kind, on: on.checked }); show(msg, on.checked ? 'On.' : 'Paused. The channel stays saved.', 'good'); }
+    catch (e) { show(msg, e.message, 'bad'); }
+    refresh();
+  };
   save.onclick = async () => {
     const hook = input.value.trim();
     if (!hook) { show(msg, 'Paste the webhook address first.', 'bad'); return; }
-    try { await api('server/discord', { webhook: hook, kind }); input.value = ''; show(msg, 'Saved. Press Send test to check it.', 'good'); }
+    try { await api('server/discord', { webhook: hook, kind }); input.value = ''; hookEditing[kind] = false; show(msg, 'Saved. Press Send test to check it.', 'good'); }
     catch (e) { show(msg, e.message, 'bad'); }
     refresh();
   };
   input.onkeydown = e => { if (e.key === 'Enter') save.click(); };
+  change.onclick = () => { hookEditing[kind] = true; show(msg, ''); renderDiscord(); input.focus(); };
+  cancel.onclick = () => { hookEditing[kind] = false; input.value = ''; show(msg, ''); renderDiscord(); };
   test.onclick = async () => {
     test.disabled = true;
     try { await api('server/discord-test', { kind }); show(msg, 'Test message sent. Check the Discord channel.', 'good'); }
     catch (err) { show(msg, err.message, 'bad'); }
+    test.disabled = false;
     refresh();
   };
   clear.onclick = async () => {
-    if (!confirm(`Stop sending "${title}" to its Discord channel and forget the saved webhook?`)) return;
+    if (!confirm(`Forget the saved channel for "${title}"?\n\nTo only pause it, use its switch instead: that keeps the channel.`)) return;
     try { await api('server/discord', { webhook: '', kind }); show(msg, 'Removed.', 'good'); } catch (e) { show(msg, e.message, 'bad'); }
     refresh();
   };
-  const buttons = [input, save, test];
+  const saved = [test];
   if (kind === 'mods') {
     // Changes are posted by themselves; the whole list only when asked.
-    const full = el('button', { className: 'ghost', textContent: 'Post full list', id: 'hk-full' });
+    const full = el('button', { textContent: 'Post full list', id: 'hk-full' });
     full.onclick = async () => {
       full.disabled = true;
       try { await api('server/discord-modlist', {}); show(msg, 'The full mod list is on its way to the channel.', 'good'); }
       catch (err) { show(msg, err.message, 'bad'); }
       refresh();
     };
-    buttons.push(full);
+    saved.push(full);
   }
-  buttons.push(clear);
-  const row = el('div', { className: 'hookrow' },
-    el('div', { className: 'hookhead' }, el('b', { textContent: title }), state_),
-    el('div', { className: 'dim small', textContent: what }),
-    el('div', { className: 'row' }, ...buttons), msg);
+  saved.push(change, clear);
+  const row = el('div', { className: 'hookrow', id: 'hk-row-' + kind },
+    el('label', { className: 'hookhead' }, on, el('b', { textContent: title }), state_),
+    el('div', { className: 'dim small what', textContent: what }),
+    el('div', { className: 'row', id: 'hk-saved-' + kind }, ...saved),
+    el('div', { className: 'row', id: 'hk-edit-' + kind }, input, save, cancel), msg);
   $('hooks').append(row);
 }
 function renderDiscord() {
-  const hooks = state.server.hooks, chatSet = hooks.chat.set;
+  const hooks = state.server.hooks, chatSet = hooks.chat.set, all = state.server.discordOn;
+  let live = 0;
   for (const [kind] of hookKinds) {
     const h = hooks[kind], st = $('hk-state-' + kind);
-    st.textContent = h.set ? 'Connected (webhook ending ' + h.hint + ')' : (kind !== 'commands' && kind !== 'mods' && kind !== 'chat' && chatSet ? 'Goes to the Chat channel' : 'Not set up');
-    st.style.color = h.set ? 'var(--lime)' : '';
-    $('hk-test-' + kind).disabled = !h.set;
-    if (kind === 'mods') $('hk-full').disabled = !h.set;
-    $('hk-clear-' + kind).hidden = !h.set;
-    $('hk-in-' + kind).placeholder = h.set ? 'Paste a new address to replace the saved one' : 'Paste the webhook address';
+    const viaChat = !h.set && chatSet && kind !== 'commands' && kind !== 'mods' && kind !== 'chat';
+    const has = h.set || viaChat, sending = has && h.on && all;
+    if (sending) live++;
+    st.textContent = !has ? 'Not set up' : !h.on ? 'Paused' : !all ? 'Discord is off' : h.set ? 'On · channel ending ' + h.hint : 'On · goes to the Chat channel';
+    st.className = 'chip' + (sending ? ' ok' : has ? ' warnc' : '');
+    const sw = $('hk-on-' + kind);
+    if (document.activeElement !== sw) sw.checked = has && h.on;
+    sw.disabled = !has;
+    $('hk-row-' + kind).classList.toggle('off', !sending);
+    const editing = !h.set || hookEditing[kind];
+    $('hk-saved-' + kind).hidden = editing; $('hk-edit-' + kind).hidden = !editing;
+    $('hk-cancel-' + kind).hidden = !h.set;
+    if (kind === 'mods') $('hk-full').disabled = !sending;
+    $('hk-in-' + kind).placeholder = h.set ? 'Paste the new webhook address' : viaChat ? 'Paste a webhook address to give this its own channel' : 'Paste the webhook address';
     const msg = $('hk-msg-' + kind);
-    if (h.error && msg.hidden) show(msg, 'Last message could not be sent: ' + h.error, 'bad');
+    if (h.error && msg.hidden && sending) show(msg, 'Last message could not be sent: ' + h.error, 'bad small');
   }
+  if (document.activeElement !== $('dc-on')) $('dc-on').checked = all;
+  $('hooks').classList.toggle('alloff', !all);
+  const pill = $('dc-pill');
+  pill.textContent = !all ? 'Off' : live ? `Sending ${live} of ${hookKinds.length} kinds` : 'Nothing set up yet';
+  pill.className = 'pill' + (all && live ? ' running' : '');
 }
+$('dc-on').onchange = async e => {
+  try { await api('server/discord-toggle', { kind: '', on: e.target.checked }); show($('dc-msg'), e.target.checked ? 'Discord is on.' : 'Discord is off. Nothing is sent, and every channel stays saved.', 'good'); }
+  catch (err) { show($('dc-msg'), err.message, 'bad'); }
+  e.target.blur(); refresh();
+};
 $('hooks-list-save').onclick = async () => {
   const msg = $('hooks-list-msg');
   try {
@@ -1501,7 +1563,7 @@ function renderServer() {
 let subTab = 'main', players = null, playersSig = '';
 function setSubTab(name) {
   subTab = name;
-  for (const t of ['main', 'players', 'config']) {
+  for (const t of ['main', 'players', 'config', 'discord']) {
     $('sub-' + t).classList.toggle('on', name === t);
     $('srv-' + t).hidden = name !== t;
   }
@@ -1509,6 +1571,7 @@ function setSubTab(name) {
   if (name === 'config') loadConfigs();
 }
 $('sub-config').onclick = () => setSubTab('config');
+$('sub-discord').onclick = () => setSubTab('discord');
 $('sub-main').onclick = () => setSubTab('main');
 $('sub-players').onclick = () => setSubTab('players');
 async function loadPlayers() {
