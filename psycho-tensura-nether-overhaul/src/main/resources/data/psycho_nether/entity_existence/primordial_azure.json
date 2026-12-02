@@ -1,0 +1,17 @@
+{
+  "type": "psycho_nether:primordial_azure",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:demon_lord_haki",
+    "tensura:thought_acceleration",
+    "tensura:black_lightning",
+    "tensura:shadow_motion",
+    "tensura:summon_daemon"
+  ],
+  "max_aura": 140000,
+  "max_magicule": 560000,
+  "min_aura": 140000,
+  "min_magicule": 560000,
+  "spiritualHealth": 3500
+}

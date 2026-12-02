@@ -1,0 +1,60 @@
+package zavi.psychonether;
+
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The demons' voices and the sounds of their skills. The voices are in
+ * Japanese: a line when a demon first sees a player, and the name of each
+ * skill called out as it is used. The files are made by
+ * tools/make_sounds.py, whose table this must match (a test checks that
+ * every sound named here has its file).
+ */
+public final class Sounds {
+    /** Which moments each rank has a line for. */
+    public static final Map<Rank, List<String>> VOICE = Map.ofEntries(
+            Map.entry(Rank.VIOLET, List.of("arrive", "shadow", "summon", "hellfire")),
+            Map.entry(Rank.VERDANT, List.of("arrive", "flame", "summon")),
+            Map.entry(Rank.AZURE, List.of("arrive", "lightning", "shadow", "summon")),
+            Map.entry(Rank.AMBER, List.of("arrive", "flame", "slam", "cannon")),
+            Map.entry(Rank.PEARL, List.of("arrive", "flame", "lightning", "hellfire")),
+            Map.entry(Rank.ONYX, List.of("arrive", "flame", "shadow", "cannon")),
+            Map.entry(Rank.CRIMSON, List.of("arrive", "flame", "lightning", "shadow", "slam", "cannon")),
+            Map.entry(Rank.IMP, List.of("arrive", "flame")),
+            Map.entry(Rank.SHADE, List.of("arrive", "shadow")),
+            Map.entry(Rank.LESSER, List.of("arrive", "flame")),
+            Map.entry(Rank.GREATER, List.of("arrive", "flame", "lightning", "shadow")),
+            Map.entry(Rank.KNIGHT, List.of("arrive", "slam")),
+            Map.entry(Rank.ARCH, List.of("arrive", "flame", "lightning", "shadow", "summon")),
+            Map.entry(Rank.PRIMORDIAL, List.of("arrive", "flame", "lightning", "shadow", "slam", "summon", "cannon", "hellfire", "phase2", "phase3", "death")));
+    public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon");
+
+    private static final Map<String, SoundEvent> ALL = new HashMap<>();
+
+    private Sounds() {}
+
+    public static void register() {
+        VOICE.forEach((rank, moments) -> moments.forEach(moment -> add("voice." + rank.id + "." + moment)));
+        EFFECTS.forEach(effect -> add("sfx." + effect));
+    }
+
+    private static void add(String name) {
+        Identifier id = PsychoNether.id(name);
+        ALL.put(name, Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id)));
+    }
+
+    /** A rank's line for a moment, or null if it has nothing to say then. */
+    public static SoundEvent voice(Rank rank, String moment) {
+        return ALL.get("voice." + rank.id + "." + moment);
+    }
+
+    public static SoundEvent effect(String name) {
+        return ALL.get("sfx." + name);
+    }
+}

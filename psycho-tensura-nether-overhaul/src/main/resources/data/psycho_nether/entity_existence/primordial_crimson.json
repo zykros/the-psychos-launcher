@@ -1,0 +1,19 @@
+{
+  "type": "psycho_nether:primordial_crimson",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:demon_lord_haki",
+    "tensura:thought_acceleration",
+    "tensura:black_flame",
+    "tensura:black_lightning",
+    "tensura:shadow_motion",
+    "tensura:gravity_manipulation",
+    "tensura:darkness_cannon"
+  ],
+  "max_aura": 240000,
+  "max_magicule": 960000,
+  "min_aura": 240000,
+  "min_magicule": 960000,
+  "spiritualHealth": 3500
+}

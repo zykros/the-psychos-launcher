@@ -47,7 +47,7 @@ public class PsychoNether implements ModInitializer {
     private static final Map<Rank, EntityType<DemonEntity>> TYPES = new EnumMap<>(Rank.class);
 
     public static Block DEMON_ALTAR, AURA_CRYSTAL;
-    public static Item DEMON_HORN, DEMON_CORE, PRIMORDIAL_HEART, ABYSSAL_BLADE;
+    public static Item DEMON_HORN, DEMON_CORE, PRIMORDIAL_SIGIL, PRIMORDIAL_HEART, ABYSSAL_BLADE;
 
     public static Identifier id(String path) {
         return Identifier.of(ID, path);
@@ -64,6 +64,7 @@ public class PsychoNether implements ModInitializer {
     @Override
     public void onInitialize() {
         settings = Settings.load();
+        Sounds.register();
 
         for (Rank rank : Rank.values()) {
             EntityType<DemonEntity> type = Registry.register(Registries.ENTITY_TYPE, id(rank.id),
@@ -84,6 +85,7 @@ public class PsychoNether implements ModInitializer {
         DEMON_HORN = item("demon_horn", new Item(new Item.Settings().food(new FoodComponent.Builder().nutrition(1).saturationModifier(0.1f).alwaysEdible()
                 .statusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 600, 0), 1f).build())));
         DEMON_CORE = item("demon_core", new Item(new Item.Settings().rarity(Rarity.RARE).fireproof().component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)));
+        PRIMORDIAL_SIGIL = item("primordial_sigil", new Item(new Item.Settings().rarity(Rarity.EPIC).fireproof().component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)));
         PRIMORDIAL_HEART = item("primordial_heart", new Item(new Item.Settings().rarity(Rarity.EPIC).fireproof().maxCount(1)
                 .component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)
                 .food(new FoodComponent.Builder().nutrition(8).saturationModifier(1.2f).alwaysEdible()
@@ -94,14 +96,15 @@ public class PsychoNether implements ModInitializer {
         ABYSSAL_BLADE = item("abyssal_blade", new AbyssalBlade(new Item.Settings().rarity(Rarity.EPIC).fireproof()
                 .attributeModifiers(SwordItem.createAttributeModifiers(ToolMaterials.NETHERITE, 5, -2.4f))));
 
-        int[][] eggs = {{0xb3261e, 0xffa53a}, {0x17131f, 0x9a4dff}, {0x5a1414, 0xffd23a}, {0x3a1650, 0xff3ad2}, {0x1c1c22, 0xd01818}, {0x120a0c, 0xd9a520}, {0x07050d, 0xb46bff}};
+        int[][] eggs = {{0xe678aa, 0xffd250}, {0x281e46, 0x9a4dff}, {0x7864c8, 0xc83c28}, {0xd6a064, 0x5a783c}, {0x1c1c22, 0xd01818}, {0x16121a, 0xbe1828},
+                {0xb090e0, 0x40c0b0}, {0x40b050, 0x802030}, {0x3060d0, 0x802030}, {0xf0c030, 0x202028}, {0xe8e8f0, 0xc02030}, {0x101014, 0xc0c0c8}, {0xc01828, 0x203050}, {0x1a163a, 0x64b4ff}};
         for (Rank rank : Rank.values()) {
             item(rank.id + "_spawn_egg", new SpawnEggItem(type(rank), eggs[rank.ordinal()][0], eggs[rank.ordinal()][1], new Item.Settings()));
         }
 
         Registry.register(Registries.ITEM_GROUP, id("all"), FabricItemGroup.builder().icon(() -> new ItemStack(DEMON_CORE))
                 .displayName(Text.translatable("itemGroup.psycho_nether")).entries((context, entries) -> {
-                    for (Item item : new Item[]{DEMON_HORN, DEMON_CORE, PRIMORDIAL_HEART, ABYSSAL_BLADE, DEMON_ALTAR.asItem(), AURA_CRYSTAL.asItem()}) {
+                    for (Item item : new Item[]{DEMON_HORN, DEMON_CORE, PRIMORDIAL_SIGIL, PRIMORDIAL_HEART, ABYSSAL_BLADE, DEMON_ALTAR.asItem(), AURA_CRYSTAL.asItem()}) {
                         entries.add(item);
                     }
                     for (Rank rank : Rank.values()) {

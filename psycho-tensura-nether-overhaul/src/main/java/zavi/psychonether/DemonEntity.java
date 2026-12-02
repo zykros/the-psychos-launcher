@@ -77,7 +77,8 @@ public class DemonEntity extends HostileEntity {
     public final Rank rank;
     private final ServerBossBar bar;
     private Cast cast = Cast.NONE;
-    private int castTicks, wait = 40, barrage, lastHurt, alone, rising, phase = 1;
+    private int castTicks, wait = 40, barrage, lastHurt, alone, rising, phase = 1, voiceWait;
+    private boolean greeted;
     private final List<Vec3d> marks = new ArrayList<>();
     private Vec3d aim;
     private final Set<UUID> burned = new HashSet<>();
@@ -212,12 +213,14 @@ public class DemonEntity extends HostileEntity {
     public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putInt("Phase", phase);
+        nbt.putBoolean("Greeted", greeted);
     }
 
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         phase = Math.max(1, Math.min(3, nbt.getInt("Phase")));
+        greeted = nbt.getBoolean("Greeted");
         if (bar != null && hasCustomName()) {
             bar.setName(getDisplayName());
         }
@@ -234,6 +237,48 @@ public class DemonEntity extends HostileEntity {
     /** Called when the altar brings the Primordial up: it cannot be hurt while it rises. */
     public void rise(int ticks) {
         rising = ticks;
+        greeted = true;
+        speak("arrive", true);
+    }
+
+    /**
+     * Says its line for a moment, in Japanese, if it has one. The great
+     * demons always speak (and what they said is shown, translated, to
+     * the players near); the lesser ones only now and then, or a pack of
+     * imps would never be quiet. Returns whether it spoke.
+     */
+    public boolean speak(String moment, boolean always) {
+        SoundEvent line = Sounds.voice(rank, moment);
+        if (line == null || (voiceWait > 0 && !always) || (!always && !rank.bar() && random.nextInt(5) >= 2)) {
+            return false;
+        }
+        voiceWait = rank.bar() ? 50 : 160;
+        getWorld().playSound(null, getX(), getEyeY(), getZ(), line, SoundCategory.VOICE, rank.bar() ? 2.5f : 1.2f, 1f);
+        if (rank.bar() && getWorld() instanceof ServerWorld world) {
+            Text said = Text.literal(rank.title + ": ").formatted(Formatting.DARK_PURPLE)
+                    .append(Text.translatable("subtitles." + PsychoNether.ID + ".voice." + rank.id + "." + moment + ".said").formatted(Formatting.LIGHT_PURPLE));
+            for (ServerPlayerEntity p : world.getPlayers()) {
+                if (p.squaredDistanceTo(this) <= 40 * 40) {
+                    p.sendMessage(said, true);
+                }
+            }
+        }
+        return true;
+    }
+
+    private void effect(String name, float volume) {
+        SoundEvent sound = Sounds.effect(name);
+        if (sound != null) {
+            getWorld().playSound(null, getX(), getY(), getZ(), sound, SoundCategory.HOSTILE, volume, 1f);
+        }
+    }
+
+    @Override
+    public void onDeath(DamageSource source) {
+        if (!getWorld().isClient) {
+            speak("death", true);
+        }
+        super.onDeath(source);
     }
 
     @Override
@@ -262,6 +307,13 @@ public class DemonEntity extends HostileEntity {
         if (rising > 0) {
             rising--;
             world.spawnParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + getHeight() / 2, getZ(), 12, 0.5, 1.0, 0.5, 0.05);
+        }
+        if (voiceWait > 0) {
+            voiceWait--;
+        }
+        if (!greeted && getTarget() instanceof PlayerEntity && rising <= 0) {
+            greeted = true;
+            speak("arrive", rank.bar());
         }
         if (age % 4 == 0) {
             aura(world);
@@ -339,7 +391,7 @@ public class DemonEntity extends HostileEntity {
             see(anyone, Settings.factors(strongest, rank.ep, s.healthPerDoubling, s.damagePerDoubling, s.most));
         }
         if (rank.regenerates() && age - lastHurt > 100 && getHealth() < getMaxHealth()) {
-            heal(rank == Rank.PRIMORDIAL ? 4f : 2f);
+            heal(rank.lord() ? 4f : rank.colour() ? 3f : 2f);
         }
     }
 
@@ -440,7 +492,8 @@ public class DemonEntity extends HostileEntity {
         List<Runnable> can = new ArrayList<>();
         if (rank.blackFlame() && sees && far > 3) {
             can.add(() -> {
-                barrage = rank == Rank.PRIMORDIAL ? 4 : rank == Rank.ARCH ? 2 : 0;
+                barrage = rank.lord() ? 4 : rank.colour() ? 3 : rank == Rank.ARCH ? 2 : 0;
+                speak("flame", false);
                 flame(target, 0.8);
             });
         }
@@ -457,10 +510,10 @@ public class DemonEntity extends HostileEntity {
         if (rank.summons() && demonsNear(world) < 8 && random.nextInt(3) == 0) {
             can.add(() -> begin(Cast.SUMMON));
         }
-        if (rank == Rank.PRIMORDIAL && sees && far > 4) {
+        if (rank.cannon() && sees && far > 4) {
             can.add(() -> begin(Cast.CANNON));
         }
-        if (rank == Rank.PRIMORDIAL && phase >= 3 && far < 14) {
+        if (rank.hellfire() && phase >= (rank.lord() ? 3 : 2) && far < 14) {
             can.add(() -> begin(Cast.HELLFIRE));
             can.add(() -> begin(Cast.HELLFIRE));
         }
@@ -477,12 +530,17 @@ public class DemonEntity extends HostileEntity {
             case KNIGHT -> 60;
             case ARCH -> 40;
             case PRIMORDIAL -> phase >= 3 ? 20 : phase == 2 ? 30 : 40;
+            default -> phase >= 2 ? 30 : 40;   // the seven colours
         };
         wait = rest + random.nextInt(rest / 2 + 1);
     }
 
     /** Starts a skill that takes time (for the tests too). */
     public void begin(Cast what) {
+        if (what == Cast.NONE) {
+            end();
+            return;
+        }
         cast = what;
         castTicks = 0;
         marks.clear();
@@ -494,20 +552,32 @@ public class DemonEntity extends HostileEntity {
             case LIGHTNING -> {
                 if (target != null) {
                     marks.add(target.getPos());
-                    for (int i = rank == Rank.PRIMORDIAL ? 3 : rank == Rank.ARCH ? 1 : 0; i > 0; i--) {
+                    for (int i = rank.lord() ? 3 : rank.colour() ? 2 : rank == Rank.ARCH ? 1 : 0; i > 0; i--) {
                         marks.add(target.getPos().add((random.nextDouble() - 0.5) * 9, 0, (random.nextDouble() - 0.5) * 9));
                     }
                 }
                 sound(SoundEvents.BLOCK_BEACON_POWER_SELECT, 1.2f, 0.5f);
+                speak("lightning", false);
             }
             case SLAM -> {
                 setVelocity(getVelocity().x, 0.85, getVelocity().z);
                 velocityDirty = true;
-                sound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.2f, 0.6f);
+                if (!speak("slam", false)) {
+                    sound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.2f, 0.6f);
+                }
             }
-            case SUMMON -> sound(SoundEvents.ENTITY_EVOKER_PREPARE_SUMMON, 1.5f, 0.5f);
-            case CANNON -> sound(SoundEvents.BLOCK_BEACON_ACTIVATE, 2f, 0.5f);
-            case HELLFIRE -> sound(SoundEvents.ENTITY_WITHER_SHOOT, 2f, 0.4f);
+            case SUMMON -> {
+                effect("summon", 1.5f);
+                speak("summon", false);
+            }
+            case CANNON -> {
+                effect("cannon_charge", 2.5f);
+                speak("cannon", false);
+            }
+            case HELLFIRE -> {
+                effect("hellfire", 2.5f);
+                speak("hellfire", false);
+            }
             default -> { }
         }
     }
@@ -547,6 +617,7 @@ public class DemonEntity extends HostileEntity {
                 world.spawnEntity(bolt);
             }
             world.spawnParticles(Bolts.DARK, mark.x, mark.y + 3, mark.z, 60, 0.3, 3, 0.3, 0);
+            world.playSound(null, mark.x, mark.y, mark.z, Sounds.effect("lightning"), SoundCategory.HOSTILE, 2f, 1f);
             for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, Box.of(mark, 5.4, 6, 5.4), e -> e.isAlive() && !(e instanceof DemonEntity) && !e.isSpectator())) {
                 if (e.squaredDistanceTo(mark.x, e.getY(), mark.z) <= 2.7 * 2.7) {
                     e.damage(getDamageSources().indirectMagic(this, this), hit(1.2));
@@ -562,6 +633,7 @@ public class DemonEntity extends HostileEntity {
         Vec3d was = getPos();
         world.spawnParticles(ParticleTypes.LARGE_SMOKE, was.x, was.y + getHeight() / 2, was.z, 20, 0.3, 0.8, 0.3, 0.01);
         if (teleport(behind.x, target.getY(), behind.z, false)) {
+            speak("shadow", false);
             world.playSound(null, was.x, was.y, was.z, SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.HOSTILE, 1f, 0.5f);
             sound(SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1f, 0.5f);
             world.spawnParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + getHeight() / 2, getZ(), 20, 0.3, 0.8, 0.3, 0.01);
@@ -580,7 +652,7 @@ public class DemonEntity extends HostileEntity {
         }
         world.spawnParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 12, 3, 0.2, 3, 0);
         world.spawnParticles(Bolts.DARK, getX(), getY() + 0.3, getZ(), 120, 3.5, 0.2, 3.5, 0);
-        sound(SoundEvents.ENTITY_WITHER_BREAK_BLOCK, 1.5f, 0.6f);
+        effect("slam", 2f);
         for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(6, 3, 6), e -> e.isAlive() && !(e instanceof DemonEntity) && !e.isSpectator())) {
             if (e.squaredDistanceTo(this) <= 36 && e.damage(getDamageSources().mobAttack(this), hit(1.4))) {
                 e.addVelocity(0, 1.0, 0);
@@ -602,8 +674,8 @@ public class DemonEntity extends HostileEntity {
         if (castTicks < 30) {
             return;
         }
-        Rank[] who = rank == Rank.PRIMORDIAL ? (phase >= 2 ? new Rank[]{Rank.LESSER, Rank.LESSER, Rank.GREATER} : new Rank[]{Rank.LESSER, Rank.IMP, Rank.IMP})
-                : new Rank[]{Rank.IMP, Rank.IMP, Rank.IMP};
+        Rank[] who = rank.lord() ? (phase >= 2 ? new Rank[]{Rank.LESSER, Rank.LESSER, Rank.GREATER} : new Rank[]{Rank.LESSER, Rank.IMP, Rank.IMP})
+                : rank.colour() ? new Rank[]{Rank.LESSER, Rank.IMP, Rank.IMP} : new Rank[]{Rank.IMP, Rank.IMP, Rank.IMP};
         for (Rank r : who) {
             DemonEntity d = PsychoNether.type(r).create(world);
             if (d == null) {
@@ -648,7 +720,7 @@ public class DemonEntity extends HostileEntity {
             world.spawnParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y, from.z, 6, 0.3, 0.3, 0.3, 0.1);
             return;
         }
-        sound(SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 3f, 0.7f);
+        effect("cannon_fire", 3f);
         Set<LivingEntity> struck = new HashSet<>();
         for (double d = 1; d < reach; d += 1.0) {
             Vec3d at = from.add(way.multiply(d));
@@ -693,18 +765,19 @@ public class DemonEntity extends HostileEntity {
     private void nextPhase(ServerWorld world, int now) {
         phase = now;
         rising = 40;
-        sound(SoundEvents.ENTITY_WARDEN_ROAR, 3f, 0.6f);
+        sound(SoundEvents.ENTITY_WARDEN_ROAR, 2f, 0.6f);
+        speak(now == 2 ? "phase2" : "phase3", true);
         world.spawnParticles(Bolts.VIOLET, getX(), getY() + getHeight() / 2, getZ(), 200, 4, 2, 4, 0);
-        tell(Text.literal(now == 2 ? "☠ The Abyssal Primordial sheds its restraint." : "☠ The Abyss answers its master. Hellfire!").formatted(Formatting.DARK_PURPLE, Formatting.BOLD));
+        tell(Text.literal(now == 2 ? "☠ The " + rank.title + " sheds its restraint." : rank.lord() ? "☠ The Abyss answers its master. Hellfire!" : "☠ The " + rank.title + " holds nothing back.").formatted(Formatting.DARK_PURPLE, Formatting.BOLD));
         for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(8), e -> e.isAlive() && !(e instanceof DemonEntity) && !e.isSpectator())) {
             Vec3d away = e.getPos().subtract(getPos());
             e.takeKnockback(2.0, -away.x, -away.z);
             e.velocityModified = true;
         }
-        if (demonsNear(world) < 10) {
+        if (rank.summons() && demonsNear(world) < 10) {
             begin(Cast.SUMMON);
         } else {
-            begin(now >= 3 ? Cast.HELLFIRE : Cast.LIGHTNING);
+            begin(now >= 3 && rank.hellfire() ? Cast.HELLFIRE : rank.blackLightning() ? Cast.LIGHTNING : Cast.NONE);
         }
     }
 

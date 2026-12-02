@@ -172,6 +172,39 @@ public class NetherTests implements FabricGameTest {
         ctx.complete();
     }
 
+    // Every voice line and skill sound the mod names has its file in the jar, and a name the game can show.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void everySoundHasItsFile(TestContext ctx) {
+        named(() -> {
+            String listed, names;
+            try (var a = PsychoNether.class.getResourceAsStream("/assets/psycho_nether/sounds.json"); var b = PsychoNether.class.getResourceAsStream("/assets/psycho_nether/lang/en_us.json")) {
+                listed = new String(a.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                names = new String(b.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException | NullPointerException e) {
+                throw new GameTestException("sounds.json and the names file should be in the jar: " + e);
+            }
+            int voices = 0;
+            for (var e : zavi.psychonether.Sounds.VOICE.entrySet()) {
+                for (String moment : e.getValue()) {
+                    String name = "voice." + e.getKey().id + "." + moment;
+                    check(zavi.psychonether.Sounds.voice(e.getKey(), moment) != null, name + " should be registered");
+                    check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/" + name.replace('.', '/') + ".ogg") != null, name + " has no sound file");
+                    check(listed.contains("\"" + name + "\"") && names.contains("\"subtitles.psycho_nether." + name + ".said\""), name + " should be listed and named");
+                    voices++;
+                }
+            }
+            for (String effect : zavi.psychonether.Sounds.EFFECTS) {
+                check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/sfx/" + effect + ".ogg") != null && listed.contains("\"sfx." + effect + "\""), effect + " has no sound file");
+            }
+            check(voices == 57, "57 voice lines, not " + voices);
+            check(zavi.psychonether.Sounds.voice(Rank.IMP, "cannon") == null, "an imp has no line for a skill it does not have");
+            DemonEntity lord = spawn(ctx, Rank.PRIMORDIAL, 3, 3);
+            check(lord.speak("cannon", false) && !lord.speak("flame", false) && lord.speak("phase2", true), "a great demon speaks, does not talk over itself, but its big moments are always heard");
+            lord.discard();
+        });
+        ctx.complete();
+    }
+
     // The altar: a Demon Core calls the Primordial, once.
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void theAltarCallsThePrimordial(TestContext ctx) {
@@ -179,13 +212,20 @@ public class NetherTests implements FabricGameTest {
             BlockPos at = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
             ctx.getWorld().setBlockState(at, PsychoNether.DEMON_ALTAR.getDefaultState());
             Box here = new Box(at).expand(12);
-            check(DemonAltarBlock.summon(ctx.getWorld(), at, null), "the altar should call the Primordial");
-            var came = ctx.getWorld().getEntitiesByClass(DemonEntity.class, here, e -> e.rank == Rank.PRIMORDIAL);
+            check(DemonAltarBlock.summon(ctx.getWorld(), at, null, Rank.CRIMSON), "the altar should call a Primordial");
+            var came = ctx.getWorld().getEntitiesByClass(DemonEntity.class, here, e -> e.rank == Rank.CRIMSON);
             check(came.size() == 1, "one Primordial, not " + came.size());
             float had = came.get(0).getHealth();
             came.get(0).damage(ctx.getWorld().getDamageSources().generic(), 50f);
             check(came.get(0).getHealth() == had, "it cannot be hurt while it rises");
-            check(!DemonAltarBlock.summon(ctx.getWorld(), at, null), "and not a second one while the first lives");
+            check(!DemonAltarBlock.summon(ctx.getWorld(), at, null, Rank.PRIMORDIAL), "and not a second one while the first lives");
+            came.get(0).damage(ctx.getWorld().getDamageSources().genericKill(), 100000f);
+            check(came.get(0).isDead() && ctx.getWorld().getEntitiesByClass(ItemEntity.class, here, e -> e.getStack().isOf(PsychoNether.PRIMORDIAL_SIGIL)).size() == 1,
+                    "a colour Primordial leaves its sigil, which is what calls the lord");
+            ctx.getWorld().getEntitiesByClass(ItemEntity.class, here, e -> true).forEach(ItemEntity::discard);
+            check(DemonAltarBlock.summon(ctx.getWorld(), at, null, Rank.PRIMORDIAL), "with the colour gone, the lord can be called");
+            came = ctx.getWorld().getEntitiesByClass(DemonEntity.class, here, e -> e.rank == Rank.PRIMORDIAL);
+            check(came.size() == 1 && Rank.COLOURS.length == 7, "one lord, over seven colours");
             came.get(0).discard();
             ctx.getWorld().setBlockState(at, Blocks.AIR.getDefaultState());
         });

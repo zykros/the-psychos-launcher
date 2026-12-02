@@ -1,0 +1,16 @@
+{
+  "type": "psycho_nether:primordial_verdant",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:demon_lord_haki",
+    "tensura:thought_acceleration",
+    "tensura:black_flame",
+    "tensura:summon_daemon"
+  ],
+  "max_aura": 130000,
+  "max_magicule": 520000,
+  "min_aura": 130000,
+  "min_magicule": 520000,
+  "spiritualHealth": 3500
+}

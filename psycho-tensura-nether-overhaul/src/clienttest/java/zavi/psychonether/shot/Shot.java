@@ -70,16 +70,16 @@ public class Shot implements ClientModInitializer {
         }
         switch (inWorld) {
             case 20 -> server.execute(() -> setUp(server));
-            case 40 -> server.execute(() -> stand(server, 0, 13, -4f));
+            case 40 -> server.execute(() -> stand(server, 0, 24, -3f));
             case 120 -> picture(client, "row-day");
             case 125 -> server.execute(() -> server.getOverworld().setTimeOfDay(18000));
             case 190 -> picture(client, "row-night");
-            case 195 -> server.execute(() -> stand(server, -7.5, 5, -6f));
+            case 195 -> server.execute(() -> stand(server, -14, 9, -4f));
             case 250 -> picture(client, "row-small-ones");
-            case 255 -> server.execute(() -> stand(server, 6, 6, -14f));
+            case 255 -> server.execute(() -> stand(server, 14, 10, -8f));
             case 310 -> picture(client, "row-big-ones");
             case 315 -> server.execute(() -> fight(server));
-            case 320 -> server.execute(() -> stand(server, 30, 16, -2f));
+            case 320 -> server.execute(() -> stand(server, 56, 16, -2f));
             case 330 -> server.execute(() -> boss.begin(DemonEntity.Cast.CANNON));
             case 362 -> picture(client, "skill-cannon-aim");
             case 372 -> picture(client, "skill-cannon-fire");
@@ -111,12 +111,12 @@ public class Shot implements ClientModInitializer {
         world.setTimeOfDay(6000);
         player.changeGameMode(GameMode.CREATIVE);
         floor = new BlockPos(player.getBlockX(), 120, player.getBlockZ());
-        for (int x = -45; x <= 45; x++) {
+        for (int x = -75; x <= 75; x++) {
             for (int z = -30; z <= 30; z++) {
                 world.setBlockState(floor.add(x, 0, z), ((x + z) & 1) == 0 ? Blocks.SMOOTH_STONE.getDefaultState() : Blocks.STONE.getDefaultState());
             }
         }
-        double x = -10.5;
+        double x = -25;
         for (Rank rank : Rank.values()) {
             DemonEntity d = PsychoNether.type(rank).create(world);
             d.refreshPositionAndAngles(floor.getX() + 0.5 + x, floor.getY() + 1, floor.getZ() + 0.5, 0, 0);
@@ -134,11 +134,11 @@ public class Shot implements ClientModInitializer {
     private void fight(MinecraftServer server) {
         ServerWorld world = server.getOverworld();
         boss = PsychoNether.type(Rank.PRIMORDIAL).create(world);
-        boss.refreshPositionAndAngles(floor.getX() + 24.5, floor.getY() + 1, floor.getZ() + 0.5, -90, 0);
+        boss.refreshPositionAndAngles(floor.getX() + 50.5, floor.getY() + 1, floor.getZ() + 0.5, -90, 0);
         boss.setAiDisabled(true);
         world.spawnEntity(boss);
         victim = EntityType.IRON_GOLEM.create(world);
-        victim.refreshPositionAndAngles(floor.getX() + 36.5, floor.getY() + 1, floor.getZ() + 0.5, 90, 0);
+        victim.refreshPositionAndAngles(floor.getX() + 62.5, floor.getY() + 1, floor.getZ() + 0.5, 90, 0);
         ((net.minecraft.entity.mob.MobEntity) victim).setAiDisabled(true);
         victim.setInvulnerable(true);
         world.spawnEntity(victim);

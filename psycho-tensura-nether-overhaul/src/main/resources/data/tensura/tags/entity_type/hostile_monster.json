@@ -26,6 +26,34 @@
       "required": false
     },
     {
+      "id": "psycho_nether:primordial_violet",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:primordial_verdant",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:primordial_azure",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:primordial_amber",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:primordial_pearl",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:primordial_onyx",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:primordial_crimson",
+      "required": false
+    },
+    {
       "id": "psycho_nether:abyssal_primordial",
       "required": false
     }

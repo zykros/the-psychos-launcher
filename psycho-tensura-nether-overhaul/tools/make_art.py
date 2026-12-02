@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Has Venice draw each demon from the front and from the back, and the items and blocks, into tools/art/.
+make_assets.py then wraps those drawings onto the models. Run from the mod's folder: python3 tools/make_art.py
+
+A drawing that is already there is left alone (delete it, or pass its name, to have it drawn again), so this
+costs nothing to run twice. It needs a Venice key: in this project's cloud environment one is saved for
+api.venice.ai and added to requests by the network, so none appears here.
+
+The designs are our own. They take their spirit from the story the pack is built around (masked jesters for
+the lesser demons, human-looking demon lords for the great ones, a slime-born lord with long blue hair for the
+Nether's master) but none is a named character from it, and the prompts name none."""
+import base64, json, os, sys, urllib.request
+
+ART = 'tools/art/'
+MODEL = os.environ.get('VENICE_MODEL', 'gpt-image-2')
+BODY = ('A character sheet for a 3D block-figure toy made of plain rectangular boxes, like a Minecraft player skin: a cube head, '
+        'a box torso, two straight box arms hanging straight down at the sides touching the torso, two straight box legs together. '
+        'Strictly flat orthographic %s view, perfectly symmetrical stance, full figure from the top of the head to the soles, '
+        'filling the height of the picture, centred. Crisp pixel-art texture painted on the boxes, bold readable shapes, '
+        'no perspective, no shadow, no floor, no text, no border. Background: one flat solid %s colour. The character: %s')
+DEMONS = {  # name: (background, what it is)
+    'imp': ('green', 'a small mischievous imp dressed as a child jester: a white porcelain mask with a red nose, rosy cheek marks and glowing yellow eye slits, '
+            'magenta hair in two pigtails, two thin red horns, a fluffy sky-blue ruff collar, a pink-and-pale-pink vertically striped clown suit, white gloves, purple shoes'),
+    'shade': ('green', 'a shadow demon jester: a white mask with narrow glowing violet eye slits and violet tear marks, black hair, a grey-violet ruff collar, '
+              'a very dark indigo suit with dim purple vertical stripes, a violet sash, white gloves, black shoes'),
+    'lesser_demon': ('green', 'a lanky jester demon: a white smiling mask with a red nose and glowing yellow eyes, wild red hair, a cream fur collar, '
+                     'a lavender-and-white vertically striped suit, a red sash at the waist, white gloves, dark red shoes'),
+    'greater_demon': ('magenta', 'a huge heavy clown demon: a white skull-like mask with tusks and one great glowing orange eye, messy moss-green hair, two short bone horns, '
+                      'a thick grey fur collar, a broad tan-and-olive striped robe with a green belt and gold buckle, white gloves, dark boots'),
+    'abyss_knight': ('green', 'a demon lord knight: a stern pale face with glowing red eyes, long straight black hair, blackened steel plate armour with silver edges '
+                     'and a glowing red sigil on the breastplate, dark gauntlets, a deep crimson cape seen at the shoulders, armoured boots'),
+    'arch_demon': ('green', 'a proud primal demon noble: a handsome pale face with glowing red eyes and a smirk, a wild mane of long crimson-red hair, two golden horns, '
+                   'a bare muscular chest, an open black long coat with a dark fur collar and gold trim, a wide tan cloth sash at the waist, black trousers, black boots'),
+    'abyssal_primordial': ('green', 'the slime-born demon lord of the underworld: a slender youth whose very long straight light-blue hair hangs down over the eyes hiding them completely '
+                           'and falls past the shoulders, under the hair only a wide white toothy grin, a dark navy long coat with a tall upturned collar, '
+                           'pale violet fur trim at the collar, the cuffs and the boot tops, a small golden pendant, dark trousers, tall dark boots'),
+    # The seven Primordials, one for each colour.
+    'primordial_violet': ('magenta', 'the violet primordial demon, a small mischievous girl: lilac-purple hair with one side ponytail tied with a black ribbon, glowing golden eyes, '
+                          'a mint-green sleeveless dress with a pale yellow bow at the collar, black frilled gloves, black shoes'),
+    'primordial_verdant': ('magenta', 'the verdant primordial demon, a calm maid: long wavy bright green hair, glowing green eyes, a wine-red long maid dress with a white apron, '
+                           'white frilled shoulders and cuffs, a white frilled headband, black shoes'),
+    'primordial_azure': ('green', 'the azure primordial demon, a stern maid: neat shoulder-length deep blue hair, cold glowing teal eyes, a wine-red long maid dress with a white apron, '
+                         'white frilled shoulders and cuffs, a white frilled headband, black shoes'),
+    'primordial_amber': ('green', 'the amber primordial demon, a brash officer with a wide grin: shoulder-length golden blond hair, bright glowing blue eyes, '
+                         'a black military greatcoat with gold epaulettes and gold trim worn open over a white shirt and a dark red striped necktie, a black skirt, tall black boots'),
+    'primordial_pearl': ('green', 'the pearl primordial demon, an elegant cold lady: very long straight silver-white hair, glowing crimson eyes, '
+                         'an ivory evening gown with a pale yellow shawl over the shoulders, long white gloves'),
+    'primordial_onyx': ('green', 'the onyx primordial demon, a devilish butler with a sly smile: a pale face with glowing golden-red eyes, neat swept black hair, '
+                        'a black tailcoat over a grey waistcoat and a grey cravat, white gloves, black trousers, polished black shoes'),
+    'primordial_crimson': ('green', 'the crimson primordial demon, the oldest and proudest: a handsome pale face with glowing golden eyes and a confident smirk, '
+                           'a wild spiky mane of long crimson-red hair, a bare chest under an open dark teal-blue long coat with a tall collar, a necklace of fangs, '
+                           'black gloves, a crimson sash at the waist, black trousers, black boots'),
+}
+ICON = ('A single video game inventory item icon in clean bold pixel-art style, viewed straight on, centred, filling most of the picture, '
+        'thick dark outline, no text, no border, no shadow. Background: one flat solid green colour. The item: %s')
+ITEMS = {
+    'demon_horn': 'a single curved demon horn, bone-white at the sharp tip shading to dark crimson at the broken base',
+    'demon_core': 'a demon core: a dark crimson crystal orb with a glowing red-orange heart inside and thin black cracks, faint red aura',
+    'primordial_heart': 'a primordial heart: a dark violet anatomical-style crystal heart with glowing light-blue veins and a soft blue-violet aura',
+    'primordial_sigil': 'a primordial sigil: a seven-pointed star medallion of black metal, each point set with a small gem of a different colour (red, blue, green, black, white, yellow, violet), glowing faintly',
+    'abyssal_blade': 'a long demonic sword pointing up to the top right corner, a jagged black blade with a glowing violet edge, a gold crossguard, a dark red wrapped grip',
+}
+TILE = ('A seamless square game block texture in pixel-art style, viewed flat straight on, filling the whole picture edge to edge, '
+        'no perspective, no text, no border, no vignette. The surface: %s')
+BLOCKS = {
+    'aura_crystal': 'dense faceted violet-purple crystal, bright magenta highlights on the facets, deep indigo in the cracks, glowing',
+    'demon_altar_top': 'black stone slab carved with a glowing violet summoning circle of runes and a red gem at the exact centre, symmetrical',
+    'demon_altar_side': 'black stone brickwork with one horizontal band of glowing violet runes across the middle',
+}
+
+def draw(name, prompt, width, height):
+    path = ART + name + '.png'
+    if os.path.exists(path) and name not in sys.argv:
+        return
+    print('drawing', name)
+    body = {'model': MODEL, 'prompt': prompt, 'width': width, 'height': height, 'format': 'png', 'hide_watermark': True, 'safe_mode': True}
+    req = urllib.request.Request('https://api.venice.ai/api/v1/image/generate', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            image = json.load(r)['images'][0]
+    except urllib.error.HTTPError as e:
+        print('  refused:', e.code, e.read()[:300])
+        return
+    os.makedirs(ART, exist_ok=True)
+    with open(path, 'wb') as f:
+        f.write(base64.b64decode(image))
+    from PIL import Image   # kept at half size: plenty for wrapping onto a model, and small enough to keep in the repository
+    im = Image.open(path).convert('RGB')
+    im.resize((im.size[0] // 2, im.size[1] // 2), Image.LANCZOS).save(path, optimize=True)
+
+if __name__ == '__main__':
+    only = [a for a in sys.argv[1:] if not a.startswith('-')]
+    for name, (back, what) in DEMONS.items():
+        for view in ('front', 'back'):
+            if not only or name in only or name + '_' + view in only:
+                draw(name + '_' + view, BODY % (view, back, what + ('. Seen from behind: the back of the head and hair, the back of the clothes.' if view == 'back' else '')), 1024, 1536)
+    for name, what in ITEMS.items():
+        if not only or name in only:
+            draw(name, ICON % what, 1024, 1024)
+    for name, what in BLOCKS.items():
+        if not only or name in only:
+            draw(name, TILE % what, 1024, 1024)

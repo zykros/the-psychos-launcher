@@ -1,0 +1,392 @@
+{
+  "voice.imp.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.imp.arrive",
+    "sounds": [
+      "psycho_nether:voice/imp/arrive"
+    ]
+  },
+  "voice.imp.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.imp.flame",
+    "sounds": [
+      "psycho_nether:voice/imp/flame"
+    ]
+  },
+  "voice.shade.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.shade.arrive",
+    "sounds": [
+      "psycho_nether:voice/shade/arrive"
+    ]
+  },
+  "voice.shade.shadow": {
+    "subtitle": "subtitles.psycho_nether.voice.shade.shadow",
+    "sounds": [
+      "psycho_nether:voice/shade/shadow"
+    ]
+  },
+  "voice.lesser_demon.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.lesser_demon.arrive",
+    "sounds": [
+      "psycho_nether:voice/lesser_demon/arrive"
+    ]
+  },
+  "voice.lesser_demon.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.lesser_demon.flame",
+    "sounds": [
+      "psycho_nether:voice/lesser_demon/flame"
+    ]
+  },
+  "voice.greater_demon.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.greater_demon.arrive",
+    "sounds": [
+      "psycho_nether:voice/greater_demon/arrive"
+    ]
+  },
+  "voice.greater_demon.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.greater_demon.flame",
+    "sounds": [
+      "psycho_nether:voice/greater_demon/flame"
+    ]
+  },
+  "voice.greater_demon.lightning": {
+    "subtitle": "subtitles.psycho_nether.voice.greater_demon.lightning",
+    "sounds": [
+      "psycho_nether:voice/greater_demon/lightning"
+    ]
+  },
+  "voice.greater_demon.shadow": {
+    "subtitle": "subtitles.psycho_nether.voice.greater_demon.shadow",
+    "sounds": [
+      "psycho_nether:voice/greater_demon/shadow"
+    ]
+  },
+  "voice.abyss_knight.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.abyss_knight.arrive",
+    "sounds": [
+      "psycho_nether:voice/abyss_knight/arrive"
+    ]
+  },
+  "voice.abyss_knight.slam": {
+    "subtitle": "subtitles.psycho_nether.voice.abyss_knight.slam",
+    "sounds": [
+      "psycho_nether:voice/abyss_knight/slam"
+    ]
+  },
+  "voice.arch_demon.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.arch_demon.arrive",
+    "sounds": [
+      "psycho_nether:voice/arch_demon/arrive"
+    ]
+  },
+  "voice.arch_demon.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.arch_demon.flame",
+    "sounds": [
+      "psycho_nether:voice/arch_demon/flame"
+    ]
+  },
+  "voice.arch_demon.lightning": {
+    "subtitle": "subtitles.psycho_nether.voice.arch_demon.lightning",
+    "sounds": [
+      "psycho_nether:voice/arch_demon/lightning"
+    ]
+  },
+  "voice.arch_demon.shadow": {
+    "subtitle": "subtitles.psycho_nether.voice.arch_demon.shadow",
+    "sounds": [
+      "psycho_nether:voice/arch_demon/shadow"
+    ]
+  },
+  "voice.arch_demon.summon": {
+    "subtitle": "subtitles.psycho_nether.voice.arch_demon.summon",
+    "sounds": [
+      "psycho_nether:voice/arch_demon/summon"
+    ]
+  },
+  "voice.abyssal_primordial.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.arrive",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/arrive"
+    ]
+  },
+  "voice.abyssal_primordial.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.flame",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/flame"
+    ]
+  },
+  "voice.abyssal_primordial.lightning": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.lightning",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/lightning"
+    ]
+  },
+  "voice.abyssal_primordial.shadow": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.shadow",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/shadow"
+    ]
+  },
+  "voice.abyssal_primordial.slam": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.slam",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/slam"
+    ]
+  },
+  "voice.abyssal_primordial.summon": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.summon",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/summon"
+    ]
+  },
+  "voice.abyssal_primordial.cannon": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.cannon",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/cannon"
+    ]
+  },
+  "voice.abyssal_primordial.hellfire": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.hellfire",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/hellfire"
+    ]
+  },
+  "voice.abyssal_primordial.phase2": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.phase2",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/phase2"
+    ]
+  },
+  "voice.abyssal_primordial.phase3": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.phase3",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/phase3"
+    ]
+  },
+  "voice.abyssal_primordial.death": {
+    "subtitle": "subtitles.psycho_nether.voice.abyssal_primordial.death",
+    "sounds": [
+      "psycho_nether:voice/abyssal_primordial/death"
+    ]
+  },
+  "voice.primordial_violet.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_violet.arrive",
+    "sounds": [
+      "psycho_nether:voice/primordial_violet/arrive"
+    ]
+  },
+  "voice.primordial_violet.shadow": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_violet.shadow",
+    "sounds": [
+      "psycho_nether:voice/primordial_violet/shadow"
+    ]
+  },
+  "voice.primordial_violet.summon": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_violet.summon",
+    "sounds": [
+      "psycho_nether:voice/primordial_violet/summon"
+    ]
+  },
+  "voice.primordial_violet.hellfire": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_violet.hellfire",
+    "sounds": [
+      "psycho_nether:voice/primordial_violet/hellfire"
+    ]
+  },
+  "voice.primordial_verdant.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_verdant.arrive",
+    "sounds": [
+      "psycho_nether:voice/primordial_verdant/arrive"
+    ]
+  },
+  "voice.primordial_verdant.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_verdant.flame",
+    "sounds": [
+      "psycho_nether:voice/primordial_verdant/flame"
+    ]
+  },
+  "voice.primordial_verdant.summon": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_verdant.summon",
+    "sounds": [
+      "psycho_nether:voice/primordial_verdant/summon"
+    ]
+  },
+  "voice.primordial_azure.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_azure.arrive",
+    "sounds": [
+      "psycho_nether:voice/primordial_azure/arrive"
+    ]
+  },
+  "voice.primordial_azure.lightning": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_azure.lightning",
+    "sounds": [
+      "psycho_nether:voice/primordial_azure/lightning"
+    ]
+  },
+  "voice.primordial_azure.shadow": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_azure.shadow",
+    "sounds": [
+      "psycho_nether:voice/primordial_azure/shadow"
+    ]
+  },
+  "voice.primordial_azure.summon": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_azure.summon",
+    "sounds": [
+      "psycho_nether:voice/primordial_azure/summon"
+    ]
+  },
+  "voice.primordial_amber.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_amber.arrive",
+    "sounds": [
+      "psycho_nether:voice/primordial_amber/arrive"
+    ]
+  },
+  "voice.primordial_amber.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_amber.flame",
+    "sounds": [
+      "psycho_nether:voice/primordial_amber/flame"
+    ]
+  },
+  "voice.primordial_amber.slam": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_amber.slam",
+    "sounds": [
+      "psycho_nether:voice/primordial_amber/slam"
+    ]
+  },
+  "voice.primordial_amber.cannon": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_amber.cannon",
+    "sounds": [
+      "psycho_nether:voice/primordial_amber/cannon"
+    ]
+  },
+  "voice.primordial_pearl.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_pearl.arrive",
+    "sounds": [
+      "psycho_nether:voice/primordial_pearl/arrive"
+    ]
+  },
+  "voice.primordial_pearl.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_pearl.flame",
+    "sounds": [
+      "psycho_nether:voice/primordial_pearl/flame"
+    ]
+  },
+  "voice.primordial_pearl.lightning": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_pearl.lightning",
+    "sounds": [
+      "psycho_nether:voice/primordial_pearl/lightning"
+    ]
+  },
+  "voice.primordial_pearl.hellfire": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_pearl.hellfire",
+    "sounds": [
+      "psycho_nether:voice/primordial_pearl/hellfire"
+    ]
+  },
+  "voice.primordial_onyx.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_onyx.arrive",
+    "sounds": [
+      "psycho_nether:voice/primordial_onyx/arrive"
+    ]
+  },
+  "voice.primordial_onyx.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_onyx.flame",
+    "sounds": [
+      "psycho_nether:voice/primordial_onyx/flame"
+    ]
+  },
+  "voice.primordial_onyx.shadow": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_onyx.shadow",
+    "sounds": [
+      "psycho_nether:voice/primordial_onyx/shadow"
+    ]
+  },
+  "voice.primordial_onyx.cannon": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_onyx.cannon",
+    "sounds": [
+      "psycho_nether:voice/primordial_onyx/cannon"
+    ]
+  },
+  "voice.primordial_crimson.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.arrive",
+    "sounds": [
+      "psycho_nether:voice/primordial_crimson/arrive"
+    ]
+  },
+  "voice.primordial_crimson.flame": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.flame",
+    "sounds": [
+      "psycho_nether:voice/primordial_crimson/flame"
+    ]
+  },
+  "voice.primordial_crimson.lightning": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.lightning",
+    "sounds": [
+      "psycho_nether:voice/primordial_crimson/lightning"
+    ]
+  },
+  "voice.primordial_crimson.shadow": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.shadow",
+    "sounds": [
+      "psycho_nether:voice/primordial_crimson/shadow"
+    ]
+  },
+  "voice.primordial_crimson.slam": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.slam",
+    "sounds": [
+      "psycho_nether:voice/primordial_crimson/slam"
+    ]
+  },
+  "voice.primordial_crimson.cannon": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.cannon",
+    "sounds": [
+      "psycho_nether:voice/primordial_crimson/cannon"
+    ]
+  },
+  "sfx.flame_cast": {
+    "subtitle": "subtitles.psycho_nether.sfx.flame_cast",
+    "sounds": [
+      "psycho_nether:sfx/flame_cast"
+    ]
+  },
+  "sfx.flame_hit": {
+    "subtitle": "subtitles.psycho_nether.sfx.flame_hit",
+    "sounds": [
+      "psycho_nether:sfx/flame_hit"
+    ]
+  },
+  "sfx.lightning": {
+    "subtitle": "subtitles.psycho_nether.sfx.lightning",
+    "sounds": [
+      "psycho_nether:sfx/lightning"
+    ]
+  },
+  "sfx.cannon_charge": {
+    "subtitle": "subtitles.psycho_nether.sfx.cannon_charge",
+    "sounds": [
+      "psycho_nether:sfx/cannon_charge"
+    ]
+  },
+  "sfx.cannon_fire": {
+    "subtitle": "subtitles.psycho_nether.sfx.cannon_fire",
+    "sounds": [
+      "psycho_nether:sfx/cannon_fire"
+    ]
+  },
+  "sfx.hellfire": {
+    "subtitle": "subtitles.psycho_nether.sfx.hellfire",
+    "sounds": [
+      "psycho_nether:sfx/hellfire"
+    ]
+  },
+  "sfx.slam": {
+    "subtitle": "subtitles.psycho_nether.sfx.slam",
+    "sounds": [
+      "psycho_nether:sfx/slam"
+    ]
+  },
+  "sfx.summon": {
+    "subtitle": "subtitles.psycho_nether.sfx.summon",
+    "sounds": [
+      "psycho_nether:sfx/summon"
+    ]
+  }
+}

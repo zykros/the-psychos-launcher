@@ -8,7 +8,6 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -56,7 +55,7 @@ public final class Bolts {
         b.step = way.normalize().multiply(0.45); // two steps a tick
         b.damage = damage;
         flying.add(b);
-        world.playSound(null, from.x, from.y, from.z, SoundEvents.ENTITY_BLAZE_SHOOT, SoundCategory.HOSTILE, 1.0f, 0.5f);
+        world.playSound(null, from.x, from.y, from.z, Sounds.effect("flame_cast"), SoundCategory.HOSTILE, 1.2f, 0.9f + world.random.nextFloat() * 0.2f);
     }
 
     public static int flying() {
@@ -100,7 +99,7 @@ public final class Bolts {
     private static void burst(Bolt b) {
         b.world.spawnParticles(ParticleTypes.LARGE_SMOKE, b.pos.x, b.pos.y, b.pos.z, 8, 0.2, 0.2, 0.2, 0.02);
         b.world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, b.pos.x, b.pos.y, b.pos.z, 10, 0.2, 0.2, 0.2, 0.04);
-        b.world.playSound(null, b.pos.x, b.pos.y, b.pos.z, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE, 0.6f, 0.6f);
+        b.world.playSound(null, b.pos.x, b.pos.y, b.pos.z, Sounds.effect("flame_hit"), SoundCategory.HOSTILE, 1.0f, 0.9f + b.world.random.nextFloat() * 0.2f);
     }
 
     public static void clear(MinecraftServer server) {

@@ -1,6 +1,6 @@
 # Psycho Tensura Nether Overhaul
 
-A Fabric mod for Minecraft 1.21.1, made for The Psychos server. It turns the Nether into a land of demons for a pack built around Tensura: Reincarnated. The designs are our own, in the spirit of the story the pack is built on, not copies of its characters.
+A Fabric mod for Minecraft 1.21.1, made for The Psychos server. It turns the Nether into a land of demons for a pack built around Tensura: Reincarnated. The designs are our own, in the spirit of the story the pack is built on: masked jesters for the lesser demons, human-looking demon lords for the great ones, seven Primordials named for their colours, and a slime-born lord with long blue hair over them all. None is a named character from it.
 
 **Players need this mod installed too** (unlike Psycho Tokens): a game cannot draw a mob it has never heard of. It needs Fabric API. Tensura is not required; without it the demons still work, they just have no EP.
 
@@ -10,6 +10,8 @@ A Fabric mod for Minecraft 1.21.1, made for The Psychos server. It turns the Net
 
 From weakest to strongest (left to right in the picture). The lesser ranks are masked jesters; the great demons look human.
 
+The drawings they are made from (front and back, by Venice; `tools/art/`): ![the drawings](release/demons-drawings.png) ![the seven Primordials](release/primordials-drawings.png)
+
 | Demon | Kind | Health | Tensura EP | Skills |
 | --- | --- | --- | --- | --- |
 | Imp | mini mob | 10 | 1,500 | Black Flame |
@@ -18,7 +20,14 @@ From weakest to strongest (left to right in the picture). The lesser ranks are m
 | Greater Demon | mob | 90 | 60,000 | Black Flame, Black Lightning, Shadow Motion |
 | Abyss Knight | mini boss | 220 | 150,000 | Gravity slam, crushing aura |
 | Arch Demon | mini boss | 300 | 250,000 | Black Flame volleys, Black Lightning, Shadow Motion, summons imps, crushing aura, heals |
-| Abyssal Primordial | boss | 800 | 1,500,000 | Everything above, plus the Abyss Cannon and Hellfire; three stages |
+| Violet Primordial | boss | 480 | 600,000 | Shadow Motion, summons, Hellfire |
+| Verdant Primordial | boss | 520 | 650,000 | Black Flame, summons |
+| Azure Primordial | boss | 520 | 700,000 | Black Lightning, Shadow Motion, summons |
+| Amber Primordial | boss | 560 | 800,000 | Black Flame, gravity slam, Abyss Cannon |
+| Pearl Primordial | boss | 580 | 900,000 | Black Flame, Black Lightning, Hellfire |
+| Onyx Primordial | boss | 600 | 1,000,000 | Black Flame, Shadow Motion, Abyss Cannon |
+| Crimson Primordial | boss | 680 | 1,200,000 | Black Flame, Black Lightning, Shadow Motion, gravity slam, Abyss Cannon |
+| Abyssal Primordial, the demon lord of the Nether | boss | 800 | 1,500,000 | Everything, three stages |
 
 ![the great demons at night](release/great-demons-preview.png)
 
@@ -29,11 +38,17 @@ The skills are this mod's own, and each can be dodged:
 - **Shadow Motion**: the demon vanishes and reappears behind you.
 - **Gravity slam**: it leaps, and everything within 6 blocks of where it lands is thrown into the air.
 - **Summon**: lesser demons answer (never more than about ten around).
-- **Abyss Cannon** (Primordial): a line of light shows where it is aiming for a second and a half, then it fires down the line. Get out of the line.
-- **Hellfire** (Primordial, last stage): a ring of fire runs out along the ground. Jump it. ![Hellfire](release/hellfire-preview.png)
+- **Abyss Cannon** (some Primordials and the lord): a line of light shows where it is aiming for a second and a half, then it fires down the line. Get out of the line.
+- **Hellfire** (some Primordials and the lord, in their later stages): a ring of fire runs out along the ground. Jump it. ![Hellfire](release/hellfire-preview.png)
 - **Crushing aura** (mini bosses and the boss): see below.
 
-The Primordial stops holding back at two thirds and at one third of its health: it cannot be hurt for two seconds, throws everyone back and calls more demons.
+Every Primordial and the lord stop holding back at two thirds and at one third of their health: they cannot be hurt for two seconds and throw everyone back.
+
+## Voices and sounds (1.1.0)
+
+The demons speak, in Japanese. Each has a line when it first sees a player, and calls out the name of a skill as it uses it: Black Flame, Black Lightning, Shadow Motion, Abyss Cannon, Hellflare. The lord also speaks when it stops holding back and when it falls. There are 57 lines in 14 voices. The great demons always speak, and what they said is shown above the hotbar with its meaning; the lesser ones speak only now and then. Subtitles (in the game's accessibility settings) show every line in English. The skills have their own sounds too (8 of them). Voices are on the game's **Voice/Speech** volume slider.
+
+The voices are ElevenLabs' stock voices, made by `tools/make_sounds.py`. No real person's or actor's voice is imitated. Each line was checked by having it transcribed back; a few skill names are spelled in kana in the script because the voice misread their kanji.
 
 ## Tied to Tensura
 
@@ -58,16 +73,17 @@ Two buildings, found all over the Nether (`/locate structure psycho_nether:demon
 - **Demon Tower**: a round keep of black brick, five floors joined by a winding stair, spawners and chests on the way up, and an **Arch Demon** on the roof. It drops a **Demon Core**. ![a Demon Tower](release/tower-preview.png)
 - **Abyssal Sanctum**: nine halls buried under the Nether's floor, reached down a ladder from a small gate. Demon nests, a hall of lava, a library, a vault, and in the middle the **Demon Altar**, guarded by an **Abyss Knight**. ![the altar hall](release/sanctum-preview.png)
 
-The quest: climb a tower, kill the Arch Demon, take its Demon Core down into a sanctum, and right-click the altar with it. The Abyssal Primordial answers.
+The quest: climb a tower, kill the Arch Demon, take its **Demon Core** down into a sanctum, and right-click the altar with it. One of the seven Primordials answers (which one is chance). It drops a **Primordial Sigil**; offer that at an altar, and the lord of the Nether comes.
 
 ## Items
 
 | Item | From | What |
 | --- | --- | --- |
 | Demon Horn | most demons | Eat it for 30 seconds of Strength |
-| Demon Core | Arch Demon (always), rare in chests | Offered at a Demon Altar, calls the Primordial |
-| Primordial Heart | the Primordial | Eat it for 10 minutes of Strength II, Resistance II and fire resistance, and 2 minutes of Regeneration II |
-| Abyssal Blade | the Primordial | A netherite-strength sword whose every blow carries Black Flame (fire and wither) |
+| Demon Core | Arch Demon (always), rare in chests | Offered at a Demon Altar, calls one of the seven Primordials |
+| Primordial Sigil | each of the seven Primordials | Offered at a Demon Altar, calls the Abyssal Primordial |
+| Primordial Heart | the Abyssal Primordial | Eat it for 10 minutes of Strength II, Resistance II and fire resistance, and 2 minutes of Regeneration II |
+| Abyssal Blade | the Abyssal Primordial | A netherite-strength sword whose every blow carries Black Flame (fire and wither) |
 | Aura Crystal | the biomes, chests | A glowing block |
 
 Each demon also has a spawn egg, in the creative tab "Psycho Nether".
@@ -86,9 +102,9 @@ Each demon also has a spawn egg, in the creative tab "Psycho Nether".
 ## Good to know
 
 - New biomes and buildings only appear in parts of the Nether nobody has visited yet.
-- Psycho Tokens: the demons count as monsters, so they drop tokens at the usual chance. To make the bosses always drop, add `psycho_nether:arch_demon`, `psycho_nether:abyss_knight` and `psycho_nether:abyssal_primordial` to `bossMobs` in Psycho Tokens' settings.
+- Psycho Tokens: the demons count as monsters, so they drop tokens at the usual chance. To make the bosses always drop, add `psycho_nether:arch_demon`, `psycho_nether:abyss_knight`, `psycho_nether:abyssal_primordial` and the seven `psycho_nether:primordial_...` ids to `bossMobs` in Psycho Tokens' settings.
 - Not tested with Tensura itself, with TerraBlender (which Tensura brings and which also places biomes), or with other Nether mods. If the three biomes do not appear in your pack, the demons, towers and sanctums still do.
 
 ## Building and testing
 
-`python3 tools/make_assets.py` redraws every picture and rewrites the data files. `gradle runGametest build` runs the tests on a headless server (every demon, every skill, the altar, growing with EP, and both buildings raised in a real Nether). `./release.sh` builds, tests and puts the jar in `release/`. `xvfb-run -a gradle runClientShot` starts a real game off-screen and saves pictures of the demons (`SHOT=land` for the biomes and buildings); it needs a world copied to `build/clientshot/saves/shot` first.
+The pictures are at four times the game's usual detail ("64x"): each demon was drawn from the front and the back, and those drawings are wrapped onto its model. `python3 tools/make_art.py` has Venice draw them into `tools/art/` and `python3 tools/make_sounds.py` has ElevenLabs make the voices and sounds (each only makes what is missing, and needs that service's key in the cloud environment); `python3 tools/make_assets.py` then builds every picture and data file from them, with no network. `gradle runGametest build` runs the tests on a headless server (every demon, every skill, the altar, growing with EP, and both buildings raised in a real Nether). `./release.sh` builds, tests and puts the jar in `release/`. `xvfb-run -a gradle runClientShot` starts a real game off-screen and saves pictures of the demons (`SHOT=land` for the biomes and buildings); it needs a world copied to `build/clientshot/saves/shot` first.

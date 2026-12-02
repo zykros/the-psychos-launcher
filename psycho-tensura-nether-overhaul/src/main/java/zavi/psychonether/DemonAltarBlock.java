@@ -35,11 +35,14 @@ public class DemonAltarBlock extends Block {
 
     @Override
     protected ItemActionResult onUseWithItem(ItemStack stack, BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-        if (!stack.isOf(PsychoNether.DEMON_CORE)) {
+        boolean core = stack.isOf(PsychoNether.DEMON_CORE), sigil = stack.isOf(PsychoNether.PRIMORDIAL_SIGIL);
+        if (!core && !sigil) {
             return ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (world instanceof ServerWorld server && player instanceof ServerPlayerEntity sp) {
-            if (summon(server, pos, sp) && !player.isCreative()) {
+            // A Demon Core calls one of the seven colours, whichever answers; a Primordial's Sigil calls the lord of them all.
+            Rank who = sigil ? Rank.PRIMORDIAL : Rank.COLOURS[world.random.nextInt(Rank.COLOURS.length)];
+            if (summon(server, pos, sp, who) && !player.isCreative()) {
                 stack.decrement(1);
             }
         }
@@ -49,26 +52,26 @@ public class DemonAltarBlock extends Block {
     @Override
     protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
         if (!world.isClient) {
-            player.sendMessage(Text.literal("The altar hungers for a Demon Core.").formatted(Formatting.DARK_PURPLE), true);
+            player.sendMessage(Text.literal("The altar hungers: a Demon Core calls a Primordial, a Primordial Sigil calls their lord.").formatted(Formatting.DARK_PURPLE), true);
         }
         return ActionResult.success(world.isClient);
     }
 
-    /** Brings the Primordial up over an altar; false (and says why) if one is already about. */
-    public static boolean summon(ServerWorld world, BlockPos pos, ServerPlayerEntity by) {
+    /** Brings a Primordial up over an altar; false (and says why) if one is already about. */
+    public static boolean summon(ServerWorld world, BlockPos pos, ServerPlayerEntity by, Rank who) {
         if (world.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
             if (by != null) {
                 by.sendMessage(Text.literal("Nothing answers in a peaceful world.").formatted(Formatting.GRAY), true);
             }
             return false;
         }
-        if (!world.getEntitiesByClass(DemonEntity.class, new Box(pos).expand(64), d -> d.rank == Rank.PRIMORDIAL && d.isAlive()).isEmpty()) {
+        if (!world.getEntitiesByClass(DemonEntity.class, new Box(pos).expand(64), d -> d.rank.kind == Rank.Kind.BOSS && d.isAlive()).isEmpty()) {
             if (by != null) {
-                by.sendMessage(Text.literal("The Primordial is already here.").formatted(Formatting.DARK_PURPLE), true);
+                by.sendMessage(Text.literal("A Primordial is already here.").formatted(Formatting.DARK_PURPLE), true);
             }
             return false;
         }
-        DemonEntity boss = PsychoNether.type(Rank.PRIMORDIAL).create(world);
+        DemonEntity boss = PsychoNether.type(who).create(world);
         if (boss == null) {
             return false;
         }
@@ -87,7 +90,7 @@ public class DemonAltarBlock extends Block {
         world.playSound(null, pos, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 3f, 0.6f);
         for (ServerPlayerEntity p : world.getPlayers()) {
             if (p.squaredDistanceTo(at) < 64 * 64) {
-                p.sendMessage(Text.literal("☠ The Abyssal Primordial has been called.").formatted(Formatting.DARK_PURPLE, Formatting.BOLD), false);
+                p.sendMessage(Text.literal("☠ The " + who.title + " has been called.").formatted(Formatting.DARK_PURPLE, Formatting.BOLD), false);
             }
         }
         return true;

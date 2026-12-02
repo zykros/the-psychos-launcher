@@ -1,0 +1,17 @@
+{
+  "type": "psycho_nether:primordial_pearl",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:demon_lord_haki",
+    "tensura:thought_acceleration",
+    "tensura:black_flame",
+    "tensura:black_lightning",
+    "tensura:hellfire"
+  ],
+  "max_aura": 180000,
+  "max_magicule": 720000,
+  "min_aura": 180000,
+  "min_magicule": 720000,
+  "spiritualHealth": 3500
+}

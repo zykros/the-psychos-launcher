@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Draws every picture in the mod and writes the small data files that go
-with them (models, names, drops, Tensura's EP files). Run from the mod's
-folder: python3 tools/make_assets.py. Nothing here is copied from the game
-or from anybody's art: it is all painted by the code below."""
+"""Makes every picture in the mod from the drawings in tools/art/ (which tools/make_art.py has Venice draw)
+and writes the small data files that go with them (models, names, drops, Tensura's EP files). Run from the
+mod's folder: python3 tools/make_assets.py. It needs no network: the drawings are kept in the repository."""
 import json, os, random
 from PIL import Image, ImageDraw
 
@@ -14,7 +13,7 @@ NS = 'psycho_nether'
 def put(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
-        json.dump(obj, f, indent=2)
+        json.dump(obj, f, indent=2, ensure_ascii=False)
         f.write('\n')
 
 def save(img, path):
@@ -32,286 +31,249 @@ def noisy(img, box, base, rnd, spread=0.16, alpha=255):
             img.putpixel((x, y), shade(base, k)[:3] + (alpha,))
 
 # ---- demon skins ----
-# Two looks. The lesser ranks are masked jesters: a white mask, a ruff, a striped suit. The great demons look
-# human: a pale face, wild hair, a long coat and a cape, eyes and a sigil that glow. The picture is 128x128:
-# the ordinary body layout in the top left (the "hat" layer is the hair), then horns (0,32), hair spikes (8,32),
-# tail (32,32), wings (0,40), ruff (0,64) and cape (0,88).
-JESTERS = {  # suit, stripe, hair, ruff, mask marks, eyes
-    'imp':           ((226, 120, 170), (250, 200, 225), (150, 40, 110),  (150, 215, 245), (230, 60, 60),  (255, 210, 80)),
-    'shade':         ((40, 30, 70),    (96, 70, 150),   (20, 16, 34),    (120, 100, 170), (150, 90, 255), (190, 120, 255)),
-    'lesser_demon':  ((120, 100, 200), (230, 225, 250), (200, 60, 40),   (238, 222, 170), (220, 40, 60),  (255, 230, 90)),
-    'greater_demon': ((214, 160, 100), (120, 150, 80),  (90, 120, 60),   (150, 160, 190), (230, 120, 40), (255, 90, 60)),
-}
-NOBLES = {  # skin, hair, coat, trim, cape, glow
-    'abyss_knight':       ((205, 196, 200), (40, 40, 52),    (52, 54, 66),  (150, 150, 170), (110, 14, 22),  (235, 40, 40)),
-    'arch_demon':         ((232, 208, 196), (190, 24, 40),   (22, 18, 24),  (214, 170, 50),  (120, 12, 26),  (255, 60, 80)),
-    'abyssal_primordial': ((214, 214, 236), (70, 150, 235),  (26, 22, 58),  (120, 96, 190),  (18, 14, 44),   (170, 210, 255)),
-}
-HEAD = [(8, 0, 24, 8), (0, 8, 32, 16)]
-BODY = [(20, 16, 36, 20), (16, 20, 40, 32)]
-ARM = [(44, 16, 52, 20), (40, 20, 56, 32)]
-LEG = [(4, 16, 12, 20), (0, 20, 16, 32)]
+# Each demon was drawn from the front and from the back (tools/make_art.py, in tools/art/). Here those two
+# drawings are cut up and wrapped onto the model's boxes: the head's face from the top quarter of the front
+# view, the chest from the middle, and so on; the sides, which no drawing shows, are stretched from the edges.
+# The model's layout is the ordinary body in a 128x128 grid (see client/DemonModel); every grid square gets
+# 4x4 pixels, so a face that used to be 8 pixels across is now 32 (the "64x" look).
+import colorsys
+ART = 'tools/art/'
+K = 4
 
-def stripes(img, boxes, a, b, rnd, alpha=255):
-    for x0, y0, x1, y1 in boxes:
+def background_mask(im):
+    """True where the picture is its flat background: whatever is joined to the corners and near their colour."""
+    w, h = im.size
+    px = im.load()
+    corner = px[2, 2]
+    seen = bytearray(w * h)
+    stack = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
+    while stack:
+        x, y = stack.pop()
+        if x < 0 or y < 0 or x >= w or y >= h or seen[y * w + x]:
+            continue
+        c = px[x, y]
+        if abs(c[0] - corner[0]) + abs(c[1] - corner[1]) + abs(c[2] - corner[2]) > 110:
+            continue
+        seen[y * w + x] = 1
+        stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+    return seen
+
+class View:
+    """One drawing, measured: where the figure's top and feet are, and how wide it is across the arms."""
+    def __init__(self, path):
+        self.im = Image.open(path).convert('RGB')
+        self.w, self.h = self.im.size
+        self.bg = background_mask(self.im)
+        rows = [y for y in range(self.h) if any(not self.bg[y * self.w + x] for x in range(0, self.w, 2))]
+        self.top, self.bottom = rows[0], rows[-1] + 1
+        tall = self.bottom - self.top
+        lefts, rights = [], []
+        for y in range(self.top + int(tall * 0.32), self.top + int(tall * 0.5)):   # across the upper arms
+            xs = [x for x in range(self.w) if not self.bg[y * self.w + x]]
+            lefts.append(xs[0]); rights.append(xs[-1] + 1)
+        lefts.sort(); rights.sort()
+        left, right = lefts[len(lefts) // 2], rights[len(rights) // 2]
+        self.mid, self.u = (left + right) / 2, (right - left) / 16
+        # The drawings are not all built alike (a big head here, long legs there), so find this one's own
+        # shoulders and hands: down the middle of an arm, the longest unbroken stretch runs from one to the other.
+        x, best, start = int(self.mid - 6.5 * self.u), (0, 0, 0), None
+        for y in range(self.top, self.bottom + 1):
+            solid = y < self.bottom and not self.bg[y * self.w + x]
+            if solid and start is None:
+                start = y
+            if not solid and start is not None:
+                best, start = max(best, (y - start, start, y)), None
+        self.shoulder, self.hand = (best[1] - self.top) / tall, (best[2] - self.top) / tall
+
+    def row(self, units):
+        """The picture row for a height in the model's units: 0 the top of the head, 8 the shoulders, 20 the hands, 32 the soles."""
+        tall = self.bottom - self.top
+        marks = [(0, 0.0), (8, self.shoulder), (20, self.hand), (32, 1.0)]
+        for (a, fa), (b, fb) in zip(marks, marks[1:]):
+            if units <= b:
+                return self.top + tall * (fa + (fb - fa) * (units - a) / (b - a))
+        return self.bottom
+
+    def cut(self, x0, y0, x1, y1, w, h):
+        """The part of the figure from x0..x1 (in sixteenths of its width, from its middle) and y0..y1 (in
+        thirty-seconds of its height), as w by h grid squares. Background that strays in takes the colour beside it."""
+        box = (int(self.mid + x0 * self.u), int(self.row(y0)), int(self.mid + x1 * self.u), max(int(self.row(y0)) + 1, int(self.row(y1))))
+        part = self.im.crop(box).copy()
+        pw, ph = part.size
+        px = part.load()
+        for y in range(ph):
+            last = None
+            row = [None] * pw
+            for x in range(pw):
+                sx, sy = box[0] + x, box[1] + y
+                solid = 0 <= sx < self.w and 0 <= sy < self.h and not self.bg[sy * self.w + sx]
+                if solid:
+                    last = px[x, y]
+                row[x] = last
+            nxt = None
+            for x in range(pw - 1, -1, -1):
+                sx, sy = box[0] + x, box[1] + y
+                solid = 0 <= sx < self.w and 0 <= sy < self.h and not self.bg[sy * self.w + sx]
+                if solid:
+                    nxt = px[x, y]
+                else:
+                    px[x, y] = row[x] or nxt or (0, 0, 0)
+        return part.resize((w * K, h * K), Image.BOX)
+
+def average(im):
+    return im.resize((1, 1), Image.BOX).getpixel((0, 0))
+
+def speckled(colour, w, h, rnd, spread=0.12):
+    im = Image.new('RGB', (w * K, h * K))
+    for y in range(h * K):
+        for x in range(w * K):
+            im.putpixel((x, y), shade(colour, 1 + (rnd.random() - 0.5) * 2 * spread)[:3])
+    return im
+
+#          horns            where it glows: (hue from, hue to, least saturation, least brightness), and whether the chest glows too
+LOOK = {
+    'imp':                ((150, 30, 30),   (30, 70, 0.5, 0.8), False),
+    'shade':              ((240, 240, 232), (240, 300, 0.3, 0.6), False),
+    'lesser_demon':       ((240, 240, 232), (30, 70, 0.5, 0.8), False),
+    'greater_demon':      ((226, 214, 190), (0, 45, 0.6, 0.8), False),
+    'abyss_knight':       ((150, 150, 170), (340, 20, 0.6, 0.7), True),
+    'arch_demon':         ((222, 172, 40),  (340, 20, 0.6, 0.75), False),
+    'abyssal_primordial': ((120, 96, 190),  (0, 360, 0.0, 0.92), False),   # no eyes to see: its grin glows
+    'primordial_violet':  ((40, 30, 50),    (35, 65, 0.5, 0.8), False),
+    'primordial_verdant': ((40, 30, 50),    (90, 160, 0.5, 0.7), False),
+    'primordial_azure':   ((40, 30, 50),    (150, 200, 0.4, 0.7), False),
+    'primordial_amber':   ((40, 30, 50),    (180, 230, 0.4, 0.8), False),
+    'primordial_pearl':   ((40, 30, 50),    (340, 15, 0.6, 0.7), False),
+    'primordial_onyx':    ((40, 30, 50),    (0, 50, 0.6, 0.8), False),
+    'primordial_crimson': ((40, 30, 50),    (30, 60, 0.5, 0.85), False),
+}
+
+def glows(c, rule):
+    lo, hi, sat, val = rule
+    h, s, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
+    h *= 360
+    hue = lo <= h <= hi if lo <= hi else (h >= lo or h <= hi)
+    return hue and s >= sat and v >= val and (sat > 0 or s < 0.2)
+
+def skin(name):
+    horn, rule, chest = LOOK[name]
+    rnd = random.Random(name)
+    front, back = View(ART + name + '_front.png'), View(ART + name + '_back.png')
+    # Hair joined to a shoulder, or a cape down to the floor, fools the measuring in one view: trust the other.
+    for a, b in ((front, back), (back, front)):
+        if a.shoulder < 0.15 or a.shoulder > 0.4:
+            a.shoulder = b.shoulder
+        if a.hand > 0.75 or a.hand < 0.5:
+            a.hand = b.hand
+    img = Image.new('RGBA', (128 * K, 128 * K), (0, 0, 0, 0))
+    def place(part, x, y):
+        img.paste(part, (x * K, y * K))
+    def side(a, b, x, y, w, h):   # a face no drawing shows: half from the edge of one neighbour, half from the other
+        place(a.resize(((w // 2) * K, h * K), Image.BOX), x, y)
+        place(b.resize(((w - w // 2) * K, h * K), Image.BOX), x + w // 2, y)
+    # Head.
+    face = front.cut(-4, 0, 4, 8, 8, 8)
+    place(face, 8, 8)
+    place(back.cut(-4, 0, 4, 8, 8, 8), 24, 8)
+    side(back.cut(3, 0, 4, 8, 1, 8), front.cut(-4, 0, -3, 8, 1, 8), 0, 8, 8, 8)
+    side(front.cut(3, 0, 4, 8, 1, 8), back.cut(-4, 0, -3, 8, 1, 8), 16, 8, 8, 8)
+    crown = front.cut(-4, 0, 4, 1, 8, 1)
+    place(crown.resize((8 * K, 8 * K), Image.BOX), 8, 0)
+    place(speckled(average(front.cut(-2, 7, 2, 8, 4, 1)), 8, 8, rnd, 0.05), 16, 0)
+    # Body.
+    place(front.cut(-4, 8, 4, 20, 8, 12), 20, 20)
+    place(back.cut(-4, 8, 4, 20, 8, 12), 32, 20)
+    side(back.cut(3, 8, 4, 20, 1, 12), front.cut(-4, 8, -3, 20, 1, 12), 16, 20, 4, 12)
+    side(front.cut(3, 8, 4, 20, 1, 12), back.cut(-4, 8, -3, 20, 1, 12), 28, 20, 4, 12)
+    place(speckled(average(front.cut(-4, 8, 4, 9, 8, 1)), 8, 4, rnd, 0.06), 20, 16)
+    place(speckled(average(front.cut(-4, 19, 4, 20, 8, 1)), 8, 4, rnd, 0.06), 28, 16)
+    # An arm (the other is its mirror image): the one on the left of the front view.
+    place(front.cut(-8, 8, -4, 20, 4, 12), 44, 20)
+    place(back.cut(4, 8, 8, 20, 4, 12), 52, 20)
+    side(back.cut(7, 8, 8, 20, 1, 12), front.cut(-8, 8, -7, 20, 1, 12), 40, 20, 4, 12)
+    side(front.cut(-5, 8, -4, 20, 1, 12), back.cut(4, 8, 5, 20, 1, 12), 48, 20, 4, 12)
+    place(speckled(average(front.cut(-8, 8, -4, 9, 4, 1)), 4, 4, rnd, 0.06), 44, 16)
+    place(speckled(average(front.cut(-8, 19, -4, 20, 4, 1)), 4, 4, rnd, 0.06), 48, 16)
+    # A leg, likewise.
+    place(front.cut(-4, 20, 0, 32, 4, 12), 4, 20)
+    place(back.cut(0, 20, 4, 32, 4, 12), 12, 20)
+    side(back.cut(3, 20, 4, 32, 1, 12), front.cut(-4, 20, -3, 32, 1, 12), 0, 20, 4, 12)
+    side(front.cut(-1, 20, 0, 32, 1, 12), back.cut(0, 20, 1, 32, 1, 12), 8, 20, 4, 12)
+    place(speckled(average(front.cut(-4, 20, 0, 21, 4, 1)), 4, 4, rnd, 0.06), 4, 16)
+    place(speckled(average(front.cut(-4, 31, 0, 32, 4, 1)), 4, 4, rnd, 0.06), 8, 16)
+    # The extra parts: horns, tufts of hair, the ruff (taken from the collar in the drawing), the cape (the whole back view).
+    hair = average(crown)
+    for y in range(32 * K, 39 * K):
+        for x in range(0, 8 * K):
+            img.putpixel((x, y), shade(horn, 1.25 - 0.09 * (y / K - 32) + (rnd.random() - 0.5) * 0.1)[:3] + (255,))
+    place(speckled(hair, 24, 8, rnd, 0.14), 8, 32)
+    collar = front.cut(-5, 8, 5, 10, 10, 2)
+    place(collar.resize((48 * K, 14 * K), Image.BOX), 0, 64)
+    place(back.cut(-5, 8, 5, 26, 28, 22).resize((28 * K, 22 * K), Image.BOX), 0, 88)
+    place(speckled(shade(hair, 0.6)[:3], 30, 17, rnd), 0, 40)    # wings and tail are not shown on any rank now, but keep their place filled
+    place(speckled(shade(hair, 0.5)[:3], 24, 12, rnd), 32, 32)
+    if name == 'shade':                                          # a shade is half there
+        img.putalpha(Image.eval(img.getchannel('A'), lambda a: a * 190 // 255))
+    # What glows in the dark: the eyes (found by their colour, in the middle of the face), and for some the chest.
+    lit = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    areas = [(9 * K, 9 * K + K // 2, 15 * K, 15 * K + K // 2)] + ([(21 * K, 21 * K, 27 * K, 30 * K)] if chest else [])
+    for x0, y0, x1, y1 in areas:
         for y in range(y0, y1):
             for x in range(x0, x1):
-                k = 0.92 + rnd.random() * 0.16 - 0.15 * (y - y0) / max(1, y1 - y0)
-                img.putpixel((x, y), shade(a if (x // 2) % 2 == 0 else b, k)[:3] + (alpha,))
-
-def hair(img, colour, rnd, fringe):
-    # The hat layer: top, back and sides full, the front only a fringe so the face shows.
-    for box in [(40, 0, 48, 8), (32, 8, 40, 16), (48, 8, 64, 16)]:
-        noisy(img, box, colour, rnd, 0.2)
-    for x in range(40, 48):
-        for y in range(8, 8 + fringe + (1 if x % 3 == 0 else 0)):
-            img.putpixel((x, y), shade(colour, 0.9 + rnd.random() * 0.25))
-    noisy(img, (8, 32, 32, 40), colour, rnd, 0.25)   # the spikes
-
-def extras(img, lit, name, horn, wing, glow, rnd, alpha=255):
-    for y in range(32, 39):
-        for x in range(0, 8):
-            img.putpixel((x, y), shade(horn, 1.25 - 0.09 * (y - 32) + (rnd.random() - 0.5) * 0.1)[:3] + (255,))
-    noisy(img, (0, 40, 30, 57), wing, rnd, 0.12, alpha=alpha)
-    d, dl = ImageDraw.Draw(img), ImageDraw.Draw(lit)
-    for face, corner in ((1, 0), (16, 13)):
-        for end in ((13, 0), (13, 7), (10, 15), (4, 15)):
-            ex = face + (end[0] if corner == 0 else 13 - end[0])
-            d.line([(face + corner, 41), (ex, 41 + end[1])], fill=shade(horn, 0.8)[:3] + (255,))
-            dl.point((ex, 41 + end[1]), fill=glow + (255,))
-    noisy(img, (32, 32, 56, 44), shade(wing, 0.8)[:3], rnd, alpha=alpha)
-
-def jester(name, c):
-    suit, stripe, hair_c, ruff, mark, eyes = c
-    rnd = random.Random(name)
-    alpha = 185 if name == 'shade' else 255
-    img = Image.new('RGBA', (128, 128), (0, 0, 0, 0)); lit = Image.new('RGBA', (128, 128), (0, 0, 0, 0))
-    for box in HEAD:
-        noisy(img, box, hair_c, rnd, alpha=alpha)
-    noisy(img, (8, 8, 16, 16), (244, 242, 236), rnd, 0.03)          # the mask
-    for x, y in [(9, 11), (10, 11), (13, 11), (14, 11)]:             # eye slits
-        img.putpixel((x, y), eyes + (255,)); lit.putpixel((x, y), eyes + (255,))
-    for p in [(9, 10), (14, 10)]:
-        img.putpixel(p, (30, 26, 30, 255))
-    if name == 'greater_demon':                                      # a skull mask: one great eye, tusks
-        for p in [(11, 9), (12, 9), (11, 10), (12, 10)]:
-            img.putpixel(p, eyes + (255,)); lit.putpixel(p, eyes + (255,))
-        for p in [(9, 15), (14, 15)]:
-            img.putpixel(p, (255, 255, 255, 255))
-    for p in [(11, 13), (12, 13)]:
-        img.putpixel(p, mark + (255,))                               # a red nose
-    for p in ([(9, 13), (14, 13)] if name != 'shade' else [(9, 12), (9, 13), (14, 12), (14, 13)]):
-        img.putpixel(p, shade(mark, 1.2)[:3] + (255,))               # marks on the cheeks
-    for x in range(10, 14):
-        img.putpixel((x, 14), (40, 20, 24, 255))                     # a painted grin
-    img.putpixel((9, 14) if name != 'greater_demon' else (10, 15), (40, 20, 24, 255)); img.putpixel((14, 14) if name != 'greater_demon' else (13, 15), (40, 20, 24, 255))
-    stripes(img, BODY + ARM + LEG, suit, stripe, rnd, alpha)
-    for box in [(40, 29, 56, 32)]:
-        noisy(img, box, (240, 238, 232), rnd, 0.04)                  # white gloves
-    for box in [(0, 30, 16, 32)]:
-        noisy(img, box, shade(hair_c, 0.7)[:3], rnd)                 # shoes
-    for x in range(16, 40):
-        img.putpixel((x, 27), shade(mark, 0.9)[:3] + (255,))         # a sash
-    for p in [(23, 22), (24, 22), (23, 25), (24, 25)]:
-        img.putpixel(p, eyes + (255,)); lit.putpixel(p, eyes + (255,))   # buttons that glow
-    hair(img, hair_c, rnd, 1)
-    extras(img, lit, name, (120, 30, 24) if name == 'imp' else (240, 240, 232), shade(suit, 0.5)[:3], eyes, rnd, alpha)
-    for y in range(64, 78):                                          # the ruff: fluffy, lighter at the edge
-        for x in range(0, 48):
-            img.putpixel((x, y), shade(ruff, 0.85 + rnd.random() * 0.3))
+                c = img.getpixel((x, y))
+                if glows(c, rule):
+                    lit.putpixel((x, y), c[:3] + (255,))
     save(img, A + 'textures/entity/%s.png' % name); save(lit, A + 'textures/entity/%s_glow.png' % name)
 
-def noble(name, c):
-    skin, hair_c, coat, trim, cape, glow = c
-    rnd = random.Random(name)
-    img = Image.new('RGBA', (128, 128), (0, 0, 0, 0)); lit = Image.new('RGBA', (128, 128), (0, 0, 0, 0))
-    def light(p, colour=None):
-        img.putpixel(p, (colour or glow) + (255,)); lit.putpixel(p, (colour or glow) + (255,))
-    for box in HEAD:
-        noisy(img, box, hair_c, rnd)
-    noisy(img, (8, 8, 16, 16), skin, rnd, 0.04)
-    noisy(img, (16, 0, 24, 8), skin, rnd, 0.04)
-    for p in [(9, 11), (10, 11), (13, 11), (14, 11)]:
-        light(p)
-    for p in [(9, 10), (10, 10), (13, 10), (14, 10)]:
-        img.putpixel(p, shade(hair_c, 0.6))                          # brows
-    for x in range(10, 14):
-        img.putpixel((x, 14), shade(skin, 0.55))
-    img.putpixel((13, 13), shade(skin, 0.55))                        # a smirk
-    for box in BODY + ARM + LEG:
-        noisy(img, box, coat, rnd, 0.14)
-    for y in range(20, 32):                                          # the coat's open front and its trim
-        img.putpixel((23, y), trim + (255,)); img.putpixel((24, y), trim + (255,))
-    for x in range(16, 40):
-        img.putpixel((x, 20), trim + (255,)); img.putpixel((x, 28), shade(trim, 0.7))
-    for x in range(40, 56):
-        img.putpixel((x, 28), trim + (255,))
-    for box in [(40, 29, 56, 32)]:
-        noisy(img, box, skin, rnd, 0.04)                             # hands
-    for box in [(0, 28, 16, 32)]:
-        noisy(img, box, shade(coat, 0.5)[:3], rnd)                   # boots
-    if name == 'abyss_knight':                                       # a breastplate and pauldrons over the coat
-        for box in [(20, 21, 28, 27), (40, 20, 56, 23), (44, 16, 52, 20)]:
-            noisy(img, box, trim, rnd, 0.08)
-        for p in [(21, 22), (26, 22), (22, 23), (25, 23), (23, 24), (24, 24)]:
-            light(p)
-    elif name == 'arch_demon':                                       # a diamond sigil
-        for p in [(21, 23), (22, 22), (22, 24), (25, 22), (25, 24), (26, 23), (23, 21), (24, 21), (23, 25), (24, 25)]:
-            light(p)
-    else:                                                            # the demon lord: a pendant, and light in the seams of the coat
-        for p in [(22, 22), (25, 22), (23, 23), (24, 23), (23, 24), (24, 24), (23, 25), (24, 25)]:
-            light(p)
-        for y in range(21, 31, 3):
-            for x in (42, 50, 2, 10):
-                light((x, y))
-    hair(img, hair_c, rnd, 2)
-    extras(img, lit, name, trim, cape, glow, rnd)
-    if name == 'abyssal_primordial':
-        # Long hair falling over the eyes, and under it nothing but a wide white grin.
-        for x in range(40, 48):
-            for y in range(8, 13):
-                img.putpixel((x, y), shade(hair_c, 0.8 + rnd.random() * 0.3))
-        for x in range(8, 16):
-            for y in range(8, 13):
-                img.putpixel((x, y), shade(hair_c, 0.7)); lit.putpixel((x, y), (0, 0, 0, 0))
-        for x in range(9, 15):
-            img.putpixel((x, 13), (255, 255, 255, 255)); lit.putpixel((x, 13), (235, 240, 255, 255))
-            img.putpixel((x, 14), (255, 255, 255, 255) if x % 2 else (40, 30, 70, 255))
-        img.putpixel((8, 12), (255, 255, 255, 255)); img.putpixel((15, 12), (255, 255, 255, 255))
-        for y in range(64, 78):                                      # a collar of fur
-            for x in range(0, 48):
-                img.putpixel((x, y), shade((150, 120, 220), 0.8 + rnd.random() * 0.4))
-        for box in [(40, 26, 56, 29), (0, 24, 16, 27)]:              # fur at the cuffs and the tops of the boots
-            noisy(img, box, (150, 120, 220), rnd, 0.25)
-    for y in range(88, 110):                                         # the cape: darker in the folds, a bright hem
-        for x in range(0, 28):
-            k = (0.75 if x % 4 == 0 else 1.0) + rnd.random() * 0.12 - 0.01 * (y - 88)
-            img.putpixel((x, y), shade(cape, k))
-    for x in range(0, 28):
-        img.putpixel((x, 108), trim + (255,))
-    if name == 'abyssal_primordial':                                 # its hair runs all the way down its back, over the coat
-        for y in range(89, 104):
-            for x in range(18, 26):
-                img.putpixel((x, y), shade(hair_c, 0.75 + rnd.random() * 0.3))
-    save(img, A + 'textures/entity/%s.png' % name); save(lit, A + 'textures/entity/%s_glow.png' % name)
+for name in LOOK:
+    skin(name)
 
-for name, c in JESTERS.items():
-    jester(name, c)
-for name, c in NOBLES.items():
-    noble(name, c)
+# ---- items: each a drawing on a flat background, cut out and brought down to 64 pixels ----
+def cut_out(name, size=64):
+    im = Image.open(ART + name + '.png').convert('RGB')
+    bg = background_mask(im)
+    w, h = im.size
+    out = im.convert('RGBA')
+    px = out.load()
+    xs, ys = [], []
+    for y in range(h):
+        for x in range(w):
+            if bg[y * w + x]:
+                px[x, y] = (0, 0, 0, 0)
+            else:
+                xs.append(x); ys.append(y)
+    out = out.crop((min(xs), min(ys), max(xs) + 1, max(ys) + 1))
+    side = max(out.size)
+    square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    square.paste(out, ((side - out.size[0]) // 2, (side - out.size[1]) // 2))
+    small = square.resize((size, size), Image.LANCZOS)
+    alpha = small.getchannel('A').point(lambda a: 255 if a > 110 else 0)   # a hard edge, as the game's own items have
+    small.putalpha(alpha)
+    return small
 
-# ---- items ----
-def item_horn():
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    for i, (x, y, w) in enumerate([(3, 13, 4), (4, 12, 4), (5, 11, 4), (6, 9, 3), (7, 8, 3), (8, 6, 3), (9, 5, 2), (10, 3, 2), (11, 2, 1)]):
-        for dx in range(w):
-            for dy in range(2 if i < 8 else 1):
-                img.putpixel((x + dx, y - dy), shade((214, 196, 160), 0.6 + 0.07 * i + 0.08 * dx))
-    for p in [(3, 13), (4, 13), (5, 13), (6, 13)]:
-        img.putpixel(p, (96, 24, 24, 255))
-    return img
+for name in ('demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart', 'abyssal_blade'):
+    save(cut_out(name), A + 'textures/item/%s.png' % name)
 
-def orb(core, rim, spark):
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    for y in range(16):
-        for x in range(16):
-            r = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            if r < 6.2:
-                k = 1.5 - r / 5 + (0.25 if (x < 7 and y < 7) else 0)
-                img.putpixel((x, y), shade(core, max(0.35, k)))
-            elif r < 7.2:
-                img.putpixel((x, y), rim + (255,))
-    for p in spark:
-        img.putpixel(p, (255, 255, 255, 255))
-    return img
+# ---- blocks: drawings of the surface, brought down to 64 pixels ----
+def tile(name):
+    return Image.open(ART + name + '.png').convert('RGBA').resize((64, 64), Image.LANCZOS)
 
-def item_heart():
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    shape = ["..xxx..xxx..", ".xxxxxxxxxxx", "xxxxxxxxxxxx", "xxxxxxxxxxxx", "xxxxxxxxxxxx", ".xxxxxxxxxx.", "..xxxxxxxx..", "...xxxxxx...", "....xxxx....", ".....xx....."]
-    for y, row in enumerate(shape):
-        for x, c in enumerate(row):
-            if c == 'x':
-                edge = x == 0 or x == len(row) - 1 or y == 0 or y == len(shape) - 1 or row[x - 1] == '.' or (x + 1 < len(row) and row[x + 1] == '.')
-                vein = (x * 3 + y * 5) % 7 == 0
-                col = (20, 10, 40) if edge else (200, 130, 255) if vein else shade((70, 24, 130), 1.3 - y * 0.07)[:3]
-                img.putpixel((x + 2, y + 3), col + (255,))
-    return img
+save(tile('demon_altar_side'), A + 'textures/block/demon_altar_side.png')
+save(tile('demon_altar_top'), A + 'textures/block/demon_altar_top.png')
+save(Image.eval(tile('demon_altar_side').convert('RGB'), lambda v: v * 2 // 3).convert('RGBA'), A + 'textures/block/demon_altar_bottom.png')
+save(tile('aura_crystal'), A + 'textures/block/aura_crystal.png')
 
-def item_blade():
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    for i in range(11):   # the blade, from tip (top right) down
-        x, y = 14 - i, 1 + i
-        img.putpixel((x, y), (18, 12, 30, 255))
-        if x - 1 >= 0:
-            img.putpixel((x - 1, y), (150, 80, 235, 255) if i % 3 else (220, 180, 255, 255))
-        if y + 1 < 16:
-            img.putpixel((x, y + 1), (60, 30, 110, 255))
-    for p in [(2, 10), (3, 11), (4, 12), (5, 13), (3, 10), (5, 12)]:
-        img.putpixel(p, (212, 164, 40, 255))
-    for p in [(2, 13), (1, 14)]:
-        img.putpixel(p, (60, 20, 24, 255))
-    img.putpixel((0, 15), (232, 30, 44, 255))
-    return img
-
-save(item_horn(), A + 'textures/item/demon_horn.png')
-save(orb((150, 20, 40), (40, 6, 12), [(5, 5), (6, 4)]), A + 'textures/item/demon_core.png')
-save(item_heart(), A + 'textures/item/primordial_heart.png')
-save(item_blade(), A + 'textures/item/abyssal_blade.png')
-
-# ---- blocks ----
-def bricks(rnd, glow_row=None):
-    img = Image.new('RGBA', (16, 16))
-    for y in range(16):
-        for x in range(16):
-            mortar = y % 4 == 3 or (x + (4 if (y // 4) % 2 else 0)) % 8 == 7
-            c = (14, 11, 18) if mortar else shade((44, 36, 56), 0.85 + rnd.random() * 0.3)[:3]
-            img.putpixel((x, y), c + (255,))
-    if glow_row is not None:
-        for x in range(16):
-            img.putpixel((x, glow_row), (190, 90, 255, 255) if x % 4 else (240, 200, 255, 255))
-    return img
-
-def altar_top(rnd):
-    img = bricks(rnd)
-    for y in range(16):
-        for x in range(16):
-            r = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            if 5.2 < r < 6.4 or (r < 5 and (x == y or x + y == 15 or x in (7, 8) or y in (7, 8)) and r > 1.5):
-                img.putpixel((x, y), (200, 100, 255, 255))
-            elif r <= 1.5:
-                img.putpixel((x, y), (232, 30, 44, 255))
-    return img
-
-def crystal(rnd):
-    img = Image.new('RGBA', (16, 16))
-    for y in range(16):
-        for x in range(16):
-            facet = ((x * 2 + y) // 5 + (x - y * 2) // 7) % 3
-            c = shade((150, 60, 230), (0.65, 0.95, 1.3)[facet] + rnd.random() * 0.12)[:3]
-            img.putpixel((x, y), c + (255,))
-    for p in [(3, 3), (4, 2), (11, 9), (12, 8), (7, 13)]:
-        img.putpixel(p, (250, 235, 255, 255))
-    return img
-
-rnd = random.Random('blocks')
-save(bricks(rnd, 8), A + 'textures/block/demon_altar_side.png')
-save(altar_top(rnd), A + 'textures/block/demon_altar_top.png')
-save(bricks(rnd), A + 'textures/block/demon_altar_bottom.png')
-save(crystal(rnd), A + 'textures/block/aura_crystal.png')
-
-# ---- the mod's icon: a demon's face ----
-icon = Image.new('RGBA', (32, 32), (10, 6, 18, 255))
-di = ImageDraw.Draw(icon)
-di.polygon([(8, 10), (4, 1), (12, 8)], fill=(236, 226, 255)); di.polygon([(23, 10), (27, 1), (19, 8)], fill=(236, 226, 255))
-di.rectangle([8, 8, 23, 26], fill=(40, 16, 78))
-di.rectangle([10, 14, 13, 15], fill=(190, 120, 255)); di.rectangle([18, 14, 21, 15], fill=(190, 120, 255))
-di.rectangle([12, 21, 19, 21], fill=(4, 3, 9)); di.point([(12, 22), (19, 22)], fill=(240, 240, 230))
-save(icon.resize((128, 128), Image.NEAREST), A + 'icon.png')
+# ---- the mod's icon: the demon lord's face ----
+lord = View(ART + 'abyssal_primordial_front.png')
+save(lord.cut(-5, 0, 5, 10, 32, 32).resize((128, 128), Image.NEAREST), A + 'icon.png')
 
 # ---- models, block states, names ----
 RANKS = [('imp', 'Imp'), ('shade', 'Shade'), ('lesser_demon', 'Lesser Demon'), ('greater_demon', 'Greater Demon'),
-         ('abyss_knight', 'Abyss Knight'), ('arch_demon', 'Arch Demon'), ('abyssal_primordial', 'Abyssal Primordial')]
-for name in ('demon_horn', 'demon_core', 'primordial_heart'):
+         ('abyss_knight', 'Abyss Knight'), ('arch_demon', 'Arch Demon'),
+         ('primordial_violet', 'Violet Primordial'), ('primordial_verdant', 'Verdant Primordial'), ('primordial_azure', 'Azure Primordial'),
+         ('primordial_amber', 'Amber Primordial'), ('primordial_pearl', 'Pearl Primordial'), ('primordial_onyx', 'Onyx Primordial'),
+         ('primordial_crimson', 'Crimson Primordial'), ('abyssal_primordial', 'Abyssal Primordial')]
+for name in ('demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart'):
     put(A + 'models/item/%s.json' % name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':item/' + name}})
 put(A + 'models/item/abyssal_blade.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + ':item/abyssal_blade'}})
 for rid, _ in RANKS:
@@ -325,13 +287,25 @@ for name in ('aura_crystal', 'demon_altar'):
 
 lang = {'itemGroup.psycho_nether': 'Psycho Nether',
         'item.psycho_nether.demon_horn': 'Demon Horn', 'item.psycho_nether.demon_core': 'Demon Core',
-        'item.psycho_nether.primordial_heart': 'Primordial Heart', 'item.psycho_nether.abyssal_blade': 'Abyssal Blade',
+        'item.psycho_nether.primordial_heart': 'Primordial Heart', 'item.psycho_nether.primordial_sigil': 'Primordial Sigil', 'item.psycho_nether.abyssal_blade': 'Abyssal Blade',
         'block.psycho_nether.demon_altar': 'Demon Altar', 'block.psycho_nether.aura_crystal': 'Aura Crystal',
         'biome.psycho_nether.abyssal_wastes': 'Abyssal Wastes', 'biome.psycho_nether.aura_hollows': 'Aura Hollows',
         'biome.psycho_nether.fallen_boneyard': 'Boneyard of the Fallen'}
 for rid, title in RANKS:
     lang['entity.psycho_nether.' + rid] = title
     lang['item.psycho_nether.%s_spawn_egg' % rid] = title + ' Spawn Egg'
+# What the demons say (make_sounds.py has the lines): shown as subtitles, and above the hotbar for the great demons.
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_sounds
+TITLES = dict(RANKS)
+for rid, lines in make_sounds.LINES.items():
+    for moment, (japanese, meaning) in lines.items():
+        key = 'subtitles.psycho_nether.voice.%s.%s' % (rid, moment)
+        lang[key] = '%s: "%s"' % (TITLES[rid], meaning)
+        lang[key + '.said'] = '\u300c%s\u300d %s' % (japanese.split('] ')[-1] if japanese.count('[') == 1 else ''.join(part.split('] ')[-1] for part in japanese.split('[') if part), meaning)
+for effect, (_, _, subtitle) in make_sounds.EFFECTS.items():
+    lang['subtitles.psycho_nether.sfx.' + effect] = subtitle
 put(A + 'lang/en_us.json', lang)
 
 # ---- drops ----
@@ -359,6 +333,8 @@ drops = {
     'abyssal_primordial': [(1, [entry(NS + ':primordial_heart')]), (1, [entry(NS + ':abyssal_blade')]), (1, [entry('minecraft:nether_star')]),
                            (1, [entry('minecraft:netherite_ingot', 2, 4)]), (1, [entry(C, 1, 2)]), (1, [entry(H, 6, 12)])],
 }
+for rid, _ in RANKS[6:13]:   # each of the seven colours: its sigil, and treasure
+    drops[rid] = [(1, [entry(NS + ':primordial_sigil')]), (1, [entry('minecraft:netherite_ingot', 1, 2)]), (1, [entry('minecraft:diamond', 3, 8)]), (1, [entry(C, 0, 1)]), (1, [entry(H, 4, 8)])]
 for rid, pools in drops.items():
     put(D + 'loot_table/entities/%s.json' % rid, table('minecraft:entity', *pools))
 put(D + 'loot_table/blocks/aura_crystal.json', table('minecraft:block', (1, [entry(NS + ':aura_crystal')])))
@@ -387,6 +363,12 @@ EP = {  # magicule, aura, spiritual health, skills. Magicule + aura is the EP in
     'abyssal_primordial': (1200000, 300000, 4000, [SENSE, RES, 'tensura:black_flame', 'tensura:black_lightning', 'tensura:shadow_motion', 'tensura:gravity_manipulation',
                                                    'tensura:demon_lord_haki', 'tensura:hellfire', 'tensura:darkness_cannon', 'tensura:thought_acceleration']),
 }
+DARK = [SENSE, RES, 'tensura:demon_lord_haki', 'tensura:thought_acceleration']
+SKILL = {'F': 'tensura:black_flame', 'L': 'tensura:black_lightning', 'S': 'tensura:shadow_motion', 'G': 'tensura:gravity_manipulation',
+         'M': 'tensura:summon_daemon', 'C': 'tensura:darkness_cannon', 'H': 'tensura:hellfire'}
+for rid, total, has in (('primordial_violet', 600000, 'SMH'), ('primordial_verdant', 650000, 'FM'), ('primordial_azure', 700000, 'LSM'), ('primordial_amber', 800000, 'FGC'),
+                        ('primordial_pearl', 900000, 'FLH'), ('primordial_onyx', 1000000, 'FSC'), ('primordial_crimson', 1200000, 'FLSGC')):
+    EP[rid] = (total * 4 // 5, total // 5, 3500, DARK + [SKILL[c] for c in has])
 for rid, (magicule, aura, spirit, skills) in EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})

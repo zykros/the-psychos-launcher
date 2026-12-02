@@ -1,0 +1,17 @@
+{
+  "type": "psycho_nether:primordial_onyx",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:demon_lord_haki",
+    "tensura:thought_acceleration",
+    "tensura:black_flame",
+    "tensura:shadow_motion",
+    "tensura:darkness_cannon"
+  ],
+  "max_aura": 200000,
+  "max_magicule": 800000,
+  "min_aura": 200000,
+  "min_magicule": 800000,
+  "spiritualHealth": 3500
+}

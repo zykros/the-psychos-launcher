@@ -64,10 +64,9 @@ public class DemonModel extends BipedEntityModel<DemonEntity> {
         super.setAngles(demon, limbAngle, limbDistance, age, headYaw, headPitch);
         zavi.psychonether.Rank rank = demon.rank;
         boolean noble = rank.kind != zavi.psychonether.Rank.Kind.MOB;
-        boolean lord = rank == zavi.psychonether.Rank.PRIMORDIAL;
-        ruff.visible = !noble || lord; // on the demon lord it is a collar of fur
+        ruff.visible = !noble;   // the great demons' collars are painted on
         cape.visible = noble;
-        spikes.visible = (noble && !lord) || rank == zavi.psychonether.Rank.LESSER || rank == zavi.psychonether.Rank.SHADE;
+        spikes.visible = false;   // hair is painted on now; kept in the model for whoever wants tufts again
         leftHorn.visible = rightHorn.visible = rank == zavi.psychonether.Rank.IMP || rank == zavi.psychonether.Rank.GREATER
                 || rank == zavi.psychonether.Rank.ARCH;
         leftWing.visible = rightWing.visible = false;
