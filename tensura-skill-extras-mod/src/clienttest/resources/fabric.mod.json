@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "tensura_skill_extras_shot",
+  "version": "1.0.0",
+  "name": "Tensura Skill Extras pictures",
+  "description": "Not shipped. Starts a game, shows the Aura Pressure aura and saves pictures of it.",
+  "environment": "client",
+  "entrypoints": { "client": ["zavi.skillextras.shot.Shot"] },
+  "depends": { "tensura_skill_extras": "*" }
+}

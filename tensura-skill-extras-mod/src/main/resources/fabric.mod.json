@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "tensura_skill_extras",
+  "version": "${version}",
+  "name": "Tensura Skill Extras",
+  "description": "Extra skills for Tensura: Reincarnated that only slimes can have: Energy Regeneration and Aura Pressure. Needed on the server and by every player.",
+  "authors": ["Zavi"],
+  "license": "All rights reserved",
+  "icon": "assets/tensura_skill_extras/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["zavi.skillextras.SkillExtras"],
+    "client": ["zavi.skillextras.LateStart"],
+    "server": ["zavi.skillextras.LateStart"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": { "tensura": "*" }
+}

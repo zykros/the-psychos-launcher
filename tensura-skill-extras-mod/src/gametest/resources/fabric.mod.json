@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "tensura_skill_extras_test",
+  "version": "1.0.0",
+  "name": "Tensura Skill Extras tests",
+  "environment": "*",
+  "entrypoints": { "fabric-gametest": ["zavi.skillextras.test.SkillExtrasTests", "zavi.skillextras.test.TensuraTests"] },
+  "depends": { "tensura_skill_extras": "*", "fabric-api": "*" }
+}
