@@ -406,7 +406,52 @@ func (a *App) installedProjects(mods map[string]PackFile) (map[string]string, er
 	return out, nil
 }
 
-// searchMods looks for mods on Modrinth that fit the pack.
+// modLinkRe picks the project out of a Modrinth address such as
+// https://modrinth.com/mod/sodium (with or without a version after it).
+var modLinkRe = regexp.MustCompile(`^(?:https?://)?(?:www\.)?modrinth\.com/(?:mod|plugin|datapack|project)/([A-Za-z0-9_-]{1,64})(?:[/?#].*)?$`)
+
+// modByName looks one project up by its Modrinth name or id and says whether
+// it fits the pack. Search cannot find a project its author has hidden from
+// search ("unlisted"), though it can still be downloaded; this can.
+func (a *App) modByName(name string, c HostConfig) (*ModHit, error) {
+	var p struct {
+		ID          string   `json:"id"`
+		Title       string   `json:"title"`
+		Description string   `json:"description"`
+		Downloads   int64    `json:"downloads"`
+		IconURL     string   `json:"icon_url"`
+		Type        string   `json:"project_type"`
+		Loaders     []string `json:"loaders"`
+		Games       []string `json:"game_versions"`
+	}
+	if err := a.modrinth("GET", "/v2/project/"+name, nil, &p); err != nil {
+		return nil, err
+	}
+	if !projectIDRe.MatchString(p.ID) {
+		return nil, errors.New("Modrinth has no mod by that name")
+	}
+	has := func(list []string, want ...string) bool {
+		for _, l := range list {
+			for _, w := range want {
+				if l == w {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	if p.Type != "mod" || !has(p.Loaders, modLoaders(c.Loader)...) || !has(p.Games, c.Minecraft) {
+		return nil, fmt.Errorf("%s has no version for %s %s", p.Title, c.Loader, c.Minecraft)
+	}
+	hit := &ModHit{ID: p.ID, Title: p.Title, Description: p.Description, Downloads: p.Downloads}
+	if trustedURL(p.IconURL) {
+		hit.Icon = p.IconURL
+	}
+	return hit, nil
+}
+
+// searchMods looks for mods on Modrinth that fit the pack. A Modrinth address
+// or a mod's exact Modrinth name finds that one mod directly.
 func (a *App) searchMods(query string) ([]ModHit, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
@@ -420,40 +465,138 @@ func (a *App) searchMods(query string) ([]ModHit, error) {
 	if err != nil {
 		return nil, err
 	}
+	if m := modLinkRe.FindStringSubmatch(query); m != nil {
+		hit, err := a.modByName(m[1], c)
+		if err != nil {
+			return nil, err
+		}
+		_, hit.Installed = installed[hit.ID]
+		return []ModHit{*hit}, nil
+	}
 	var loaderFacet []string
 	for _, l := range modLoaders(c.Loader) {
 		loaderFacet = append(loaderFacet, "categories:"+l)
 	}
 	facets, _ := json.Marshal([][]string{{"project_type:mod"}, loaderFacet, {"versions:" + c.Minecraft}})
-	var res struct {
-		Hits []struct {
-			ProjectID   string `json:"project_id"`
-			Title       string `json:"title"`
-			Description string `json:"description"`
-			Downloads   int64  `json:"downloads"`
-			IconURL     string `json:"icon_url"`
-		} `json:"hits"`
+	out := []ModHit{}
+	search := func(query string) error {
+		var res struct {
+			Hits []struct {
+				ProjectID   string `json:"project_id"`
+				Title       string `json:"title"`
+				Description string `json:"description"`
+				Downloads   int64  `json:"downloads"`
+				IconURL     string `json:"icon_url"`
+			} `json:"hits"`
+		}
+		q := url.Values{"query": {query}, "limit": {"12"}, "index": {"relevance"}, "facets": {string(facets)}}
+		if err := a.modrinth("GET", "/v2/search?"+q.Encode(), nil, &res); err != nil {
+			return err
+		}
+		for _, h := range res.Hits {
+			hit := ModHit{ID: h.ProjectID, Title: h.Title, Description: h.Description, Downloads: h.Downloads}
+			if trustedURL(h.IconURL) {
+				hit.Icon = h.IconURL
+			}
+			_, hit.Installed = installed[h.ProjectID]
+			out = append(out, hit)
+		}
+		return nil
 	}
-	q := url.Values{"query": {query}, "limit": {"12"}, "index": {"relevance"}, "facets": {string(facets)}}
-	if err := a.modrinth("GET", "/v2/search?"+q.Encode(), nil, &res); err != nil {
+	if err := search(query); err != nil {
 		return nil, err
 	}
-	out := []ModHit{}
-	for _, h := range res.Hits {
-		hit := ModHit{ID: h.ProjectID, Title: h.Title, Description: h.Description, Downloads: h.Downloads}
-		if trustedURL(h.IconURL) {
-			hit.Icon = h.IconURL
+	// Modrinth wants every word to match, so "and" in place of a mod's "&"
+	// finds nothing: try again without the small words.
+	if plain := withoutSmallWords(query); len(out) == 0 && plain != "" && plain != query {
+		if err := search(plain); err != nil {
+			return nil, err
 		}
-		_, hit.Installed = installed[h.ProjectID]
-		out = append(out, hit)
+	}
+	// A well-known mod that search never shows is added to the list.
+	squashed := squash(query)
+	for _, u := range unlistedMods {
+		if !strings.Contains(squashed, u.words) {
+			continue
+		}
+		hit, err := a.modByName(u.project, c)
+		if err != nil {
+			continue
+		}
+		found := false
+		for _, h := range out {
+			found = found || h.ID == hit.ID
+		}
+		if found {
+			continue
+		}
+		_, hit.Installed = installed[hit.ID]
+		if strings.HasPrefix(squashed, u.words) {
+			out = append([]ModHit{*hit}, out...)
+		} else {
+			out = append(out, *hit)
+		}
+	}
+	// One word may be a mod's exact Modrinth name: put that mod first if
+	// search did not find it.
+	if projectIDRe.MatchString(query) {
+		if hit, err := a.modByName(query, c); err == nil {
+			found := false
+			for _, h := range out {
+				found = found || h.ID == hit.ID
+			}
+			if !found {
+				_, hit.Installed = installed[hit.ID]
+				out = append([]ModHit{*hit}, out...)
+			}
+		}
 	}
 	return out, nil
 }
 
 var projectIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
+// unlistedMods are mods people look for by name that Modrinth's search never
+// shows, because their authors marked them "unlisted": the words to spot in
+// what was typed (as squash leaves them) and the mod's Modrinth name.
+var unlistedMods = []struct{ words, project string }{
+	{"iceandfire", "iceandfire-ce"},
+}
+
+// squash reduces what was typed to its letters and digits, lower case, with
+// "&" read as "and": "Ice & Fire" and "ice and fire" both give "iceandfire".
+func squash(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(strings.ReplaceAll(s, "&", "and")) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// withoutSmallWords drops the words of a search that a mod's name often
+// spells another way or leaves out.
+func withoutSmallWords(query string) string {
+	var keep []string
+	for _, w := range strings.Fields(query) {
+		switch strings.ToLower(w) {
+		case "and", "&", "the", "of", "for", "a", "an", "mod":
+		default:
+			keep = append(keep, w)
+		}
+	}
+	return strings.Join(keep, " ")
+}
+
+// leftBehind is how much newer a beta must be than the newest full release
+// before the release is taken to be abandoned.
+const leftBehind = 90 * 24 * time.Hour
+
 // bestVersion picks the newest version of a project for the pack, preferring
-// full releases over betas and alphas.
+// full releases over betas and alphas. A release that its mod has plainly
+// moved on from (betas kept coming for months after it) loses to the newest
+// beta: add-ons are built against what the mod is now.
 func (a *App) bestVersion(project string, c HostConfig) (*mrVersion, error) {
 	loaders, _ := json.Marshal(modLoaders(c.Loader))
 	games, _ := json.Marshal([]string{c.Minecraft})
@@ -462,7 +605,7 @@ func (a *App) bestVersion(project string, c HostConfig) (*mrVersion, error) {
 	if err := a.modrinth("GET", "/v2/project/"+project+"/version?"+q.Encode(), nil, &versions); err != nil {
 		return nil, err
 	}
-	var best *mrVersion
+	var best, beta *mrVersion
 	for i := range versions {
 		v := &versions[i]
 		if v.file() == nil {
@@ -472,9 +615,15 @@ func (a *App) bestVersion(project string, c HostConfig) (*mrVersion, error) {
 			(v.VersionType == best.VersionType && v.Published.After(best.Published)) {
 			best = v
 		}
+		if v.VersionType == "beta" && (beta == nil || v.Published.After(beta.Published)) {
+			beta = v
+		}
 	}
 	if best == nil {
 		return nil, fmt.Errorf("it has no version for %s %s", c.Loader, c.Minecraft)
+	}
+	if beta != nil && best.VersionType == "release" && beta.Published.Sub(best.Published) > leftBehind {
+		best = beta
 	}
 	return best, nil
 }

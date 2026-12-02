@@ -31,6 +31,26 @@ public class Config {
         }
     }
 
+    /**
+     * Ice and Fire's hostile creatures that the game files as animals
+     * (ids read from IceAndFire Community Edition 2.0-beta.15). Its other
+     * monsters (cyclops, siren, troll, the dread mobs) are
+     * filed as monsters and need no mention.
+     */
+    static final List<String> ICE_FIRE_MONSTERS = List.of("iceandfire:sea_serpent", "iceandfire:deathworm", "iceandfire:cockatrice");
+    /** Ice and Fire's dragons: bosses, at the owner's request. A tamed one never counts. */
+    static final List<String> ICE_FIRE_BOSSES = List.of("iceandfire:fire_dragon", "iceandfire:ice_dragon", "iceandfire:lightning_dragon");
+    private static final List<String> ALSO_DROP_FROM = join(List.of("tensura"), ICE_FIRE_MONSTERS);
+    /** More Ice and Fire bosses, added in 1.6.1 at the owner's request. */
+    static final List<String> ICE_FIRE_MORE_BOSSES = List.of("iceandfire:hydra", "iceandfire:gorgon");
+    private static final List<String> BOSS_MOBS = join(ICE_FIRE_BOSSES, ICE_FIRE_MORE_BOSSES);
+
+    private static List<String> join(List<String> a, List<String> b) {
+        List<String> out = new ArrayList<>(a);
+        out.addAll(b);
+        return List.copyOf(out);
+    }
+
     /** Chance (0 to 1) that a hostile mob killed by a player drops a token. */
     public double dropChance = 0.02;
     /** Tokens dropped for certain by a boss (wither, ender dragon, warden, elder guardian). */
@@ -41,9 +61,9 @@ public class Config {
      * Tensura's mobs are built as tameable creatures, so without this
      * they would never drop a token. A mob somebody has tamed never counts.
      */
-    public List<String> alsoDropFrom = new ArrayList<>(List.of("tensura"));
+    public List<String> alsoDropFrom = new ArrayList<>(ALSO_DROP_FROM);
     /** Extra bosses, by kind ("tensura:orc_disaster"): each always drops bossTokens, like the wither. */
-    public List<String> bossMobs = new ArrayList<>();
+    public List<String> bossMobs = new ArrayList<>(BOSS_MOBS);
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
     /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */
@@ -68,7 +88,7 @@ public class Config {
         c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
         c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
         c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
-        c.configVersion = 6;
+        c.configVersion = 8;
         return c;
     }
 
@@ -77,19 +97,57 @@ public class Config {
      * Before version 3 the shop is cleared (1.2.2 left only the warp on
      * sale). Version 4 (1.3.0) replaces the single Psycho Warp with Psycho
      * Death and Psycho Home at 1 token each. Version 5 (1.5.0) adds Psycho
-     * Summon for 5 and Psycho Portal for 10. Version 6 (1.6.0) adds the
-     * Psycho Death Note for 3. Offers the host added
-     * themselves are left alone. Returns whether anything changed.
+     * Summon for 5 and Psycho Portal for 10. Offers the host added
+     * themselves are left alone. Version 6 (1.6.0) adds Ice and Fire's
+     * dragons to bossMobs and its other hostile creatures the game files
+     * as animals to alsoDropFrom. Version 7 (1.6.1) adds its hydra and
+     * gorgon to bossMobs. Version 8 (1.7.0) puts the Psycho Death Note on
+     * sale for 3, at the end of the shop. What the host listed stays. Returns whether
+     * anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 6) {
+        if (c.configVersion >= 8) {
             return false;
         }
-        if (c.configVersion == 5) { // 1.6.0: the Psycho Death Note goes on sale, at the end
-            noteOnSale(c);
-            c.configVersion = 6;
-            return true;
+        if (c.configVersion < 5) {
+            upgradeShop(c);
         }
+        if (c.alsoDropFrom == null) {
+            c.alsoDropFrom = new ArrayList<>();
+        }
+        if (c.bossMobs == null) {
+            c.bossMobs = new ArrayList<>();
+        }
+        if (c.configVersion < 6) {
+            addMissing(c.alsoDropFrom, ICE_FIRE_MONSTERS);
+            addMissing(c.bossMobs, ICE_FIRE_BOSSES);
+        }
+        if (c.configVersion < 7) {
+            addMissing(c.bossMobs, ICE_FIRE_MORE_BOSSES);
+        }
+        noteOnSale(c);
+        c.configVersion = 8;
+        return true;
+    }
+
+    private static void noteOnSale(Config c) {
+        for (Offer o : c.shop) {
+            if (o != null && DeathNote.SHOP_ID.equals(o.item == null ? "" : o.item.trim())) {
+                return;
+            }
+        }
+        c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
+    }
+
+    private static void addMissing(List<String> list, List<String> wanted) {
+        for (String w : wanted) {
+            if (list.stream().noneMatch(have -> have != null && have.trim().equalsIgnoreCase(w))) {
+                list.add(w);
+            }
+        }
+    }
+
+    private static void upgradeShop(Config c) {
         if (c.configVersion < 3) {
             c.shop.clear();
         }
@@ -107,18 +165,6 @@ public class Config {
         }
         at = putOnSale(c, at, Warp.Kind.SUMMON, 5);
         putOnSale(c, at, Warp.Kind.PORTAL, 10);
-        noteOnSale(c);
-        c.configVersion = 6;
-        return true;
-    }
-
-    private static void noteOnSale(Config c) {
-        for (Offer o : c.shop) {
-            if (o != null && DeathNote.SHOP_ID.equals(o.item == null ? "" : o.item.trim())) {
-                return;
-            }
-        }
-        c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
     }
 
     /** Adds an offer for a warp at a place in the shop unless it is on sale already; returns the place after it. */

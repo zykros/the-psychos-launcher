@@ -23,10 +23,11 @@ type fakeModrinth struct {
 	files    map[string]string      // file name -> content
 	versions map[string][]mrVersion // project -> versions
 	corrupt  map[string]bool        // file names served with the wrong content
+	hidden   map[string]bool        // projects that search does not show
 }
 
 func newFakeModrinth(t *testing.T) *fakeModrinth {
-	f := &fakeModrinth{t: t, files: map[string]string{}, versions: map[string][]mrVersion{}, corrupt: map[string]bool{}}
+	f := &fakeModrinth{t: t, files: map[string]string{}, versions: map[string][]mrVersion{}, corrupt: map[string]bool{}, hidden: map[string]bool{}}
 	mux := http.NewServeMux()
 	byHash := func() map[string]mrVersion {
 		out := map[string]mrVersion{}
@@ -74,15 +75,29 @@ func newFakeModrinth(t *testing.T) *fakeModrinth {
 		}
 		var hits []hit
 		for id := range f.versions {
-			if strings.Contains(id, r.URL.Query().Get("query")) {
+			if strings.Contains(id, r.URL.Query().Get("query")) && !f.hidden[id] {
 				hits = append(hits, hit{id, strings.ToUpper(id), "http://evil.example/icon.png"})
 			}
 		}
 		json.NewEncoder(w).Encode(map[string]any{"hits": hits})
 	})
 	mux.HandleFunc("/v2/project/", func(w http.ResponseWriter, r *http.Request) {
-		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v2/project/"), "/version")
-		json.NewEncoder(w).Encode(f.versions[id])
+		id := strings.TrimPrefix(r.URL.Path, "/v2/project/")
+		if v := strings.TrimSuffix(id, "/version"); v != id {
+			json.NewEncoder(w).Encode(f.versions[v])
+			return
+		}
+		// One project by name, as for a mod hidden from search.
+		if len(f.versions[id]) == 0 && !f.hidden[id] {
+			http.NotFound(w, r)
+			return
+		}
+		loaders := []string{"fabric"}
+		if id == "forgeonly" {
+			loaders = []string{"forge"}
+		}
+		json.NewEncoder(w).Encode(map[string]any{"id": id, "title": strings.ToUpper(id), "project_type": "mod",
+			"loaders": loaders, "game_versions": []string{"1.20.1", "1.21.1"}, "icon_url": "http://evil.example/icon.png"})
 	})
 	mux.HandleFunc("/dl/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/dl/")
@@ -363,5 +378,94 @@ func TestSetAsideOtherVersions(t *testing.T) {
 		if !exists(filepath.Join(game, "mods", keep)) {
 			t.Fatalf("%s should have been left alone", keep)
 		}
+	}
+}
+
+// A mod its author hid from search can still be found by its Modrinth
+// address or exact name, and a mod that has moved on to a long run of betas
+// is added at its newest beta, not at the release it left behind.
+func TestAddHiddenModAndBetaLine(t *testing.T) {
+	f := newFakeModrinth(t)
+	f.add("dragons", "1.1", "dragons-1.1.jar", "old dragons")
+	f.add("dragons", "2.0-beta.1", "dragons-2.0-beta.1.jar", "new dragons")
+	f.add("minimap", "3.0", "minimap-3.0.jar", "map")
+	f.add("minimap", "3.1-beta", "minimap-3.1-beta.jar", "map beta")
+	f.add("bridge", "1", "bridge-1.jar", "bridge", "dragons")
+	f.add("forgeonly", "1", "forgeonly-1.jar", "forge")
+	f.hidden["dragons"], f.hidden["forgeonly"] = true, true
+	beta := func(project string, after time.Duration) {
+		vs := f.versions[project]
+		vs[1].VersionType, vs[1].Published = "beta", vs[0].Published.Add(after)
+	}
+	beta("dragons", 200*24*time.Hour)
+	beta("minimap", 10*24*time.Hour)
+	a, game := hostApp(t, f)
+
+	if hits, err := a.searchMods("drag"); err != nil || len(hits) != 0 {
+		t.Fatalf("a hidden mod should not turn up in a plain search: %+v %v", hits, err)
+	}
+	for _, q := range []string{"dragons", "https://modrinth.com/mod/dragons", "modrinth.com/mod/dragons/version/2.0-beta.1", "https://modrinth.com/mod/dragons?x=1"} {
+		hits, err := a.searchMods(q)
+		if err != nil || len(hits) != 1 || hits[0].ID != "dragons" || hits[0].Title != "DRAGONS" || hits[0].Installed || hits[0].Icon != "" {
+			t.Fatalf("searchMods(%q) = %+v %v", q, hits, err)
+		}
+	}
+	// A name search already shows is not listed twice.
+	if hits, err := a.searchMods("minimap"); err != nil || len(hits) != 1 {
+		t.Fatalf("minimap = %+v %v", hits, err)
+	}
+	if _, err := a.searchMods("https://modrinth.com/mod/forgeonly"); err == nil || !strings.Contains(err.Error(), "no version for fabric 1.21.1") {
+		t.Fatalf("a mod for another loader: %v", err)
+	}
+	if _, err := a.searchMods("https://modrinth.com/mod/nothing-here"); err == nil {
+		t.Fatal("an address of no mod should say so")
+	}
+	if hits, err := a.searchMods("https://evil.example/mod/dragons"); err != nil || len(hits) != 0 {
+		t.Fatalf("only Modrinth addresses are looked up: %+v %v", hits, err)
+	}
+	// "and" where the mod's name has none still finds it.
+	if hits, err := a.searchMods("the bridge and"); err != nil || len(hits) != 1 || hits[0].ID != "bridge" {
+		t.Fatalf("small words should be dropped when nothing is found: %+v %v", hits, err)
+	}
+
+	// The add-on brings the mod it needs, at the beta its line has moved to.
+	added, err := a.addMod("bridge", Progress{})
+	if err != nil || strings.Join(added, ",") != "bridge-1.jar,dragons-2.0-beta.1.jar" {
+		t.Fatalf("added = %v %v", added, err)
+	}
+	if read(t, filepath.Join(game, "mods", "dragons-2.0-beta.1.jar")) != "new dragons" {
+		t.Fatal("the beta was not written")
+	}
+	if hits, _ := a.searchMods("dragons"); len(hits) != 1 || !hits[0].Installed {
+		t.Fatalf("once added it should be marked: %+v", hits)
+	}
+	// A beta only days ahead of a release does not win.
+	if added, err := a.addMod("minimap", Progress{}); err != nil || strings.Join(added, ",") != "minimap-3.0.jar" {
+		t.Fatalf("added = %v %v", added, err)
+	}
+}
+
+// A well-known mod that Modrinth hides from search is found by its everyday
+// name, however that is spelled, and listed with what search did find.
+func TestSearchFindsUnlistedModByEverydayName(t *testing.T) {
+	f := newFakeModrinth(t)
+	f.add("iceandfire-ce", "2.0", "iceandfire-2.0.jar", "dragons")
+	f.add("tensura-iceandfire-compat", "1", "compat-1.jar", "compat")
+	f.hidden["iceandfire-ce"] = true
+	a, _ := hostApp(t, f)
+
+	for _, q := range []string{"ice and fire", "Ice & Fire", "iceandfire", "Ice and Fire: Dragons"} {
+		hits, err := a.searchMods(q)
+		if err != nil || len(hits) == 0 || hits[0].ID != "iceandfire-ce" {
+			t.Fatalf("searchMods(%q) = %+v %v", q, hits, err)
+		}
+	}
+	// Named after something else, it comes after what search found.
+	hits, err := a.searchMods("tensura-iceandfire")
+	if err != nil || len(hits) != 2 || hits[0].ID != "tensura-iceandfire-compat" || hits[1].ID != "iceandfire-ce" {
+		t.Fatalf("an add-on search = %+v %v", hits, err)
+	}
+	if hits, err := a.searchMods("tensura"); err != nil || len(hits) != 1 || hits[0].ID != "tensura-iceandfire-compat" {
+		t.Fatalf("an unrelated search = %+v %v", hits, err)
 	}
 }

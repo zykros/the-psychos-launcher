@@ -81,11 +81,13 @@ const (
 	// Added by Psycho Tokens 1.5.0.
 	psychoPortalID = "psychotokens:psycho_portal"
 	psychoSummonID = "psychotokens:psycho_summon"
+	// Added by Psycho Tokens 1.7.0.
+	psychoNoteID = "psychotokens:psycho_death_note"
 )
 
 // psychoWarpGive maps each warp to the mod command that gives it.
 var psychoWarpGive = map[string]string{psychoWarpID: "givewarp", psychoDeathID: "givedeath", psychoHomeID: "givehome",
-	psychoPortalID: "giveportal", psychoSummonID: "givesummon"}
+	psychoPortalID: "giveportal", psychoSummonID: "givesummon", psychoNoteID: "givenote"}
 
 func itemsInZip(zr *zip.Reader) []GameItem {
 	for _, f := range zr.File {
@@ -101,6 +103,9 @@ func itemsInZip(zr *zip.Reader) []GameItem {
 				out = append(out, GameItem{ID: psychoDeathID, Name: "Psycho Death"}, GameItem{ID: psychoHomeID, Name: "Psycho Home"})
 				if has["zavi/psychotokens/Portals.class"] {
 					out = append(out, GameItem{ID: psychoPortalID, Name: "Psycho Portal"}, GameItem{ID: psychoSummonID, Name: "Psycho Summon"})
+				}
+				if has["zavi/psychotokens/DeathNote.class"] {
+					out = append(out, GameItem{ID: psychoNoteID, Name: "Psycho Death Note"})
 				}
 			case has["zavi/psychotokens/Warp.class"]:
 				out = append(out, GameItem{ID: psychoWarpID, Name: "Psycho Warp"})
@@ -299,6 +304,9 @@ func (a *App) giveItem(name, item string, count int) (string, error) {
 		command = fmt.Sprintf("psychotokens give %s %d", name, count)
 	}
 	if give := psychoWarpGive[item]; give != "" {
+		if item == psychoNoteID && count > 16 {
+			return "", errors.New("up to 16 Psycho Death Notes at a time")
+		}
 		if count > 64 {
 			return "", errors.New("up to 64 of these at a time")
 		}

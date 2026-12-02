@@ -117,6 +117,22 @@ func TestGameItems(t *testing.T) {
 		t.Fatalf("Psycho Death should still be offered: %v", got)
 	}
 
+	// 1.7.0 added the Psycho Death Note.
+	if got := searchItems(all, "death note", 10); len(got) != 0 {
+		t.Fatalf("a mod before 1.7.0 has no Psycho Death Note: %v", got)
+	}
+	os.Remove(filepath.Join(dir, "mods", "psychotokens-1.5.0.jar"))
+	writeZip(t, filepath.Join(dir, "mods", "psychotokens-1.7.0.jar"), map[string]string{"zavi/psychotokens/Tokens.class": "x", "zavi/psychotokens/Warp.class": "x", "zavi/psychotokens/Deaths.class": "x", "zavi/psychotokens/Portals.class": "x", "zavi/psychotokens/DeathNote.class": "x", "fabric.mod.json": `{"id":"psychotokens"}`})
+	if all, err = a.gameItems(); err != nil {
+		t.Fatal(err)
+	}
+	if got := searchItems(all, "death note", 10); len(got) != 1 || got[0].ID != psychoNoteID {
+		t.Fatalf("searching for the Psycho Death Note: %v", got)
+	}
+	if got := searchItems(all, "psycho death", 10); len(got) != 2 {
+		t.Fatalf("Psycho Death and the Psycho Death Note should both be offered: %v", got)
+	}
+
 	// Without the Minecraft Launcher's copy of the game, the server's own
 	// download is read instead: a jar with the real server jar inside it.
 	inner := filepath.Join(t.TempDir(), "inner.jar")

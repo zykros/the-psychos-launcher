@@ -324,14 +324,36 @@ public class PsychoTokensTests implements FabricGameTest {
         String written = Config.rewrittenForTest(file);
         check(written != null, "a file lacking newer settings should be rewritten with them");
         var json = com.google.gson.JsonParser.parseString(written).getAsJsonObject();
-        check(json.has("alsoDropFrom") && json.getAsJsonArray("alsoDropFrom").size() == 1 && json.getAsJsonArray("alsoDropFrom").get(0).getAsString().equals("tensura"),
-                "alsoDropFrom should be written in, naming Tensura: " + written);
-        check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").isEmpty(), "bossMobs should be written in, empty");
+        check(json.has("alsoDropFrom") && json.getAsJsonArray("alsoDropFrom").size() == 4 && json.getAsJsonArray("alsoDropFrom").get(0).getAsString().equals("tensura")
+                        && written.contains("\"iceandfire:sea_serpent\"") && written.contains("\"iceandfire:deathworm\"") && written.contains("\"iceandfire:cockatrice\""),
+                "alsoDropFrom should be written in, naming Tensura and Ice and Fire's animal-filed monsters: " + written);
+        check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").size() == 5 && written.contains("\"iceandfire:hydra\"") && written.contains("\"iceandfire:gorgon\"") && written.contains("\"iceandfire:fire_dragon\"")
+                        && written.contains("\"iceandfire:ice_dragon\"") && written.contains("\"iceandfire:lightning_dragon\""),
+                "bossMobs should be written in, naming Ice and Fire's dragons, hydra and gorgon: " + written);
         // (That file is from 1.5: it also gains the Psycho Death Note, at the end of the shop.)
         check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 5
-                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 6
+                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 8
                         && json.getAsJsonArray("shop").get(4).getAsJsonObject().get("item").getAsString().equals(zavi.psychotokens.DeathNote.SHOP_ID),
                 "the host's own values must be kept: " + written);
+
+        // A 1.5.x file that already has both lists (the owner's, after 1.5.5): Ice and Fire's are added
+        // once, what the host listed stays, and nothing is listed twice.
+        String listed = file.replace("\"configVersion\": 5,", "\"configVersion\": 5, \"alsoDropFrom\": [\"tensura\", \"IceAndFire:Deathworm\"], \"bossMobs\": [\"tensura:orc_disaster\"],");
+        String relisted = Config.rewrittenForTest(listed);
+        check(relisted != null, "a version 5 file should gain the Ice and Fire entries");
+        var again = com.google.gson.JsonParser.parseString(relisted).getAsJsonObject();
+        check(again.getAsJsonArray("alsoDropFrom").size() == 4 && again.getAsJsonArray("alsoDropFrom").get(1).getAsString().equals("IceAndFire:Deathworm")
+                        && again.getAsJsonArray("bossMobs").size() == 6 && again.getAsJsonArray("bossMobs").get(0).getAsString().equals("tensura:orc_disaster")
+                        && again.get("configVersion").getAsInt() == 8,
+                "the host's entries stay and nothing is doubled: " + relisted);
+        // A 1.6.0 file (version 6) whose host took a dragon off the list: hydra and gorgon are added, the dragon is not put back.
+        String sixth = file.replace("\"configVersion\": 5,", "\"configVersion\": 6, \"alsoDropFrom\": [\"tensura\"], \"bossMobs\": [\"iceandfire:ice_dragon\"],");
+        var seventh = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(sixth)).getAsJsonObject();
+        check(seventh.getAsJsonArray("bossMobs").size() == 3 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 8
+                        && seventh.getAsJsonArray("shop").size() == 5,
+                "a 1.6.0 file should gain only the hydra and gorgon: " + seventh);
+        String trimmed = relisted.replace("\"iceandfire:fire_dragon\",", "");
+        check(Config.rewrittenForTest(trimmed) == null, "an entry the host removes afterwards is not put back");
         check(Config.rewrittenForTest(written) == null, "a file that has every setting is left alone");
 
         ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
