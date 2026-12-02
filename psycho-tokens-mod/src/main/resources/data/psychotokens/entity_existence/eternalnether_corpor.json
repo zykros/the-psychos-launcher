@@ -1,0 +1,10 @@
+{
+  "type": "eternalnether:corpor",
+  "abilities": [
+    "tensura:corrosion",
+    "tensura:heat_nullification"
+  ],
+  "max_magicule": 5500,
+  "min_magicule": 5500,
+  "spiritualHealth": 80
+}

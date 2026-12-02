@@ -396,13 +396,13 @@ public class PsychoTokensTests implements FabricGameTest {
         check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").size() == 9 && written.contains("\"bosses_of_mass_destruction:lich\"") && written.contains("\"bosses_of_mass_destruction:void_blossom\"") && written.contains("\"iceandfire:hydra\"") && written.contains("\"iceandfire:gorgon\"") && written.contains("\"iceandfire:fire_dragon\"")
                         && written.contains("\"iceandfire:ice_dragon\"") && written.contains("\"iceandfire:lightning_dragon\""),
                 "bossMobs should be written in, naming Ice and Fire's dragons, hydra and gorgon and the four Bosses of Mass Destruction: " + written);
-        check(json.getAsJsonArray("scaledBosses").size() == 1 && json.getAsJsonArray("scaledBosses").get(0).getAsString().equals("bosses_of_mass_destruction")
+        check(json.getAsJsonArray("scaledBosses").size() == 2 && json.getAsJsonArray("scaledBosses").get(1).getAsString().equals("minecraft:wither") && json.getAsJsonObject("dropChanceIn").get("minecraft:the_nether").getAsDouble() == 0.04 && json.getAsJsonArray("scaledBosses").get(0).getAsString().equals("bosses_of_mass_destruction")
                         && json.get("bossScalingStartEP").getAsDouble() == 10000 && json.get("bossScalingHealth").getAsDouble() == 0.5
                         && json.get("bossScalingDamage").getAsDouble() == 0.25 && json.get("bossScalingMost").getAsDouble() == 8,
                 "the boss scaling settings should be written in: " + written);
         // (That file is from 1.5: it also gains the Psycho Death Note, at the end of the shop.)
         check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 5
-                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 9
+                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 10
                         && json.getAsJsonArray("shop").get(4).getAsJsonObject().get("item").getAsString().equals(zavi.psychotokens.DeathNote.SHOP_ID),
                 "the host's own values must be kept: " + written);
 
@@ -414,19 +414,33 @@ public class PsychoTokensTests implements FabricGameTest {
         var again = com.google.gson.JsonParser.parseString(relisted).getAsJsonObject();
         check(again.getAsJsonArray("alsoDropFrom").size() == 4 && again.getAsJsonArray("alsoDropFrom").get(1).getAsString().equals("IceAndFire:Deathworm")
                         && again.getAsJsonArray("bossMobs").size() == 10 && again.getAsJsonArray("bossMobs").get(0).getAsString().equals("tensura:orc_disaster")
-                        && again.get("configVersion").getAsInt() == 9,
+                        && again.get("configVersion").getAsInt() == 10,
                 "the host's entries stay and nothing is doubled: " + relisted);
         // A 1.6.0 file (version 6) whose host took a dragon off the list: hydra and gorgon are added, the dragon is not put back.
         String sixth = file.replace("\"configVersion\": 5,", "\"configVersion\": 6, \"alsoDropFrom\": [\"tensura\"], \"bossMobs\": [\"iceandfire:ice_dragon\"],");
         var seventh = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(sixth)).getAsJsonObject();
-        check(seventh.getAsJsonArray("bossMobs").size() == 7 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 9
+        check(seventh.getAsJsonArray("bossMobs").size() == 7 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 10
                         && seventh.getAsJsonArray("shop").size() == 5,
                 "a 1.6.0 file should gain only the hydra, the gorgon and the four Bosses of Mass Destruction: " + seventh);
         // The owner's file today (version 8, mod 1.8.0): the four bosses are added, the shop is not touched.
-        String eighth = written.replace("\"configVersion\": 9", "\"configVersion\": 8").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace("\"bosses_of_mass_destruction:lich\",", "");
+        String eighth = written.replace("\"configVersion\": 10", "\"configVersion\": 8").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace("\"bosses_of_mass_destruction:lich\",", "");
         var ninth = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(eighth)).getAsJsonObject();
-        check(ninth.getAsJsonArray("bossMobs").size() == 9 && ninth.getAsJsonArray("shop").size() == 5 && ninth.get("configVersion").getAsInt() == 9,
+        check(ninth.getAsJsonArray("bossMobs").size() == 9 && ninth.getAsJsonArray("shop").size() == 5 && ninth.get("configVersion").getAsInt() == 10,
                 "a 1.8.0 file should gain the Bosses of Mass Destruction it lacks and nothing else: " + ninth);
+        // The owner's file after 1.9.0 (version 9), with a boss taken off the list since: the wither joins
+        // the bosses that grow, the boss taken off is not put back.
+        String nine = written.replace("\"configVersion\": 10", "\"configVersion\": 9").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace(",\n    \"minecraft:wither\"", "");
+        check(!nine.contains("minecraft:wither"), "the test's own file should have no wither in it: " + nine);
+        var tenth = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(nine)).getAsJsonObject();
+        check(tenth.getAsJsonArray("bossMobs").size() == 8 && tenth.getAsJsonArray("scaledBosses").size() == 2 && tenth.get("configVersion").getAsInt() == 10,
+                "a 1.9.0 file should gain only the wither among the bosses that grow: " + tenth);
+        // A different chance where the settings name the dimension, the usual one everywhere else.
+        Config where = new Config();
+        where.dropChance = 0.02;
+        check(PsychoTokens.dropChance(where, net.minecraft.util.Identifier.of("minecraft", "the_nether")) == 0.04, "the Nether starts at twice the usual chance");
+        check(PsychoTokens.dropChance(where, net.minecraft.util.Identifier.of("minecraft", "overworld")) == 0.02, "the overworld keeps the usual chance");
+        where.dropChanceIn.put(" Minecraft:The_End ", 0.5);
+        check(PsychoTokens.dropChance(where, net.minecraft.util.Identifier.of("minecraft", "the_end")) == 0.5, "a dimension is found however it is typed");
         String trimmed = relisted.replace("\"iceandfire:fire_dragon\",", "");
         check(Config.rewrittenForTest(trimmed) == null, "an entry the host removes afterwards is not put back");
         check(Config.rewrittenForTest(written) == null, "a file that has every setting is left alone");

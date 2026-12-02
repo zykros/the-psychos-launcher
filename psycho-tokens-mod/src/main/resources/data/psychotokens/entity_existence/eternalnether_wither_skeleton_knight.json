@@ -1,0 +1,10 @@
+{
+  "type": "eternalnether:wither_skeleton_knight",
+  "abilities": [
+    "tensura:corrosion",
+    "tensura:heat_nullification"
+  ],
+  "max_magicule": 6000,
+  "min_magicule": 6000,
+  "spiritualHealth": 100
+}

@@ -59,6 +59,11 @@ public class Config {
 
     /** Chance (0 to 1) that a hostile mob killed by a player drops a token. */
     public double dropChance = 0.02;
+    /**
+     * A different chance in particular dimensions, by id. The Nether
+     * starts at twice the usual, to make it worth the trip.
+     */
+    public java.util.Map<String, Double> dropChanceIn = new java.util.LinkedHashMap<>(java.util.Map.of("minecraft:the_nether", 0.04));
     /** Tokens dropped for certain by a boss (wither, ender dragon, warden, elder guardian). */
     public int bossTokens = 5;
     /**
@@ -75,7 +80,7 @@ public class Config {
      * them: a whole mod ("bosses_of_mass_destruction") or one kind. Empty
      * for none. Does nothing on a server without Tensura.
      */
-    public List<String> scaledBosses = new ArrayList<>(List.of("bosses_of_mass_destruction"));
+    public List<String> scaledBosses = new ArrayList<>(List.of("bosses_of_mass_destruction", "minecraft:wither"));
     /** A player at or under this EP meets those bosses as they ordinarily are. */
     public double bossScalingStartEP = 10000;
     /** For every doubling of EP past that, the boss gains this share of its health (0.5 is half as much again)... */
@@ -127,7 +132,7 @@ public class Config {
         c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
         c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
         c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
-        c.configVersion = 9;
+        c.configVersion = 10;
         return c;
     }
 
@@ -142,11 +147,11 @@ public class Config {
      * as animals to alsoDropFrom. Version 7 (1.6.1) adds its hydra and
      * gorgon to bossMobs. Version 8 (1.7.0) puts the Psycho Death Note on
      * sale for 3, at the end of the shop. Version 9 (1.9.0) adds the four
-     * bosses of Bosses of Mass Destruction to bossMobs. What the host
-     * listed stays. Returns whether anything changed.
+     * bosses of Bosses of Mass Destruction to bossMobs. Version 10 (1.10.0)
+     * adds the wither to scaledBosses. What the host listed stays. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 9) {
+        if (c.configVersion >= 10) {
             return false;
         }
         if (c.configVersion < 5) {
@@ -168,8 +173,14 @@ public class Config {
         if (c.configVersion < 8) {
             noteOnSale(c);
         }
-        addMissing(c.bossMobs, BOMD_BOSSES);
-        c.configVersion = 9;
+        if (c.configVersion < 9) {
+            addMissing(c.bossMobs, BOMD_BOSSES);
+        }
+        if (c.scaledBosses == null) {
+            c.scaledBosses = new ArrayList<>(List.of("bosses_of_mass_destruction"));
+        }
+        addMissing(c.scaledBosses, List.of("minecraft:wither"));
+        c.configVersion = 10;
         return true;
     }
 
@@ -251,6 +262,10 @@ public class Config {
         if (c.scaledBosses == null) {
             c.scaledBosses = new ArrayList<>();
         }
+        if (c.dropChanceIn == null) {
+            c.dropChanceIn = new java.util.LinkedHashMap<>();
+        }
+        c.dropChanceIn.replaceAll((dimension, chance) -> chance == null ? c.dropChance : Math.max(0, Math.min(1, chance)));
         c.bossScalingStartEP = Math.max(1, c.bossScalingStartEP);
         c.bossScalingHealth = Math.max(0, Math.min(100, c.bossScalingHealth));
         c.bossScalingDamage = Math.max(0, Math.min(100, c.bossScalingDamage));

@@ -1,0 +1,8 @@
+{
+  "type": "eternalnether:piglin_hunter",
+  "max_aura": 5000,
+  "max_magicule": 200,
+  "min_aura": 5000,
+  "min_magicule": 200,
+  "spiritualHealth": 80
+}

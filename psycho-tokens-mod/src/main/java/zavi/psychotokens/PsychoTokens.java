@@ -242,6 +242,7 @@ public class PsychoTokens implements ModInitializer {
         Config c = config;
         ServerPlayerEntity killer = killerOf(entity, source);
         boolean boss = !isTamed(entity) && (isBoss(entity) || listed(c.bossMobs, entity)), monster = isMonster(entity, c);
+        double chance = dropChance(c, entity.getWorld().getRegistryKey().getValue());
         int tokens = 0;
         String why;
         if (killer == null) {
@@ -253,11 +254,11 @@ public class PsychoTokens implements ModInitializer {
             why = isTamed(entity) ? "it belongs to somebody (tamed)"
                     : "not counted as a monster (" + net.minecraft.registry.Registries.ENTITY_TYPE.getId(entity.getType()) + ", filed under "
                     + entity.getType().getSpawnGroup().getName() + "); add it to alsoDropFrom in the settings to change that";
-        } else if (entity.getRandom().nextDouble() < c.dropChance) {
+        } else if (entity.getRandom().nextDouble() < chance) {
             tokens = 1;
-            why = "killed by " + killer.getGameProfile().getName() + ", chance " + percent(c.dropChance) + "%";
+            why = "killed by " + killer.getGameProfile().getName() + ", chance " + percent(chance) + "%";
         } else {
-            why = "killed by " + killer.getGameProfile().getName() + ", but the " + percent(c.dropChance) + "% chance did not come up";
+            why = "killed by " + killer.getGameProfile().getName() + ", but the " + percent(chance) + "% chance did not come up";
         }
         boolean dropped = tokens > 0 && entity.dropStack(Tokens.create(tokens)) != null;
         if (dropped && c.announceDrops) {
@@ -274,6 +275,16 @@ public class PsychoTokens implements ModInitializer {
             }
         }
         return dropped ? tokens : 0;
+    }
+
+    /** The chance of a token from a monster killed in a dimension: the one set for it (dropChanceIn), else the usual. */
+    public static double dropChance(Config c, net.minecraft.util.Identifier dimension) {
+        for (java.util.Map.Entry<String, Double> e : c.dropChanceIn.entrySet()) {
+            if (e.getKey() != null && e.getValue() != null && e.getKey().trim().equalsIgnoreCase(dimension.toString())) {
+                return e.getValue();
+            }
+        }
+        return c.dropChance;
     }
 
     private static double percent(double chance) {
