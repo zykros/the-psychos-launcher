@@ -668,6 +668,13 @@
     <div class="row" style="margin-top:12px"><button class="ghost" id="prestore-close" style="margin-left:auto">Close</button></div>
   </dialog>
 
+  <dialog id="deaths">
+    <h2 id="deaths-title">Death points</h2>
+    <p class="dim small" style="margin:0 0 10px">The last 10 places this player died, newest first. Teleporting sends them there straight away.</p>
+    <div class="modlist" id="deaths-list" style="max-height:52vh"></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" id="deaths-close" style="margin-left:auto">Close</button></div>
+  </dialog>
+
   <dialog id="give">
     <h2 id="give-title">Give an item</h2>
     <input type="text" id="give-q" placeholder="Search items, e.g. diamond, backpack, katana" autocomplete="off" spellcheck="false" aria-label="Search items">
@@ -1537,21 +1544,21 @@ function renderPlayers() {
         for (const o of others) g.append(el('option', { value: make(o.name), textContent: o.name }));
         sel.append(g);
       };
-      // Death points the launcher has recorded; without any, the one the
-      // game itself remembers.
-      if (p.deaths.length) {
-        const g = el('optgroup', { label: `Back to where ${p.name} died` });
-        for (const d of p.deaths) g.append(el('option', { value: 'death ' + d.at,
-          textContent: `${ago(d.at)} · ${d.dim.replace(/^minecraft:/, '').replace(/_/g, ' ')} ${d.x} ${d.y} ${d.z}` + (d.cause ? ' · ' + d.cause : '') }));
-        sel.append(g);
-      } else sel.append(el('option', { value: 'death', textContent: 'Back to where they last died' }));
       if (others.length) {
         group(`Send ${p.name} to`, n => p.name + ' ' + n);
         group(`Bring to ${p.name}`, n => n + ' ' + p.name);
       }
+      // Death points stay out of the menu: one entry for the latest, and
+      // one that opens the list of earlier ones the launcher has recorded.
+      const dg = el('optgroup', { label: 'Death points' });
+      dg.append(el('option', { value: 'death' + (p.deaths.length ? ' ' + p.deaths[0].at : ''),
+        textContent: 'Where they last died' + (p.deaths.length ? ` (${ago(p.deaths[0].at)})` : '') }));
+      if (p.deaths.length > 1) dg.append(el('option', { value: 'deaths', textContent: `Earlier deaths (${p.deaths.length - 1})…` }));
+      sel.append(dg);
       sel.onchange = () => {
         const [who, to] = sel.value.split(' ');
-        if (who === 'death') playerDo(p.name, 'tp-death', '', '', to || '');
+        if (who === 'deaths') openDeaths(p);
+        else if (who === 'death') playerDo(p.name, 'tp-death', '', '', to || '');
         else if (who) playerDo(who, 'tp', '', to);
         sel.value = '';
       };
@@ -1577,6 +1584,20 @@ function renderPlayers() {
       el('div', { className: 'acts' }, ...acts));
   }));
 }
+// ---- a player's recorded death points ----
+function openDeaths(p) {
+  $('deaths-title').textContent = `Where ${p.name} died`;
+  $('deaths-list').replaceChildren(...p.deaths.map((d, i) => {
+    const go = el('button', { textContent: 'Teleport here' });
+    go.onclick = () => { $('deaths').close(); playerDo(p.name, 'tp-death', '', '', d.at); };
+    const place = `${d.dim.replace(/^minecraft:/, '').replace(/_/g, ' ')} · ${d.x} ${d.y} ${d.z}`;
+    return el('div', { className: 'modrow' },
+      el('div', { className: 'what' }, el('b', { textContent: ago(d.at) + (i ? '' : ' (latest)') }),
+        el('span', { textContent: place + (d.cause ? ' · ' + d.cause : '') })), go);
+  }));
+  $('deaths').showModal();
+}
+$('deaths-close').onclick = () => $('deaths').close();
 // ---- restore one player from a backup ----
 async function openRestore(p) {
   $('prestore-title').textContent = `Restore ${p.name} from a backup`;
