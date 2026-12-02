@@ -68,6 +68,10 @@ public class Shot implements ClientModInitializer {
             town(client, server);
             return;
         }
+        if ("castle".equals(System.getenv("SHOT"))) {
+            castles(client, server);
+            return;
+        }
         if ("land".equals(System.getenv("SHOT"))) {
             land(client, server);
             return;
@@ -205,6 +209,54 @@ public class Shot implements ClientModInitializer {
     }
 
     private BlockPos capital, roost;
+    private final BlockPos[] castles = new BlockPos[7];
+    private volatile int built;
+    private static final String[] COLOURS = {"violet", "verdant", "azure", "amber", "pearl", "onyx", "crimson"};
+
+    /** SHOT=castle: the seven Primordials' castles, each from over its gate, and one throne hall. */
+    private void castles(MinecraftClient client, MinecraftServer server) {
+        if (inWorld == 20) {
+            server.execute(() -> {
+                player(server).changeGameMode(GameMode.SPECTATOR);
+                server.getOverworld().getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+                ServerWorld nether = server.getWorld(World.NETHER);
+                var source = server.getCommandSource().withWorld(nether).withSilent();
+                for (int i = 0; i < 7; i++) {
+                  for (int n = 0; n < 8 && castles[i] == null; n++) {
+                    int x = 7000 + i * 320, z = 7000 + n * 320;
+                    Rank lord = Rank.COLOURS[i];
+                    if (place(server, source, "castle_" + COLOURS[i], x, z)) {
+                        var all = nether.getEntitiesByClass(DemonEntity.class, new Box(x - 40, 0, z - 40, x + 56, 256, z + 56), d -> true);
+                        all.forEach(d -> d.setAiDisabled(true));
+                        castles[i] = new BlockPos((x >> 4 << 4) + 8, all.stream().filter(d -> d.rank == lord).findFirst().get().getBlockY(), (z >> 4 << 4) + 8);
+                    }
+                  }
+                    System.out.println("[castle] " + COLOURS[i] + " " + castles[i]);
+                }
+                look(server, castles[0].add(0, 20, 21), 180f, 30f);
+                built = inWorld;
+            });
+            return;
+        }
+        if (built == 0) {
+            return;
+        }
+        int n = (inWorld - built) / 110, at = (inWorld - built) % 110;
+        if (n >= 9) {
+            client.scheduleStop();
+        } else if (at == 100) {
+            picture(client, n < 7 ? "castle-" + COLOURS[n] : n == 7 ? "castle-hall" : "castle-yard");
+            server.execute(() -> {
+                if (n < 6) {
+                    look(server, castles[n + 1].add(0, 20, 21), 180f, 30f);
+                } else if (n == 6) {
+                    look(server, castles[4].add(0, 3, -4), 180f, 5f);     // inside the pearl castle's hall, looking up it at the throne
+                } else {
+                    look(server, castles[6].add(8, 4, 16), 160f, 12f);    // in the crimson castle's yard, looking at the keep
+                }
+            });
+        }
+    }
 
     /** SHOT=town: the Infernal Capital and its people, and a Dragon's Roost with its dragon. */
     private void town(MinecraftClient client, MinecraftServer server) {

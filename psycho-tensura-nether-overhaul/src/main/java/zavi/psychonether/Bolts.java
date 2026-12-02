@@ -26,6 +26,10 @@ import java.util.List;
 public final class Bolts {
     static final DustParticleEffect DARK = new DustParticleEffect(new Vector3f(0.08f, 0.0f, 0.12f), 1.6f);
     static final DustParticleEffect VIOLET = new DustParticleEffect(new Vector3f(0.55f, 0.1f, 0.85f), 1.1f);
+    static final DustParticleEffect GREEN = new DustParticleEffect(new Vector3f(0.2f, 0.75f, 0.15f), 1.5f);
+    static final DustParticleEffect ICE = new DustParticleEffect(new Vector3f(0.55f, 0.85f, 1.0f), 1.3f);
+    static final DustParticleEffect WHITE = new DustParticleEffect(new Vector3f(1.0f, 0.97f, 0.85f), 1.4f);
+    static final DustParticleEffect GOLD = new DustParticleEffect(new Vector3f(1.0f, 0.6f, 0.1f), 1.4f);
     static final DustParticleEffect CRIMSON = new DustParticleEffect(new Vector3f(0.75f, 0.04f, 0.08f), 1.1f);
 
     private static final class Bolt {

@@ -122,6 +122,64 @@ public class NetherTests implements FabricGameTest {
         }));
     }
 
+    // The seven colours' own skills, each run from start to finish against a stand-in victim.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 800)
+    public void theColoursOwnSkillsHurt(TestContext ctx) {
+        named(() -> {
+            check(Rank.VIOLET.from('D') == 1 && Rank.VIOLET.from('V') == 2 && Rank.IMP.from('D') == 0 && Rank.PRIMORDIAL.from('V') == 0,
+                    "a colour always has its own skill, has a borrowed one only once it is hurt, and nobody else has either");
+            for (Rank r : Rank.COLOURS) {
+                int own = 0, borrowed = 0;
+                for (char c : "DPITWVU".toCharArray()) {
+                    own += r.from(c) == 1 ? 1 : 0;
+                    borrowed += r.from(c) == 2 ? 1 : 0;
+                }
+                check(own == 1 && borrowed == 1, r.title + " should have one skill of its own and one borrowed, not " + own + " and " + borrowed);
+            }
+        });
+        DemonEntity boss = spawn(ctx, Rank.ARCH, 2, 2);   // (not a Primordial: the altar's test, next door, will not call one while another is near)
+        boss.setAiDisabled(true);
+        var golem = ctx.spawnMob(EntityType.IRON_GOLEM, 5, 2, 5);
+        golem.setAiDisabled(true);
+        float[] before = {golem.getHealth()};
+        boss.setTarget(golem);
+        boss.setHealth(boss.getMaxHealth() - 60);
+        float hurt = boss.getHealth();
+        DemonEntity.Cast[] order = {DemonEntity.Cast.SIPHON, DemonEntity.Cast.MIASMA, DemonEntity.Cast.FROST, DemonEntity.Cast.METEOR, DemonEntity.Cast.WHEEL,
+                DemonEntity.Cast.VOID, DemonEntity.Cast.RUSH};
+        int[] next = {0};
+        ctx.forEachRemainingTick(() -> named(() -> {
+            boss.setTarget(golem);
+            boss.tickSkillsForTest();
+            if (boss.casting() != DemonEntity.Cast.NONE) {
+                return;
+            }
+            if (next[0] > 0) {
+                DemonEntity.Cast done = order[next[0] - 1];
+                check(golem.getHealth() < before[0], done + " should have hurt the victim (" + golem.getHealth() + " of " + before[0] + ")");
+                if (done == DemonEntity.Cast.SIPHON) {
+                    check(boss.getHealth() > hurt, "a Soul Siphon should heal the demon that casts it");
+                }
+                if (done == DemonEntity.Cast.RUSH) {
+                    check(boss.squaredDistanceTo(golem) > 4, "a Crimson Flash should carry the demon through and past its target");
+                }
+                golem.setHealth(golem.getMaxHealth());
+                golem.timeUntilRegen = 0;
+                golem.extinguish();
+                golem.setFrozenTicks(0);
+                golem.setVelocity(0, 0, 0);
+                before[0] = golem.getHealth();
+            }
+            if (next[0] == order.length) {
+                boss.discard();
+                golem.discard();
+                ctx.complete();
+                return;
+            }
+            boss.begin(order[next[0]++]);
+        }));
+    }
+
     // Black Flame flies as a bolt and burns what it meets; demons do not burn each other.
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 100)
     public void blackFlameBurns(TestContext ctx) {
@@ -204,7 +262,7 @@ public class NetherTests implements FabricGameTest {
             for (String effect : zavi.psychonether.Sounds.EFFECTS) {
                 check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/sfx/" + effect + ".ogg") != null && listed.contains("\"sfx." + effect + "\""), effect + " has no sound file");
             }
-            check(voices == 57, "57 voice lines, not " + voices);
+            check(voices == 71, "71 voice lines, not " + voices);
             for (var who : zavi.psychonether.Sounds.PEOPLE.entrySet()) {
                 for (String moment : who.getValue()) {
                     check(zavi.psychonether.Sounds.person(who.getKey(), moment) != null

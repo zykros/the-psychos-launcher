@@ -199,6 +199,70 @@ final class NetherPlacing {
         }
         keepers.forEach(c -> c.discard());
         watch.forEach(g -> g.discard());
+        // A castle for each of the seven colours: its master in the throne hall, its guards, nests and treasure, and its own stone.
+        java.util.Set<net.minecraft.block.Block> daises = new java.util.HashSet<>();
+        for (int colour = 0; colour < Rank.COLOURS.length; colour++) {
+            Rank lord = Rank.COLOURS[colour];
+            String name = "castle_" + lord.id.substring("primordial_".length());
+            BlockPos castle = null;
+            for (int n = 0; n < 12 && castle == null; n++) {
+                int x = 1000 + n * 200, z = 4400 + colour * 300;
+                if (run(server, source, "place structure psycho_nether:" + name + " " + x + " 64 " + z, why) == 1) {
+                    castle = new BlockPos((x >> 4 << 4) + 8, 0, (z >> 4 << 4) + 8);
+                }
+            }
+            if (castle == null) {
+                return "could not raise " + name + " (" + why[0] + ")";
+            }
+            int half = Worldgen.Castle.HALF;
+            Box grounds = new Box(castle.getX() - half, 0, castle.getZ() - half, castle.getX() + half + 1, 256, castle.getZ() + half + 1);
+            var masters = nether.getEntitiesByClass(DemonEntity.class, grounds, d -> d.rank == lord);
+            var all = nether.getEntitiesByClass(DemonEntity.class, grounds, d -> true);
+            if (masters.size() != 1 || all.size() != 7) {
+                return name + " should hold its Primordial and six other demons, not " + masters.size() + " and " + (all.size() - masters.size());
+            }
+            int feet0 = masters.get(0).getBlockY();
+            if (feet0 + Worldgen.Castle.TOP > nether.getBottomY() + nether.getLogicalHeight()) {
+                return name + " should fit under the roof of the Nether, but stands at " + feet0;
+            }
+            if (Math.abs(masters.get(0).getBlockX() - castle.getX()) > 1 || !all.stream().allMatch(DemonEntity::isPersistent)) {
+                return name + "'s master should stand in the middle of its hall, and none of its demons should ever wander off";
+            }
+            int throneZ = castle.getZ() - half + 5;
+            if (!(nether.getBlockState(new BlockPos(castle.getX(), feet0 + 1, throneZ)).getBlock() instanceof net.minecraft.block.StairsBlock)) {
+                return name + " should have a throne at the head of its hall";
+            }
+            var theme = Worldgen.Castle.theme(colour);
+            net.minecraft.block.Block dais = nether.getBlockState(new BlockPos(castle.getX() + 2, feet0, throneZ)).getBlock();
+            if (dais != theme.trim() || !daises.add(dais)) {
+                return name + "'s dais should be of its own colour's stone, not " + dais;
+            }
+            if (!nether.getBlockState(new BlockPos(castle.getX(), feet0 + 1, castle.getZ() + half)).isAir()
+                    || !java.util.Arrays.asList(theme.stone()).contains(nether.getBlockState(new BlockPos(castle.getX() + 12, feet0 + 2, castle.getZ() + half)).getBlock())) {
+                return name + "'s wall should stand, in its own stone, with a gate in the middle of its south side";
+            }
+            for (int y = 0; y <= Worldgen.Castle.HALL; y++) {
+                if (!nether.getBlockState(new BlockPos(castle.getX() + 8, feet0 + y, castle.getZ() - half + 4)).isOf(Blocks.LADDER)) {
+                    return name + "'s ladder to the treasury should be whole (missing " + y + " up)";
+                }
+            }
+            if (!nether.getBlockState(new BlockPos(castle.getX() + 8, feet0 + Worldgen.Castle.HALL + 1, castle.getZ() - half + 4)).isAir()) {
+                return name + "'s ladder should come out in the treasury";
+            }
+            spawners = 0;
+            chests = 0;
+            for (BlockPos p : BlockPos.iterate(castle.getX() - half, feet0 - 1, castle.getZ() - half, castle.getX() + half, feet0 + Worldgen.Castle.TOP, castle.getZ() + half)) {
+                if (nether.getBlockEntity(p) instanceof MobSpawnerBlockEntity) {
+                    spawners++;
+                } else if (nether.getBlockEntity(p) instanceof ChestBlockEntity) {
+                    chests++;
+                }
+            }
+            if (spawners != 3 || chests != 5) {
+                return name + " should have 3 spawners and 5 chests, not " + spawners + " and " + chests;
+            }
+            all.forEach(DemonEntity::discard);
+        }
         // A floating island, in a pocket of air cleared for it; and a lava fall that refuses where there is no ceiling to spring from.
         int ix = 1008, iy = 90, iz = 3608;
         for (int dx = -2; dx <= 2; dx++) {

@@ -191,6 +191,18 @@
       "psycho_nether:voice/primordial_violet/hellfire"
     ]
   },
+  "voice.primordial_violet.siphon": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_violet.siphon",
+    "sounds": [
+      "psycho_nether:voice/primordial_violet/siphon"
+    ]
+  },
+  "voice.primordial_violet.void": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_violet.void",
+    "sounds": [
+      "psycho_nether:voice/primordial_violet/void"
+    ]
+  },
   "voice.primordial_verdant.arrive": {
     "subtitle": "subtitles.psycho_nether.voice.primordial_verdant.arrive",
     "sounds": [
@@ -207,6 +219,18 @@
     "subtitle": "subtitles.psycho_nether.voice.primordial_verdant.summon",
     "sounds": [
       "psycho_nether:voice/primordial_verdant/summon"
+    ]
+  },
+  "voice.primordial_verdant.miasma": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_verdant.miasma",
+    "sounds": [
+      "psycho_nether:voice/primordial_verdant/miasma"
+    ]
+  },
+  "voice.primordial_verdant.siphon": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_verdant.siphon",
+    "sounds": [
+      "psycho_nether:voice/primordial_verdant/siphon"
     ]
   },
   "voice.primordial_azure.arrive": {
@@ -233,6 +257,18 @@
       "psycho_nether:voice/primordial_azure/summon"
     ]
   },
+  "voice.primordial_azure.frost": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_azure.frost",
+    "sounds": [
+      "psycho_nether:voice/primordial_azure/frost"
+    ]
+  },
+  "voice.primordial_azure.wheel": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_azure.wheel",
+    "sounds": [
+      "psycho_nether:voice/primordial_azure/wheel"
+    ]
+  },
   "voice.primordial_amber.arrive": {
     "subtitle": "subtitles.psycho_nether.voice.primordial_amber.arrive",
     "sounds": [
@@ -255,6 +291,18 @@
     "subtitle": "subtitles.psycho_nether.voice.primordial_amber.cannon",
     "sounds": [
       "psycho_nether:voice/primordial_amber/cannon"
+    ]
+  },
+  "voice.primordial_amber.meteor": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_amber.meteor",
+    "sounds": [
+      "psycho_nether:voice/primordial_amber/meteor"
+    ]
+  },
+  "voice.primordial_amber.rush": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_amber.rush",
+    "sounds": [
+      "psycho_nether:voice/primordial_amber/rush"
     ]
   },
   "voice.primordial_pearl.arrive": {
@@ -281,6 +329,18 @@
       "psycho_nether:voice/primordial_pearl/hellfire"
     ]
   },
+  "voice.primordial_pearl.wheel": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_pearl.wheel",
+    "sounds": [
+      "psycho_nether:voice/primordial_pearl/wheel"
+    ]
+  },
+  "voice.primordial_pearl.frost": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_pearl.frost",
+    "sounds": [
+      "psycho_nether:voice/primordial_pearl/frost"
+    ]
+  },
   "voice.primordial_onyx.arrive": {
     "subtitle": "subtitles.psycho_nether.voice.primordial_onyx.arrive",
     "sounds": [
@@ -303,6 +363,18 @@
     "subtitle": "subtitles.psycho_nether.voice.primordial_onyx.cannon",
     "sounds": [
       "psycho_nether:voice/primordial_onyx/cannon"
+    ]
+  },
+  "voice.primordial_onyx.void": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_onyx.void",
+    "sounds": [
+      "psycho_nether:voice/primordial_onyx/void"
+    ]
+  },
+  "voice.primordial_onyx.meteor": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_onyx.meteor",
+    "sounds": [
+      "psycho_nether:voice/primordial_onyx/meteor"
     ]
   },
   "voice.primordial_crimson.arrive": {
@@ -339,6 +411,18 @@
     "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.cannon",
     "sounds": [
       "psycho_nether:voice/primordial_crimson/cannon"
+    ]
+  },
+  "voice.primordial_crimson.rush": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.rush",
+    "sounds": [
+      "psycho_nether:voice/primordial_crimson/rush"
+    ]
+  },
+  "voice.primordial_crimson.meteor": {
+    "subtitle": "subtitles.psycho_nether.voice.primordial_crimson.meteor",
+    "sounds": [
+      "psycho_nether:voice/primordial_crimson/meteor"
     ]
   },
   "voice.abyss_dragon.arrive": {
@@ -477,6 +561,48 @@
     "subtitle": "subtitles.psycho_nether.sfx.quest_done",
     "sounds": [
       "psycho_nether:sfx/quest_done"
+    ]
+  },
+  "sfx.siphon": {
+    "subtitle": "subtitles.psycho_nether.sfx.siphon",
+    "sounds": [
+      "psycho_nether:sfx/siphon"
+    ]
+  },
+  "sfx.miasma": {
+    "subtitle": "subtitles.psycho_nether.sfx.miasma",
+    "sounds": [
+      "psycho_nether:sfx/miasma"
+    ]
+  },
+  "sfx.frost": {
+    "subtitle": "subtitles.psycho_nether.sfx.frost",
+    "sounds": [
+      "psycho_nether:sfx/frost"
+    ]
+  },
+  "sfx.meteor": {
+    "subtitle": "subtitles.psycho_nether.sfx.meteor",
+    "sounds": [
+      "psycho_nether:sfx/meteor"
+    ]
+  },
+  "sfx.wheel": {
+    "subtitle": "subtitles.psycho_nether.sfx.wheel",
+    "sounds": [
+      "psycho_nether:sfx/wheel"
+    ]
+  },
+  "sfx.void": {
+    "subtitle": "subtitles.psycho_nether.sfx.void",
+    "sounds": [
+      "psycho_nether:sfx/void"
+    ]
+  },
+  "sfx.rush": {
+    "subtitle": "subtitles.psycho_nether.sfx.rush",
+    "sounds": [
+      "psycho_nether:sfx/rush"
     ]
   },
   "sfx.summon": {

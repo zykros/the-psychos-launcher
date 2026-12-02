@@ -1,0 +1,8 @@
+{
+  "type": "psycho_nether:coded",
+  "kind": "castle_pearl",
+  "biomes": "#psycho_nether:has_structure/castle_pearl",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

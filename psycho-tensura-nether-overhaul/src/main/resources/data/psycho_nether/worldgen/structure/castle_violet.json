@@ -1,0 +1,8 @@
+{
+  "type": "psycho_nether:coded",
+  "kind": "castle_violet",
+  "biomes": "#psycho_nether:has_structure/castle_violet",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

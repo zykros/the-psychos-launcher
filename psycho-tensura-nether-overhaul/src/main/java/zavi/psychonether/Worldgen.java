@@ -54,7 +54,7 @@ public final class Worldgen {
     public static final RegistryKey<Biome> FALLEN_BONEYARD = RegistryKey.of(RegistryKeys.BIOME, PsychoNether.id("fallen_boneyard"));
 
     public static StructureType<Coded> STRUCTURE;
-    public static StructurePieceType TOWER, SANCTUM, CAPITAL, ROOST, WAYSTATION;
+    public static StructurePieceType TOWER, SANCTUM, CAPITAL, ROOST, WAYSTATION, CASTLE;
 
     private Worldgen() {}
 
@@ -68,6 +68,7 @@ public final class Worldgen {
         CAPITAL = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("capital"), (StructurePieceType.Simple) Capital::new);
         ROOST = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("roost"), (StructurePieceType.Simple) Roost::new);
         WAYSTATION = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("waystation"), (StructurePieceType.Simple) Waystation::new);
+        CASTLE = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("castle"), (StructurePieceType.Simple) Castle::new);
         Registry.register(Registries.FEATURE, PsychoNether.id("floating_island"), new Island());
         Registry.register(Registries.FEATURE, PsychoNether.id("lava_fall"), new LavaFall());
         Registry.register(Registries.FEATURE, PsychoNether.id("ground_cover"), new Cover());
@@ -327,7 +328,12 @@ public final class Worldgen {
                     }
                 }
             }
-            int floor = chosen[0], room = chosen[1];
+            int castle = Castle.colourOf(kind), room = chosen[1];
+            // A castle is tall, and hollows out the room it needs: keep its roof under the roof of the world.
+            int floor = castle < 0 ? chosen[0] : Math.max(bottom + 34, Math.min(chosen[0], bottom + ctx.chunkGenerator().getWorldHeight() - Castle.TOP - 6));
+            if (castle >= 0) {
+                return Optional.of(new StructurePosition(new BlockPos(x, floor, z), collector -> collector.addPiece(new Castle(x, floor, z, castle))));
+            }
             return Optional.of(new StructurePosition(new BlockPos(x, floor, z), collector -> collector.addPiece(switch (kind) {
                 case "sanctum" -> new Sanctum(x, floor, z);
                 case "capital" -> new Capital(x, floor, z);
@@ -1281,6 +1287,343 @@ public final class Worldgen {
             citizen(world, box, 5, -4, 2);
             guard(world, box, -3, 7);
             guard(world, box, 3, 7);
+        }
+    }
+
+    /**
+     * A Primordial's castle: one for each of the seven colours, built of
+     * that colour's own stone. A curtain wall with a walk along the top, a
+     * tower at each corner, a gatehouse on the south side, a courtyard
+     * that is different for every colour, and a keep: the throne hall,
+     * where the Primordial waits with two Greater Demons, a treasury over
+     * it up a ladder, and a spire on the roof.
+     */
+    public static class Castle extends Capital {
+        public static final int HALF = 22, TOP = 40, HALL = 9, ROOF = 15;
+        public final int colour;
+
+        /** What a colour builds with. */
+        public record Theme(net.minecraft.block.Block[] stone, net.minecraft.block.Block trim, net.minecraft.block.Block glass, net.minecraft.block.Block cloth,
+                            net.minecraft.block.Block floor, net.minecraft.block.Block path, net.minecraft.block.Block light, net.minecraft.block.Block spire,
+                            Rank minion, int tower, int keep) {}
+
+        private static Theme[] themes;
+
+        public static Theme theme(int colour) {
+            if (themes == null) {
+                net.minecraft.block.Block bricks = PsychoNether.ABYSS_BRICKS, tiles = PsychoNether.ABYSS_TILES, black = Blocks.POLISHED_BLACKSTONE_BRICKS;
+                themes = new Theme[]{
+                        // Violet: the mod's own dark brick, shot through with amethyst.
+                        new Theme(new net.minecraft.block.Block[]{bricks, bricks, bricks, bricks, bricks, bricks, black, black, Blocks.AMETHYST_BLOCK, Blocks.CRYING_OBSIDIAN},
+                                Blocks.AMETHYST_BLOCK, Blocks.PURPLE_STAINED_GLASS, Blocks.PURPLE_WOOL, tiles, black, PsychoNether.DEMON_LANTERN, Blocks.AMETHYST_BLOCK, Rank.SHADE, 13, 26),
+                        // Verdant: old stone gone green.
+                        new Theme(new net.minecraft.block.Block[]{Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICKS, Blocks.MOSSY_STONE_BRICKS,
+                                Blocks.MOSSY_STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.MOSSY_COBBLESTONE, Blocks.MOSS_BLOCK, Blocks.CRACKED_DEEPSLATE_BRICKS},
+                                Blocks.WARPED_WART_BLOCK, Blocks.GREEN_STAINED_GLASS, Blocks.GREEN_WOOL, Blocks.DEEPSLATE_TILES, Blocks.MOSSY_STONE_BRICKS, Blocks.SHROOMLIGHT,
+                                Blocks.OXIDIZED_CUT_COPPER, Rank.LESSER, 12, 24),
+                        // Azure: sea-stone and ice that never melts.
+                        new Theme(new net.minecraft.block.Block[]{Blocks.DARK_PRISMARINE, Blocks.DARK_PRISMARINE, Blocks.DARK_PRISMARINE, Blocks.DARK_PRISMARINE, Blocks.DARK_PRISMARINE,
+                                Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.BLUE_ICE, Blocks.PACKED_ICE},
+                                Blocks.LAPIS_BLOCK, Blocks.LIGHT_BLUE_STAINED_GLASS, Blocks.BLUE_WOOL, Blocks.PRISMARINE_BRICKS, Blocks.DARK_PRISMARINE, Blocks.SEA_LANTERN,
+                                Blocks.BLUE_ICE, Rank.SHADE, 16, 30),
+                        // Amber: warm sandstone veined with gold.
+                        new Theme(new net.minecraft.block.Block[]{Blocks.CUT_RED_SANDSTONE, Blocks.CUT_RED_SANDSTONE, Blocks.CUT_RED_SANDSTONE, Blocks.CUT_RED_SANDSTONE, Blocks.RED_SANDSTONE,
+                                Blocks.RED_SANDSTONE, Blocks.SMOOTH_RED_SANDSTONE, Blocks.SMOOTH_RED_SANDSTONE, Blocks.CUT_RED_SANDSTONE, Blocks.CHISELED_RED_SANDSTONE},
+                                Blocks.HONEYCOMB_BLOCK, Blocks.ORANGE_STAINED_GLASS, Blocks.YELLOW_WOOL, Blocks.SMOOTH_RED_SANDSTONE, Blocks.CUT_RED_SANDSTONE, Blocks.SHROOMLIGHT,
+                                Blocks.HONEYCOMB_BLOCK, Rank.LESSER, 11, 22),
+                        // Pearl: white quartz.
+                        new Theme(new net.minecraft.block.Block[]{Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_BRICKS,
+                                Blocks.SMOOTH_QUARTZ, Blocks.SMOOTH_QUARTZ, Blocks.CALCITE, Blocks.CALCITE, Blocks.DIORITE},
+                                Blocks.CHISELED_QUARTZ_BLOCK, Blocks.WHITE_STAINED_GLASS, Blocks.WHITE_WOOL, Blocks.SMOOTH_QUARTZ, Blocks.QUARTZ_BRICKS, Blocks.PEARLESCENT_FROGLIGHT,
+                                Blocks.QUARTZ_BLOCK, Rank.LESSER, 15, 30),
+                        // Onyx: obsidian and black slate.
+                        new Theme(new net.minecraft.block.Block[]{Blocks.OBSIDIAN, Blocks.OBSIDIAN, Blocks.OBSIDIAN, Blocks.OBSIDIAN, Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILES,
+                                Blocks.DEEPSLATE_TILES, Blocks.POLISHED_BLACKSTONE, Blocks.CRYING_OBSIDIAN, Blocks.CRACKED_DEEPSLATE_TILES},
+                                Blocks.POLISHED_DEEPSLATE, Blocks.BLACK_STAINED_GLASS, Blocks.BLACK_WOOL, Blocks.DEEPSLATE_TILES, Blocks.POLISHED_BLACKSTONE, PsychoNether.DEMON_LANTERN,
+                                Blocks.OBSIDIAN, Rank.SHADE, 14, 28),
+                        // Crimson: red brick the colour of blood.
+                        new Theme(new net.minecraft.block.Block[]{Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS,
+                                Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.NETHER_WART_BLOCK},
+                                Blocks.NETHER_WART_BLOCK, Blocks.RED_STAINED_GLASS, Blocks.RED_WOOL, Blocks.POLISHED_BLACKSTONE, Blocks.RED_NETHER_BRICKS, Blocks.SHROOMLIGHT,
+                                Blocks.RED_NETHER_BRICKS, Rank.GREATER, 16, 32)};
+            }
+            return themes[Math.floorMod(colour, themes.length)];
+        }
+
+        /** Which colour a structure's kind ("castle_violet"...) is for, or -1. */
+        public static int colourOf(String kind) {
+            for (int i = 0; i < Rank.COLOURS.length; i++) {
+                if (kind.equals("castle_" + Rank.COLOURS[i].id.substring("primordial_".length()))) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        Castle(int cx, int cy, int cz, int colour) {
+            super(CASTLE, cx, cy, cz, new BlockBox(cx - HALF, cy - 6, cz - HALF, cx + HALF, cy + TOP, cz + HALF));
+            this.colour = colour;
+        }
+
+        public Castle(NbtCompound nbt) {
+            super(CASTLE, nbt);
+            colour = Math.floorMod(nbt.getInt("colour"), Rank.COLOURS.length);
+        }
+
+        @Override
+        protected void writeNbt(StructureContext context, NbtCompound nbt) {
+            super.writeNbt(context, nbt);
+            nbt.putInt("colour", colour);
+        }
+
+        private BlockState stone(Theme t, int dx, int y, int dz) {
+            return t.stone[hash(cx + dx, cy + y, cz + dz) % t.stone.length].getDefaultState();
+        }
+
+        /** A solid box of the castle's stone. */
+        private void wall(StructureWorldAccess world, BlockBox box, Theme t, int x0, int y0, int z0, int x1, int y1, int z1) {
+            for (int dx = Math.max(x0, box.getMinX() - cx); dx <= Math.min(x1, box.getMaxX() - cx); dx++) {
+                for (int dz = Math.max(z0, box.getMinZ() - cz); dz <= Math.min(z1, box.getMaxZ() - cz); dz++) {
+                    for (int y = y0; y <= y1; y++) {
+                        world.setBlockState(new BlockPos(cx + dx, cy + y, cz + dz), stone(t, dx, y, dz), 2);
+                    }
+                }
+            }
+        }
+
+        /**
+         * A square tower standing on (or, with a base above the ground, over) the given footprint: hollow, with
+         * trimmed corners, a window in the middle of each side, battlements, and a pointed roof with a light on its tip.
+         */
+        private void tower(StructureWorldAccess world, BlockBox box, Theme t, int x0, int z0, int x1, int z1, int base, int tall) {
+            int mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, top = base + tall;
+            for (int dx = x0; dx <= x1; dx++) {
+                for (int dz = z0; dz <= z1; dz++) {
+                    boolean ex = dx == x0 || dx == x1, ez = dz == z0 || dz == z1, edge = ex || ez;
+                    for (int y = base; y <= top + 1; y++) {
+                        BlockState state;
+                        if (y == top + 1) {
+                            state = edge && ((dx + dz) & 1) == 0 ? stone(t, dx, y, dz) : Blocks.AIR.getDefaultState();
+                        } else if (y == top) {
+                            state = stone(t, dx, y, dz);
+                        } else if (ex && ez) {
+                            state = t.trim.getDefaultState();
+                        } else if (edge) {
+                            boolean window = (dx == mx || dz == mz) && (y - base) >= 5 && (y - base) % 5 <= 1 && y < top - 1;
+                            state = window ? t.glass.getDefaultState() : stone(t, dx, y, dz);
+                        } else {
+                            state = Blocks.AIR.getDefaultState();
+                        }
+                        put(world, box, dx, y, dz, state);
+                    }
+                }
+            }
+            int r = (x1 - x0) / 2 - 1;
+            for (int k = 0; r - k >= 0; k++) {
+                fill(world, box, mx - (r - k), top + 1 + k, mz - (r - k), mx + (r - k), top + 1 + k, mz + (r - k), t.spire.getDefaultState());
+            }
+            put(world, box, mx, top + r + 2, mz, t.light.getDefaultState());
+            put(world, box, mx, top - 1, mz, Blocks.SOUL_LANTERN.getDefaultState().with(LanternBlock.HANGING, true));
+        }
+
+        @Override
+        public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator, Random random, BlockBox box, ChunkPos chunkPos, BlockPos pivot) {
+            Theme t = theme(colour);
+            BlockState air = Blocks.AIR.getDefaultState(), trim = t.trim.getDefaultState(), glass = t.glass.getDefaultState(), cloth = t.cloth.getDefaultState(),
+                    light = t.light.getDefaultState(), path = t.path.getDefaultState(), floor = t.floor.getDefaultState();
+            // The ground it stands on, and the hall of air it stands in.
+            for (int x = Math.max(cx - HALF, box.getMinX()); x <= Math.min(cx + HALF, box.getMaxX()); x++) {
+                for (int z = Math.max(cz - HALF, box.getMinZ()); z <= Math.min(cz + HALF, box.getMaxZ()); z++) {
+                    int dx = x - cx, dz = z - cz;
+                    for (int y = -6; y <= TOP; y++) {
+                        BlockState state = y < -1 ? PsychoNether.ABYSS_STONE.getDefaultState()
+                                : y == -1 ? (Math.abs(dx) <= 1 && dz > -3 ? path : floor) : air;
+                        world.setBlockState(new BlockPos(x, cy + y, z), state, 2);
+                    }
+                }
+            }
+            // The curtain wall: two blocks thick, the inner one a step lower so that there is a walk along the top behind the battlements.
+            for (int dx = -HALF; dx <= HALF; dx++) {
+                for (int dz = -HALF; dz <= HALF; dz++) {
+                    int ring = Math.max(Math.abs(dx), Math.abs(dz));
+                    if (ring < HALF - 1) {
+                        continue;
+                    }
+                    boolean outer = ring == HALF, gate = dz >= HALF - 1 && Math.abs(dx) <= 1;
+                    for (int y = 0; y <= (outer ? 8 : 6); y++) {
+                        if (gate && y <= 3) {
+                            continue;
+                        }
+                        if (y == 8 && ((dx + dz) & 1) != 0) {
+                            continue;
+                        }
+                        // (a lamp set into the wall every sixth block, to light the wall walk and the yard below it)
+                        put(world, box, dx, y, dz, y == 7 && outer && Math.floorMod(dx + dz, 6) == 0 ? light : y == 7 || (gate && y == 4) ? trim : stone(t, dx, y, dz));
+                    }
+                }
+            }
+            // A tower at each corner. The two by the gate are nests of demons; the two behind the keep hold a chest each.
+            for (int sx : new int[]{-1, 1}) {
+                for (int sz : new int[]{-1, 1}) {
+                    tower(world, box, t, Math.min(sx * HALF, sx * (HALF - 6)), Math.min(sz * HALF, sz * (HALF - 6)), Math.max(sx * HALF, sx * (HALF - 6)), Math.max(sz * HALF, sz * (HALF - 6)), 0, t.tower);
+                    fill(world, box, sx * (HALF - 6), 0, sz * (HALF - 3), sx * (HALF - 6), 1, sz * (HALF - 3), air);   // its door, on the side that faces the yard
+                    int tx = cx + sx * (HALF - 3), tz = cz + sz * (HALF - 3);
+                    if (sz > 0) {
+                        spawner(world, box, random, tx, cy + 1, tz, sx > 0 ? t.minion : Rank.IMP);
+                    } else {
+                        chest(world, box, random, tx, cy, tz, "chests/demon_tower");
+                    }
+                }
+            }
+            // The gatehouse: a turret either side of the gate and a roofed passage between them.
+            tower(world, box, t, -7, HALF - 4, -3, HALF, 0, 10);
+            tower(world, box, t, 3, HALF - 4, 7, HALF, 0, 10);
+            wall(world, box, t, -2, 4, HALF - 4, 2, 5, HALF);
+            fill(world, box, -2, 0, HALF - 4, 2, 3, HALF - 2, air);
+            put(world, box, 0, 3, HALF - 3, Blocks.SOUL_LANTERN.getDefaultState().with(LanternBlock.HANGING, true));
+            for (int dx = -2; dx <= 2; dx += 2) {
+                put(world, box, dx, 6, HALF, stone(t, dx, 6, HALF));
+                put(world, box, dx, 6, HALF - 4, stone(t, dx, 6, HALF - 4));
+            }
+            // The keep: the throne hall below, the treasury above it, battlements, and a spire.
+            int z0 = -HALF + 3, z1 = -2, kx = 9;
+            for (int dx = -kx; dx <= kx; dx++) {
+                for (int dz = z0; dz <= z1; dz++) {
+                    boolean ex = Math.abs(dx) == kx, ez = dz == z0 || dz == z1, edge = ex || ez;
+                    for (int y = 0; y <= ROOF + 1; y++) {
+                        BlockState state;
+                        if (y == ROOF + 1) {
+                            state = edge && ((dx + dz) & 1) == 0 ? stone(t, dx, y, dz) : air;
+                        } else if (edge && (y == ROOF || y == HALL)) {
+                            state = trim;   // a band of the colour's own stone round the keep at each floor
+                        } else if (y == ROOF) {
+                            state = stone(t, dx, y, dz);
+                        } else if (y == HALL) {
+                            state = ((dx + dz) & 1) == 0 ? floor : path;
+                        } else if (ex && ez) {
+                            state = trim;
+                        } else if (edge) {
+                            boolean window = ((ex && Math.floorMod(dz, 4) == 1) || (dz == z1 && Math.abs(dx) == 6)) && ((y >= 3 && y <= 6) || (y >= 11 && y <= 13));
+                            boolean banner = dz == z1 && Math.abs(dx) == 3 && y >= 5 && y <= 8;
+                            state = window ? glass : banner ? cloth : stone(t, dx, y, dz);
+                        } else {
+                            state = air;
+                        }
+                        put(world, box, dx, y, dz, state);
+                    }
+                }
+            }
+            fill(world, box, -1, 0, z1, 1, 3, z1, air);                 // the great door
+            fill(world, box, -2, 4, z1, 2, 4, z1, trim);
+            put(world, box, -2, 5, z1, light);
+            put(world, box, 2, 5, z1, light);
+            for (int dz = 4; dz <= 16; dz += 6) {                       // lamp posts up the path from the gate
+                for (int sx : new int[]{-1, 1}) {
+                    fill(world, box, sx * 3, 0, dz, sx * 3, 1, dz, trim);
+                    put(world, box, sx * 3, 2, dz, light);
+                }
+            }
+            fill(world, box, -1, -1, z0 + 5, 1, -1, z1 + 2, cloth);     // a carpet up the hall, set into the floor
+            fill(world, box, -3, 0, z0 + 1, 3, 0, z0 + 3, trim);        // the dais, and the throne on it
+            fill(world, box, -1, 1, z0 + 1, 1, 5, z0 + 1, cloth);
+            put(world, box, 0, 1, z0 + 2, (colour == 4 ? Blocks.QUARTZ_STAIRS : Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS).getDefaultState().with(net.minecraft.block.StairsBlock.FACING, Direction.SOUTH));
+            put(world, box, -3, 1, z0 + 1, light);
+            put(world, box, 3, 1, z0 + 1, light);
+            for (int dz = z0 + 5; dz <= z1 - 3; dz += 4) {              // two rows of pillars down the hall
+                for (int sx : new int[]{-1, 1}) {
+                    fill(world, box, sx * 5, 0, dz, sx * 5, HALL - 2, dz, trim);
+                    put(world, box, sx * 5, HALL - 1, dz, light);
+                }
+            }
+            for (int y = 0; y <= HALL; y++) {                           // the ladder to the treasury, in the corner behind the throne
+                put(world, box, kx - 1, y, z0 + 1, Blocks.LADDER.getDefaultState().with(LadderBlock.FACING, Direction.WEST));
+            }
+            for (int dx = -2; dx <= 2; dx += 2) {
+                chest(world, box, random, cx + dx, cy + HALL + 1, cz + z0 + 2, "chests/sanctum_treasure");
+            }
+            for (int[] at : new int[][]{{-7, z0 + 2}, {7, z1 - 2}, {-7, z1 - 2}}) {
+                put(world, box, at[0], HALL + 1, at[1], Blocks.GILDED_BLACKSTONE.getDefaultState());
+                put(world, box, at[0], HALL + 2, at[1], light);
+            }
+            spawner(world, box, random, cx, cy + HALL + 2, cz + (z0 + z1) / 2, t.minion);
+            tower(world, box, t, -3, (z0 + z1) / 2 - 3, 3, (z0 + z1) / 2 + 3, ROOF, t.keep - ROOF);
+            // Its master, in the middle of the hall, and two Greater Demons at the door.
+            demon(world, box, cx, cy, cz + (z0 + z1) / 2, Rank.COLOURS[colour]);
+            demon(world, box, cx - 3, cy, cz + z1 - 3, Rank.GREATER);
+            demon(world, box, cx + 3, cy, cz + z1 - 3, Rank.GREATER);
+            // The courtyard, which every colour keeps in its own way.
+            yard(world, box, t);
+            for (int[] at : new int[][]{{-9, 16}, {9, 16}, {-3, 1}, {3, 1}}) {
+                demon(world, box, cx + at[0], cy, cz + at[1], t.minion == Rank.GREATER ? Rank.LESSER : t.minion);
+            }
+        }
+
+        private void yard(StructureWorldAccess world, BlockBox box, Theme t) {
+            BlockState trim = t.trim.getDefaultState(), light = t.light.getDefaultState();
+            for (int sx : new int[]{-1, 1}) {
+                switch (colour) {
+                    case 0 -> {   // Violet: a garden of aura crystals.
+                        for (int dz = 4; dz <= 14; dz += 5) {
+                            for (int dx : new int[]{6, 11}) {
+                                put(world, box, sx * dx, -1, dz, Blocks.CRYING_OBSIDIAN.getDefaultState());
+                                pillar(world, box, cx + sx * dx, cy, cz + dz, 2 + hash(sx * dx, 7, dz) % 4);
+                            }
+                        }
+                    }
+                    case 1 -> {   // Verdant: an overgrown garden under a great fungus.
+                        fill(world, box, Math.min(sx * 5, sx * 13), -1, 3, Math.max(sx * 5, sx * 13), -1, 14, Blocks.WARPED_NYLIUM.getDefaultState());
+                        for (int dx = 5; dx <= 13; dx++) {
+                            for (int dz = 3; dz <= 14; dz++) {
+                                int h = hash(sx * dx, 3, dz) % 7;
+                                if (h < 3) {
+                                    put(world, box, sx * dx, 0, dz, (h == 0 ? Blocks.WARPED_FUNGUS : h == 1 ? Blocks.WARPED_ROOTS : Blocks.NETHER_SPROUTS).getDefaultState());
+                                }
+                            }
+                        }
+                        fill(world, box, sx * 9, 0, 8, sx * 9, 5, 8, Blocks.WARPED_STEM.getDefaultState());
+                        fill(world, box, sx * 9 - 2, 6, 6, sx * 9 + 2, 6, 10, trim);
+                        fill(world, box, sx * 9 - 1, 7, 7, sx * 9 + 1, 7, 9, trim);
+                        put(world, box, sx * 9, 5, 9, light);
+                    }
+                    case 2 -> {   // Azure: a floor of ice, and pillars of spirit crystal.
+                        fill(world, box, Math.min(sx * 5, sx * 13), -1, 3, Math.max(sx * 5, sx * 13), -1, 14, Blocks.BLUE_ICE.getDefaultState());
+                        for (int[] at : new int[][]{{6, 4}, {6, 9}, {6, 14}, {11, 6}, {11, 12}}) {
+                            for (int y = 0, tall = 3 + hash(sx * at[0], 5, at[1]) % 4; y < tall; y++) {
+                                put(world, box, sx * at[0], y, at[1], PsychoNether.SPIRIT_CRYSTAL.getDefaultState());
+                            }
+                        }
+                    }
+                    case 3 -> {   // Amber: pools of lava, rimmed with honeycomb.
+                        fill(world, box, Math.min(sx * 6, sx * 12), -1, 5, Math.max(sx * 6, sx * 12), -1, 11, trim);
+                        fill(world, box, Math.min(sx * 7, sx * 11), -1, 6, Math.max(sx * 7, sx * 11), -1, 10, Blocks.LAVA.getDefaultState());
+                        put(world, box, sx * 9, -1, 8, Blocks.MAGMA_BLOCK.getDefaultState());
+                    }
+                    case 4 -> {   // Pearl: a colonnade of white pillars.
+                        for (int dz = 3; dz <= 15; dz += 4) {
+                            for (int dx : new int[]{4, 10}) {
+                                fill(world, box, sx * dx, 0, dz, sx * dx, 5, dz, Blocks.QUARTZ_PILLAR.getDefaultState());
+                                put(world, box, sx * dx, 6, dz, light);
+                            }
+                        }
+                    }
+                    case 5 -> {   // Onyx: braziers of soul fire and columns of basalt.
+                        for (int dz : new int[]{4, 11}) {
+                            for (int dx : new int[]{6, 11}) {
+                                fill(world, box, sx * dx, 0, dz, sx * dx, 1, dz, Blocks.OBSIDIAN.getDefaultState());
+                                put(world, box, sx * dx, 2, dz, Blocks.SOUL_SOIL.getDefaultState());
+                                put(world, box, sx * dx, 3, dz, Blocks.SOUL_FIRE.getDefaultState());
+                            }
+                        }
+                        fill(world, box, sx * 13, 0, 7, sx * 13, 6, 7, Blocks.POLISHED_BASALT.getDefaultState());
+                    }
+                    default -> {  // Crimson: a moat of lava across the yard, with one bridge.
+                        fill(world, box, Math.min(sx * 3, sx * (HALF - 2)), -1, 6, Math.max(sx * 3, sx * (HALF - 2)), -1, 7, Blocks.LAVA.getDefaultState());
+                        fill(world, box, Math.min(sx * 5, sx * 12), 0, 11, Math.max(sx * 5, sx * 12), 0, 11, trim);
+                        put(world, box, sx * 6, 0, 3, Blocks.NETHERRACK.getDefaultState());
+                        put(world, box, sx * 6, 1, 3, Blocks.FIRE.getDefaultState());
+                    }
+                }
+            }
         }
     }
 }

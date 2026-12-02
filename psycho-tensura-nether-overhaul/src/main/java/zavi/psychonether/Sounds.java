@@ -19,13 +19,13 @@ import java.util.Map;
 public final class Sounds {
     /** Which moments each rank has a line for. */
     public static final Map<Rank, List<String>> VOICE = Map.ofEntries(
-            Map.entry(Rank.VIOLET, List.of("arrive", "shadow", "summon", "hellfire")),
-            Map.entry(Rank.VERDANT, List.of("arrive", "flame", "summon")),
-            Map.entry(Rank.AZURE, List.of("arrive", "lightning", "shadow", "summon")),
-            Map.entry(Rank.AMBER, List.of("arrive", "flame", "slam", "cannon")),
-            Map.entry(Rank.PEARL, List.of("arrive", "flame", "lightning", "hellfire")),
-            Map.entry(Rank.ONYX, List.of("arrive", "flame", "shadow", "cannon")),
-            Map.entry(Rank.CRIMSON, List.of("arrive", "flame", "lightning", "shadow", "slam", "cannon")),
+            Map.entry(Rank.VIOLET, List.of("arrive", "shadow", "summon", "hellfire", "siphon", "void")),
+            Map.entry(Rank.VERDANT, List.of("arrive", "flame", "summon", "miasma", "siphon")),
+            Map.entry(Rank.AZURE, List.of("arrive", "lightning", "shadow", "summon", "frost", "wheel")),
+            Map.entry(Rank.AMBER, List.of("arrive", "flame", "slam", "cannon", "meteor", "rush")),
+            Map.entry(Rank.PEARL, List.of("arrive", "flame", "lightning", "hellfire", "wheel", "frost")),
+            Map.entry(Rank.ONYX, List.of("arrive", "flame", "shadow", "cannon", "void", "meteor")),
+            Map.entry(Rank.CRIMSON, List.of("arrive", "flame", "lightning", "shadow", "slam", "cannon", "rush", "meteor")),
             Map.entry(Rank.IMP, List.of("arrive", "flame")),
             Map.entry(Rank.SHADE, List.of("arrive", "shadow")),
             Map.entry(Rank.LESSER, List.of("arrive", "flame")),
@@ -33,7 +33,8 @@ public final class Sounds {
             Map.entry(Rank.KNIGHT, List.of("arrive", "slam")),
             Map.entry(Rank.ARCH, List.of("arrive", "flame", "lightning", "shadow", "summon")),
             Map.entry(Rank.PRIMORDIAL, List.of("arrive", "flame", "lightning", "shadow", "slam", "summon", "cannon", "hellfire", "phase2", "phase3", "death")));
-    public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon", "dragon_roar", "quest_take", "quest_done");
+    public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon", "dragon_roar", "quest_take", "quest_done",
+            "siphon", "miasma", "frost", "meteor", "wheel", "void", "rush");
     /** The people of the capital: who says what. */
     public static final Map<String, List<String>> PEOPLE = Map.of("citizen_smith", List.of("greet"), "citizen_merchant", List.of("greet"),
             "citizen_alchemist", List.of("greet"), "guard", List.of("alert", "greet"),

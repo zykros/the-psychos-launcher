@@ -69,13 +69,13 @@ The drawings they are made from, in an anime style since 1.2.0 (by Venice; `tool
 | Greater Demon | mob | 90 | 60,000 | Black Flame, Black Lightning, Shadow Motion |
 | Abyss Knight | mini boss | 220 | 150,000 | Gravity slam, crushing aura |
 | Arch Demon | mini boss | 300 | 250,000 | Black Flame volleys, Black Lightning, Shadow Motion, summons imps, crushing aura, heals |
-| Violet Primordial | boss | 480 | 600,000 | Shadow Motion, summons, Hellfire |
-| Verdant Primordial | boss | 520 | 650,000 | Black Flame, summons |
-| Azure Primordial | boss | 520 | 700,000 | Black Lightning, Shadow Motion, summons |
-| Amber Primordial | boss | 560 | 800,000 | Black Flame, gravity slam, Abyss Cannon |
-| Pearl Primordial | boss | 580 | 900,000 | Black Flame, Black Lightning, Hellfire |
-| Onyx Primordial | boss | 600 | 1,000,000 | Black Flame, Shadow Motion, Abyss Cannon |
-| Crimson Primordial | boss | 680 | 1,200,000 | Black Flame, Black Lightning, Shadow Motion, gravity slam, Abyss Cannon |
+| Violet Primordial | boss | 480 | 600,000 | Shadow Motion, summons, Hellfire, **Soul Siphon**, later Void Collapse |
+| Verdant Primordial | boss | 520 | 650,000 | Black Flame, summons, **Miasma Bloom**, later Soul Siphon |
+| Azure Primordial | boss | 520 | 700,000 | Black Lightning, Shadow Motion, summons, **Ice Prison**, later Wheel of Judgment |
+| Amber Primordial | boss | 560 | 800,000 | Black Flame, gravity slam, Abyss Cannon, **Meteor Shower**, later Crimson Flash |
+| Pearl Primordial | boss | 580 | 900,000 | Black Flame, Black Lightning, Hellfire, **Wheel of Judgment**, later Ice Prison |
+| Onyx Primordial | boss | 600 | 1,000,000 | Black Flame, Shadow Motion, Abyss Cannon, **Void Collapse**, later Meteor Shower |
+| Crimson Primordial | boss | 680 | 1,200,000 | Black Flame, Black Lightning, Shadow Motion, gravity slam, Abyss Cannon, **Crimson Flash**, later Meteor Shower |
 | Abyssal Primordial, the demon lord of the Nether | boss | 800 | 1,500,000 | Everything, three stages |
 
 ![the great demons at night](release/great-demons-preview.png)
@@ -90,6 +90,20 @@ The skills are this mod's own, and each can be dodged:
 - **Abyss Cannon** (some Primordials and the lord): a line of light shows where it is aiming for a second and a half, then it fires down the line. Get out of the line.
 - **Hellfire** (some Primordials and the lord, in their later stages): a ring of fire runs out along the ground. Jump it. ![Hellfire](release/hellfire-preview.png)
 - **Crushing aura** (mini bosses and the boss): see below.
+
+### The seven colours' own skills (1.12.0)
+
+Each of the seven Primordials has a skill of its own (in bold in the table), and borrows another colour's once it drops under two thirds of its health ("later"). Each has a Japanese line for both. All seven can be dodged:
+
+- **Soul Siphon** (Violet): a thread of light ties it to you. After a second the thread turns red and drinks: you are hurt and the demon is healed, every half second for three seconds. Get more than 12 blocks away or put a wall between you, and it snaps.
+- **Miasma Bloom** (Verdant): three green rings are drawn on the ground; a second later each bursts into a cloud of poison that hangs there for six seconds. Stay out of the green.
+- **Ice Prison** (Azure): a ring of frost appears 13 blocks out and closes in on the demon. Whoever it passes is hurt, slowed and frozen. Jump it as it comes.
+- **Meteor Shower** (Amber): six stars fall, one every half second, each on a gold ring that shows where for a second before it lands.
+- **Wheel of Judgment** (Pearl): four beams of light lie along the ground from the demon like spokes, 12 blocks long, and after a second begin to turn. Walk round ahead of a spoke, jump it, or be further out than it reaches.
+- **Void Collapse** (Onyx): a black star opens where you stood and drags everything within 11 blocks towards it for three seconds, then collapses and crushes whatever is within 4 blocks. Run outwards.
+- **Crimson Flash** (Crimson): a red line shows where it will go; half a second later it is at the other end and everything on the line is cut. Three times in a row. Step off the line.
+
+The lord of the Nether has none of these seven: it keeps its own eight.
 
 Every Primordial and the lord stop holding back at two thirds and at one third of their health: they cannot be hurt for two seconds and throw everyone back.
 
@@ -106,6 +120,31 @@ The voices are ElevenLabs' stock voices, made by `tools/make_sounds.py`. No real
 - **Crushing aura**: a mini boss or boss weighs on players within 18 blocks who are far weaker than it. Under a tenth of its EP: darkness, slowness and weakness. Under half: slowed and weakened. Stronger than that: nothing. (Without Tensura: slowness only.)
 - **Magicules**: the three new biomes are thick with them (Aura Hollows most of all).
 - The demons are in Tensura's `daemons` and `monster` groups, and the bosses in its groups that refuse fear, charm, mind control and possession.
+
+## The seven castles (1.12.0)
+
+Each of the seven Primordials has a castle of its own somewhere in the Nether, built of its colour's stone, and waits in its throne hall. ![the seven castles and a throne hall](release/castles.png)
+
+| Castle | Built of | Its courtyard |
+| --- | --- | --- |
+| Violet | the mod's dark abyss brick and amethyst | a garden of aura crystals |
+| Verdant | deepslate gone green with moss | an overgrown garden under two great fungi |
+| Azure | dark sea-stone and ice | a floor of ice, pillars of spirit crystal |
+| Amber | red sandstone and honeycomb | two pools of lava |
+| Pearl | white quartz | a colonnade of white pillars |
+| Onyx | obsidian and black slate | braziers of soul fire |
+| Crimson | blood-red brick | a moat of lava with one bridge |
+
+Every castle has the same plan, 45 blocks square:
+
+- **A curtain wall** two blocks thick with battlements, lamps set into it and a walk along the top, and **a tower at each corner** with a pointed roof. The two towers by the gate are nests (a spawner each); the two behind the keep hold a chest each.
+- **A gatehouse** in the middle of the south wall: two turrets and a roofed passage.
+- **The courtyard**, with four demons standing in it.
+- **The keep**: the **throne hall** (two rows of pillars, a carpet, the throne on its dais), where the Primordial stands with two Greater Demons at the door. A ladder in the corner behind the throne goes up to the **treasury**: three treasure chests and one more spawner. On the roof, battlements and a spire.
+
+The Primordial of a castle is there from the start and never wanders off; it drops its Primordial Sigil like any other. So there are now two ways to a sigil: a Demon Core at the altar (a random colour), or going to the castle of the colour you want.
+
+To find one: `/locate structure psycho_nether:castle_violet` (or `castle_verdant`, `castle_azure`, `castle_amber`, `castle_pearl`, `castle_onyx`, `castle_crimson`). There is about one of each colour every 900 blocks or so of Nether. A castle hollows out the room it needs, so it can be found sunk into solid rock as well as standing in a cavern. Castles only appear in parts of the Nether nobody has visited yet.
 
 ## The land
 

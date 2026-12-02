@@ -670,7 +670,10 @@ put(R + 'data/minecraft/tags/worldgen/biome/is_nether.json', {'replace': False, 
 
 for kind, name, step, spacing, separation, salt in (('tower', 'demon_tower', 'surface_structures', 20, 9, 77012301), ('sanctum', 'abyssal_sanctum', 'underground_decoration', 30, 12, 77012302),
                                                     ('capital', 'infernal_capital', 'surface_structures', 32, 14, 77012303), ('roost', 'dragon_roost', 'surface_structures', 40, 18, 77012304),
-                                                    ('waystation', 'waystation', 'surface_structures', 14, 6, 77012305)):
+                                                    ('waystation', 'waystation', 'surface_structures', 14, 6, 77012305)) + tuple(
+        # A castle for each of the seven colours, each rarer than a tower: about one of each colour every 900 blocks or so.
+        ('castle_' + c, 'castle_' + c, 'surface_structures', 56, 24, 77012310 + i)
+        for i, c in enumerate(('violet', 'verdant', 'azure', 'amber', 'pearl', 'onyx', 'crimson'))):
     put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': ['#minecraft:is_nether']})
     put(W + 'structure/%s.json' % name, {'type': NS + ':coded', 'kind': kind, 'biomes': '#%s:has_structure/%s' % (NS, name),
                                          'step': step, 'terrain_adaptation': 'none',
