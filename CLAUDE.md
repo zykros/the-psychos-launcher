@@ -1,9 +1,10 @@
 # The Psychos: working notes
 
-Notes for whoever (or whichever Claude session) works on this repository next. Two separate projects live here:
+Notes for whoever (or whichever Claude session) works on this repository next. Three separate projects live here:
 
 - **The launcher** (repository root): a Windows program, written in Go.
 - **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
+- **Psycho Tensura Nether Overhaul** (`psycho-tensura-nether-overhaul/`): a second Fabric mod for 1.21.1, with its own section below.
 
 They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer Psycho Tokens jar by reading `psycho-tokens-mod/release/latest.json` on GitHub (see `psychotokens.go`).
 
@@ -131,6 +132,20 @@ Pictures land in `build/clientshot/screenshots` (about two minutes). It also ope
 Known rough edges the owner has been told about: piglins may pick up dropped tokens.
 
 Warping to players was removed in 1.3.0 at the owner's request (it annoyed players); do not bring it back unasked. Death points are saved per player in the world's `data/psychotokens_deaths.dat` (`Deaths`).
+
+## Psycho Tensura Nether Overhaul (the second mod)
+
+`psycho-tensura-nether-overhaul/` (mod id `psycho_nether`, package `zavi.psychonether`), made in 1.0.0 at the owner's request as a mod of its own, separate from Psycho Tokens. See its README for what is in it. Same build, test, picture and release commands as Psycho Tokens, run from its folder.
+
+- **Players must have it** (it adds entity types, blocks and items). That is the opposite of Psycho Tokens' rule, and the owner agreed to it.
+- One class, `DemonEntity`, is every demon; `Rank` holds what differs (size, strength, EP, skills). The EP in `Rank` must match `data/psycho_nether/entity_existence/*.json`, which `tools/make_assets.py` writes. That script draws every picture and writes almost every data file (models, names, drops, biomes, structures, Tensura files): change it and run it, do not edit its output by hand.
+- Looks, from pictures the owner sent: the lesser ranks (imp, shade, lesser, greater) are masked jesters with a ruff and a striped suit; the great demons (knight, arch) look human, with wild hair, a coat and a cape; the Primordial, "the demon lord of the Nether", has long blue hair over its eyes, a wide white grin and a fur collar, and no horns or wings. They must stay **our own designs in that spirit, never copies of the anime's characters**, and none is named after one. One model (`client/DemonModel`) shows and hides parts by rank.
+- Skills are plain code in `DemonEntity` (timers, particles, damage); Black Flame bolts are points moved by `Bolts`, not entities. Every skill must stay dodgeable and must never hurt another demon.
+- Tensura is tied in by data (EP and skills per demon, magicules per biome, its entity tags) and by asking EP by reflection (`Tensura`, same names as Psycho Tokens uses). Demons grow from their own EP upwards (`DemonEntity.see`); do not also list them in Psycho Tokens' `scaledBosses`, or they would grow twice.
+- The Demon Tower and Abyssal Sanctum are built block by block in code (`Worldgen.Tower`, `Worldgen.Sanctum`, one structure type `psycho_nether:coded`), so there are no structure files to edit. The test raises both with `/place` in the test server's real Nether and checks the stair, ladder, spawners, chests, altar and bosses.
+- The three biomes are added with Fabric's `NetherBiomes`. A picture run found all three within a few hundred blocks of the Nether's origin. **Never run with Tensura, TerraBlender (which Tensura requires and which also places Nether biomes), Amplified Nether or any other mod**: whether the biomes still appear beside them is unknown, and the owner has been told.
+- In a biome file, the game's features keep the order the game's own biomes list them in, and ours come after in the fixed order `ORDER` in `make_assets.py`; a different order in two biomes makes the game refuse to start a world.
+- The launcher does not offer this mod's updates yet (`psychotokens.go` knows only Psycho Tokens); its `release/latest.json` is written ready for that. Until then the owner gets the jar by its link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-nether-overhaul/release/psycho-tensura-nether-overhaul-X.Y.Z.jar`.
 
 ## The cloud environment
 

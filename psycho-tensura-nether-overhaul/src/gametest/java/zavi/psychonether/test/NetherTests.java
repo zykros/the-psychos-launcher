@@ -1,0 +1,213 @@
+package zavi.psychonether.test;
+
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.GameTestException;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.World;
+import zavi.psychonether.Bolts;
+import zavi.psychonether.DemonAltarBlock;
+import zavi.psychonether.DemonEntity;
+import zavi.psychonether.PsychoNether;
+import zavi.psychonether.Rank;
+import zavi.psychonether.Settings;
+import zavi.psychonether.Tensura;
+import zavi.psychonether.Worldgen;
+
+/** Tests that run inside a real (headless) Minecraft server. */
+public class NetherTests implements FabricGameTest {
+    private static void check(boolean ok, String what) {
+        if (!ok) {
+            throw new GameTestException(what);
+        }
+    }
+
+    private static void named(Runnable part) {
+        try {
+            part.run();
+        } catch (GameTestException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            StringBuilder where = new StringBuilder(e.toString());
+            for (int i = 0; i < Math.min(6, e.getStackTrace().length); i++) {
+                where.append(" < ").append(e.getStackTrace()[i]);
+            }
+            throw new GameTestException(where.toString());
+        }
+    }
+
+    private static DemonEntity spawn(TestContext ctx, Rank rank, int x, int z) {
+        DemonEntity d = ctx.spawnMob(PsychoNether.type(rank), x, 2, z);
+        d.setAiDisabled(false);
+        return d;
+    }
+
+    // Every rank exists, has the strength its rank says, and drops what it should.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void everyDemonLivesAndDrops(TestContext ctx) {
+        named(() -> {
+            for (Rank rank : Rank.values()) {
+                DemonEntity d = spawn(ctx, rank, 3, 3);
+                check(d.rank == rank && Math.abs(d.getMaxHealth() - rank.health) < 0.01, rank + " should have " + rank.health + " health, not " + d.getMaxHealth());
+                check(d.isFireImmune(), rank + " should not burn");
+                check(rank.bar() == d.cannotDespawn(), rank + ": only the mini bosses and the boss stay for ever");
+                d.discard();
+            }
+            var world = ctx.getWorld();
+            var player = net.fabricmc.fabric.api.entity.FakePlayer.get(world);
+            DemonEntity arch = spawn(ctx, Rank.ARCH, 3, 3);
+            arch.damage(world.getDamageSources().playerAttack(player), 100000f);
+            check(arch.isDead(), "an Arch Demon can be killed");
+            Box here = new Box(ctx.getAbsolutePos(new BlockPos(0, 0, 0))).expand(12);
+            check(world.getEntitiesByClass(ItemEntity.class, here, e -> e.getStack().isOf(PsychoNether.DEMON_CORE)).size() == 1, "an Arch Demon drops one Demon Core");
+            DemonEntity boss = spawn(ctx, Rank.PRIMORDIAL, 3, 3);
+            boss.damage(world.getDamageSources().playerAttack(player), 100000f);
+            check(world.getEntitiesByClass(ItemEntity.class, here, e -> e.getStack().isOf(PsychoNether.PRIMORDIAL_HEART)).size() == 1
+                    && world.getEntitiesByClass(ItemEntity.class, here, e -> e.getStack().isOf(PsychoNether.ABYSSAL_BLADE)).size() == 1, "the Primordial drops its heart and its blade");
+            world.getEntitiesByClass(ItemEntity.class, here, e -> true).forEach(ItemEntity::discard);
+        });
+        ctx.complete();
+    }
+
+    // The skills, each run from start to finish against a stand-in victim (a simulated player cannot be hurt).
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void theSkillsHurt(TestContext ctx) {
+        DemonEntity boss = spawn(ctx, Rank.PRIMORDIAL, 2, 2);
+        boss.setAiDisabled(true);
+        var golem = ctx.spawnMob(EntityType.IRON_GOLEM, 5, 2, 5);
+        golem.setAiDisabled(true);
+        float[] before = {golem.getHealth()};
+        boss.setTarget(golem);
+        DemonEntity.Cast[] order = {DemonEntity.Cast.LIGHTNING, DemonEntity.Cast.CANNON, DemonEntity.Cast.HELLFIRE, DemonEntity.Cast.SLAM, DemonEntity.Cast.SUMMON};
+        int[] next = {0};
+        // AI is off so that only the skill under test runs; the skills are driven by hand.
+        ctx.forEachRemainingTick(() -> named(() -> {
+            boss.setTarget(golem);
+            boss.tickSkillsForTest();
+            if (boss.casting() != DemonEntity.Cast.NONE) {
+                return;
+            }
+            if (next[0] > 0) {
+                DemonEntity.Cast done = order[next[0] - 1];
+                if (done == DemonEntity.Cast.SUMMON) {
+                    Box here = new Box(ctx.getAbsolutePos(new BlockPos(3, 2, 3))).expand(10);
+                    int came = ctx.getWorld().getEntitiesByClass(DemonEntity.class, here, e -> e != boss).size();
+                    check(came == 3, "a summon should bring three demons, not " + came);
+                    ctx.getWorld().getEntitiesByClass(DemonEntity.class, here, e -> e != boss).forEach(DemonEntity::discard);
+                } else {
+                    check(golem.getHealth() < before[0], done + " should have hurt the victim (" + golem.getHealth() + " of " + before[0] + ")");
+                }
+                golem.setHealth(golem.getMaxHealth());
+                golem.timeUntilRegen = 0;
+                golem.extinguish();
+                before[0] = golem.getHealth();
+            }
+            if (next[0] == order.length) {
+                boss.discard();
+                golem.discard();
+                ctx.complete();
+                return;
+            }
+            boss.begin(order[next[0]++]);
+        }));
+    }
+
+    // Black Flame flies as a bolt and burns what it meets; demons do not burn each other.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 100)
+    public void blackFlameBurns(TestContext ctx) {
+        DemonEntity lesser = spawn(ctx, Rank.LESSER, 1, 1);
+        lesser.setAiDisabled(true);
+        var golem = ctx.spawnMob(EntityType.IRON_GOLEM, 6, 2, 6);
+        golem.setAiDisabled(true);
+        DemonEntity friend = spawn(ctx, Rank.IMP, 3, 3);   // standing in the line of fire
+        friend.setAiDisabled(true);
+        float had = golem.getHealth(), friendHad = friend.getHealth();
+        Bolts.fire(lesser, lesser.getEyePos(), golem.getPos().add(0, 1.2, 0), 6f);
+        ctx.waitAndRun(40, () -> named(() -> {
+            check(golem.getHealth() < had, "the bolt should have hit the golem");
+            check(friend.getHealth() == friendHad, "and passed through the other demon");
+            check(golem.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.WITHER), "Black Flame withers");
+            lesser.discard();
+            golem.discard();
+            friend.discard();
+            ctx.complete();
+        }));
+    }
+
+    // Demons grow with the Tensura power of whoever fights them (the numbers are passed in; Tensura is not here).
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void demonsGrowWithPower(TestContext ctx) {
+        named(() -> {
+            check(!Tensura.present(), "Tensura is not on the test server");
+            var none = Settings.factors(250_000, 250_000, 0.5, 0.25, 8);
+            check(none.health() == 1 && none.damage() == 1, "a player no stronger than the demon changes nothing");
+            var two = Settings.factors(1_000_000, 250_000, 0.5, 0.25, 8);
+            check(Math.abs(two.health() - 2) < 1e-9 && Math.abs(two.damage() - 1.5) < 1e-9, "two doublings past the demon's own EP: " + two);
+            check(Settings.factors(1e18, 1000, 0.5, 0.25, 8).health() == 8, "never past the most allowed");
+            check(Tensura.ep(FakeTensura.class.getName(), ctx.spawnMob(EntityType.PIG, 1, 2, 1)) == 0, "somebody Tensura knows nothing of has 0");
+
+            DemonEntity arch = spawn(ctx, Rank.ARCH, 3, 3);
+            FakeTensura.EP.put(arch.getUuid(), 777.0);
+            check(Tensura.ep(FakeTensura.class.getName(), arch) == 777.0, "EP should be read through Tensura's names");
+            float ordinary = arch.getMaxHealth();
+            arch.setHealth(ordinary / 2);
+            check(arch.see(true, two) && Math.abs(arch.getMaxHealth() - ordinary * 2) < 0.01 && Math.abs(arch.getHealth() - ordinary) < 0.01,
+                    "twice the health, still half full: " + arch.getHealth() + "/" + arch.getMaxHealth());
+            check(Math.abs(arch.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) - Rank.ARCH.damage * 1.5) < 0.01, "and half as much damage again");
+            check(!arch.see(true, none) && arch.grownHealth() == 2, "it does not shrink while somebody is still there");
+            for (int second = 0; second < 30; second++) {
+                arch.see(false, two);
+            }
+            check(Math.abs(arch.getMaxHealth() - ordinary) < 0.01 && arch.power() == 1, "half a minute alone: its ordinary self again");
+            arch.discard();
+        });
+        ctx.complete();
+    }
+
+    // The altar: a Demon Core calls the Primordial, once.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void theAltarCallsThePrimordial(TestContext ctx) {
+        named(() -> {
+            BlockPos at = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+            ctx.getWorld().setBlockState(at, PsychoNether.DEMON_ALTAR.getDefaultState());
+            Box here = new Box(at).expand(12);
+            check(DemonAltarBlock.summon(ctx.getWorld(), at, null), "the altar should call the Primordial");
+            var came = ctx.getWorld().getEntitiesByClass(DemonEntity.class, here, e -> e.rank == Rank.PRIMORDIAL);
+            check(came.size() == 1, "one Primordial, not " + came.size());
+            float had = came.get(0).getHealth();
+            came.get(0).damage(ctx.getWorld().getDamageSources().generic(), 50f);
+            check(came.get(0).getHealth() == had, "it cannot be hurt while it rises");
+            check(!DemonAltarBlock.summon(ctx.getWorld(), at, null), "and not a second one while the first lives");
+            came.get(0).discard();
+            ctx.getWorld().setBlockState(at, Blocks.AIR.getDefaultState());
+        });
+        ctx.complete();
+    }
+
+    // The land: the biomes are in the game, and both buildings can be raised in the Nether with everything in them.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void theLandIsThere(TestContext ctx) {
+        named(() -> {
+            MinecraftServer server = ctx.getWorld().getServer();
+            var biomes = server.getRegistryManager().get(RegistryKeys.BIOME);
+            for (var key : new net.minecraft.registry.RegistryKey[]{Worldgen.ABYSSAL_WASTES, Worldgen.AURA_HOLLOWS, Worldgen.FALLEN_BONEYARD}) {
+                check(biomes.get(key.getValue()) != null, "the biome " + key.getValue() + " should be in the game");
+            }
+            var structures = server.getRegistryManager().get(RegistryKeys.STRUCTURE);
+            check(structures.get(PsychoNether.id("demon_tower")) != null && structures.get(PsychoNether.id("abyssal_sanctum")) != null, "both buildings should be in the game");
+            ServerWorld nether = server.getWorld(World.NETHER);
+            check(nether != null, "the test server has a Nether");
+            String placed = NetherPlacing.place(server, nether);
+            check(placed == null, placed);
+        });
+        ctx.complete();
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "biome": "psycho_nether:fallen_boneyard",
+  "modifiers": [
+    {
+      "mode": "ADD",
+      "value": 15000.0
+    }
+  ],
+  "priority": 1,
+  "regen_modifiers": [
+    {
+      "mode": "ADD",
+      "value": 100.0
+    }
+  ]
+}

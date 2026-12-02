@@ -1,0 +1,8 @@
+{
+  "type": "psycho_nether:coded",
+  "kind": "tower",
+  "biomes": "#psycho_nether:has_structure/demon_tower",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -1,0 +1,15 @@
+{
+  "type": "psycho_nether:abyss_knight",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:gravity_manipulation",
+    "tensura:haki",
+    "tensura:physical_attack_resistance",
+    "tensura:pain_resistance"
+  ],
+  "max_aura": 90000,
+  "max_magicule": 60000,
+  "min_aura": 90000,
+  "min_magicule": 60000,
+  "spiritualHealth": 1500
+}

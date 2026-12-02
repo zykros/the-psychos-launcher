@@ -1,0 +1,20 @@
+{
+  "type": "psycho_nether:abyssal_primordial",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:black_flame",
+    "tensura:black_lightning",
+    "tensura:shadow_motion",
+    "tensura:gravity_manipulation",
+    "tensura:demon_lord_haki",
+    "tensura:hellfire",
+    "tensura:darkness_cannon",
+    "tensura:thought_acceleration"
+  ],
+  "max_aura": 300000,
+  "max_magicule": 1200000,
+  "min_aura": 300000,
+  "min_magicule": 1200000,
+  "spiritualHealth": 4000
+}
