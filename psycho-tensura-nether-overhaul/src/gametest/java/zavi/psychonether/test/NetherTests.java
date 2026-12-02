@@ -252,6 +252,51 @@ public class NetherTests implements FabricGameTest {
         }));
     }
 
+    // The quest board: a bounty is taken, only its own kind of kill counts, and it is paid at the board; then the next.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void bountiesAreTakenCountedAndPaid(TestContext ctx) {
+        named(() -> {
+            var player = net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "hunter"));
+            player.getInventory().clear();
+            DemonEntity imp = spawn(ctx, Rank.IMP, 2, 2), shade = spawn(ctx, Rank.SHADE, 4, 4);
+            check(zavi.psychonether.Quests.where(player)[2] == 0 && !zavi.psychonether.Quests.count(player, imp), "a kill counts for nothing before a bounty is taken");
+            zavi.psychonether.Quests.read(player);
+            check(zavi.psychonether.Quests.where(player)[2] == 1, "reading the board takes the first bounty");
+            check(!zavi.psychonether.Quests.count(player, shade), "the first bounty is on imps: a shade does not count");
+            for (int n = 0; n < 10; n++) {
+                check(zavi.psychonether.Quests.count(player, imp), "imp " + (n + 1) + " should count");
+            }
+            check(!zavi.psychonether.Quests.count(player, imp) && zavi.psychonether.Quests.where(player)[1] == 10, "ten is enough: no more are counted");
+            zavi.psychonether.Quests.read(player);
+            check(player.getInventory().count(PsychoNether.DEMON_HORN) == 8 && player.getInventory().count(net.minecraft.item.Items.GOLD_INGOT) == 6, "the board pays 8 horns and 6 gold for it");
+            int[] now = zavi.psychonether.Quests.where(player);
+            check(now[0] == 1 && now[1] == 0 && now[2] == 0, "and the next bounty is waiting to be taken");
+            zavi.psychonether.Quests.read(player);
+            check(zavi.psychonether.Quests.count(player, shade) && !zavi.psychonether.Quests.count(player, imp), "the second is on shades");
+            check(zavi.psychonether.Quests.ALL.size() == 10, "ten bounties in all");
+            imp.discard();
+            shade.discard();
+        });
+        ctx.complete();
+    }
+
+    // A guard fights demons and leaves the townsfolk alone.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 300)
+    public void guardsFightDemons(TestContext ctx) {
+        // (spawnEntity, not spawnMob: spawnMob takes a mob's goals away so that it stands still, and this one must walk and fight.
+        // All three on the ground: the test's floor is two blocks under where mobs are usually put.)
+        var guard = ctx.spawnEntity(PsychoNether.GUARD, 2, 0, 2);
+        DemonEntity imp = ctx.spawnMob(PsychoNether.type(Rank.IMP), 4, 0, 4);   // (left without a mind, so it stays in the few blocks the test keeps ticking)
+        var citizen = ctx.spawnMob(PsychoNether.CITIZEN, 3, 0, 5);
+        ctx.waitAndRun(200, () -> named(() -> {
+            check(!imp.isAlive(), "a guard should have killed the imp beside it (imp health " + imp.getHealth() + ", guard at " + guard.getBlockPos() + " after " + guard.getTarget() + ")");
+            check(citizen.isAlive() && citizen.getHealth() == citizen.getMaxHealth(), "and not touched the citizen");
+            guard.discard();
+            citizen.discard();
+            ctx.complete();
+        }));
+    }
+
     // The altar: a Demon Core calls the Primordial, once.
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void theAltarCallsThePrimordial(TestContext ctx) {

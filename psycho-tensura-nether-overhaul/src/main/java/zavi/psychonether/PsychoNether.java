@@ -48,6 +48,8 @@ public class PsychoNether implements ModInitializer {
 
     public static EntityType<CitizenEntity> CITIZEN;
     public static EntityType<DragonEntity> DRAGON;
+    public static EntityType<GuardEntity> GUARD;
+    public static Block QUEST_BOARD;
     public static Block DEMON_ALTAR, AURA_CRYSTAL, ABYSS_STONE, ABYSS_BRICKS, ABYSS_TILES, DEMON_LANTERN, SOULBLOOM, EMBERTHORN;
     public static Item DEMON_HORN, DEMON_CORE, PRIMORDIAL_SIGIL, PRIMORDIAL_HEART, ABYSSAL_BLADE;
 
@@ -86,6 +88,12 @@ public class PsychoNether implements ModInitializer {
                 .dimensions(5.0f, 3.0f).makeFireImmune().maxTrackingRange(12).build());
         FabricDefaultAttributeRegistry.register(DRAGON, DragonEntity.attributes());
 
+        GUARD = Registry.register(Registries.ENTITY_TYPE, id("guard"), EntityType.Builder.<GuardEntity>create(GuardEntity::new, SpawnGroup.MISC)
+                .dimensions(0.7f, 2.1f).makeFireImmune().maxTrackingRange(10).build());
+        FabricDefaultAttributeRegistry.register(GUARD, GuardEntity.attributes());
+        QUEST_BOARD = block("quest_board", new QuestBoardBlock(AbstractBlock.Settings.create().mapColor(MapColor.DARK_CRIMSON).strength(3.0f, 1200.0f).sounds(BlockSoundGroup.NETHER_WOOD)), Rarity.UNCOMMON);
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register(Quests::onDeath);
+
         DEMON_ALTAR = block("demon_altar", new DemonAltarBlock(AbstractBlock.Settings.create().mapColor(MapColor.BLACK)
                 .strength(-1.0f, 3600000.0f).luminance(s -> 10).dropsNothing().sounds(BlockSoundGroup.NETHERITE)), Rarity.EPIC);
         AURA_CRYSTAL = block("aura_crystal", new Block(AbstractBlock.Settings.create().mapColor(MapColor.PURPLE)
@@ -121,6 +129,7 @@ public class PsychoNether implements ModInitializer {
         }
 
         item("citizen_spawn_egg", new SpawnEggItem(CITIZEN, 0x3a8a4a, 0x7a3fb0, new Item.Settings()));
+        item("guard_spawn_egg", new SpawnEggItem(GUARD, 0x4a7a3a, 0x50506a, new Item.Settings()));
         item("abyss_dragon_spawn_egg", new SpawnEggItem(DRAGON, 0x2a0810, 0xb040ff, new Item.Settings()));
 
         Registry.register(Registries.ITEM_GROUP, id("all"), FabricItemGroup.builder().icon(() -> new ItemStack(DEMON_CORE))
@@ -132,7 +141,9 @@ public class PsychoNether implements ModInitializer {
                     for (Rank rank : Rank.values()) {
                         entries.add(Registries.ITEM.get(id(rank.id + "_spawn_egg")));
                     }
+                    entries.add(QUEST_BOARD.asItem());
                     entries.add(Registries.ITEM.get(id("citizen_spawn_egg")));
+                    entries.add(Registries.ITEM.get(id("guard_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("abyss_dragon_spawn_egg")));
                 }).build());
 

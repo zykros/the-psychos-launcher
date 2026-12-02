@@ -871,6 +871,20 @@ public final class Worldgen {
                     put(world, box, dx, 0, dz, PsychoNether.SOULBLOOM.getDefaultState());
                 }
             }
+            // The quest board, by the fountain, and the guards: two at each gate and two at the keep's door.
+            put(world, box, 5, 0, 6, PsychoNether.QUEST_BOARD.getDefaultState());
+            put(world, box, 5, 1, 6, lamp);
+            for (int[] at : new int[][]{{-4, 27}, {4, 27}, {-27, -4}, {-27, 4}, {27, -4}, {27, 4}, {-3, -12}, {3, -12}}) {
+                BlockPos p = new BlockPos(cx + at[0], cy, cz + at[1]);
+                if (box.contains(p)) {
+                    GuardEntity guard = PsychoNether.GUARD.create(world.toServerWorld());
+                    if (guard != null) {
+                        guard.refreshPositionAndAngles(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                        guard.initialize(world, world.getLocalDifficulty(p), SpawnReason.STRUCTURE, null);
+                        world.spawnEntityAndPassengers(guard);
+                    }
+                }
+            }
             // Its people.
             citizen(world, box, 13, -8, 0);
             citizen(world, box, -13, -8, 2);

@@ -155,6 +155,14 @@ final class NetherPlacing {
         if (!nether.getBlockState(new BlockPos(capital.getX(), ground, capital.getZ() + 30)).isAir() || nether.getBlockState(new BlockPos(capital.getX() + 10, ground, capital.getZ() + 30)).isAir()) {
             return "the capital's wall should stand, with a gate in the middle of its south side";
         }
+        var guards = nether.getEntitiesByClass(zavi.psychonether.GuardEntity.class, town, g -> true);
+        if (guards.size() != 8) {
+            return "the capital should have 8 guards, not " + guards.size();
+        }
+        if (!nether.getBlockState(new BlockPos(capital.getX() + 5, ground, capital.getZ() + 6)).isOf(PsychoNether.QUEST_BOARD)) {
+            return "the quest board should stand by the fountain";
+        }
+        guards.forEach(g -> g.discard());
         people.forEach(c -> c.discard());
         var dragons = nether.getEntitiesByClass(zavi.psychonether.DragonEntity.class, new Box(roost.getX() - 24, 0, roost.getZ() - 24, roost.getX() + 24, 256, roost.getZ() + 24), d -> true);
         if (dragons.size() != 1) {

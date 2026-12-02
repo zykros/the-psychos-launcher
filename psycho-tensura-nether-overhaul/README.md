@@ -20,6 +20,29 @@ Eight **citizens** live there: an ogre smith, goblin merchants and lizardman alc
 | Merchant | Food, golden apples, ender pearls, bottles of experience, Demon Lanterns, Soulbloom |
 | Alchemist | Potions of fire resistance, healing and regeneration, splash harming, Aura Crystals, and for 20 horns a Totem of Undying |
 
+### Guards (1.4.0)
+
+Eight **Capital Guards** (armoured hobgoblins) stand watch: two at each of the three gates and two at the keep's door. They leave players alone, fight any demon or other monster that comes near, keep to their posts and slowly mend. Strike one and it will strike back. They are tough (100 health, heavy armour) but not unbeatable: a Greater Demon or worse can bring one down.
+
+### The quest board (1.4.0)
+
+By the fountain stands a **Quest Board**. Right-click it to take a bounty; hunt what it names (your count shows above the hotbar); right-click any quest board again to be paid. The bounties run in order, and each player has their own place in the list, kept with the world:
+
+| # | Bounty | Task | Reward |
+| --- | --- | --- | --- |
+| 1 | Pest Control | Cull 10 Imps | 8 Demon Horns, 6 gold |
+| 2 | Things in the Dark | Banish 6 Shades | 12 horns, 4 ender pearls |
+| 3 | The Jesters' Court | Slay 10 Lesser Demons | 16 horns, 4 diamonds |
+| 4 | Big Game | Slay 5 Greater Demons | 20 horns, 2 netherite scrap |
+| 5 | The Tower's Master | Slay an Arch Demon | a Demon Core, 8 diamonds |
+| 6 | The Altar's Keeper | Slay an Abyss Knight | a Totem of Undying, a netherite ingot |
+| 7 | A Colour Falls | Defeat any Primordial | 3 netherite ingots, 2 enchanted golden apples |
+| 8 | The Lord of the Nether | Defeat the Abyssal Primordial | a netherite block, a nether star |
+| 9 | Dragonslayer | Slay the Abyss Dragon | 2 netherite blocks, 2 nether stars, 64 horns |
+| 10 | The Long Hunt | Slay 8 Greater Demons | 24 horns, 4 diamonds; can be taken again and again |
+
+Each also pays experience, more the further down the list. A kill counts for whoever struck the last blow or last hurt the demon. Only a kill made after the bounty was taken counts.
+
 ## The Abyss Dragon (1.3.0)
 
 The strongest thing in the Nether, stronger than its lord: 1,000 health and 3,000,000 Tensura EP. It circles over its **Dragon's Roost** (a pillar of black rock with a nest of gold, two treasure chests and a dragon egg on top; `/locate structure psycho_nether:dragon_roost`). When a player comes within about 56 blocks it dives on them, or hangs in the air and breathes a stream of Black Flame. It speaks, and it grows with your EP like the demons. Left alone it heals. It drops Primordial Sigils, nether stars, netherite, Demon Cores and diamond blocks.

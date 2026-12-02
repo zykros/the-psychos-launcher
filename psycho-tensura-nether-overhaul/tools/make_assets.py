@@ -228,7 +228,7 @@ def skin(name):
 for name in LOOK:
     skin(name)
 # The citizens are wrapped the same way (their eyes do not glow).
-for job in ('smith', 'merchant', 'alchemist'):
+for job in ('smith', 'merchant', 'alchemist', 'guard'):
     LOOK['citizen_' + job] = ((40, 30, 50), (0, 0, 2.0, 2.0), False)
     skin('citizen_' + job)
     del LOOK['citizen_' + job]
@@ -295,7 +295,7 @@ save(tile('demon_altar_side'), A + 'textures/block/demon_altar_side.png')
 save(tile('demon_altar_top'), A + 'textures/block/demon_altar_top.png')
 save(Image.eval(tile('demon_altar_side').convert('RGB'), lambda v: v * 2 // 3).convert('RGBA'), A + 'textures/block/demon_altar_bottom.png')
 save(tile('aura_crystal'), A + 'textures/block/aura_crystal.png')
-STONES = ('abyss_stone', 'abyss_bricks', 'abyss_tiles', 'demon_lantern')
+STONES = ('abyss_stone', 'abyss_bricks', 'abyss_tiles', 'demon_lantern', 'quest_board')
 PLANTS = ('soulbloom', 'emberthorn')
 for name in STONES:
     save(tile(name), A + 'textures/block/%s.png' % name)
@@ -335,7 +335,7 @@ RANKS = [('imp', 'Imp'), ('shade', 'Shade'), ('lesser_demon', 'Lesser Demon'), (
 for name in ('demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart'):
     put(A + 'models/item/%s.json' % name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':item/' + name}})
 put(A + 'models/item/abyssal_blade.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + ':item/abyssal_blade'}})
-for rid in [r for r, _ in RANKS] + ['citizen', 'abyss_dragon']:
+for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon']:
     put(A + 'models/item/%s_spawn_egg.json' % rid, {'parent': 'minecraft:item/template_spawn_egg'})
 put(A + 'models/block/aura_crystal.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/aura_crystal'}})
 put(A + 'models/block/demon_altar.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
@@ -358,7 +358,8 @@ lang = {'itemGroup.psycho_nether': 'Psycho Nether',
         'block.psycho_nether.demon_altar': 'Demon Altar', 'block.psycho_nether.aura_crystal': 'Aura Crystal',
         'biome.psycho_nether.abyssal_wastes': 'Abyssal Wastes', 'biome.psycho_nether.aura_hollows': 'Aura Hollows',
         'biome.psycho_nether.fallen_boneyard': 'Boneyard of the Fallen'}
-lang.update({'entity.psycho_nether.citizen': 'Citizen of the Capital', 'item.psycho_nether.citizen_spawn_egg': 'Citizen Spawn Egg',
+lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.guard_spawn_egg': 'Capital Guard Spawn Egg', 'block.psycho_nether.quest_board': 'Quest Board',
+             'entity.psycho_nether.citizen': 'Citizen of the Capital', 'item.psycho_nether.citizen_spawn_egg': 'Citizen Spawn Egg',
              'entity.psycho_nether.abyss_dragon': 'Abyss Dragon', 'item.psycho_nether.abyss_dragon_spawn_egg': 'Abyss Dragon Spawn Egg'})
 for rid, title in RANKS:
     lang['entity.psycho_nether.' + rid] = title

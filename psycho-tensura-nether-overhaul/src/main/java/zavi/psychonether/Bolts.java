@@ -83,7 +83,7 @@ public final class Bolts {
             return true;
         }
         List<LivingEntity> met = w.getEntitiesByClass(LivingEntity.class, Box.of(b.pos, 1.1, 1.1, 1.1),
-                e -> e.isAlive() && !(e instanceof DemonEntity) && !(e instanceof DragonEntity) && !(e instanceof CitizenEntity) && !e.isSpectator());
+                e -> e.isAlive() && !(e instanceof DemonEntity) && !(e instanceof DragonEntity) && !(e instanceof CitizenEntity) && !e.isSpectator());   // (guards can be burned: they are in the fight)
         if (met.isEmpty()) {
             return false;
         }

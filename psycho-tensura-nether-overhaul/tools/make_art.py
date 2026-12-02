@@ -59,6 +59,8 @@ DEMONS = {  # name: (background, what it is)
                          'a purple travelling coat with gold buttons, a cream scarf, a leather satchel strap across the chest, brown trousers, brown boots'),
     'citizen_alchemist': ('green', 'a calm lizardman alchemist of a monster nation: blue-green scaled skin, a short snout, gentle yellow eyes, small round spectacles, '
                           'a long white-and-violet scholar robe with a high collar, a belt of small potion vials, sandals'),
+    'citizen_guard': ('green', 'a stern hobgoblin town guard of a monster nation: green skin, a strong jaw with two small tusks, sharp serious eyes, '
+                      'a dark steel helmet with a violet plume, dark steel breastplate and pauldrons over a violet tabard, steel gauntlets, dark trousers, steel-capped boots'),
 }
 ICON = ('A single video game inventory item icon in clean bold pixel-art style, viewed straight on, centred, filling most of the picture, '
         'thick dark outline, no text, no border, no shadow. Background: one flat solid green colour. The item: %s')
@@ -80,6 +82,7 @@ BLOCKS = {
     'abyss_stone': 'rough natural rock of very dark violet-black stone with faint glowing purple veins',
     'abyss_bricks': 'neat large bricks of dark violet-black stone with thin lighter mortar lines, a few bricks faintly glowing purple at the edges',
     'abyss_tiles': 'polished square floor tiles of dark violet stone, four tiles in a two by two grid with thin gold inlay lines between them',
+    'quest_board': 'a wooden town notice board: dark crimson wood planks in a sturdy frame, with several cream paper notices pinned to it, one with a red wax seal and one with a small skull sketch',
     'demon_lantern': 'a glowing lantern block face: a black iron cage frame around a bright warm violet-pink flame light, symmetrical',
 }
 # The Nether's own blocks, repainted (the optional "Hellscape" look that comes with the mod).

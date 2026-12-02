@@ -42,6 +42,20 @@ public class PsychoNetherClient implements ClientModInitializer {
                 return PsychoNether.id("textures/entity/citizen_" + zavi.psychonether.CitizenEntity.JOBS[citizen.job()] + ".png");
             }
         });
+        EntityRendererRegistry.register(PsychoNether.GUARD, ctx -> new MobEntityRenderer<zavi.psychonether.GuardEntity, net.minecraft.client.render.entity.model.BipedEntityModel<zavi.psychonether.GuardEntity>>(
+                ctx, new net.minecraft.client.render.entity.model.BipedEntityModel<>(ctx.getPart(CITIZEN)), 0.55f) {
+            private final Identifier skin = PsychoNether.id("textures/entity/citizen_guard.png");
+
+            @Override
+            public Identifier getTexture(zavi.psychonether.GuardEntity guard) {
+                return skin;
+            }
+
+            @Override
+            protected void scale(zavi.psychonether.GuardEntity guard, MatrixStack matrices, float tickDelta) {
+                matrices.scale(1.08f, 1.08f, 1.08f);
+            }
+        });
         EntityModelLayerRegistry.registerModelLayer(DRAGON, DragonModel::data);
         EntityRendererRegistry.register(PsychoNether.DRAGON, ctx -> new MobEntityRenderer<zavi.psychonether.DragonEntity, DragonModel>(ctx, new DragonModel(ctx.getPart(DRAGON)), 2.5f) {
             private final Identifier skin = PsychoNether.id("textures/entity/abyss_dragon.png");
