@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "psycho_nether:item/demonite_sword"
+  }
+}

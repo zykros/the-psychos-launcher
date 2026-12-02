@@ -168,6 +168,24 @@ The quest: climb a tower, kill the Arch Demon, take its **Demon Core** down into
 
 Each demon also has a spawn egg, in the creative tab "Psycho Nether".
 
+## Demonite gear (1.9.0)
+
+Demonite is the rarest thing in the Nether's rock, and what is made of it is among the strongest gear there is. ![demonite gear](release/demonite-gear.png)
+
+A sword, pickaxe, axe, shovel and hoe, and a helmet, chestplate, leggings and boots. They are made in the crafting table in the game's usual shapes, with Demonite where diamonds would go and **blaze rods** for handles. A full set of armour takes 24 Demonite and the five tools 11. All of it is fireproof, can be enchanted, and is mended with Demonite on an anvil.
+
+How strong it is depends on whether the server has Tensura, because Tensura's metals are far beyond the game's own:
+
+| | Netherite | Tensura's hihi'irokane | **Demonite beside Tensura** | Demonite without Tensura |
+| --- | --- | --- | --- | --- |
+| Tool uses | 2,031 | 3,600 | **4,000** | 2,600 |
+| Mining speed | 9 | 27 | **28** | 10 |
+| Extra damage | 4 | 76 | **80** | 5 |
+| Armour, full set | 20 | not read | **34** | 24 |
+| Armour toughness, each piece | 3 | 7.5 | **8** | 4 |
+
+The game does not count more than 30 armour unless another mod raises that limit, so beside Tensura a full set is at or over the top.
+
 ## Settings
 
 `config/psycho_nether.json` in the server folder:

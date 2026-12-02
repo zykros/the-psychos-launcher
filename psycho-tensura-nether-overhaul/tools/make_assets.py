@@ -284,6 +284,31 @@ def cut_out(name, size=64):
     small.putalpha(alpha)
     return small
 
+TOOLS = ('demonite_sword', 'demonite_pickaxe', 'demonite_axe', 'demonite_shovel', 'demonite_hoe')
+ARMOUR = ('demonite_helmet', 'demonite_chestplate', 'demonite_leggings', 'demonite_boots')
+for name in TOOLS + ARMOUR:
+    save(cut_out(name), A + 'textures/item/%s.png' % name)
+
+def armour_layer(legs):
+    """What demonite armour looks like when worn: the game's own armour layout (a body 64 squares by 32), painted as
+    plates of dark crimson crystal with glowing seams. Drawn at four times the size."""
+    k = 4
+    rnd = random.Random('armour' + str(legs))
+    img = Image.new('RGBA', (64 * k, 32 * k), (0, 0, 0, 0))
+    plate, dark, glow, metal = (150, 18, 30), (70, 6, 14), (255, 70, 70), (34, 30, 38)
+    boxes = [(0, 16, 16, 32), (16, 16, 40, 32)] if legs else [(0, 0, 32, 16), (16, 16, 40, 32), (40, 16, 56, 32), (0, 16, 16, 32)]
+    for x0, y0, x1, y1 in boxes:
+        for y in range(y0 * k, y1 * k):
+            for x in range(x0 * k, x1 * k):
+                seam = (x + y // 3) % (6 * k) < 2 or y % (5 * k) < 2
+                edge = y - y0 * k < 3 or y1 * k - y <= 3
+                c = metal if edge else glow if seam and rnd.random() < 0.5 else dark if seam else shade(plate, 0.8 + rnd.random() * 0.4)[:3]
+                img.putpixel((x, y), tuple(c) + (255,))
+    return img
+
+save(armour_layer(False), A + 'textures/models/armor/demonite_layer_1.png')
+save(armour_layer(True), A + 'textures/models/armor/demonite_layer_2.png')
+
 for name in ('demonite', 'demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart', 'abyssal_blade'):
     save(cut_out(name), A + 'textures/item/%s.png' % name)
 
@@ -372,6 +397,23 @@ RANKS = [('imp', 'Imp'), ('shade', 'Shade'), ('lesser_demon', 'Lesser Demon'), (
 for name in ('demonite', 'demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart'):
     put(A + 'models/item/%s.json' % name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':item/' + name}})
 put(A + 'models/item/abyssal_blade.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + ':item/abyssal_blade'}})
+for name in TOOLS:
+    put(A + 'models/item/%s.json' % name, {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + ':item/' + name}})
+for name in ARMOUR:
+    put(A + 'models/item/%s.json' % name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':item/' + name}})
+# How demonite gear is made: the game's own shapes, with demonite where diamonds would go.
+SHAPES = {'sword': ['#', '#', '/'], 'pickaxe': ['###', ' / ', ' / '], 'axe': ['##', '#/', ' /'], 'shovel': ['#', '/', '/'], 'hoe': ['##', ' /', ' /'],
+          'helmet': ['###', '# #'], 'chestplate': ['# #', '###', '###'], 'leggings': ['###', '# #', '# #'], 'boots': ['# #', '# #']}
+for kind, pattern in SHAPES.items():
+    key = {'#': {'item': NS + ':demonite'}}
+    if any('/' in row for row in pattern):
+        key['/'] = {'item': 'minecraft:blaze_rod'}
+    put(D + 'recipe/demonite_%s.json' % kind, {'type': 'minecraft:crafting_shaped', 'category': 'equipment', 'pattern': pattern, 'key': key,
+                                              'result': {'id': NS + ':demonite_' + kind, 'count': 1}})
+# So that they can be enchanted like any other gear.
+for tag, kind in (('swords', 'sword'), ('pickaxes', 'pickaxe'), ('axes', 'axe'), ('shovels', 'shovel'), ('hoes', 'hoe'),
+                  ('head_armor', 'helmet'), ('chest_armor', 'chestplate'), ('leg_armor', 'leggings'), ('foot_armor', 'boots')):
+    put(R + 'data/minecraft/tags/item/%s.json' % tag, {'replace': False, 'values': [NS + ':demonite_' + kind]})
 for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon']:
     put(A + 'models/item/%s_spawn_egg.json' % rid, {'parent': 'minecraft:item/template_spawn_egg'})
 put(A + 'models/block/aura_crystal.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/aura_crystal'}})
@@ -395,7 +437,10 @@ lang = {'itemGroup.psycho_nether': 'Psycho Nether',
         'block.psycho_nether.demon_altar': 'Demon Altar', 'block.psycho_nether.aura_crystal': 'Aura Crystal',
         'biome.psycho_nether.abyssal_wastes': 'Abyssal Wastes', 'biome.psycho_nether.aura_hollows': 'Aura Hollows',
         'biome.psycho_nether.fallen_boneyard': 'Boneyard of the Fallen'}
-lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.guard_spawn_egg': 'Capital Guard Spawn Egg', 'block.psycho_nether.quest_board': 'Quest Board', 'block.psycho_nether.plaster': 'Timbered Plaster', 'block.psycho_nether.demonite_ore': 'Demonite Ore', 'item.psycho_nether.demonite': 'Demonite', 'block.psycho_nether.aura_moss': 'Aura Moss',
+lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.guard_spawn_egg': 'Capital Guard Spawn Egg', 'block.psycho_nether.quest_board': 'Quest Board', 'block.psycho_nether.plaster': 'Timbered Plaster', 'block.psycho_nether.demonite_ore': 'Demonite Ore', 'item.psycho_nether.demonite': 'Demonite', 'item.psycho_nether.demonite_sword': 'Demonite Sword', 'item.psycho_nether.demonite_pickaxe': 'Demonite Pickaxe',
+        'item.psycho_nether.demonite_axe': 'Demonite Axe', 'item.psycho_nether.demonite_shovel': 'Demonite Shovel', 'item.psycho_nether.demonite_hoe': 'Demonite Hoe',
+        'item.psycho_nether.demonite_helmet': 'Demonite Helmet', 'item.psycho_nether.demonite_chestplate': 'Demonite Chestplate',
+        'item.psycho_nether.demonite_leggings': 'Demonite Leggings', 'item.psycho_nether.demonite_boots': 'Demonite Boots', 'block.psycho_nether.aura_moss': 'Aura Moss',
         'block.psycho_nether.ember_stone': 'Ember Stone', 'block.psycho_nether.grave_soil': 'Grave Soil', 'block.psycho_nether.spirit_crystal': 'Spirit Crystal',
         'block.psycho_nether.abyss_grass': 'Abyss Grass',
              'entity.psycho_nether.citizen': 'Citizen of the Capital', 'item.psycho_nether.citizen_spawn_egg': 'Citizen Spawn Egg',

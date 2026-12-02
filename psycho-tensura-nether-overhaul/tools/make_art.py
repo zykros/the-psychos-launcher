@@ -66,6 +66,16 @@ ICON = ('A single video game inventory item icon in clean bold pixel-art style, 
         'thick dark outline, no text, no border, no shadow. Background: one flat solid green colour. The item: %s')
 ITEMS = {
     'demonite': 'a demonite shard: one jagged dark crimson-red crystal shard with a glowing red heart and a black base',
+    # 1.9.0: gear of demonite.
+    'demonite_sword': 'a sword pointing up to the top right corner, its blade made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings, a black crossguard with a red gem, a dark wrapped grip',
+    'demonite_pickaxe': 'a pickaxe with its handle running from the bottom left corner to the top right, its head made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings, a dark wooden handle',
+    'demonite_axe': 'a battle axe with its handle running from the bottom left corner to the top right, its single broad blade made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings, a dark wooden handle',
+    'demonite_shovel': 'a shovel with its handle running from the bottom left corner to the top right, its blade made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings, a dark wooden handle',
+    'demonite_hoe': 'a farming hoe with its handle running from the bottom left corner to the top right, its small blade made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings, a dark wooden handle',
+    'demonite_helmet': 'a horned knight helmet seen from the front, made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings, with a dark visor slit glowing red',
+    'demonite_chestplate': 'a breastplate with pauldrons seen from the front, made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings, with a glowing red gem in the centre of the chest',
+    'demonite_leggings': 'a pair of armoured leg guards with a belt seen from the front, made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings',
+    'demonite_boots': 'a pair of armoured boots seen from the front, made of jagged dark crimson-red demon crystal with glowing red veins and black metal fittings',
     'demon_horn': 'a single curved demon horn, bone-white at the sharp tip shading to dark crimson at the broken base',
     'demon_core': 'a demon core: a dark crimson crystal orb with a glowing red-orange heart inside and thin black cracks, faint red aura',
     'primordial_heart': 'a primordial heart: a dark violet anatomical-style crystal heart with glowing light-blue veins and a soft blue-violet aura',

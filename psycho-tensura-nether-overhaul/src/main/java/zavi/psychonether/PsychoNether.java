@@ -118,6 +118,7 @@ public class PsychoNether implements ModInitializer {
                 .sounds(BlockSoundGroup.GRASS).offset(AbstractBlock.OffsetType.XZ).pistonBehavior(net.minecraft.block.piston.PistonBehavior.DESTROY)), Rarity.COMMON);
 
         DEMONITE = item("demonite", new Item(new Item.Settings().fireproof()));
+        Gear.register();
         DEMON_HORN = item("demon_horn", new Item(new Item.Settings().food(new FoodComponent.Builder().nutrition(1).saturationModifier(0.1f).alwaysEdible()
                 .statusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 600, 0), 1f).build())));
         DEMON_CORE = item("demon_core", new Item(new Item.Settings().rarity(Rarity.RARE).fireproof().component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)));
@@ -151,6 +152,7 @@ public class PsychoNether implements ModInitializer {
                     for (Rank rank : Rank.values()) {
                         entries.add(Registries.ITEM.get(id(rank.id + "_spawn_egg")));
                     }
+                    Gear.ALL.forEach(entries::add);
                     entries.add(QUEST_BOARD.asItem());
                     entries.add(PLASTER.asItem());
                     for (Block b : new Block[]{DEMONITE_ORE, AURA_MOSS, EMBER_STONE, GRAVE_SOIL, SPIRIT_CRYSTAL, ABYSS_GRASS}) {

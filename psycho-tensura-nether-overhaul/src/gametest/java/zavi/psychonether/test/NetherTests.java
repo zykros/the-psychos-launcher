@@ -342,6 +342,39 @@ public class NetherTests implements FabricGameTest {
         ctx.complete();
     }
 
+    // Demonite gear: it can be made, it is stronger than netherite here, and beside Tensura it would be stronger than hihi'irokane.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void demoniteGearIsMadeAndStrong(TestContext ctx) {
+        named(() -> {
+            check(zavi.psychonether.Gear.ALL.size() == 9, "nine pieces of demonite gear, not " + zavi.psychonether.Gear.ALL.size());
+            var recipes = ctx.getWorld().getRecipeManager();
+            for (String kind : new String[]{"sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots"}) {
+                var recipe = recipes.get(PsychoNether.id("demonite_" + kind));
+                check(recipe.isPresent() && recipe.get().value().getResult(ctx.getWorld().getRegistryManager()).isOf(net.minecraft.registry.Registries.ITEM.get(PsychoNether.id("demonite_" + kind))),
+                        "there should be a way to make a demonite " + kind);
+            }
+            float[] plain = zavi.psychonether.Gear.tool(false), beside = zavi.psychonether.Gear.tool(true);
+            check(plain[0] > 2031 && plain[1] > 9 && plain[2] > 4, "without Tensura, demonite tools are a step above netherite");
+            check(beside[0] > 3600 && beside[1] > 27 && beside[2] > 76, "beside Tensura, they are above hihi'irokane (3600 uses, speed 27, 76 damage)");
+            var sword = new net.minecraft.item.ItemStack(zavi.psychonether.Gear.SWORD);
+            check(sword.getMaxDamage() == 2600 && sword.isEnchantable(), "the sword has 2600 uses here and can be enchanted");
+            double[] damage = {0};
+            sword.applyAttributeModifiers(net.minecraft.entity.EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+                if (attribute == net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) {
+                    damage[0] += modifier.value();
+                }
+            });
+            check(damage[0] == 8.0, "the sword adds 8 damage here (netherite adds 7), not " + damage[0]);
+            int[] armour = {0};
+            for (var piece : new net.minecraft.item.Item[]{zavi.psychonether.Gear.HELMET, zavi.psychonether.Gear.CHESTPLATE, zavi.psychonether.Gear.LEGGINGS, zavi.psychonether.Gear.BOOTS}) {
+                armour[0] += ((net.minecraft.item.ArmorItem) piece).getProtection();
+            }
+            check(armour[0] == 24, "a full set gives 24 armour here (netherite gives 20), not " + armour[0]);
+            check(new net.minecraft.item.ItemStack(zavi.psychonether.Gear.PICKAXE).isSuitableFor(PsychoNether.DEMONITE_ORE.getDefaultState()), "a demonite pickaxe can mine demonite ore");
+        });
+        ctx.complete();
+    }
+
     // The altar: a Demon Core calls the Primordial, once.
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void theAltarCallsThePrimordial(TestContext ctx) {
