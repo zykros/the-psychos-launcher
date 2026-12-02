@@ -93,6 +93,9 @@ public final class Worldgen {
     /** The dark brickwork both buildings are made of, a little different block to block. */
     static BlockState brick(int x, int y, int z) {
         int r = hash(x, y, z) % 100;
+        if (r >= 40) {
+            return PsychoNether.ABYSS_BRICKS.getDefaultState();
+        }
         return r < 3 ? Blocks.CRYING_OBSIDIAN.getDefaultState() : r < 5 ? Blocks.GILDED_BLACKSTONE.getDefaultState()
                 : r < 18 ? Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.getDefaultState() : r < 24 ? Blocks.POLISHED_BLACKSTONE.getDefaultState()
                 : Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState();
@@ -412,7 +415,7 @@ public final class Worldgen {
                                 state = brick(x, y, z);
                             }
                         } else if (h % FLOOR == 0) {
-                            state = d2 <= 2 ? Blocks.CRYING_OBSIDIAN.getDefaultState() : ((dx + dz) & 1) == 0 ? Blocks.POLISHED_BLACKSTONE.getDefaultState() : Blocks.POLISHED_BASALT.getDefaultState();
+                            state = d2 <= 2 ? PsychoNether.DEMON_LANTERN.getDefaultState() : ((dx + dz) & 1) == 0 ? PsychoNether.ABYSS_TILES.getDefaultState() : Blocks.POLISHED_BLACKSTONE.getDefaultState();
                         } else {
                             state = Blocks.AIR.getDefaultState();
                         }
@@ -501,7 +504,7 @@ public final class Worldgen {
                     for (int y = y0 - 1; y <= y0 + 12; y++) {
                         int h = y - y0;
                         boolean open = (inside && h >= 1 && h <= (middle ? 10 : 7)) || ((doorX || doorZ) && h >= 1 && h <= 4);
-                        world.setBlockState(new BlockPos(x, y, z), open ? air : h == 0 && inside && ((lx + lz) & 1) == 0 ? Blocks.POLISHED_BASALT.getDefaultState() : brick(x, y, z), 2);
+                        world.setBlockState(new BlockPos(x, y, z), open ? air : h == 0 && inside ? (lx % 6 == 1 && lz % 6 == 1 ? PsychoNether.DEMON_LANTERN.getDefaultState() : ((lx + lz) & 1) == 0 ? PsychoNether.ABYSS_TILES.getDefaultState() : Blocks.POLISHED_BLACKSTONE.getDefaultState()) : brick(x, y, z), 2);
                     }
                 }
             }

@@ -16,8 +16,10 @@ MODEL = os.environ.get('VENICE_MODEL', 'gpt-image-2')
 BODY = ('A character sheet for a 3D block-figure toy made of plain rectangular boxes, like a Minecraft player skin: a cube head, '
         'a box torso, two straight box arms hanging straight down at the sides touching the torso, two straight box legs together. '
         'Strictly flat orthographic %s view, perfectly symmetrical stance, full figure from the top of the head to the soles, '
-        'filling the height of the picture, centred. Crisp pixel-art texture painted on the boxes, bold readable shapes, '
-        'no perspective, no shadow, no floor, no text, no border. Background: one flat solid %s colour. The character: %s')
+        'filling the height of the picture, centred. Drawn in a Japanese anime style, not realistic: flat cel-shaded colours with '
+        'one tone of shadow, clean dark outlines, a simple cute-cool anime face with large expressive anime eyes, bright saturated colours, '
+        'bold readable shapes, no gritty texture, no realistic anatomy or muscle detail. '
+        'No perspective, no shadow, no floor, no text, no border. Background: one flat solid %s colour. The character: %s')
 DEMONS = {  # name: (background, what it is)
     'imp': ('green', 'a small mischievous imp dressed as a child jester: a white porcelain mask with a red nose, rosy cheek marks and glowing yellow eye slits, '
             'magenta hair in two pigtails, two thin red horns, a fluffy sky-blue ruff collar, a pink-and-pale-pink vertically striped clown suit, white gloves, purple shoes'),
@@ -60,12 +62,35 @@ ITEMS = {
     'primordial_sigil': 'a primordial sigil: a seven-pointed star medallion of black metal, each point set with a small gem of a different colour (red, blue, green, black, white, yellow, violet), glowing faintly',
     'abyssal_blade': 'a long demonic sword pointing up to the top right corner, a jagged black blade with a glowing violet edge, a gold crossguard, a dark red wrapped grip',
 }
-TILE = ('A seamless square game block texture in pixel-art style, viewed flat straight on, filling the whole picture edge to edge, '
-        'no perspective, no text, no border, no vignette. The surface: %s')
+TILE = ('A seamless tileable square game block texture, viewed flat straight on, filling the whole picture edge to edge, '
+        'hand-painted anime background-art style: flat cel-shaded colours, clean shapes, soft simple shading, not photorealistic, '
+        'even lighting, no perspective, no text, no border, no vignette. The surface: %s')
 BLOCKS = {
     'aura_crystal': 'dense faceted violet-purple crystal, bright magenta highlights on the facets, deep indigo in the cracks, glowing',
     'demon_altar_top': 'black stone slab carved with a glowing violet summoning circle of runes and a red gem at the exact centre, symmetrical',
     'demon_altar_side': 'black stone brickwork with one horizontal band of glowing violet runes across the middle',
+    # Blocks of the mod's own.
+    'abyss_stone': 'rough natural rock of very dark violet-black stone with faint glowing purple veins',
+    'abyss_bricks': 'neat large bricks of dark violet-black stone with thin lighter mortar lines, a few bricks faintly glowing purple at the edges',
+    'abyss_tiles': 'polished square floor tiles of dark violet stone, four tiles in a two by two grid with thin gold inlay lines between them',
+    'demon_lantern': 'a glowing lantern block face: a black iron cage frame around a bright warm violet-pink flame light, symmetrical',
+}
+# The Nether's own blocks, repainted (the optional "Hellscape" look that comes with the mod).
+VANILLA = {
+    'netherrack': 'cracked dark crimson hellish rock with deep maroon cracks and small ember-orange flecks',
+    'nether_bricks': 'dark blood-red bricks with black mortar lines, clean and regular',
+    'soul_sand': 'dark brown-grey sand with ghostly pale teal faces faintly pressed into it',
+    'soul_soil': 'smooth dark brown-grey soil with faint pale teal wisps',
+    'blackstone': 'rough black volcanic stone with dark grey chips and tiny violet sparks',
+    'basalt_side': 'dark grey columnar basalt with vertical ridges and grooves',
+    'magma': 'black crust broken by bright glowing orange-yellow lava cracks',
+    'glowstone': 'chunky bright golden-yellow glowing crystal with amber seams',
+}
+PLANT = ('A single small fantasy plant for a video game, drawn in a clean anime cel-shaded style, viewed straight on from the side, '
+         'centred, growing up from the bottom edge, thick dark outline, no pot, no ground, no text. Background: one flat solid green colour. The plant: %s')
+PLANTS = {
+    'soulbloom': 'a soulbloom: a slender dark stem with two curled black leaves and one large open flower of glowing teal-white petals with a bright cyan centre',
+    'emberthorn': 'an emberthorn: a twisting thorny black bramble with small glowing orange-red buds like embers',
 }
 
 def draw(name, prompt, width, height):
@@ -100,3 +125,9 @@ if __name__ == '__main__':
     for name, what in BLOCKS.items():
         if not only or name in only:
             draw(name, TILE % what, 1024, 1024)
+    for name, what in VANILLA.items():
+        if not only or name in only or 'vanilla' in only:
+            draw('vanilla_' + name, TILE % what, 1024, 1024)
+    for name, what in PLANTS.items():
+        if not only or name in only:
+            draw(name, PLANT % what, 1024, 1024)

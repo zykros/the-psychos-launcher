@@ -63,7 +63,9 @@
       "psycho_nether:soul_blobs",
       "psycho_nether:bone_blobs",
       "psycho_nether:aura_crystals_few",
-      "psycho_nether:bone_ribs"
+      "psycho_nether:bone_ribs",
+      "psycho_nether:soulbloom_patch",
+      "psycho_nether:emberthorn_patch"
     ],
     [],
     [
@@ -73,6 +75,12 @@
   "spawn_costs": {},
   "spawners": {
     "monster": [
+      {
+        "type": "psycho_nether:arch_demon",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 1
+      },
       {
         "type": "psycho_nether:lesser_demon",
         "weight": 50,

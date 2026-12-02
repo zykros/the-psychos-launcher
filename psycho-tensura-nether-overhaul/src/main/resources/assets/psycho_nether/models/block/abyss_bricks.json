@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "psycho_nether:block/abyss_bricks"
+  }
+}

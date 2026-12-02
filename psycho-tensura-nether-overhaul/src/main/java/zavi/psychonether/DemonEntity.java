@@ -79,6 +79,8 @@ public class DemonEntity extends HostileEntity {
     private Cast cast = Cast.NONE;
     private int castTicks, wait = 40, barrage, lastHurt, alone, rising, phase = 1, voiceWait;
     private boolean greeted;
+    /** Placed here on purpose (a building's guardian, something summoned): it stays for ever. One that merely wandered in may wander off. */
+    private boolean rooted;
     private final List<Vec3d> marks = new ArrayList<>();
     private Vec3d aim;
     private final Set<UUID> burned = new HashSet<>();
@@ -154,12 +156,12 @@ public class DemonEntity extends HostileEntity {
 
     @Override
     public boolean canImmediatelyDespawn(double distanceSquared) {
-        return !rank.bar() && super.canImmediatelyDespawn(distanceSquared);
+        return !rooted && super.canImmediatelyDespawn(distanceSquared);
     }
 
     @Override
     public boolean cannotDespawn() {
-        return rank.bar() || super.cannotDespawn();
+        return rooted || super.cannotDespawn();
     }
 
     @Override
@@ -214,6 +216,7 @@ public class DemonEntity extends HostileEntity {
         super.writeCustomDataToNbt(nbt);
         nbt.putInt("Phase", phase);
         nbt.putBoolean("Greeted", greeted);
+        nbt.putBoolean("Rooted", rooted);
     }
 
     @Override
@@ -221,6 +224,7 @@ public class DemonEntity extends HostileEntity {
         super.readCustomDataFromNbt(nbt);
         phase = Math.max(1, Math.min(3, nbt.getInt("Phase")));
         greeted = nbt.getBoolean("Greeted");
+        rooted = nbt.getBoolean("Rooted");
         if (bar != null && hasCustomName()) {
             bar.setName(getDisplayName());
         }
@@ -228,7 +232,8 @@ public class DemonEntity extends HostileEntity {
 
     @Override
     public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason reason, EntityData data) {
-        if (rank.bar()) {
+        if (rank.bar() && reason != SpawnReason.NATURAL && reason != SpawnReason.CHUNK_GENERATION) {
+            rooted = true;
             setPersistent();
         }
         return super.initialize(world, difficulty, reason, data);
@@ -783,7 +788,7 @@ public class DemonEntity extends HostileEntity {
 
     @Override
     public boolean isPersistent() {
-        return rank.bar() || super.isPersistent();
+        return rooted || super.isPersistent();
     }
 
     /** Whether the world it stands in lets it be (used by spawn eggs and structures alike). */

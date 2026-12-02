@@ -46,7 +46,7 @@ public class PsychoNether implements ModInitializer {
     private static volatile Settings settings = new Settings();
     private static final Map<Rank, EntityType<DemonEntity>> TYPES = new EnumMap<>(Rank.class);
 
-    public static Block DEMON_ALTAR, AURA_CRYSTAL;
+    public static Block DEMON_ALTAR, AURA_CRYSTAL, ABYSS_STONE, ABYSS_BRICKS, ABYSS_TILES, DEMON_LANTERN, SOULBLOOM, EMBERTHORN;
     public static Item DEMON_HORN, DEMON_CORE, PRIMORDIAL_SIGIL, PRIMORDIAL_HEART, ABYSSAL_BLADE;
 
     public static Identifier id(String path) {
@@ -72,7 +72,7 @@ public class PsychoNether implements ModInitializer {
                             .dimensions(rank.width, rank.height).eyeHeight(rank.height * 0.87f).makeFireImmune().maxTrackingRange(10).build());
             TYPES.put(rank, type);
             FabricDefaultAttributeRegistry.register(type, DemonEntity.attributes(rank));
-            if (!rank.bar()) {
+            if (!rank.bar() || rank == Rank.ARCH) {   // an Arch Demon now and then walks the land too
                 SpawnRestriction.register(type, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, DemonEntity::canSpawn);
             }
         }
@@ -81,6 +81,15 @@ public class PsychoNether implements ModInitializer {
                 .strength(-1.0f, 3600000.0f).luminance(s -> 10).dropsNothing().sounds(BlockSoundGroup.NETHERITE)), Rarity.EPIC);
         AURA_CRYSTAL = block("aura_crystal", new Block(AbstractBlock.Settings.create().mapColor(MapColor.PURPLE)
                 .strength(1.5f).luminance(s -> 12).sounds(BlockSoundGroup.AMETHYST_BLOCK)), Rarity.UNCOMMON);
+
+        ABYSS_STONE = block("abyss_stone", new Block(AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(2.0f, 6.0f).requiresTool().sounds(BlockSoundGroup.DEEPSLATE)), Rarity.COMMON);
+        ABYSS_BRICKS = block("abyss_bricks", new Block(AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(2.5f, 8.0f).requiresTool().sounds(BlockSoundGroup.DEEPSLATE_BRICKS)), Rarity.COMMON);
+        ABYSS_TILES = block("abyss_tiles", new Block(AbstractBlock.Settings.create().mapColor(MapColor.PURPLE).strength(2.5f, 8.0f).requiresTool().sounds(BlockSoundGroup.DEEPSLATE_TILES)), Rarity.COMMON);
+        DEMON_LANTERN = block("demon_lantern", new Block(AbstractBlock.Settings.create().mapColor(MapColor.MAGENTA).strength(1.0f).luminance(s -> 15).sounds(BlockSoundGroup.LANTERN)), Rarity.COMMON);
+        SOULBLOOM = block("soulbloom", new HellPlant(AbstractBlock.Settings.create().mapColor(MapColor.CYAN).noCollision().breakInstantly().luminance(s -> 9)
+                .sounds(BlockSoundGroup.GRASS).offset(AbstractBlock.OffsetType.XZ).pistonBehavior(net.minecraft.block.piston.PistonBehavior.DESTROY)), Rarity.COMMON);
+        EMBERTHORN = block("emberthorn", new HellPlant.Thorn(AbstractBlock.Settings.create().mapColor(MapColor.ORANGE).noCollision().breakInstantly().luminance(s -> 6)
+                .sounds(BlockSoundGroup.GRASS).offset(AbstractBlock.OffsetType.XZ).pistonBehavior(net.minecraft.block.piston.PistonBehavior.DESTROY)), Rarity.COMMON);
 
         DEMON_HORN = item("demon_horn", new Item(new Item.Settings().food(new FoodComponent.Builder().nutrition(1).saturationModifier(0.1f).alwaysEdible()
                 .statusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 600, 0), 1f).build())));
@@ -104,7 +113,8 @@ public class PsychoNether implements ModInitializer {
 
         Registry.register(Registries.ITEM_GROUP, id("all"), FabricItemGroup.builder().icon(() -> new ItemStack(DEMON_CORE))
                 .displayName(Text.translatable("itemGroup.psycho_nether")).entries((context, entries) -> {
-                    for (Item item : new Item[]{DEMON_HORN, DEMON_CORE, PRIMORDIAL_SIGIL, PRIMORDIAL_HEART, ABYSSAL_BLADE, DEMON_ALTAR.asItem(), AURA_CRYSTAL.asItem()}) {
+                    for (Item item : new Item[]{DEMON_HORN, DEMON_CORE, PRIMORDIAL_SIGIL, PRIMORDIAL_HEART, ABYSSAL_BLADE, DEMON_ALTAR.asItem(), AURA_CRYSTAL.asItem(),
+                            ABYSS_STONE.asItem(), ABYSS_BRICKS.asItem(), ABYSS_TILES.asItem(), DEMON_LANTERN.asItem(), SOULBLOOM.asItem(), EMBERTHORN.asItem()}) {
                         entries.add(item);
                     }
                     for (Rank rank : Rank.values()) {

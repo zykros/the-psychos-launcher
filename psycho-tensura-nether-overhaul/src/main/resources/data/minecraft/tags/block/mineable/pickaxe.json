@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "psycho_nether:aura_crystal"
+    "psycho_nether:aura_crystal",
+    "psycho_nether:abyss_stone",
+    "psycho_nether:abyss_bricks",
+    "psycho_nether:abyss_tiles",
+    "psycho_nether:demon_lantern"
   ]
 }

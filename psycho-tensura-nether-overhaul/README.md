@@ -10,7 +10,7 @@ A Fabric mod for Minecraft 1.21.1, made for The Psychos server. It turns the Net
 
 From weakest to strongest (left to right in the picture). The lesser ranks are masked jesters; the great demons look human.
 
-The drawings they are made from (front and back, by Venice; `tools/art/`): ![the drawings](release/demons-drawings.png) ![the seven Primordials](release/primordials-drawings.png)
+The drawings they are made from, in an anime style since 1.2.0 (by Venice; `tools/art/`): ![the drawings](release/demons-drawings.png)
 
 | Demon | Kind | Health | Tensura EP | Skills |
 | --- | --- | --- | --- | --- |
@@ -66,7 +66,21 @@ Three new Nether biomes:
 - **Aura Hollows**: caverns lit violet by aura crystals, the air full of drifting motes. ![Aura Hollows](release/aura-hollows-preview.png)
 - **Boneyard of the Fallen**: soul soil and the rib cages of giants. ![Boneyard](release/boneyard-preview.png)
 
-A few demons and the odd aura crystal also turn up in every other Nether biome.
+A few demons and the odd aura crystal also turn up in every other Nether biome. Since 1.2.0 an **Arch Demon** now and then walks the three biomes by itself (rare; it carries a Demon Core like the ones on the towers, and unlike those it may wander off).
+
+New blocks (1.2.0), all found in the land and the buildings:
+
+| Block | Where | What |
+| --- | --- | --- |
+| Abyss Stone | patches in the Abyssal Wastes and Aura Hollows | Dark violet rock; needs a pickaxe |
+| Abyss Bricks, Abyss Tiles | the walls and floors of towers and sanctums | Building blocks |
+| Demon Lantern | set into the floors of towers and sanctums | As bright as glowstone |
+| Soulbloom | Aura Hollows and the Boneyard | A glowing flower |
+| Emberthorn | Abyssal Wastes and the Boneyard | A bramble that burns whoever walks through it (demons excepted) |
+
+![inside a tower](release/tower-inside-preview.png)
+
+**Hellscape**: the mod carries a resource pack that repaints the Nether's own blocks to match. It is listed in the game's resource pack screen as "Psycho Nether: Hellscape", on to start with, and can be switched off there. So far it repaints netherrack only; the other seven textures are waiting on drawings.
 
 Two buildings, found all over the Nether (`/locate structure psycho_nether:demon_tower` and `psycho_nether:abyssal_sanctum`):
 

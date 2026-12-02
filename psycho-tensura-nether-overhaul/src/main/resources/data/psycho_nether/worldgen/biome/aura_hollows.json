@@ -56,8 +56,10 @@
       "minecraft:ore_quartz_nether",
       "minecraft:ore_ancient_debris_large",
       "minecraft:ore_debris_small",
+      "psycho_nether:abyss_blobs",
       "psycho_nether:obsidian_blobs",
-      "psycho_nether:aura_crystals"
+      "psycho_nether:aura_crystals",
+      "psycho_nether:soulbloom_patch"
     ],
     [],
     [
@@ -67,6 +69,12 @@
   "spawn_costs": {},
   "spawners": {
     "monster": [
+      {
+        "type": "psycho_nether:arch_demon",
+        "weight": 2,
+        "minCount": 1,
+        "maxCount": 1
+      },
       {
         "type": "psycho_nether:shade",
         "weight": 60,

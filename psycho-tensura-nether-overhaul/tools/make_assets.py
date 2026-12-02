@@ -262,6 +262,32 @@ save(tile('demon_altar_side'), A + 'textures/block/demon_altar_side.png')
 save(tile('demon_altar_top'), A + 'textures/block/demon_altar_top.png')
 save(Image.eval(tile('demon_altar_side').convert('RGB'), lambda v: v * 2 // 3).convert('RGBA'), A + 'textures/block/demon_altar_bottom.png')
 save(tile('aura_crystal'), A + 'textures/block/aura_crystal.png')
+STONES = ('abyss_stone', 'abyss_bricks', 'abyss_tiles', 'demon_lantern')
+PLANTS = ('soulbloom', 'emberthorn')
+for name in STONES:
+    save(tile(name), A + 'textures/block/%s.png' % name)
+
+def plant(name):
+    """A plant drawing, cut out and stood on the bottom edge of its square."""
+    im = cut_out(name, 256)
+    box = im.getbbox()
+    grown = im.crop(box)
+    scale = min(64 / grown.size[0], 64 / grown.size[1])
+    grown = grown.resize((max(1, int(grown.size[0] * scale)), max(1, int(grown.size[1] * scale))), Image.LANCZOS)
+    out = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    out.paste(grown, ((64 - grown.size[0]) // 2, 64 - grown.size[1]))
+    out.putalpha(out.getchannel('A').point(lambda a: 255 if a > 110 else 0))
+    return out
+
+for name in PLANTS:
+    save(plant(name), A + 'textures/block/%s.png' % name)
+
+# The Nether's own blocks repainted, as a resource pack inside the mod ("Hellscape"): whichever have been drawn.
+PACK = R + 'resourcepacks/hellscape/'
+put(PACK + 'pack.mcmeta', {'pack': {'pack_format': 34, 'description': 'The Nether repainted to match its demons'}})
+for name in ('netherrack', 'nether_bricks', 'soul_sand', 'soul_soil', 'blackstone', 'basalt_side', 'magma', 'glowstone'):
+    if os.path.exists(ART + 'vanilla_' + name + '.png') and name != 'magma':   # (magma is animated in the game: left as it is)
+        save(tile('vanilla_' + name), PACK + 'assets/minecraft/textures/block/%s.png' % name)
 
 # ---- the mod's icon: the demon lord's face ----
 lord = View(ART + 'abyssal_primordial_front.png')
@@ -281,13 +307,21 @@ for rid, _ in RANKS:
 put(A + 'models/block/aura_crystal.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/aura_crystal'}})
 put(A + 'models/block/demon_altar.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
     'top': NS + ':block/demon_altar_top', 'side': NS + ':block/demon_altar_side', 'bottom': NS + ':block/demon_altar_bottom'}})
-for name in ('aura_crystal', 'demon_altar'):
+for name in STONES:
+    put(A + 'models/block/%s.json' % name, {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/' + name}})
+for name in PLANTS:
+    put(A + 'models/block/%s.json' % name, {'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout', 'textures': {'cross': NS + ':block/' + name}})
+    put(A + 'blockstates/%s.json' % name, {'variants': {'': {'model': NS + ':block/' + name}}})
+    put(A + 'models/item/%s.json' % name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':block/' + name}})
+for name in ('aura_crystal', 'demon_altar') + STONES:
     put(A + 'blockstates/%s.json' % name, {'variants': {'': {'model': NS + ':block/' + name}}})
     put(A + 'models/item/%s.json' % name, {'parent': NS + ':block/' + name})
 
 lang = {'itemGroup.psycho_nether': 'Psycho Nether',
         'item.psycho_nether.demon_horn': 'Demon Horn', 'item.psycho_nether.demon_core': 'Demon Core',
         'item.psycho_nether.primordial_heart': 'Primordial Heart', 'item.psycho_nether.primordial_sigil': 'Primordial Sigil', 'item.psycho_nether.abyssal_blade': 'Abyssal Blade',
+        'block.psycho_nether.abyss_stone': 'Abyss Stone', 'block.psycho_nether.abyss_bricks': 'Abyss Bricks', 'block.psycho_nether.abyss_tiles': 'Abyss Tiles',
+        'block.psycho_nether.demon_lantern': 'Demon Lantern', 'block.psycho_nether.soulbloom': 'Soulbloom', 'block.psycho_nether.emberthorn': 'Emberthorn',
         'block.psycho_nether.demon_altar': 'Demon Altar', 'block.psycho_nether.aura_crystal': 'Aura Crystal',
         'biome.psycho_nether.abyssal_wastes': 'Abyssal Wastes', 'biome.psycho_nether.aura_hollows': 'Aura Hollows',
         'biome.psycho_nether.fallen_boneyard': 'Boneyard of the Fallen'}
@@ -338,7 +372,9 @@ for rid, _ in RANKS[6:13]:   # each of the seven colours: its sigil, and treasur
 for rid, pools in drops.items():
     put(D + 'loot_table/entities/%s.json' % rid, table('minecraft:entity', *pools))
 put(D + 'loot_table/blocks/aura_crystal.json', table('minecraft:block', (1, [entry(NS + ':aura_crystal')])))
-put(R + 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + ':aura_crystal']})
+for name in STONES + PLANTS:
+    put(D + 'loot_table/blocks/%s.json' % name, table('minecraft:block', (1, [entry(NS + ':' + name)])))
+put(R + 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + ':aura_crystal'] + [NS + ':' + n for n in STONES]})
 common = [entry('minecraft:gold_ingot', 1, 5, 10), entry('minecraft:gold_nugget', 4, 16, 10), entry('minecraft:quartz', 3, 9, 8), entry(H, 1, 3, 10),
           entry('minecraft:blaze_rod', 1, 3, 6), entry('minecraft:ender_pearl', 1, 3, 5), entry('minecraft:obsidian', 2, 6, 6),
           entry('minecraft:crying_obsidian', 1, 4, 5), entry('minecraft:golden_apple', 1, 1, 3), entry('minecraft:diamond', 1, 3, 4),
@@ -396,6 +432,14 @@ for own in ('aura_crystals', 'abyss_spire', 'bone_ribs'):
 blobs('obsidian_blobs', 'minecraft:crying_obsidian', 1, 3)
 blobs('soul_blobs', 'minecraft:soul_soil', 3, 7)
 blobs('bone_blobs', 'minecraft:bone_block', 1, 3)
+blobs('abyss_blobs', NS + ':abyss_stone', 3, 7)
+for flower in PLANTS:
+    put(W + 'configured_feature/%s_patch.json' % flower, {'type': 'minecraft:random_patch', 'config': {'tries': 24, 'xz_spread': 6, 'y_spread': 3, 'feature': {
+        'feature': {'type': 'minecraft:simple_block', 'config': {'to_place': {'type': 'minecraft:simple_state_provider', 'state': {'Name': NS + ':' + flower}}}},
+        'placement': [{'type': 'minecraft:block_predicate_filter', 'predicate': {'type': 'minecraft:all_of', 'predicates': [
+            {'type': 'minecraft:matching_blocks', 'blocks': 'minecraft:air'}, {'type': 'minecraft:would_survive', 'state': {'Name': NS + ':' + flower}}]}}]}}})
+    placed(flower + '_patch', NS + ':' + flower + '_patch', 8)
+placed('abyss_blobs', NS + ':abyss_blobs', 22)
 placed('obsidian_blobs', NS + ':obsidian_blobs', 12)
 placed('soul_blobs', NS + ':soul_blobs', 30)
 placed('bone_blobs', NS + ':bone_blobs', 8)
@@ -405,7 +449,8 @@ placed('aura_crystals_rare', NS + ':aura_crystals', 1, rarity=3)
 placed('abyss_spires', NS + ':abyss_spire', 8)
 placed('bone_ribs', NS + ':bone_ribs', 5)
 # Our own features always in this order, after the game's (the game insists every biome agrees on the order).
-ORDER = ['obsidian_blobs', 'soul_blobs', 'bone_blobs', 'aura_crystals', 'aura_crystals_few', 'aura_crystals_rare', 'abyss_spires', 'bone_ribs']
+ORDER = ['abyss_blobs', 'obsidian_blobs', 'soul_blobs', 'bone_blobs', 'aura_crystals', 'aura_crystals_few', 'aura_crystals_rare', 'abyss_spires', 'bone_ribs',
+         'soulbloom_patch', 'emberthorn_patch']
 
 def mob(kind, weight, lo, hi):
     return {'type': kind, 'weight': weight, 'minCount': lo, 'maxCount': hi}
@@ -434,16 +479,16 @@ def d(rid, w, lo, hi):
     return mob(NS + ':' + rid, w, lo, hi)
 # Abyssal Wastes: black rock, spires and ash under a blood-dark haze.
 biome('abyssal_wastes', 0x24040a, 'minecraft:ash', 0.06, 'basalt_deltas', [], ['large_basalt_columns'], ['basalt_blobs', 'blackstone_blobs'] + WASTES,
-      ['obsidian_blobs', 'aura_crystals_few', 'abyss_spires'],
-      [d('lesser_demon', 60, 1, 2), d('imp', 50, 2, 4), d('shade', 20, 1, 1), d('greater_demon', 15, 1, 1), mob('minecraft:ghast', 10, 1, 1), mob('minecraft:magma_cube', 10, 1, 2)])
+      ['abyss_blobs', 'obsidian_blobs', 'aura_crystals_few', 'abyss_spires', 'emberthorn_patch'],
+      [d('arch_demon', 2, 1, 1), d('lesser_demon', 60, 1, 2), d('imp', 50, 2, 4), d('shade', 20, 1, 1), d('greater_demon', 15, 1, 1), mob('minecraft:ghast', 10, 1, 1), mob('minecraft:magma_cube', 10, 1, 2)])
 # Aura Hollows: caverns lit violet by aura crystals, the air full of drifting motes.
 biome('aura_hollows', 0x2c0a4a, 'minecraft:reverse_portal', 0.02, 'warped_forest', [], [], WASTES,
-      ['obsidian_blobs', 'aura_crystals'],
-      [d('shade', 60, 1, 2), d('imp', 40, 2, 4), d('greater_demon', 20, 1, 1), d('lesser_demon', 20, 1, 2), mob('minecraft:enderman', 5, 1, 1)])
+      ['abyss_blobs', 'obsidian_blobs', 'aura_crystals', 'soulbloom_patch'],
+      [d('arch_demon', 2, 1, 1), d('shade', 60, 1, 2), d('imp', 40, 2, 4), d('greater_demon', 20, 1, 1), d('lesser_demon', 20, 1, 2), mob('minecraft:enderman', 5, 1, 1)])
 # Boneyard of the Fallen: soul soil and the rib cages of giants.
 biome('fallen_boneyard', 0x101c22, 'minecraft:ash', 0.02, 'soul_sand_valley', ['basalt_pillar'], [], SSV,
-      ['soul_blobs', 'bone_blobs', 'aura_crystals_few', 'bone_ribs'],
-      [d('lesser_demon', 50, 1, 2), d('shade', 40, 1, 1), d('imp', 30, 2, 4), mob('minecraft:skeleton', 20, 2, 4), mob('minecraft:ghast', 10, 1, 1), d('greater_demon', 8, 1, 1)])
+      ['soul_blobs', 'bone_blobs', 'aura_crystals_few', 'bone_ribs', 'soulbloom_patch', 'emberthorn_patch'],
+      [d('arch_demon', 1, 1, 1), d('lesser_demon', 50, 1, 2), d('shade', 40, 1, 1), d('imp', 30, 2, 4), mob('minecraft:skeleton', 20, 2, 4), mob('minecraft:ghast', 10, 1, 1), d('greater_demon', 8, 1, 1)])
 ours = [NS + ':abyssal_wastes', NS + ':aura_hollows', NS + ':fallen_boneyard']
 put(R + 'data/minecraft/tags/worldgen/biome/is_nether.json', {'replace': False, 'values': ours})
 

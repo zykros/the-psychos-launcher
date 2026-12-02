@@ -58,7 +58,9 @@ public class NetherTests implements FabricGameTest {
                 DemonEntity d = spawn(ctx, rank, 3, 3);
                 check(d.rank == rank && Math.abs(d.getMaxHealth() - rank.health) < 0.01, rank + " should have " + rank.health + " health, not " + d.getMaxHealth());
                 check(d.isFireImmune(), rank + " should not burn");
-                check(rank.bar() == d.cannotDespawn(), rank + ": only the mini bosses and the boss stay for ever");
+                check(!d.cannotDespawn(), rank + ": one that merely wandered in may wander off again");
+                d.initialize(ctx.getWorld(), ctx.getWorld().getLocalDifficulty(d.getBlockPos()), net.minecraft.entity.SpawnReason.STRUCTURE, null);
+                check(rank.bar() == d.cannotDespawn(), rank + ": a mini boss or boss put somewhere on purpose stays for ever, lesser demons never do");
                 d.discard();
             }
             var world = ctx.getWorld();

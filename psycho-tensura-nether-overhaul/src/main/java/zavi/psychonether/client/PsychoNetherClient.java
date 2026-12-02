@@ -22,6 +22,11 @@ public class PsychoNetherClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityModelLayerRegistry.registerModelLayer(LAYER, DemonModel::data);
+        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(), PsychoNether.SOULBLOOM, PsychoNether.EMBERTHORN);
+        // The Nether's own blocks repainted: an ordinary resource pack inside the mod, on to start with, which a player can switch off.
+        net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(PsychoNether.ID).ifPresent(mod ->
+                net.fabricmc.fabric.api.resource.ResourceManagerHelper.registerBuiltinResourcePack(PsychoNether.id("hellscape"), mod,
+                        net.minecraft.text.Text.literal("Psycho Nether: Hellscape"), net.fabricmc.fabric.api.resource.ResourcePackActivationType.DEFAULT_ENABLED));
         for (Rank rank : Rank.values()) {
             EntityRendererRegistry.register(PsychoNether.type(rank), ctx -> new Renderer(ctx, rank));
         }

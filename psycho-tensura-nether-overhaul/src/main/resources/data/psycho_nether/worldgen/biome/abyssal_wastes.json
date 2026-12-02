@@ -60,9 +60,11 @@
       "minecraft:ore_quartz_nether",
       "minecraft:ore_ancient_debris_large",
       "minecraft:ore_debris_small",
+      "psycho_nether:abyss_blobs",
       "psycho_nether:obsidian_blobs",
       "psycho_nether:aura_crystals_few",
-      "psycho_nether:abyss_spires"
+      "psycho_nether:abyss_spires",
+      "psycho_nether:emberthorn_patch"
     ],
     [],
     [
@@ -72,6 +74,12 @@
   "spawn_costs": {},
   "spawners": {
     "monster": [
+      {
+        "type": "psycho_nether:arch_demon",
+        "weight": 2,
+        "minCount": 1,
+        "maxCount": 1
+      },
       {
         "type": "psycho_nether:lesser_demon",
         "weight": 60,
