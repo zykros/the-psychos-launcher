@@ -72,7 +72,8 @@ ITEMS = {
     'abyssal_blade': 'a long demonic sword pointing up to the top right corner, a jagged black blade with a glowing violet edge, a gold crossguard, a dark red wrapped grip',
 }
 TILE = ('A seamless tileable square game block texture, viewed flat straight on, filling the whole picture edge to edge, '
-        'hand-painted anime background-art style: flat cel-shaded colours, clean shapes, soft simple shading, not photorealistic, '
+        'in the style of the painted backgrounds of a bright Japanese isekai fantasy anime: clean cel shading, flat colours with soft gradients, '
+        'simple readable shapes, a gentle luminous magical glow, not gritty, not photorealistic, '
         'even lighting, no perspective, no text, no border, no vignette. The surface: %s')
 BLOCKS = {
     'aura_crystal': 'dense faceted violet-purple crystal, bright magenta highlights on the facets, deep indigo in the cracks, glowing',
@@ -87,14 +88,14 @@ BLOCKS = {
 }
 # The Nether's own blocks, repainted (the optional "Hellscape" look that comes with the mod).
 VANILLA = {
-    'netherrack': 'cracked dark crimson hellish rock with deep maroon cracks and small ember-orange flecks',
-    'nether_bricks': 'dark blood-red bricks with black mortar lines, clean and regular',
-    'soul_sand': 'dark brown-grey sand with ghostly pale teal faces faintly pressed into it',
-    'soul_soil': 'smooth dark brown-grey soil with faint pale teal wisps',
-    'blackstone': 'rough black volcanic stone with dark grey chips and tiny violet sparks',
-    'basalt_side': 'dark grey columnar basalt with vertical ridges and grooves',
+    'netherrack': 'deep indigo-violet cavern rock in soft rounded cel-painted chunks, a few thin veins of softly glowing cyan magic energy, tiny cyan sparkles',
+    'nether_bricks': 'neat dark navy-violet castle bricks with thin softly glowing cyan mortar lines, clean and regular',
+    'soul_sand': 'pale lavender-grey sand with faint translucent slime-blue wisps and soft round ghostly faces pressed into it',
+    'soul_soil': 'smooth dusky lavender-grey soil with faint pale blue wisps drifting through it',
+    'blackstone': 'smooth black stone in rounded cel-painted slabs with small glowing cyan magic-ore flecks',
+    'basalt_side': 'dark slate-blue columnar rock with vertical ridges and a faint violet sheen',
     'magma': 'black crust broken by bright glowing orange-yellow lava cracks',
-    'glowstone': 'chunky bright golden-yellow glowing crystal with amber seams',
+    'glowstone': 'a tight cluster of brightly glowing cyan-blue magic ore crystals with white highlights, luminous',
 }
 PLANT = ('A single small fantasy plant for a video game, drawn in a clean anime cel-shaded style, viewed straight on from the side, '
          'centred, growing up from the bottom edge, thick dark outline, no pot, no ground, no text. Background: one flat solid green colour. The plant: %s')

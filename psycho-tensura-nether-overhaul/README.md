@@ -138,7 +138,7 @@ New blocks (1.2.0), all found in the land and the buildings:
 
 ![inside a tower](release/tower-inside-preview.png)
 
-**Hellscape**: the mod carries a resource pack that repaints the Nether's own blocks to match. It is listed in the game's resource pack screen as "Psycho Nether: Hellscape", on to start with, and can be switched off there. It repaints netherrack, nether bricks, soul sand, soul soil, blackstone, basalt and glowstone.
+**The Nether repainted** (1.6.1): the mod repaints seven of the Nether's own blocks in the look of the anime the pack is built on: clean, cel-painted rock in violet and indigo lit by glowing cyan magicule veins. Netherrack, nether bricks, soul sand, soul soil, blackstone, basalt, and glowstone (now a cluster of cyan magic-ore crystals). They are simply part of the mod, for everyone who has it; a resource pack you add yourself still goes on top. (Until 1.6.1 they were a separate pack inside the mod that was meant to switch itself on, and never did.) ![the repainted blocks](release/nether-textures.png)
 
 Two buildings, found all over the Nether (`/locate structure psycho_nether:demon_tower` and `psycho_nether:abyssal_sanctum`):
 

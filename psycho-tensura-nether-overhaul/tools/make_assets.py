@@ -315,12 +315,12 @@ def plant(name):
 for name in PLANTS:
     save(plant(name), A + 'textures/block/%s.png' % name)
 
-# The Nether's own blocks repainted, as a resource pack inside the mod ("Hellscape"): whichever have been drawn.
-PACK = R + 'resourcepacks/hellscape/'
-put(PACK + 'pack.mcmeta', {'pack': {'pack_format': 34, 'description': 'The Nether repainted to match its demons'}})
+# The Nether's own blocks repainted. They go in with the mod's own pictures (under the game's name for each), so they are
+# simply there for everyone who has the mod; a resource pack a player adds on top still wins. (Until 1.6.1 they were a
+# separate pack inside the mod that was meant to switch itself on, and never did.)
 for name in ('netherrack', 'nether_bricks', 'soul_sand', 'soul_soil', 'blackstone', 'basalt_side', 'magma', 'glowstone'):
     if os.path.exists(ART + 'vanilla_' + name + '.png') and name != 'magma':   # (magma is animated in the game: left as it is)
-        save(tile('vanilla_' + name), PACK + 'assets/minecraft/textures/block/%s.png' % name)
+        save(tile('vanilla_' + name), R + 'assets/minecraft/textures/block/%s.png' % name)
 
 # ---- the mod's icon: the demon lord's face ----
 lord = View(ART + 'abyssal_primordial_front.png')
