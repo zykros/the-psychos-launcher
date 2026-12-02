@@ -199,69 +199,129 @@ final class NetherPlacing {
         }
         keepers.forEach(c -> c.discard());
         watch.forEach(g -> g.discard());
-        // A castle for each of the seven colours: its master in the throne hall, its guards, nests and treasure, and its own stone.
-        java.util.Set<net.minecraft.block.Block> daises = new java.util.HashSet<>();
+        // The plans castles are rolled from: whatever the seed, everything stays inside the walls and clear of everything else.
+        java.util.Set<String> shapes0 = new java.util.HashSet<>();
+        int chapels0 = 0, barracks0 = 0, dungeons0 = 0, ruins0 = 0;
         for (int colour = 0; colour < Rank.COLOURS.length; colour++) {
-            Rank lord = Rank.COLOURS[colour];
-            String name = "castle_" + lord.id.substring("primordial_".length());
-            BlockPos castle = null;
-            for (int n = 0; n < 12 && castle == null; n++) {
-                int x = 1000 + n * 200, z = 4400 + colour * 300;
-                if (run(server, source, "place structure psycho_nether:" + name + " " + x + " 64 " + z, why) == 1) {
-                    castle = new BlockPos((x >> 4 << 4) + 8, 0, (z >> 4 << 4) + 8);
+            for (long seed = 0; seed < 400; seed++) {
+                var plan0 = new Worldgen.Castle.Plan(seed * 7919 + 13, colour);
+                String what0 = "castle plan0 " + seed + " of colour " + colour;
+                if (plan0.half < 18 || plan0.half > Worldgen.Castle.HALF || plan0.top + 6 > Worldgen.Castle.TOP || plan0.top < plan0.roof + 6) {
+                    return what0 + " is the wrong size (half0 " + plan0.half + ", top " + plan0.top + ", roof " + plan0.roof + ")";
+                }
+                int inner0 = plan0.half - plan0.ts - 1;
+                if (Math.abs(plan0.ox) + plan0.kx > inner0 || Math.abs(plan0.ox) + 7 > inner0 || plan0.kx < 6 || plan0.z1 - plan0.z0 < 11 || plan0.z1 > -3) {
+                    return what0 + " has its keep or gate in the way of a tower (ox " + plan0.ox + ", kx " + plan0.kx + ", z " + plan0.z0 + ".." + plan0.z1 + ")";
+                }
+                for (int which : new int[]{plan0.side, -plan0.side}) {
+                    if (which == plan0.side ? plan0.chapel : plan0.barracks) {
+                        int[] h = plan0.yardHouse(which);
+                        if (Math.max(Math.abs(h[0]), Math.abs(h[2])) > plan0.half - 3 || h[3] > plan0.half - plan0.ts - 2 || h[1] <= plan0.z1 || Math.abs((which > 0 ? h[0] : h[2]) - plan0.ox) < 5) {
+                            return what0 + " has an outbuilding in the way of something";
+                        }
+                    }
+                }
+                shapes0.add(plan0.half + " " + plan0.rot + " " + plan0.ts + " " + plan0.ox + " " + plan0.kx + " " + plan0.z1 + " " + plan0.hall + " " + plan0.storeys + " " + plan0.crown);
+                chapels0 += plan0.chapel ? 1 : 0;
+                barracks0 += plan0.barracks ? 1 : 0;
+                dungeons0 += plan0.dungeon ? 1 : 0;
+                ruins0 += plan0.ruined ? 1 : 0;
+            }
+        }
+        if (shapes0.size() < 1500 || chapels0 < 400 || barracks0 < 400 || dungeons0 < 1000 || ruins0 < 300 || ruins0 > 900) {
+            return "2800 castle0 plans should be of well over a thousand shapes0, with chapels0, barracks0, dungeons0 and ruins0 among them, not "
+                    + shapes0.size() + " shapes0, " + chapels0 + ", " + barracks0 + ", " + dungeons0 + " and " + ruins0;
+        }
+        // A castle0 for each of the seven colours, twice over: its master in the seat0 hall, its guards, nests and treasure, and its own stone.
+        java.util.Set<net.minecraft.block.Block> daises = new java.util.HashSet<>();
+        java.util.Set<String> made0 = new java.util.HashSet<>();
+        for (int round0 = 0; round0 < 14; round0++) {
+            int colour = round0 % 7;
+            Rank lord0 = Rank.COLOURS[colour];
+            String name0 = "castle_" + lord0.id.substring("primordial_".length());
+            BlockPos castle0 = null;
+            for (int n = 0; n < 12 && castle0 == null; n++) {
+                int x = 1000 + n * 200, z = 4400 + round0 * 300;
+                if (run(server, source, "place structure psycho_nether:" + name0 + " " + x + " 64 " + z, why) == 1) {
+                    castle0 = new BlockPos((x >> 4 << 4) + 8, 0, (z >> 4 << 4) + 8);
                 }
             }
-            if (castle == null) {
-                return "could not raise " + name + " (" + why[0] + ")";
+            if (castle0 == null) {
+                return "could not raise " + name0 + " (" + why[0] + ")";
             }
-            int half = Worldgen.Castle.HALF;
-            Box grounds = new Box(castle.getX() - half, 0, castle.getZ() - half, castle.getX() + half + 1, 256, castle.getZ() + half + 1);
-            var masters = nether.getEntitiesByClass(DemonEntity.class, grounds, d -> d.rank == lord);
-            var all = nether.getEntitiesByClass(DemonEntity.class, grounds, d -> true);
-            if (masters.size() != 1 || all.size() != 7) {
-                return name + " should hold its Primordial and six other demons, not " + masters.size() + " and " + (all.size() - masters.size());
+            var plan0 = Worldgen.Castle.last;
+            String what0 = name0 + " (size " + plan0.half + ", turned " + plan0.rot + ", keep off by " + plan0.ox + (plan0.ruined ? ", a ruin" : "") + ")";
+            made0.add(plan0.half + " " + plan0.rot + " " + plan0.ox + " " + plan0.kx + " " + plan0.z1 + " " + plan0.hall + " " + plan0.storeys + " " + plan0.crown);
+            int half0 = plan0.half, cx0 = castle0.getX(), cz0 = castle0.getZ();
+            Box grounds0 = new Box(cx0 - half0, 0, cz0 - half0, cx0 + half0 + 1, 256, cz0 + half0 + 1);
+            var masters0 = nether.getEntitiesByClass(DemonEntity.class, grounds0, d -> d.rank == lord0);
+            var all0 = nether.getEntitiesByClass(DemonEntity.class, grounds0, d -> true);
+            if (masters0.size() != 1 || all0.size() != plan0.demons()) {
+                return what0 + " should hold its Primordial and " + (plan0.demons() - 1) + " other demons, not " + masters0.size() + " and " + (all0.size() - masters0.size());
             }
-            int feet0 = masters.get(0).getBlockY();
+            int feet0 = masters0.get(0).getBlockY();
             if (feet0 + Worldgen.Castle.TOP > nether.getBottomY() + nether.getLogicalHeight()) {
-                return name + " should fit under the roof of the Nether, but stands at " + feet0;
+                return what0 + " should fit under the roof of the Nether, but stands at " + feet0;
             }
-            if (Math.abs(masters.get(0).getBlockX() - castle.getX()) > 1 || !all.stream().allMatch(DemonEntity::isPersistent)) {
-                return name + "'s master should stand in the middle of its hall, and none of its demons should ever wander off";
+            java.util.function.BiFunction<int[], Integer, BlockPos> spot0 = (at, y) -> {
+                int[] w = plan0.at(at[0], at[1]);
+                return new BlockPos(cx0 + w[0], feet0 + y, cz0 + w[1]);
+            };
+            if (!masters0.get(0).getBlockPos().equals(spot0.apply(new int[]{plan0.ox, (plan0.z0 + plan0.z1) / 2}, 0)) || !all0.stream().allMatch(DemonEntity::isPersistent)) {
+                return what0 + ": its master should stand in the middle of its hall, and none of its demons should ever wander off";
             }
-            int throneZ = castle.getZ() - half + 5;
-            if (!(nether.getBlockState(new BlockPos(castle.getX(), feet0 + 1, throneZ)).getBlock() instanceof net.minecraft.block.StairsBlock)) {
-                return name + " should have a throne at the head of its hall";
+            var seat0 = nether.getBlockState(spot0.apply(new int[]{plan0.ox, plan0.z0 + 2}, 1));
+            if (!(seat0.getBlock() instanceof net.minecraft.block.StairsBlock)
+                    || !nether.getBlockState(spot0.apply(new int[]{plan0.ox, plan0.z0 + 3}, 1)).isAir() || nether.getBlockState(spot0.apply(new int[]{plan0.ox, plan0.z0 + 1}, 1)).isAir()) {
+                return what0 + " should have a seat0 at the head of its hall, its rear0 to the wall";
             }
-            var theme = Worldgen.Castle.theme(colour);
-            net.minecraft.block.Block dais = nether.getBlockState(new BlockPos(castle.getX() + 2, feet0, throneZ)).getBlock();
-            if (dais != theme.trim() || !daises.add(dais)) {
-                return name + "'s dais should be of its own colour's stone, not " + dais;
+            // The seat0 faces down the hall to the door, whichever way the castle0 is turned.
+            var faces0 = seat0.get(net.minecraft.block.StairsBlock.FACING);
+            int[] rear0 = plan0.at(0, -1);
+            if (faces0.getOffsetX() != -rear0[0] || faces0.getOffsetZ() != -rear0[1]) {
+                return what0 + ": the seat0 should face down the hall, not " + faces0;
             }
-            if (!nether.getBlockState(new BlockPos(castle.getX(), feet0 + 1, castle.getZ() + half)).isAir()
-                    || !java.util.Arrays.asList(theme.stone()).contains(nether.getBlockState(new BlockPos(castle.getX() + 12, feet0 + 2, castle.getZ() + half)).getBlock())) {
-                return name + "'s wall should stand, in its own stone, with a gate in the middle of its south side";
+            var theme0 = Worldgen.Castle.theme(colour);
+            net.minecraft.block.Block dais0 = nether.getBlockState(spot0.apply(new int[]{plan0.ox + 2, plan0.z0 + 2}, 0)).getBlock();
+            if (dais0 != theme0.trim() || (round0 < 7 && !daises.add(dais0))) {
+                return what0 + ": the dais0 should be of its own colour's stone, not " + dais0;
             }
-            for (int y = 0; y <= Worldgen.Castle.HALL; y++) {
-                if (!nether.getBlockState(new BlockPos(castle.getX() + 8, feet0 + y, castle.getZ() - half + 4)).isOf(Blocks.LADDER)) {
-                    return name + "'s ladder to the treasury should be whole (missing " + y + " up)";
+            if (!nether.getBlockState(spot0.apply(new int[]{plan0.ox, half0}, 1)).isAir() || !nether.getBlockState(spot0.apply(new int[]{plan0.ox, plan0.z1}, 1)).isAir()
+                    || !java.util.Arrays.asList(theme0.stone()).contains(nether.getBlockState(spot0.apply(new int[]{plan0.ox + 5, half0}, 1)).getBlock())) {
+                return what0 + ": the side0 should stand, in its own stone, with the gate and the keep's door in line";
+            }
+            for (int y = 0; y <= plan0.treasury(); y++) {
+                var step0 = nether.getBlockState(spot0.apply(new int[]{plan0.ox + plan0.kx - 1, plan0.z0 + 1}, y));
+                int[] side0 = plan0.at(1, 0);
+                if (!step0.isOf(Blocks.LADDER) || step0.get(net.minecraft.block.LadderBlock.FACING).getOffsetX() != -side0[0] || step0.get(net.minecraft.block.LadderBlock.FACING).getOffsetZ() != -side0[1]) {
+                    return what0 + ": the ladder to the treasury should be whole and hang on the keep's side0 (wrong " + y + " up)";
                 }
             }
-            if (!nether.getBlockState(new BlockPos(castle.getX() + 8, feet0 + Worldgen.Castle.HALL + 1, castle.getZ() - half + 4)).isAir()) {
-                return name + "'s ladder should come out in the treasury";
+            if (!nether.getBlockState(spot0.apply(new int[]{plan0.ox + plan0.kx - 1, plan0.z0 + 1}, plan0.treasury() + 1)).isAir()
+                    || !(nether.getBlockEntity(spot0.apply(new int[]{plan0.ox, plan0.z0 + 2}, plan0.treasury() + 1)) instanceof ChestBlockEntity)) {
+                return what0 + ": the ladder should come out in the treasury, by its chests";
+            }
+            if (plan0.dungeon && (!nether.getBlockState(spot0.apply(new int[]{plan0.ox - plan0.kx + 1, plan0.z0 + 1}, -7)).isOf(Blocks.LADDER)
+                    || !nether.getBlockState(spot0.apply(new int[]{plan0.ox - plan0.kx + 2, plan0.z0 + 2}, -7)).isAir()
+                    || !(nether.getBlockEntity(spot0.apply(new int[]{plan0.ox + 2, plan0.z0 + 6}, -6)) instanceof MobSpawnerBlockEntity))) {
+                return what0 + " should have a dungeon under its hall, down a ladder";
             }
             spawners = 0;
             chests = 0;
-            for (BlockPos p : BlockPos.iterate(castle.getX() - half, feet0 - 1, castle.getZ() - half, castle.getX() + half, feet0 + Worldgen.Castle.TOP, castle.getZ() + half)) {
+            for (BlockPos p : BlockPos.iterate(cx0 - half0, feet0 - Worldgen.Castle.DEEP, cz0 - half0, cx0 + half0, feet0 + Worldgen.Castle.TOP, cz0 + half0)) {
                 if (nether.getBlockEntity(p) instanceof MobSpawnerBlockEntity) {
                     spawners++;
                 } else if (nether.getBlockEntity(p) instanceof ChestBlockEntity) {
                     chests++;
                 }
             }
-            if (spawners != 3 || chests != 5) {
-                return name + " should have 3 spawners and 5 chests, not " + spawners + " and " + chests;
+            if (spawners != plan0.spawners() || chests != plan0.chests()) {
+                return what0 + " should have " + plan0.spawners() + " spawners and " + plan0.chests() + " chests, not " + spawners + " and " + chests;
             }
-            all.forEach(DemonEntity::discard);
+            all0.forEach(DemonEntity::discard);
+        }
+        if (made0.size() < 12) {
+            return "fourteen castles should be of fourteen shapes0, or nearly, not " + made0.size();
         }
         // A floating island, in a pocket of air cleared for it; and a lava fall that refuses where there is no ceiling to spring from.
         int ix = 1008, iy = 90, iz = 3608;

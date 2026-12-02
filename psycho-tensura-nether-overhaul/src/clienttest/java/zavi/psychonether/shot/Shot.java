@@ -209,11 +209,19 @@ public class Shot implements ClientModInitializer {
     }
 
     private BlockPos capital, roost;
-    private final BlockPos[] castles = new BlockPos[7];
+    private static final int CASTLES = 12;
+    private final BlockPos[] castles = new BlockPos[CASTLES];
+    private final zavi.psychonether.Worldgen.Castle.Plan[] plans = new zavi.psychonether.Worldgen.Castle.Plan[CASTLES];
     private volatile int built;
     private static final String[] COLOURS = {"violet", "verdant", "azure", "amber", "pearl", "onyx", "crimson"};
 
-    /** SHOT=castle: the seven Primordials' castles, each from over its gate, and one throne hall. */
+    /** Looks at a castle from a spot in its own terms (so from over its gate, whichever way it is turned). */
+    private void view(MinecraftServer server, int i, int dx, int up, int dz, float pitch) {
+        int[] w = plans[i].at(dx, dz);
+        look(server, castles[i].add(w[0], up, w[1]), 180f + 90f * plans[i].rot, pitch);
+    }
+
+    /** SHOT=castle: twelve castles (every colour, and five of them twice), each from over its gate; then a hall and a yard. */
     private void castles(MinecraftClient client, MinecraftServer server) {
         if (inWorld == 20) {
             server.execute(() -> {
@@ -221,19 +229,22 @@ public class Shot implements ClientModInitializer {
                 server.getOverworld().getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
                 ServerWorld nether = server.getWorld(World.NETHER);
                 var source = server.getCommandSource().withWorld(nether).withSilent();
-                for (int i = 0; i < 7; i++) {
-                  for (int n = 0; n < 8 && castles[i] == null; n++) {
-                    int x = 7000 + i * 320, z = 7000 + n * 320;
-                    Rank lord = Rank.COLOURS[i];
-                    if (place(server, source, "castle_" + COLOURS[i], x, z)) {
-                        var all = nether.getEntitiesByClass(DemonEntity.class, new Box(x - 40, 0, z - 40, x + 56, 256, z + 56), d -> true);
-                        all.forEach(d -> d.setAiDisabled(true));
-                        castles[i] = new BlockPos((x >> 4 << 4) + 8, all.stream().filter(d -> d.rank == lord).findFirst().get().getBlockY(), (z >> 4 << 4) + 8);
+                for (int i = 0; i < CASTLES; i++) {
+                    Rank lord = Rank.COLOURS[i % 7];
+                    for (int n = 0; n < 8 && castles[i] == null; n++) {
+                        int x = 7000 + i * 320, z = 7000 + n * 320;
+                        if (place(server, source, "castle_" + COLOURS[i % 7], x, z)) {
+                            var all = nether.getEntitiesByClass(DemonEntity.class, new Box(x - 40, 0, z - 40, x + 56, 256, z + 56), d -> true);
+                            all.forEach(d -> d.setAiDisabled(true));
+                            castles[i] = new BlockPos((x >> 4 << 4) + 8, all.stream().filter(d -> d.rank == lord).findFirst().get().getBlockY(), (z >> 4 << 4) + 8);
+                            plans[i] = zavi.psychonether.Worldgen.Castle.last;
+                        }
                     }
-                  }
-                    System.out.println("[castle] " + COLOURS[i] + " " + castles[i]);
+                    var q = plans[i];
+                    System.out.println("[castle] " + i + " " + COLOURS[i % 7] + " " + castles[i] + " half " + q.half + " rot " + q.rot + " ox " + q.ox + " kx " + q.kx + " storeys " + q.storeys
+                            + " crown " + q.crown + (q.chapel ? " chapel" : "") + (q.barracks ? " barracks" : "") + (q.dungeon ? " dungeon" : "") + (q.ruined ? " RUIN" : ""));
                 }
-                look(server, castles[0].add(0, 20, 21), 180f, 30f);
+                view(server, 0, plans[0].ox, 22, plans[0].half + 2, 32f);
                 built = inWorld;
             });
             return;
@@ -242,17 +253,17 @@ public class Shot implements ClientModInitializer {
             return;
         }
         int n = (inWorld - built) / 110, at = (inWorld - built) % 110;
-        if (n >= 9) {
+        if (n >= CASTLES + 2) {
             client.scheduleStop();
         } else if (at == 100) {
-            picture(client, n < 7 ? "castle-" + COLOURS[n] : n == 7 ? "castle-hall" : "castle-yard");
+            picture(client, n < CASTLES ? "castle-" + (n < 10 ? "0" : "") + n + "-" + COLOURS[n % 7] : n == CASTLES ? "castle-hall" : "castle-yard");
             server.execute(() -> {
-                if (n < 6) {
-                    look(server, castles[n + 1].add(0, 20, 21), 180f, 30f);
-                } else if (n == 6) {
-                    look(server, castles[4].add(0, 3, -4), 180f, 5f);     // inside the pearl castle's hall, looking up it at the throne
+                if (n < CASTLES - 1) {
+                    view(server, n + 1, plans[n + 1].ox, 22, plans[n + 1].half + 2, 32f);
+                } else if (n == CASTLES - 1) {
+                    view(server, 4, plans[4].ox, 3, plans[4].z1 - 2, 5f);      // inside the pearl castle's hall, looking up it at the throne
                 } else {
-                    look(server, castles[6].add(8, 4, 16), 160f, 12f);    // in the crimson castle's yard, looking at the keep
+                    view(server, 6, plans[6].ox, 4, plans[6].half - 6, 12f);  // in the crimson castle's yard, looking at the keep
                 }
             });
         }

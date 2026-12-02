@@ -121,30 +121,49 @@ The voices are ElevenLabs' stock voices, made by `tools/make_sounds.py`. No real
 - **Magicules**: the three new biomes are thick with them (Aura Hollows most of all).
 - The demons are in Tensura's `daemons` and `monster` groups, and the bosses in its groups that refuse fear, charm, mind control and possession.
 
-## The seven castles (1.12.0)
+## The seven castles (1.12.0, no two alike since 1.13.0)
 
-Each of the seven Primordials has a castle of its own somewhere in the Nether, built of its colour's stone, and waits in its throne hall. ![the seven castles and a throne hall](release/castles.png)
+Each of the seven Primordials has castles of its own in the Nether, built of its colour's stone, and waits in the throne hall. ![twelve castles, a yard and a throne hall](release/castles.png)
 
 | Castle | Built of | Its courtyard |
 | --- | --- | --- |
 | Violet | the mod's dark abyss brick and amethyst | a garden of aura crystals |
-| Verdant | deepslate gone green with moss | an overgrown garden under two great fungi |
+| Verdant | deepslate gone green with moss | an overgrown garden under great fungi |
 | Azure | dark sea-stone and ice | a floor of ice, pillars of spirit crystal |
-| Amber | red sandstone and honeycomb | two pools of lava |
+| Amber | red sandstone and honeycomb | pools of lava |
 | Pearl | white quartz | a colonnade of white pillars |
-| Onyx | obsidian and black slate | braziers of soul fire |
-| Crimson | blood-red brick | a moat of lava with one bridge |
+| Onyx | obsidian and black slate | braziers of soul fire, columns of basalt |
+| Crimson | blood-red brick | a moat of lava bridged by the path, braziers |
 
-Every castle has the same plan, 45 blocks square:
+**Every castle has:**
 
 - **A curtain wall** two blocks thick with battlements, lamps set into it and a walk along the top, and **a tower at each corner** with a pointed roof. The two towers by the gate are nests (a spawner each); the two behind the keep hold a chest each.
-- **A gatehouse** in the middle of the south wall: two turrets and a roofed passage.
-- **The courtyard**, with four demons standing in it.
-- **The keep**: the **throne hall** (two rows of pillars, a carpet, the throne on its dais), where the Primordial stands with two Greater Demons at the door. A ladder in the corner behind the throne goes up to the **treasury**: three treasure chests and one more spawner. On the roof, battlements and a spire.
+- **A gatehouse**: two turrets and a roofed passage, with a lamp-lit path from it to the keep's door.
+- **The courtyard**, kept in its colour's way, with demons standing in it.
+- **The keep**: the **throne hall** (two rows of pillars, a carpet, the throne on its dais), where the Primordial stands with two Greater Demons at the door. A ladder in the corner behind the throne climbs to the rooms above; the highest is the **treasury**, with three treasure chests.
 
-The Primordial of a castle is there from the start and never wanders off; it drops its Primordial Sigil like any other. So there are now two ways to a sigil: a Demon Core at the altar (a random colour), or going to the castle of the colour you want.
+**Each castle rolls for itself (1.13.0):**
 
-To find one: `/locate structure psycho_nether:castle_violet` (or `castle_verdant`, `castle_azure`, `castle_amber`, `castle_pearl`, `castle_onyx`, `castle_crimson`). There is about one of each colour every 900 blocks or so of Nether. A castle hollows out the room it needs, so it can be found sunk into solid rock as well as standing in a cavern. Castles only appear in parts of the Nether nobody has visited yet.
+| What | How it varies |
+| --- | --- |
+| Size | 37, 41, 45 or 49 blocks square |
+| Facing | the gate can be on any of the four sides |
+| Corner towers | 5 or 7 blocks wide, and each of the four its own height |
+| Side towers | some castles have a tower in the middle of the east wall, the west, or both |
+| Gate and keep | in the middle, or set off to one side by up to ten blocks |
+| The keep | 13 to 21 blocks wide, 12 to 19 deep, a hall 7 to 10 high, with one or two storeys over it |
+| The keep's crown | one great spire, a pair of spires, or a turret on each corner |
+| Chapel | about one castle in three: a small chapel in the yard with an altar and an offering chest |
+| Barracks | about one in three: a nest inside and two more demons at its door |
+| Dungeon | half of them: down a ladder in the far corner of the throne hall to cells behind chains, with two nests and a treasure chest |
+| Garrison | 2 to 6 demons in the yard |
+| Ruin | one castle in five is a ruin: its walls crumbling from the top down, two breaches in the curtain wall, towers without roofs. Its master is still at home. |
+
+That comes to several thousand different castles of each colour. What a colour's castle is built of, and how it keeps its yard, stay the same, so a castle's colour can be told from a distance.
+
+The Primordial of a castle is there from the start and never wanders off; it drops its Primordial Sigil like any other. So there are two ways to a sigil: a Demon Core at the altar (a random colour), or going to a castle of the colour you want.
+
+To find one: `/locate structure psycho_nether:castle_violet` (or `castle_verdant`, `castle_azure`, `castle_amber`, `castle_pearl`, `castle_onyx`, `castle_crimson`). There is about one of each colour every 900 blocks or so of Nether. A castle hollows out the room it needs, so it can be found sunk into solid rock as well as standing in a cavern. Castles only appear in parts of the Nether nobody has visited yet. **A castle from 1.12.0 that was found but not yet fully walked round may finish itself with a 1.13.0 castle's other half**: rare, and only in a world where 1.12.0 was used to explore new Nether.
 
 ## The land
 
