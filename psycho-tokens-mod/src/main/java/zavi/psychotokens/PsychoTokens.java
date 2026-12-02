@@ -93,6 +93,13 @@ public class PsychoTokens implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Portals::tick);
         ServerTickEvents.END_SERVER_TICK.register(Summons::tick);
         ServerTickEvents.END_SERVER_TICK.register(DeathNote::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Invasions::tick);
+
+        // Bosses named in the settings grow with the Tensura power of whoever fights them.
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> BossScaling.track(entity));
+        ServerTickEvents.END_SERVER_TICK.register(BossScaling::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(BossScaling::stopAll);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Invasions::stopAll);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(DeathNote::stopAll);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Portals::closeAll);
 
@@ -144,6 +151,10 @@ public class PsychoTokens implements ModInitializer {
                         .then(CommandManager.literal("no").executes(ctx -> Summons.answer(ctx.getSource().getPlayerOrThrow(), false) ? 1 : 0))
                         // The name from before there were two warps; older launchers still use it.
                         .then(giveWarp("givewarp", Warp.Kind.DEATH))
+                        .then(CommandManager.literal("invade").requires(s -> s.hasPermissionLevel(2))
+                                .executes(ctx -> invade(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                                .then(CommandManager.argument("player", EntityArgumentType.player())
+                                        .executes(ctx -> invade(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))))
                         .then(CommandManager.literal("debug").requires(s -> s.hasPermissionLevel(2))
                                 .executes(ctx -> {
                                     ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
@@ -163,6 +174,15 @@ public class PsychoTokens implements ModInitializer {
                                             + Math.round(config.dropChance * 1000) / 10.0 + "%, " + config.shop.size() + " shop offers."), true);
                                     return 1;
                                 }))));
+    }
+
+    private static int invade(net.minecraft.server.command.ServerCommandSource source, ServerPlayerEntity player) {
+        if (!Invasions.start(player)) {
+            source.sendError(Text.literal("The Psychos cannot visit " + player.getName().getString() + " just now (they are already there, or the player is dead or a spectator)."));
+            return 0;
+        }
+        source.sendFeedback(() -> Text.literal("The Psychos are visiting " + player.getName().getString() + "."), true);
+        return 1;
     }
 
     /** Operators watching why kills do or do not drop tokens (/psychotokens debug). */
@@ -222,6 +242,7 @@ public class PsychoTokens implements ModInitializer {
         Config c = config;
         ServerPlayerEntity killer = killerOf(entity, source);
         boolean boss = !isTamed(entity) && (isBoss(entity) || listed(c.bossMobs, entity)), monster = isMonster(entity, c);
+        double chance = dropChance(c, entity.getWorld().getRegistryKey().getValue());
         int tokens = 0;
         String why;
         if (killer == null) {
@@ -233,11 +254,11 @@ public class PsychoTokens implements ModInitializer {
             why = isTamed(entity) ? "it belongs to somebody (tamed)"
                     : "not counted as a monster (" + net.minecraft.registry.Registries.ENTITY_TYPE.getId(entity.getType()) + ", filed under "
                     + entity.getType().getSpawnGroup().getName() + "); add it to alsoDropFrom in the settings to change that";
-        } else if (entity.getRandom().nextDouble() < c.dropChance) {
+        } else if (entity.getRandom().nextDouble() < chance) {
             tokens = 1;
-            why = "killed by " + killer.getGameProfile().getName() + ", chance " + percent(c.dropChance) + "%";
+            why = "killed by " + killer.getGameProfile().getName() + ", chance " + percent(chance) + "%";
         } else {
-            why = "killed by " + killer.getGameProfile().getName() + ", but the " + percent(c.dropChance) + "% chance did not come up";
+            why = "killed by " + killer.getGameProfile().getName() + ", but the " + percent(chance) + "% chance did not come up";
         }
         boolean dropped = tokens > 0 && entity.dropStack(Tokens.create(tokens)) != null;
         if (dropped && c.announceDrops) {
@@ -254,6 +275,16 @@ public class PsychoTokens implements ModInitializer {
             }
         }
         return dropped ? tokens : 0;
+    }
+
+    /** The chance of a token from a monster killed in a dimension: the one set for it (dropChanceIn), else the usual. */
+    public static double dropChance(Config c, net.minecraft.util.Identifier dimension) {
+        for (java.util.Map.Entry<String, Double> e : c.dropChanceIn.entrySet()) {
+            if (e.getKey() != null && e.getValue() != null && e.getKey().trim().equalsIgnoreCase(dimension.toString())) {
+                return e.getValue();
+            }
+        }
+        return c.dropChance;
     }
 
     private static double percent(double chance) {

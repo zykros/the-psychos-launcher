@@ -1,0 +1,11 @@
+{
+  "type": "bosses_of_mass_destruction:lich",
+  "abilities": [
+    "tensura:gravity_flight",
+    "tensura:magic_sense",
+    "tensura:cold_resistance"
+  ],
+  "max_magicule": 40000,
+  "min_magicule": 40000,
+  "spiritualHealth": 2000
+}

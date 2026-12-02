@@ -49,6 +49,14 @@ public class Shot implements ClientModInitializer {
         }
         inWorld++;
         MinecraftServer server = client.getServer();
+        if ("timer".equals(System.getenv("SHOT"))) {
+            timer(client, server);
+            return;
+        }
+        if ("invasion".equals(System.getenv("SHOT"))) {
+            invasion(client, server);
+            return;
+        }
         if ("note".equals(System.getenv("SHOT"))) {
             deathNote(client, server);
             return;
@@ -73,6 +81,50 @@ public class Shot implements ClientModInitializer {
             case 525 -> server.execute(() -> standAt(server, 10, 3.5, -22f));
             case 580 -> picture(client, "portal-close");
             case 590 -> client.scheduleStop();
+            default -> {}
+        }
+    }
+
+    /**
+     * SHOT=timer: nothing is started by hand. With invasionEveryMinutes set very low in
+     * build/clientshot/config/psychotokens.json, the player just stands there, and a picture is
+     * taken every two seconds to catch the invasion that should come by itself.
+     */
+    private void timer(MinecraftClient client, MinecraftServer server) {
+        if (inWorld == 20) {
+            server.execute(() -> setUp(server));
+        } else if (inWorld == 50) {
+            server.execute(() -> server.getPlayerManager().getPlayerList().get(0).teleport(
+                    server.getOverworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 12.5, 180f, 8f));
+        } else if (inWorld == 60) {
+            client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+        } else if (inWorld >= 80 && inWorld <= 880 && inWorld % 40 == 0) {
+            boolean visiting = zavi.psychotokens.Invasions.isVisiting(server.getPlayerManager().getPlayerList().get(0));
+            System.out.println("[timer] tick " + inWorld + " visiting=" + visiting);
+            picture(client, String.format("timer-%03d%s", inWorld, visiting ? "-visit" : ""));
+        } else if (inWorld == 900) {
+            client.scheduleStop();
+        }
+    }
+
+    /** SHOT=invasion: the Psychos come to visit. Pictures from behind the player as they come, wander, go home and leave tokens. */
+    private void invasion(MinecraftClient client, MinecraftServer server) {
+        final int came = 80;
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 50 -> server.execute(() -> {
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                player.teleport(server.getOverworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 12.5, 180f, 8f);
+            });
+            case 70 -> client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            case came -> server.execute(() -> zavi.psychotokens.Invasions.start(server.getPlayerManager().getPlayerList().get(0), 160, 10, 4));
+            case came + 12 -> picture(client, "visit-1-the-head");
+            case came + 40 -> picture(client, "visit-2-hopping-out");
+            case came + 100 -> picture(client, "visit-3-wandering");
+            case came + 150 -> picture(client, "visit-4-wandering");
+            case came + 195 -> picture(client, "visit-5-going-home");
+            case came + 290 -> picture(client, "visit-6-tokens-left");
+            case came + 300 -> client.scheduleStop();
             default -> {}
         }
     }

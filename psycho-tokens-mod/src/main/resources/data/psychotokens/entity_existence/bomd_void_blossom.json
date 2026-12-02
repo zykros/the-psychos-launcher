@@ -1,0 +1,11 @@
+{
+  "type": "bosses_of_mass_destruction:void_blossom",
+  "abilities": [
+    "tensura:self_regeneration",
+    "tensura:poison_resistance",
+    "tensura:paralysis_resistance"
+  ],
+  "max_magicule": 50000,
+  "min_magicule": 50000,
+  "spiritualHealth": 2000
+}

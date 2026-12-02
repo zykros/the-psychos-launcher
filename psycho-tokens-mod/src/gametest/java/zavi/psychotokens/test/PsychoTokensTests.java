@@ -275,6 +275,72 @@ public class PsychoTokensTests implements FabricGameTest {
         ctx.complete();
     }
 
+    // Bosses grow with the Tensura power of the players fighting them. Tensura cannot be run here, so
+    // it is asked through a stand-in with the same names; the numbers are passed in, never set on the
+    // settings the other tests share.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void bossesGrowWithTensuraPower(TestContext ctx) {
+        named(() -> {
+            ServerPlayerEntity p = FakePlayer.get(ctx.getWorld());
+            String fake = FakeTensuraStorages.class.getName();
+            check(zavi.psychotokens.Tensura.ep(p) == 0, "without Tensura on the server, everybody's EP is 0");
+            check(zavi.psychotokens.Tensura.ep("no.such.Mod", p) == 0, "a missing mod means 0");
+            var zombie = ctx.spawnMob(EntityType.ZOMBIE, 2, 2, 2);
+            check(zavi.psychotokens.Tensura.ep(fake, zombie) == 0, "somebody Tensura knows nothing of has 0");
+            FakeTensuraStorages.EP.put(zombie.getUuid(), 123456.0);
+            check(zavi.psychotokens.Tensura.ep(fake, zombie) == 123456.0, "the EP Tensura gives should be read: " + zavi.psychotokens.Tensura.ep(fake, zombie));
+            FakeTensuraStorages.EP.remove(zombie.getUuid());
+
+            var none = zavi.psychotokens.BossScaling.factorsFor(10000, 10000, 0.5, 0.25, 8);
+            check(none.health() == 1 && none.damage() == 1, "at the starting EP a boss is its ordinary self");
+            check(zavi.psychotokens.BossScaling.factorsFor(0, 10000, 0.5, 0.25, 8).health() == 1, "and under it, or with no Tensura");
+            var twice = zavi.psychotokens.BossScaling.factorsFor(40000, 10000, 0.5, 0.25, 8);
+            check(Math.abs(twice.health() - 2.0) < 1e-9 && Math.abs(twice.damage() - 1.5) < 1e-9, "two doublings: twice the health, half as much damage again, not " + twice);
+            var capped = zavi.psychotokens.BossScaling.factorsFor(1e15, 10000, 0.5, 0.25, 8);
+            check(capped.health() == 8 && capped.damage() == 8, "never past the most allowed: " + capped);
+
+            // A grown boss has more health, keeps the share it had left, and hits harder.
+            float ordinary = zombie.getMaxHealth();
+            zombie.setHealth(ordinary / 2);
+            zavi.psychotokens.BossScaling.apply(zombie, 3, 2);
+            check(Math.abs(zombie.getMaxHealth() - ordinary * 3) < 0.01 && Math.abs(zombie.getHealth() - ordinary * 1.5f) < 0.01,
+                    "three times the health, still half full: " + zombie.getHealth() + "/" + zombie.getMaxHealth());
+            var cow = ctx.spawnMob(EntityType.COW, 4, 2, 4);
+            float had = cow.getHealth();
+            cow.damage(ctx.getWorld().getDamageSources().mobAttack(zombie), 2f);
+            check(Math.abs((had - cow.getHealth()) - 4f) < 0.01, "a hit of 2 from a boss grown to twice the damage should do 4, not " + (had - cow.getHealth()));
+            var other = ctx.spawnMob(EntityType.COW, 4, 2, 2);
+            other.damage(ctx.getWorld().getDamageSources().mobAttack(cow), 2f);
+            check(Math.abs((other.getMaxHealth() - other.getHealth()) - 2f) < 0.01, "anything else hits as it always did");
+
+            // Growing again swaps the old boost for the new one rather than stacking them, and going
+            // back to normal takes it all away.
+            zavi.psychotokens.BossScaling.apply(zombie, 4, 2);
+            check(Math.abs(zombie.getMaxHealth() - ordinary * 4) < 0.01 && Math.abs(zombie.getHealth() - ordinary * 2f) < 0.01, "four times, not three times four: " + zombie.getMaxHealth());
+            zavi.psychotokens.BossScaling.apply(zombie, 1, 1);
+            check(Math.abs(zombie.getMaxHealth() - ordinary) < 0.01 && Math.abs(zombie.getHealth() - ordinary / 2) < 0.01, "back to its ordinary self: " + zombie.getHealth() + "/" + zombie.getMaxHealth());
+            var third = ctx.spawnMob(EntityType.COW, 2, 2, 4);
+            third.damage(ctx.getWorld().getDamageSources().mobAttack(zombie), 2f);
+            check(Math.abs((third.getMaxHealth() - third.getHealth()) - 2f) < 0.01, "and hitting as it always did");
+
+            // Second by second: it grows for the strongest player near, never shrinks while anybody is
+            // still there, and is itself again once everybody has been gone for half a minute.
+            var two = new zavi.psychotokens.BossScaling.Factors(2, 1.5);
+            check(zavi.psychotokens.BossScaling.seeForTest(zombie, true, two) && Math.abs(zombie.getMaxHealth() - ordinary * 2) < 0.01, "a strong player comes near: it grows");
+            check(!zavi.psychotokens.BossScaling.seeForTest(zombie, true, two), "and is not told to grow again every second");
+            check(!zavi.psychotokens.BossScaling.seeForTest(zombie, true, new zavi.psychotokens.BossScaling.Factors(1, 1)) && Math.abs(zombie.getMaxHealth() - ordinary * 2) < 0.01,
+                    "a weaker player left alone with it does not make it shrink mid-fight");
+            for (int second = 1; second < 30; second++) {
+                zavi.psychotokens.BossScaling.seeForTest(zombie, false, two);
+            }
+            check(Math.abs(zombie.getMaxHealth() - ordinary * 2) < 0.01, "29 seconds alone: still grown");
+            zavi.psychotokens.BossScaling.seeForTest(zombie, false, two);
+            check(Math.abs(zombie.getMaxHealth() - ordinary) < 0.01 && zavi.psychotokens.BossScaling.healthFactor(zombie) == 1, "half a minute alone: its ordinary self again");
+            zombie.discard();
+        });
+        ctx.complete();
+    }
+
     private static final Warp.Kind DEATH = Warp.Kind.DEATH, HOME = Warp.Kind.HOME;
 
     @GameTest(templateName = EMPTY_STRUCTURE)
@@ -327,12 +393,16 @@ public class PsychoTokensTests implements FabricGameTest {
         check(json.has("alsoDropFrom") && json.getAsJsonArray("alsoDropFrom").size() == 4 && json.getAsJsonArray("alsoDropFrom").get(0).getAsString().equals("tensura")
                         && written.contains("\"iceandfire:sea_serpent\"") && written.contains("\"iceandfire:deathworm\"") && written.contains("\"iceandfire:cockatrice\""),
                 "alsoDropFrom should be written in, naming Tensura and Ice and Fire's animal-filed monsters: " + written);
-        check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").size() == 5 && written.contains("\"iceandfire:hydra\"") && written.contains("\"iceandfire:gorgon\"") && written.contains("\"iceandfire:fire_dragon\"")
+        check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").size() == 9 && written.contains("\"bosses_of_mass_destruction:lich\"") && written.contains("\"bosses_of_mass_destruction:void_blossom\"") && written.contains("\"iceandfire:hydra\"") && written.contains("\"iceandfire:gorgon\"") && written.contains("\"iceandfire:fire_dragon\"")
                         && written.contains("\"iceandfire:ice_dragon\"") && written.contains("\"iceandfire:lightning_dragon\""),
-                "bossMobs should be written in, naming Ice and Fire's dragons, hydra and gorgon: " + written);
+                "bossMobs should be written in, naming Ice and Fire's dragons, hydra and gorgon and the four Bosses of Mass Destruction: " + written);
+        check(json.getAsJsonArray("scaledBosses").size() == 2 && json.getAsJsonArray("scaledBosses").get(1).getAsString().equals("minecraft:wither") && json.getAsJsonObject("dropChanceIn").get("minecraft:the_nether").getAsDouble() == 0.04 && json.getAsJsonArray("scaledBosses").get(0).getAsString().equals("bosses_of_mass_destruction")
+                        && json.get("bossScalingStartEP").getAsDouble() == 10000 && json.get("bossScalingHealth").getAsDouble() == 0.5
+                        && json.get("bossScalingDamage").getAsDouble() == 0.25 && json.get("bossScalingMost").getAsDouble() == 8,
+                "the boss scaling settings should be written in: " + written);
         // (That file is from 1.5: it also gains the Psycho Death Note, at the end of the shop.)
         check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 5
-                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 8
+                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 10
                         && json.getAsJsonArray("shop").get(4).getAsJsonObject().get("item").getAsString().equals(zavi.psychotokens.DeathNote.SHOP_ID),
                 "the host's own values must be kept: " + written);
 
@@ -343,15 +413,34 @@ public class PsychoTokensTests implements FabricGameTest {
         check(relisted != null, "a version 5 file should gain the Ice and Fire entries");
         var again = com.google.gson.JsonParser.parseString(relisted).getAsJsonObject();
         check(again.getAsJsonArray("alsoDropFrom").size() == 4 && again.getAsJsonArray("alsoDropFrom").get(1).getAsString().equals("IceAndFire:Deathworm")
-                        && again.getAsJsonArray("bossMobs").size() == 6 && again.getAsJsonArray("bossMobs").get(0).getAsString().equals("tensura:orc_disaster")
-                        && again.get("configVersion").getAsInt() == 8,
+                        && again.getAsJsonArray("bossMobs").size() == 10 && again.getAsJsonArray("bossMobs").get(0).getAsString().equals("tensura:orc_disaster")
+                        && again.get("configVersion").getAsInt() == 10,
                 "the host's entries stay and nothing is doubled: " + relisted);
         // A 1.6.0 file (version 6) whose host took a dragon off the list: hydra and gorgon are added, the dragon is not put back.
         String sixth = file.replace("\"configVersion\": 5,", "\"configVersion\": 6, \"alsoDropFrom\": [\"tensura\"], \"bossMobs\": [\"iceandfire:ice_dragon\"],");
         var seventh = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(sixth)).getAsJsonObject();
-        check(seventh.getAsJsonArray("bossMobs").size() == 3 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 8
+        check(seventh.getAsJsonArray("bossMobs").size() == 7 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 10
                         && seventh.getAsJsonArray("shop").size() == 5,
-                "a 1.6.0 file should gain only the hydra and gorgon: " + seventh);
+                "a 1.6.0 file should gain only the hydra, the gorgon and the four Bosses of Mass Destruction: " + seventh);
+        // The owner's file today (version 8, mod 1.8.0): the four bosses are added, the shop is not touched.
+        String eighth = written.replace("\"configVersion\": 10", "\"configVersion\": 8").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace("\"bosses_of_mass_destruction:lich\",", "");
+        var ninth = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(eighth)).getAsJsonObject();
+        check(ninth.getAsJsonArray("bossMobs").size() == 9 && ninth.getAsJsonArray("shop").size() == 5 && ninth.get("configVersion").getAsInt() == 10,
+                "a 1.8.0 file should gain the Bosses of Mass Destruction it lacks and nothing else: " + ninth);
+        // The owner's file after 1.9.0 (version 9), with a boss taken off the list since: the wither joins
+        // the bosses that grow, the boss taken off is not put back.
+        String nine = written.replace("\"configVersion\": 10", "\"configVersion\": 9").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace(",\n    \"minecraft:wither\"", "");
+        check(!nine.contains("minecraft:wither"), "the test's own file should have no wither in it: " + nine);
+        var tenth = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(nine)).getAsJsonObject();
+        check(tenth.getAsJsonArray("bossMobs").size() == 8 && tenth.getAsJsonArray("scaledBosses").size() == 2 && tenth.get("configVersion").getAsInt() == 10,
+                "a 1.9.0 file should gain only the wither among the bosses that grow: " + tenth);
+        // A different chance where the settings name the dimension, the usual one everywhere else.
+        Config where = new Config();
+        where.dropChance = 0.02;
+        check(PsychoTokens.dropChance(where, net.minecraft.util.Identifier.of("minecraft", "the_nether")) == 0.04, "the Nether starts at twice the usual chance");
+        check(PsychoTokens.dropChance(where, net.minecraft.util.Identifier.of("minecraft", "overworld")) == 0.02, "the overworld keeps the usual chance");
+        where.dropChanceIn.put(" Minecraft:The_End ", 0.5);
+        check(PsychoTokens.dropChance(where, net.minecraft.util.Identifier.of("minecraft", "the_end")) == 0.5, "a dimension is found however it is typed");
         String trimmed = relisted.replace("\"iceandfire:fire_dragon\",", "");
         check(Config.rewrittenForTest(trimmed) == null, "an entry the host removes afterwards is not put back");
         check(Config.rewrittenForTest(written) == null, "a file that has every setting is left alone");
@@ -756,12 +845,32 @@ public class PsychoTokensTests implements FabricGameTest {
                 net.minecraft.text.RawFilteredPair.of("L"), "Kira", 0, java.util.List.of(), true));
         check(zavi.psychotokens.DeathNote.isNote(signed) && "L".equals(zavi.psychotokens.DeathNote.written(signed)), "a note that was signed instead still counts, by its title");
 
+        // Who it falls on: the writer, unless the roll comes up (one in ten) and the name is an online player's.
+        var online = java.util.List.of(p, bystander);
+        check(zavi.psychotokens.DeathNote.victim(p, "L", online, 0.5, 0.1) == p, "nine times in ten it falls on the writer");
+        check(zavi.psychotokens.DeathNote.victim(p, " l ", online, 0.05, 0.1) == bystander, "one time in ten it falls on the player named, however the name is typed");
+        check(zavi.psychotokens.DeathNote.victim(p, "Nobody", online, 0.05, 0.1) == p, "a name that is no online player's falls on the writer even then");
+        check(zavi.psychotokens.DeathNote.victim(p, "Kira", online, 0.05, 0.1) == p, "writing your own name gets you, as ever");
+        check(zavi.psychotokens.DeathNote.victim(p, "L", online, 0.0, 0.0) == p, "with the chance set to nothing it never works");
+        check(zavi.psychotokens.DeathNote.victim(p, "L", java.util.List.of(p), 0.05, 0.1) == p, "a named player who is not online is safe");
+        // When it works, it is the named player it happens to, and they know who wrote it.
+        zavi.psychotokens.DeathNote.start(bystander, p, "L");
+        check(zavi.psychotokens.DeathNote.isHappeningTo(bystander) && !zavi.psychotokens.DeathNote.isHappeningTo(p) && zavi.psychotokens.DeathNote.writerFor(bystander) == p,
+                "when it works it happens to the player named");
+        check(zavi.psychotokens.DeathNote.victim(p, "L", online, 0.05, 0.1) == p, "someone it is already happening to cannot be named again meanwhile");
+        zavi.psychotokens.DeathNote.stopAll(world.getServer());
+        Config noLuck = new Config(); // the rest of this test is the usual way: no chance of it working
+        noLuck.deathNoteKillChance = 0;
+        Config beforeNote = PsychoTokens.config();
+        PsychoTokens.setConfig(noLuck);
+
         // Writing a name springs it on the writer, and the note is gone.
         p.getInventory().clear();
         p.getInventory().offerOrDrop(noteWith("L"));
         check(zavi.psychotokens.DeathNote.check(p) && zavi.psychotokens.DeathNote.isHappeningTo(p), "writing a name should spring the note");
         check(count(p, Items.WRITABLE_BOOK) == 0, "the note is used up");
         check(!zavi.psychotokens.DeathNote.isHappeningTo(bystander), "it happens to the writer, not to anyone else");
+        var noteEntities = new java.util.HashSet<net.minecraft.entity.Entity>(); // (other tests' Psychos may be near: count only this one's)
 
         ctx.waitAndRun(10, () -> named(() -> {
             // Pinned: carried off the spot, they are put back.
@@ -774,6 +883,7 @@ public class PsychoTokensTests implements FabricGameTest {
         ctx.waitAndRun(zavi.psychotokens.DeathNote.SWARM_TICKS, () -> named(() -> {
             check(zavi.psychotokens.DeathNote.babiesAround(p) == zavi.psychotokens.DeathNote.BABIES, "all the little ones should be there: " + zavi.psychotokens.DeathNote.babiesAround(p));
             check(zavi.psychotokens.DeathNote.giantOver(p) == null, "the big one has not come yet");
+            noteEntities.addAll(zavi.psychotokens.DeathNote.entitiesOf(p));
             var near = world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity.class, new Box(here).expand(2.2), e -> true);
             check(near.size() >= zavi.psychotokens.DeathNote.BABIES, "they should have closed in around the writer: " + near.size() + " within reach");
         }));
@@ -785,6 +895,7 @@ public class PsychoTokensTests implements FabricGameTest {
             var model = stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);
             check(model != null && model.value() == zavi.psychotokens.Portals.OPEN_MOUTH_MODEL, "with its mouth open");
             check(!zavi.psychotokens.DeathNote.ate(p), "not eaten yet");
+            noteEntities.addAll(zavi.psychotokens.DeathNote.entitiesOf(p));
         }));
         ctx.waitAndRun(zavi.psychotokens.DeathNote.EATEN + 5, () -> named(() -> {
             // (A simulated player cannot die, so the moment itself is what is checked.)
@@ -795,10 +906,110 @@ public class PsychoTokensTests implements FabricGameTest {
         }));
         ctx.waitAndRun(zavi.psychotokens.DeathNote.OVER + 8, () -> named(() -> {
             check(!zavi.psychotokens.DeathNote.isHappeningTo(p), "it should be over");
-            var left = world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity.class, new Box(here).expand(14), e -> true);
-            check(left.isEmpty(), "nothing should be left behind: " + left.size());
+            long left = noteEntities.stream().filter(e -> !e.isRemoved()).count();
+            check(noteEntities.size() == zavi.psychotokens.DeathNote.BABIES + 1 && left == 0, "nothing should be left behind: " + left + " of " + noteEntities.size());
             check(!p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS), "and the writer is let go");
+            PsychoTokens.setConfig(beforeNote);
             p.getInventory().clear();
+            ctx.complete();
+        }));
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    public void thePsychosVisitAndGoHomeAgain(TestContext ctx) {
+        named(() -> {
+        var world = ctx.getWorld();
+        var Visits = new Object() { // (only to keep the lines below short)
+            int out(ServerPlayerEntity who) { return zavi.psychotokens.Invasions.minisOut(who); }
+        };
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000a7"), "Host"));
+        zavi.psychotokens.Invasions.stopAll(world.getServer());
+        // On the world's own flat ground (the bottom of the test's area), so the little ones have ground wherever they wander.
+        BlockPos here = ctx.getAbsolutePos(new BlockPos(4, 0, 4));
+        check(world.getBlockState(here).isAir() && !world.getBlockState(here.down()).isAir(), "the test should stand on the world's ground");
+        p.getInventory().clear();
+        p.clearStatusEffects();
+        p.setHealth(p.getMaxHealth());
+        p.teleport(world, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        // How often: never when the gap is 0, otherwise between half and one and a half times it.
+        var random = world.getRandom();
+        check(zavi.psychotokens.Invasions.nextDelay(0, random) == -1, "a gap of 0 means never");
+        for (int i = 0; i < 50; i++) {
+            int ticks = zavi.psychotokens.Invasions.nextDelay(30, random);
+            check(ticks >= 30 * 1200 / 2 && ticks <= 30 * 1200 * 3 / 2, "a 30 minute gap should come out at 15 to 45 minutes, got " + ticks / 1200.0);
+        }
+
+        final int stay = 120; // six seconds out and about (a real visit picks 3 to 10 at random)
+        check(zavi.psychotokens.Invasions.SHORTEST == 60 && zavi.psychotokens.Invasions.LONGEST == 200, "visits last 3 to 10 seconds");
+        // (Six little ones and three tokens are asked for outright: other tests change the shared settings while this runs.)
+        check(zavi.psychotokens.Invasions.start(p, stay, 6, 3) && zavi.psychotokens.Invasions.isVisiting(p), "a visit should start");
+        check(!zavi.psychotokens.Invasions.start(p), "one visit at a time");
+        int allOut = zavi.psychotokens.Invasions.FIRST_OUT + 6 * zavi.psychotokens.Invasions.EVERY;
+        int goHome = zavi.psychotokens.Invasions.FIRST_OUT + stay;
+        java.util.List<net.minecraft.util.math.Vec3d> earlier = new ArrayList<>();
+        var mine = new java.util.HashSet<net.minecraft.entity.Entity>(); // (other tests' Psychos may be near: count only this visit's)
+        net.minecraft.util.math.Vec3d[] door = new net.minecraft.util.math.Vec3d[1];
+
+        ctx.waitAndRun(zavi.psychotokens.Invasions.MOUTH_OPENS + 2, () -> named(() -> {
+            var head = zavi.psychotokens.Invasions.headFor(p);
+            check(head != null && !head.isRemoved(), "the big head should have appeared");
+            double away = Math.sqrt(head.squaredDistanceTo(p));
+            check(away > 3 && away < 10, "a few blocks from the player, not on top of them: " + away);
+            var model = ((net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) head).getStackReference(0).get().get(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);
+            check(model != null && model.value() == zavi.psychotokens.Portals.OPEN_MOUTH_MODEL, "with its mouth open");
+            check(Visits.out(p) == 0, "nobody is out yet");
+            door[0] = head.getPos();
+            for (ItemEntity old : world.getEntitiesByClass(ItemEntity.class, new Box(BlockPos.ofFloored(door[0])).expand(3), e -> Tokens.isToken(e.getStack()))) {
+                old.discard(); // (so the tokens counted at the end are this visit's)
+            }
+        }));
+        ctx.waitAndRun(allOut + 8, () -> named(() -> {
+            check(Visits.out(p) == 6, "all the little ones should be out: " + Visits.out(p));
+            earlier.addAll(zavi.psychotokens.Invasions.miniPositions(p));
+            mine.addAll(zavi.psychotokens.Invasions.entitiesOf(p));
+        }));
+        ctx.waitAndRun(allOut + 70, () -> named(() -> {
+            var now = zavi.psychotokens.Invasions.miniPositions(p);
+            check(now.size() == 6, "still all there");
+            int moved = 0, near = 0;
+            for (int i = 0; i < 6; i++) {
+                moved += now.get(i).distanceTo(earlier.get(i)) > 0.5 ? 1 : 0;
+                near += now.get(i).distanceTo(p.getPos()) < 8 ? 1 : 0;
+                check(now.get(i).y >= here.getY() - 0.01 && now.get(i).y <= here.getY() + 3, "they keep to the ground (or what other tests built on it): " + now.get(i));
+            }
+            check(moved >= 4, "they should be wandering about, " + moved + " of 6 moved");
+            check(near == 6, "around the player: " + near + " of 6 within reach");
+            // Harmless: the player is where they were, unhurt, with nothing done to them.
+            check(p.getBlockPos().equals(here) && p.getHealth() == p.getMaxHealth() && p.getStatusEffects().isEmpty(), "the player must be left alone");
+        }));
+        ctx.waitAndRun(goHome + 110, () -> named(() -> {
+            check(!zavi.psychotokens.Invasions.isVisiting(p), "they should have gone home and the head closed");
+            long left = mine.stream().filter(e -> !e.isRemoved()).count();
+            check(mine.size() == 7 && left == 0, "nothing should be left behind: " + left + " of " + mine.size());
+            // Where the head stood: the tokens they left, as many as the settings say.
+            int tokens = 0;
+            for (ItemEntity e : world.getEntitiesByClass(ItemEntity.class, new Box(BlockPos.ofFloored(door[0])).expand(3), e -> Tokens.isToken(e.getStack()))) {
+                tokens += e.getStack().getCount();
+                e.discard();
+            }
+            check(tokens == 3, "they should leave their 3 tokens here, left " + tokens);
+            // A player who walks off mid-visit: they hurry home, it ends early, and nothing is left for nobody.
+            check(zavi.psychotokens.Invasions.start(p, 200, 6, 3), "another visit can start afterwards");
+        }));
+        ctx.waitAndRun(goHome + 110 + allOut + 10, () -> named(() -> {
+            check(Visits.out(p) == 6, "out again: " + Visits.out(p) + ", visiting " + zavi.psychotokens.Invasions.isVisiting(p) + ", head " + zavi.psychotokens.Invasions.headFor(p));
+            mine.clear();
+            mine.addAll(zavi.psychotokens.Invasions.entitiesOf(p));
+            door[0] = zavi.psychotokens.Invasions.headFor(p).getPos();
+            p.teleport(world, here.getX() + 60.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        }));
+        ctx.waitAndRun(goHome + 110 + allOut + 10 + 110, () -> named(() -> {
+            check(!zavi.psychotokens.Invasions.isVisiting(p), "with the player gone they should go home early");
+            long left = mine.stream().filter(e -> !e.isRemoved()).count();
+            check(left == 0, "and leave nothing behind: " + left);
+            var tokens = world.getEntitiesByClass(ItemEntity.class, new Box(BlockPos.ofFloored(door[0])).expand(3), e -> Tokens.isToken(e.getStack()));
+            check(tokens.isEmpty(), "no tokens are left for a player who walked off");
             ctx.complete();
         }));
         });

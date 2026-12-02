@@ -43,7 +43,13 @@ public class Config {
     private static final List<String> ALSO_DROP_FROM = join(List.of("tensura"), ICE_FIRE_MONSTERS);
     /** More Ice and Fire bosses, added in 1.6.1 at the owner's request. */
     static final List<String> ICE_FIRE_MORE_BOSSES = List.of("iceandfire:hydra", "iceandfire:gorgon");
-    private static final List<String> BOSS_MOBS = join(ICE_FIRE_BOSSES, ICE_FIRE_MORE_BOSSES);
+    /**
+     * The four bosses of Bosses of Mass Destruction, added in 1.9.0 at the
+     * owner's request (ids read from BOMD 1.10.2 for 1.21.1).
+     */
+    static final List<String> BOMD_BOSSES = List.of("bosses_of_mass_destruction:lich", "bosses_of_mass_destruction:obsidilith",
+            "bosses_of_mass_destruction:gauntlet", "bosses_of_mass_destruction:void_blossom");
+    private static final List<String> BOSS_MOBS = join(join(ICE_FIRE_BOSSES, ICE_FIRE_MORE_BOSSES), BOMD_BOSSES);
 
     private static List<String> join(List<String> a, List<String> b) {
         List<String> out = new ArrayList<>(a);
@@ -53,6 +59,11 @@ public class Config {
 
     /** Chance (0 to 1) that a hostile mob killed by a player drops a token. */
     public double dropChance = 0.02;
+    /**
+     * A different chance in particular dimensions, by id. The Nether
+     * starts at twice the usual, to make it worth the trip.
+     */
+    public java.util.Map<String, Double> dropChanceIn = new java.util.LinkedHashMap<>(java.util.Map.of("minecraft:the_nether", 0.04));
     /** Tokens dropped for certain by a boss (wither, ender dragon, warden, elder guardian). */
     public int bossTokens = 5;
     /**
@@ -64,6 +75,39 @@ public class Config {
     public List<String> alsoDropFrom = new ArrayList<>(ALSO_DROP_FROM);
     /** Extra bosses, by kind ("tensura:orc_disaster"): each always drops bossTokens, like the wither. */
     public List<String> bossMobs = new ArrayList<>(BOSS_MOBS);
+    /**
+     * Bosses that grow with the Tensura power (EP) of the players fighting
+     * them: a whole mod ("bosses_of_mass_destruction") or one kind. Empty
+     * for none. Does nothing on a server without Tensura.
+     */
+    public List<String> scaledBosses = new ArrayList<>(List.of("bosses_of_mass_destruction", "minecraft:wither"));
+    /** A player at or under this EP meets those bosses as they ordinarily are. */
+    public double bossScalingStartEP = 10000;
+    /** For every doubling of EP past that, the boss gains this share of its health (0.5 is half as much again)... */
+    public double bossScalingHealth = 0.5;
+    /** ...and hits this share harder. */
+    public double bossScalingDamage = 0.25;
+    /** The most times its ordinary health or damage a boss can reach. */
+    public double bossScalingMost = 8;
+    /**
+     * Chance (0 to 1) that a Psycho Death Note really works: that the
+     * player whose name was written is the one eaten, instead of the
+     * writer. Only when that name is a player who is online. 0 for never.
+     */
+    public double deathNoteKillChance = 0.1;
+    /**
+     * Psycho invasions: about how many minutes pass, for each player,
+     * between visits from the little Psychos (a big head opens near them,
+     * the little ones hop out, wander about for 3 to 10 seconds and hop
+     * back in, leaving a few tokens; harmless).
+     * Each gap is anything from half to one and a half times this. 0 for never.
+     */
+    public double invasionEveryMinutes = 30;
+    /** How many little Psychos come on a visit (1 to 24). */
+    public int invasionMinis = 10;
+    /** Tokens the Psychos leave behind when a visit ends: a random number from the first to the second. Both 0 for none. */
+    public int invasionTokensMin = 1;
+    public int invasionTokensMax = 5;
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
     /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */
@@ -88,7 +132,7 @@ public class Config {
         c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
         c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
         c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
-        c.configVersion = 8;
+        c.configVersion = 10;
         return c;
     }
 
@@ -102,11 +146,12 @@ public class Config {
      * dragons to bossMobs and its other hostile creatures the game files
      * as animals to alsoDropFrom. Version 7 (1.6.1) adds its hydra and
      * gorgon to bossMobs. Version 8 (1.7.0) puts the Psycho Death Note on
-     * sale for 3, at the end of the shop. What the host listed stays. Returns whether
-     * anything changed.
+     * sale for 3, at the end of the shop. Version 9 (1.9.0) adds the four
+     * bosses of Bosses of Mass Destruction to bossMobs. Version 10 (1.10.0)
+     * adds the wither to scaledBosses. What the host listed stays. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 8) {
+        if (c.configVersion >= 10) {
             return false;
         }
         if (c.configVersion < 5) {
@@ -125,8 +170,17 @@ public class Config {
         if (c.configVersion < 7) {
             addMissing(c.bossMobs, ICE_FIRE_MORE_BOSSES);
         }
-        noteOnSale(c);
-        c.configVersion = 8;
+        if (c.configVersion < 8) {
+            noteOnSale(c);
+        }
+        if (c.configVersion < 9) {
+            addMissing(c.bossMobs, BOMD_BOSSES);
+        }
+        if (c.scaledBosses == null) {
+            c.scaledBosses = new ArrayList<>(List.of("bosses_of_mass_destruction"));
+        }
+        addMissing(c.scaledBosses, List.of("minecraft:wither"));
+        c.configVersion = 10;
         return true;
     }
 
@@ -194,12 +248,28 @@ public class Config {
         }
         c.dropChance = Math.max(0, Math.min(1, c.dropChance));
         c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
+        c.deathNoteKillChance = Math.max(0, Math.min(1, c.deathNoteKillChance));
+        c.invasionEveryMinutes = Math.max(0, Math.min(100000, c.invasionEveryMinutes));
+        c.invasionMinis = Math.max(1, Math.min(24, c.invasionMinis));
+        c.invasionTokensMin = Math.max(0, Math.min(64, c.invasionTokensMin));
+        c.invasionTokensMax = Math.max(c.invasionTokensMin, Math.min(64, c.invasionTokensMax));
         if (c.alsoDropFrom == null) {
             c.alsoDropFrom = new ArrayList<>();
         }
         if (c.bossMobs == null) {
             c.bossMobs = new ArrayList<>();
         }
+        if (c.scaledBosses == null) {
+            c.scaledBosses = new ArrayList<>();
+        }
+        if (c.dropChanceIn == null) {
+            c.dropChanceIn = new java.util.LinkedHashMap<>();
+        }
+        c.dropChanceIn.replaceAll((dimension, chance) -> chance == null ? c.dropChance : Math.max(0, Math.min(1, chance)));
+        c.bossScalingStartEP = Math.max(1, c.bossScalingStartEP);
+        c.bossScalingHealth = Math.max(0, Math.min(100, c.bossScalingHealth));
+        c.bossScalingDamage = Math.max(0, Math.min(100, c.bossScalingDamage));
+        c.bossScalingMost = Math.max(1, Math.min(1000, c.bossScalingMost));
         c.deathPointsKept = Math.max(1, Math.min(Deaths.MOST, c.deathPointsKept));
         if (c.shopTitle == null || c.shopTitle.isBlank()) {
             c.shopTitle = "Psycho Shop";

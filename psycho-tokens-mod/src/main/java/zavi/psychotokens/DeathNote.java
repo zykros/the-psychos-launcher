@@ -37,7 +37,8 @@ import java.util.List;
  * The Psycho Death Note: a joke on whoever buys it. It is a real book that
  * opens to be written in, and its description promises what the one in the
  * story does: write a name and that person dies. What happens instead, the
- * moment anything is written in it, happens to the writer. A swarm of tiny
+ * moment anything is written in it, happens to the writer (except, one
+ * time in ten, when the name is a player who is online: then it works). A swarm of tiny
  * Psychos closes in and pins them to the spot, then a giant one swoops
  * down, opens its mouth and eats them.
  *
@@ -68,14 +69,17 @@ public final class DeathNote {
         final Vec3d anchor;
         final float yaw;
         final String name;
+        /** Who wrote the name. The same as the player, unless the note really worked on somebody else. */
+        final ServerPlayerEntity writer;
         final List<Entity> babies = new ArrayList<>();
         Entity giant;
         int giantModel;
         int tick;
         boolean eaten;
 
-        Scene(ServerPlayerEntity player, String name) {
+        Scene(ServerPlayerEntity player, ServerPlayerEntity writer, String name) {
             this.player = player;
+            this.writer = writer;
             this.world = player.getServerWorld();
             this.anchor = player.getPos();
             this.yaw = player.getYaw();
@@ -152,7 +156,8 @@ public final class DeathNote {
                 if (name != null) {
                     inv.setStack(i, ItemStack.EMPTY);
                     inv.markDirty();
-                    start(player, name);
+                    List<ServerPlayerEntity> online = player.getServer() == null ? List.of() : player.getServer().getPlayerManager().getPlayerList();
+                    start(victim(player, name, online, player.getRandom().nextDouble(), PsychoTokens.config().deathNoteKillChance), player, name);
                     return true;
                 }
             }
@@ -182,21 +187,68 @@ public final class DeathNote {
         return null;
     }
 
+    /** For the tests: every display entity of the scene around a player. */
+    public static List<Entity> entitiesOf(ServerPlayerEntity player) {
+        List<Entity> out = new ArrayList<>();
+        for (Scene s : scenes) {
+            if (s.player == player) {
+                out.addAll(s.babies);
+                if (s.giant != null) {
+                    out.add(s.giant);
+                }
+            }
+        }
+        return out;
+    }
+
     public static boolean ate(ServerPlayerEntity player) {
         return scenes.stream().anyMatch(s -> s.player == player && s.eaten);
     }
 
-    /** The name is written: it begins. */
-    public static void start(ServerPlayerEntity player, String name) {
+    /**
+     * Who the note falls on. Nearly always the writer: that is the joke.
+     * But now and then (the chance in the settings, one in ten to start
+     * with) it does what it says, if the name written is that of a player
+     * who is online: then it falls on them.
+     */
+    public static ServerPlayerEntity victim(ServerPlayerEntity writer, String name, java.util.Collection<ServerPlayerEntity> online, double roll, double chance) {
+        if (roll < chance) {
+            for (ServerPlayerEntity other : online) {
+                if (other != writer && other.getGameProfile().getName().equalsIgnoreCase(name.trim())
+                        && other.isAlive() && !other.isSpectator() && !isHappeningTo(other)) {
+                    return other;
+                }
+            }
+        }
+        return writer;
+    }
+
+    /** The name is written: it begins, for whoever it falls on. */
+    public static void start(ServerPlayerEntity player, ServerPlayerEntity writer, String name) {
         if (isHappeningTo(player)) {
             return;
         }
         player.stopRiding();
         player.closeHandledScreen();
-        Scene scene = new Scene(player, name);
+        Scene scene = new Scene(player, writer, name);
         scenes.add(scene);
-        player.sendMessage(Text.literal("You wrote \"" + name + "\" in the Death Note.").formatted(Formatting.DARK_RED), false);
+        writer.sendMessage(Text.literal("You wrote \"" + name + "\" in the Death Note.").formatted(Formatting.DARK_RED), false);
         sound(scene, SoundEvents.BLOCK_BELL_RESONATE, 1.0f, 0.6f);
+    }
+
+    /** The usual way: it falls on the writer. */
+    public static void start(ServerPlayerEntity player, String name) {
+        start(player, player, name);
+    }
+
+    /** For the tests: who wrote the name in the note now falling on this player, or null. */
+    public static ServerPlayerEntity writerFor(ServerPlayerEntity player) {
+        for (Scene s : scenes) {
+            if (s.player == player) {
+                return s.writer;
+            }
+        }
+        return null;
     }
 
     public static void tick(MinecraftServer server) {
@@ -250,10 +302,19 @@ public final class DeathNote {
                 s.babies.get(n).setPosition(at.x, at.y, at.z);
             }
         }
+        boolean worked = s.writer != p; // the rare time the note does what it says
         if (t == 20) {
-            p.sendMessage(Text.literal("...but the note belongs to the Psychos.").formatted(Formatting.DARK_RED), false);
-            p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal("You should not have written in it").formatted(Formatting.GRAY)));
-            p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("The Psychos are coming").formatted(Formatting.DARK_RED)));
+            if (worked) {
+                String by = s.writer.getGameProfile().getName();
+                s.writer.sendMessage(Text.literal("...and the Death Note obeys.").formatted(Formatting.DARK_RED), false);
+                p.sendMessage(Text.literal(by + " wrote your name in the Psycho Death Note.").formatted(Formatting.DARK_RED), false);
+                p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal(by + " wrote it").formatted(Formatting.GRAY)));
+                p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("Your name is in the Death Note").formatted(Formatting.DARK_RED)));
+            } else {
+                p.sendMessage(Text.literal("...but the note belongs to the Psychos.").formatted(Formatting.DARK_RED), false);
+                p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal("You should not have written in it").formatted(Formatting.GRAY)));
+                p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("The Psychos are coming").formatted(Formatting.DARK_RED)));
+            }
         }
         if (t > 15 && t < GIANT_ARRIVES && t % 12 == 0) {
             sound(s, SoundEvents.ENTITY_VEX_AMBIENT, 0.8f, 1.6f);
@@ -295,8 +356,12 @@ public final class DeathNote {
                 Portals.remove(baby);
             }
             s.babies.clear();
-            server.getPlayerManager().broadcast(Text.literal("☠ ").formatted(Formatting.DARK_RED).append(p.getDisplayName())
-                    .append(Text.literal(" wrote \"" + s.name + "\" in the Psycho Death Note, and was eaten by a giant Psycho.").formatted(Formatting.DARK_RED)), false);
+            server.getPlayerManager().broadcast(worked
+                    ? Text.literal("☠ ").formatted(Formatting.DARK_RED).append(s.writer.getDisplayName())
+                            .append(Text.literal(" wrote \"" + s.name + "\" in the Psycho Death Note. It worked: ").formatted(Formatting.DARK_RED))
+                            .append(p.getDisplayName()).append(Text.literal(" was eaten by a giant Psycho.").formatted(Formatting.DARK_RED))
+                    : Text.literal("☠ ").formatted(Formatting.DARK_RED).append(p.getDisplayName())
+                            .append(Text.literal(" wrote \"" + s.name + "\" in the Psycho Death Note, and was eaten by a giant Psycho.").formatted(Formatting.DARK_RED)), false);
             p.removeStatusEffect(StatusEffects.SLOWNESS);
             Warp.unprotect(p); // nothing saves them
             p.kill();

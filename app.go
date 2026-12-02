@@ -62,6 +62,10 @@ type settings struct {
 	// kind (see discordKinds). They are secrets: a webhook address lets
 	// anyone post to its channel.
 	Webhooks map[string]string `json:"webhooks,omitempty"`
+	// Kinds of news switched off for now (their webhooks stay saved), and
+	// the switch for Discord as a whole.
+	WebhooksOff map[string]bool `json:"webhooksOff,omitempty"`
+	DiscordOff  bool            `json:"discordOff,omitempty"`
 	// The two addresses earlier versions stored; moved into Webhooks on load.
 	DiscordWebhook string `json:"discordWebhook,omitempty"`
 	CommandWebhook string `json:"commandWebhook,omitempty"`
@@ -90,14 +94,15 @@ type job struct {
 
 // App is the state behind the local UI and the CLI.
 type App struct {
-	mu      sync.Mutex
-	dir     string
-	set     settings
-	scanner *Scanner
-	job     job
-	share   *http.Server
-	shareLn net.Listener
-	sharing *HostConfig
+	mu       sync.Mutex
+	reloadMu sync.Mutex // one reading of the server's command list at a time
+	dir      string
+	set      settings
+	scanner  *Scanner
+	job      job
+	share    *http.Server
+	shareLn  net.Listener
+	sharing  *HostConfig
 
 	publicIP        string // this computer's public address, looked up while sharing
 	publicIPAt      time.Time
@@ -578,6 +583,15 @@ func (a *App) relayFor(kind string) *discordRelay {
 	return a.relays[kind]
 }
 
+// liveHook is the webhook a kind of news goes to right now: none while
+// that kind, or Discord as a whole, is switched off. Call with a.mu held.
+func (a *App) liveHook(kind string) string {
+	if a.set.DiscordOff || a.set.WebhooksOff[kind] {
+		return ""
+	}
+	return hookFor(a.set.Webhooks, kind)
+}
+
 // toDiscord relays one event to the Discord channel the host chose for
 // that kind of news, if any.
 func (a *App) toDiscord(e gameEvent) {
@@ -585,7 +599,7 @@ func (a *App) toDiscord(e gameEvent) {
 		e.Kind = "chat"
 	}
 	a.mu.Lock()
-	hook, name := hookFor(a.set.Webhooks, e.Kind), a.set.Host.Name
+	hook, name := a.liveHook(e.Kind), a.set.Host.Name
 	a.mu.Unlock()
 	if hook == "" {
 		return
@@ -818,7 +832,7 @@ func (a *App) state() map[string]any {
 		if r := a.relays[k]; r != nil {
 			lastErr = r.status()
 		}
-		hooks[k] = map[string]any{"set": h != "", "hint": discordHint(h), "error": lastErr}
+		hooks[k] = map[string]any{"set": h != "", "hint": discordHint(h), "error": lastErr, "on": !a.set.WebhooksOff[k]}
 	}
 	server := map[string]any{
 		"status": srvStatus, "log": srvLog, "online": len(a.server.onlineNames()), "eula": a.set.ServerEULA, "dir": srvDir, "port": serverPort(srvDir),
@@ -826,6 +840,7 @@ func (a *App) state() map[string]any {
 		"more":    readMoreProps(srvDir),
 		"backups": listBackups(srvDir), "backupBusy": a.backupBusy, "backupError": a.backupError,
 		"hooks":         hooks,
+		"discordOn":     !a.set.DiscordOff,
 		"backupMinutes": backupMinutesShown(a.set.ServerBackupMinutes), "keepBackups": keepBackups,
 		"memoryMB": a.set.ServerMemoryMB, "autoMemoryMB": serverMemoryMB(total), "computerMB": total,
 		"address": a.set.Host.ServerAddress, "configured": a.set.Host.GameDir != "" && a.set.Host.Loader != "",
@@ -1066,6 +1081,32 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		return nil, err
 	})
+	// Switching a kind of news (or, with no kind, all of Discord) off and
+	// on again. The webhooks stay saved either way.
+	api("server/discord-toggle", func(b map[string]any) (any, error) {
+		kind := str(b, "kind")
+		on, _ := b["on"].(bool)
+		if kind != "" && !isDiscordKind(kind) {
+			return nil, errors.New("bad request")
+		}
+		a.mu.Lock()
+		if kind == "" {
+			a.set.DiscordOff = !on
+		} else if on {
+			delete(a.set.WebhooksOff, kind)
+		} else {
+			if a.set.WebhooksOff == nil {
+				a.set.WebhooksOff = map[string]bool{}
+			}
+			a.set.WebhooksOff[kind] = true
+		}
+		err := a.save()
+		a.mu.Unlock()
+		if on && (kind == "" || kind == "mods") {
+			go a.postModChanges() // whatever changed while it was off
+		}
+		return nil, err
+	})
 	// Several at once, from a pasted list such as "Deaths: https://...".
 	api("server/discord-list", func(b map[string]any) (any, error) {
 		found, unclear := sortHooks(str(b, "text"))
@@ -1236,6 +1277,24 @@ func (a *App) uiHandler(token string) http.Handler {
 			return nil, err
 		}
 		return readConfig(dir, path)
+	})
+	// Mods that can read their settings again without a restart (see modreload.go).
+	api("server/reloads", func(map[string]any) (any, error) {
+		if status, _ := a.server.snapshot(); status != serverRunning {
+			return map[string]any{"running": false, "commands": []ReloadCommand{}}, nil
+		}
+		cmds, err := a.reloadCommands()
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"running": true, "commands": cmds}, nil
+	})
+	api("server/mod-reload", func(b map[string]any) (any, error) {
+		note, err := a.reloadMod(str(b, "command"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"note": note}, nil
 	})
 	api("server/settings", func(b map[string]any) (any, error) {
 		addr := strings.TrimSpace(str(b, "address"))

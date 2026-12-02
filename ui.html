@@ -148,7 +148,11 @@
   .subtabs button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
   .player { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line);
     border-radius: 12px; background: var(--raised); margin-bottom: 6px; }
-  .player .who { flex: 1 1 170px; min-width: 0; }
+  .player .who { flex: 1 1 170px; min-width: 0; display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; }
+  .player .seen { color: var(--dim); font-size: 12.5px; }
+  .player:not(.on) .who b { color: #cfc7de; }
+  .plsec { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--dim); margin: 12px 2px 6px; }
+  .plsec:first-child { margin-top: 0; }
   .player .who b { font-size: 15px; overflow-wrap: anywhere; }
   .player .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
   .player.on .dot { background: var(--lime); box-shadow: 0 0 8px rgba(182, 255, 60, .6); }
@@ -157,10 +161,28 @@
   .player .acts select.tp { width: 132px; padding: 5px 28px 5px 11px; font-size: 13px; font-weight: 600; }
   .player .acts button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .chip.warnc { color: var(--warn); border-color: rgba(255, 190, 80, .4); } .chip.badc { color: var(--bad); border-color: var(--bad); }
-  .hookrow { padding: 10px 0; border-top: 1px solid var(--line); }
-  .hookrow:first-child { border-top: 0; }
-  .hookhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-  .hookrow .row { margin-top: 6px; }
+  .hookrow { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); margin-bottom: 6px; }
+  .hookrow.off, #hooks.alloff .hookrow { background: none; }
+  .hookrow.off .hookhead b, #hooks.alloff .hookhead b { color: var(--dim); }
+  .hookhead { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; }
+  .hookhead b { font-size: 15px; }
+  .hookhead .chip { margin-left: auto; white-space: normal; }
+  .hookrow .what { margin: 2px 0 0 52px; }
+  .hookrow .row { margin: 8px 0 0 52px; }
+  .hookrow .row button { padding: 5px 11px; font-size: 13px; }
+  @media (max-width: 480px) { .hookrow .row button.ghost { padding: 5px 7px; } }
+  .hookrow .row input { padding: 7px 10px; }
+  .hookrow .msg { margin-left: 52px; }
+  @media (max-width: 480px) { .hookrow .what, .hookrow .row, .hookrow .msg { margin-left: 0; } }
+  /* an on/off switch */
+  input.switch { appearance: none; -webkit-appearance: none; width: 42px; height: 24px; border-radius: 999px; background: var(--bg);
+    border: 1px solid var(--line); position: relative; cursor: pointer; flex: none; margin: 0 8px 0 0; vertical-align: middle; transition: background .15s, border-color .15s; }
+  input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--dim); transition: transform .15s, background .15s; }
+  input.switch:checked { background: rgba(182, 255, 60, .18); border-color: var(--lime); }
+  input.switch:checked::after { transform: translateX(18px); background: var(--lime); }
+  input.switch:disabled { opacity: .4; cursor: default; }
+  @media (prefers-reduced-motion: reduce) { input.switch, input.switch::after { transition: none; } }
+  @media (max-width: 480px) { .subtabs { display: flex; } .subtabs button { flex: 1 1 auto; padding: 6px 8px; font-size: 13.5px; white-space: nowrap; } }
   textarea { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 13px; }
   .modsearch { display: flex; gap: 8px; margin-top: 8px; }
   .modsearch input { flex: 1; min-width: 0; }
@@ -224,6 +246,12 @@
   /* mod settings */
   .cfgmod { border: 1px solid var(--line); border-radius: 12px; background: var(--raised); padding: 10px 12px; margin-bottom: 6px; }
   .cfgmod b { display: block; font-size: 15px; overflow-wrap: anywhere; margin-bottom: 6px; }
+  .cfgmod .head { display: flex; gap: 8px; align-items: flex-start; }
+  .cfgmod .head b { flex: 1; min-width: 0; }
+  .cfgmod .head button, .rlrow button { flex: none; padding: 4px 11px; font-size: 13px; }
+  .rlrow { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; padding: 5px 0; }
+  .rlrow span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+  .rlrow code { color: var(--dim); font-size: 12.5px; }
   .cfgmod .files { display: flex; gap: 6px; flex-wrap: wrap; }
   .cfgmod .files button { padding: 5px 11px; font-size: 13px; font-weight: 500; font-family: ui-monospace, Menlo, Consolas, monospace;
     background: var(--bg); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
@@ -508,6 +536,37 @@
       <button id="sub-main" class="on">Server</button>
       <button id="sub-players">Players</button>
       <button id="sub-config">Mod settings</button>
+      <button id="sub-discord">Discord</button>
+    </div>
+
+    <div id="srv-discord" hidden>
+    <section class="card">
+      <h2 style="flex-wrap:wrap">Discord <span class="pill" id="dc-pill" style="margin-right:auto;white-space:nowrap">Off</span>
+        <label class="small" style="font-weight:600;white-space:nowrap"><input type="checkbox" class="switch" id="dc-on">Send to Discord</label></h2>
+      <p class="dim small" style="margin:0 0 4px">Sends your server's news to Discord channels. Each kind of news has a switch: turn one off
+        to pause it, and its channel stays saved for when you turn it back on. The switch above pauses everything at once.</p>
+      <details>
+        <summary>How to connect a channel</summary>
+        <div class="inner dim small" style="padding-top:4px">
+          In Discord, on the channel you want: <b>Edit channel → Integrations → Webhooks → New Webhook → Copy Webhook URL</b>, then
+          paste it in the matching box below and press Save. A kind with no channel of its own goes to the Chat channel (commands and
+          the mod list are only sent to a channel chosen for them). Treat the addresses like passwords: anyone who has one can post
+          to that channel. The launcher never shows a saved address again.
+        </div>
+      </details>
+      <div class="msg" id="dc-msg" hidden></div>
+      <div id="hooks" style="margin-top:8px"></div>
+      <details style="margin-top:10px">
+        <summary>Paste several addresses at once</summary>
+        <div class="inner">
+          <p class="dim small" style="margin:0 0 6px">One per line, each with what it is for, for example
+            <code>Deaths: https://discord.com/api/webhooks/…</code>. Recognised: server status, chat, commands, achievements, deaths, mods.</p>
+          <textarea id="hooks-list" rows="5" spellcheck="false" autocomplete="off" aria-label="List of webhook addresses" style="width:100%;resize:vertical"></textarea>
+          <div class="row" style="margin-top:8px"><button id="hooks-list-save">Save all</button></div>
+          <div class="msg" id="hooks-list-msg" hidden></div>
+        </div>
+      </details>
+    </section>
     </div>
 
     <div id="srv-config" hidden>
@@ -518,6 +577,12 @@
         your own game and your friends' games keep the pack's settings. Mods read their settings when the server starts.</p>
       <input type="text" id="cfg-q" placeholder="Search mods and files, e.g. tokens, backpacks, graves" autocomplete="off" spellcheck="false" aria-label="Search mod settings">
       <div class="msg" id="cfg-msg" hidden></div>
+      <div class="extra" id="rl-box" style="margin:10px 0 0">
+        <div class="extra-head"><b>Reload without a restart</b></div>
+        <p class="dim small" id="rl-hint"></p>
+        <div id="rl-list" style="margin-top:8px"></div>
+        <div class="msg" id="rl-msg" hidden></div>
+      </div>
       <div id="cfg-list" style="margin-top:10px"></div>
       <p class="dim small" style="margin:10px 0 0">A mod that is missing here has not written its settings file yet (most do the
         first time the server runs) or has none. If you later change one of these files in your pack on the Share tab, the pack's
@@ -529,24 +594,22 @@
     <section class="card">
       <h2>Players <span class="dim small" id="pl-count" style="font-weight:400"></span></h2>
       <p class="dim small" id="pl-hint" style="margin:0 0 10px"></p>
+      <input type="text" id="pl-q" placeholder="Search players" autocomplete="off" spellcheck="false" aria-label="Search players" hidden style="margin-bottom:8px">
       <div class="msg" id="pl-msg" hidden style="margin:0 0 10px"></div>
       <div id="pl-list"></div>
       <div class="empty dim" id="pl-none" hidden><p>Nobody has joined yet. Players appear here once they connect.</p></div>
     </section>
     <section class="card">
-      <h2>Someone who has not joined yet</h2>
-      <p class="dim small" style="margin:0 0 8px">Type their Minecraft name to whitelist, op or ban them ahead of time. The server has to be running.</p>
-      <div class="modsearch" style="flex-wrap:wrap">
+      <h2>Who can join</h2>
+      <label class="field" style="margin-bottom:4px"><input type="checkbox" class="switch" id="pl-wl">Only whitelisted players can join</label>
+      <p class="dim small" style="margin:0 0 14px">Turning this on while the server runs also removes anyone online who is not on the list, so whitelist your friends (and yourself) first.</p>
+      <label class="field" style="margin:0"><span>Someone who has not joined yet: type their Minecraft name to whitelist, op or ban them ahead of time. The server has to be running.</span></label>
+      <div class="modsearch" style="flex-wrap:wrap;margin-top:0">
         <input type="text" id="pl-name" maxlength="16" placeholder="Minecraft name" autocomplete="off" spellcheck="false" aria-label="Minecraft name" style="flex:1 1 180px">
         <button data-act="whitelist" class="pl-add">Whitelist</button>
         <button data-act="op" class="pl-add">Make operator</button>
         <button data-act="ban" class="pl-add">Ban</button>
       </div>
-    </section>
-    <section class="card">
-      <h2>Whitelist</h2>
-      <label class="field"><input type="checkbox" id="pl-wl">Only whitelisted players can join</label>
-      <p class="dim small" style="margin:0">Turning this on while the server runs also removes anyone online who is not on the list, so whitelist your friends (and yourself) first.</p>
     </section>
     </div>
 
@@ -614,24 +677,6 @@
           <p class="dim small" style="margin:6px 0 0">Saved with the <b>Save</b> button below. The server reads these when it starts, so restart it after changing them.</p>
         </div>
       </details>
-      <div class="extra" style="margin:4px 0 14px">
-        <div class="extra-head"><b>Discord</b></div>
-        <p class="dim small">Send the server's news to Discord, each kind to a channel of its own. For each channel, in Discord:
-          channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, then paste it in the matching box. A kind
-          left empty goes to the Chat channel (commands are only sent if they have a channel). Treat the addresses like
-          passwords: anyone who has one can post to that channel.</p>
-        <div id="hooks"></div>
-        <details style="margin-top:10px">
-          <summary>Paste several at once</summary>
-          <div class="inner">
-            <p class="dim small" style="margin:0 0 6px">One per line, each with what it is for, for example
-              <code>Deaths: https://discord.com/api/webhooks/…</code>. Recognised: server status, chat, commands, achievements, deaths, mods.</p>
-            <textarea id="hooks-list" rows="5" spellcheck="false" autocomplete="off" aria-label="List of webhook addresses" style="width:100%;resize:vertical"></textarea>
-            <div class="row" style="margin-top:8px"><button id="hooks-list-save">Save all</button></div>
-            <div class="msg" id="hooks-list-msg" hidden></div>
-          </div>
-        </details>
-      </div>
       <label class="field"><span>Server address override (optional). Leave empty and friends' multiplayer list gets your public IP and server port automatically.</span>
         <input type="text" id="srv-address" placeholder="Only if the server is somewhere else, e.g. play.example.com" autocomplete="off" spellcheck="false"></label>
       <label class="field" style="max-width:260px"><span id="srv-mem-label">Memory (GB)</span>
@@ -668,6 +713,13 @@
     <div class="row" style="margin-top:12px"><button class="ghost" id="prestore-close" style="margin-left:auto">Close</button></div>
   </dialog>
 
+  <dialog id="deaths">
+    <h2 id="deaths-title">Death points</h2>
+    <p class="dim small" style="margin:0 0 10px">The last 10 places this player died, newest first. Teleporting sends them there straight away.</p>
+    <div class="modlist" id="deaths-list" style="max-height:52vh"></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" id="deaths-close" style="margin-left:auto">Close</button></div>
+  </dialog>
+
   <dialog id="give">
     <h2 id="give-title">Give an item</h2>
     <input type="text" id="give-q" placeholder="Search items, e.g. diamond, backpack, katana" autocomplete="off" spellcheck="false" aria-label="Search items">
@@ -702,6 +754,7 @@
     <div class="msg" id="cfg-save-msg" hidden></div>
     <div class="row" style="margin-top:12px">
       <button class="primary" id="cfg-save" disabled>Save</button>
+      <button id="cfg-reload" hidden>Reload this mod</button>
       <button id="cfg-undo" hidden>Undo last save</button>
       <button class="ghost" id="cfg-close" style="margin-left:auto">Close</button>
     </div>
@@ -1274,65 +1327,96 @@ const hookKinds = [
   ['deaths', 'Deaths', 'Who died and how'],
   ['mods', 'Mod list', "What was added, removed or updated every time your pack's mods change. The full list is posted once at the start, and again whenever you press Post full list"],
 ];
+const hookEditing = {}; // kinds whose address box is open to replace a saved one
 for (const [kind, title, what] of hookKinds) {
-  const state_ = el('span', { className: 'dim small', id: 'hk-state-' + kind });
+  const on = el('input', { type: 'checkbox', className: 'switch', id: 'hk-on-' + kind, ariaLabel: 'Send ' + title.toLowerCase() + ' to Discord' });
+  const state_ = el('span', { className: 'chip', id: 'hk-state-' + kind });
   const input = el('input', { type: 'password', id: 'hk-in-' + kind, placeholder: 'Paste the webhook address', autocomplete: 'off', spellcheck: false, ariaLabel: 'Discord webhook address for ' + title.toLowerCase() });
-  input.style.flex = '1 1 220px'; input.style.minWidth = '0';
-  const save = el('button', { textContent: 'Save' }), test = el('button', { className: 'ghost', textContent: 'Send test', id: 'hk-test-' + kind });
-  const clear = el('button', { className: 'ghost', textContent: 'Remove', id: 'hk-clear-' + kind, hidden: true });
-  const msg = el('div', { className: 'msg', id: 'hk-msg-' + kind, hidden: true });
+  input.style.flex = '1 1 200px'; input.style.minWidth = '0';
+  const save = el('button', { textContent: 'Save' }), cancel = el('button', { className: 'ghost', textContent: 'Cancel', id: 'hk-cancel-' + kind });
+  const test = el('button', { textContent: 'Send test', id: 'hk-test-' + kind }), change = el('button', { className: 'ghost', textContent: 'Change channel' });
+  const clear = el('button', { className: 'ghost', textContent: 'Remove' });
+  const msg = el('div', { className: 'msg small', id: 'hk-msg-' + kind, hidden: true });
+  on.onchange = async () => {
+    try { await api('server/discord-toggle', { kind, on: on.checked }); show(msg, on.checked ? 'On.' : 'Paused. The channel stays saved.', 'good'); }
+    catch (e) { show(msg, e.message, 'bad'); }
+    refresh();
+  };
   save.onclick = async () => {
     const hook = input.value.trim();
     if (!hook) { show(msg, 'Paste the webhook address first.', 'bad'); return; }
-    try { await api('server/discord', { webhook: hook, kind }); input.value = ''; show(msg, 'Saved. Press Send test to check it.', 'good'); }
+    try { await api('server/discord', { webhook: hook, kind }); input.value = ''; hookEditing[kind] = false; show(msg, 'Saved. Press Send test to check it.', 'good'); }
     catch (e) { show(msg, e.message, 'bad'); }
     refresh();
   };
   input.onkeydown = e => { if (e.key === 'Enter') save.click(); };
+  change.onclick = () => { hookEditing[kind] = true; show(msg, ''); renderDiscord(); input.focus(); };
+  cancel.onclick = () => { hookEditing[kind] = false; input.value = ''; show(msg, ''); renderDiscord(); };
   test.onclick = async () => {
     test.disabled = true;
     try { await api('server/discord-test', { kind }); show(msg, 'Test message sent. Check the Discord channel.', 'good'); }
     catch (err) { show(msg, err.message, 'bad'); }
+    test.disabled = false;
     refresh();
   };
   clear.onclick = async () => {
-    if (!confirm(`Stop sending "${title}" to its Discord channel and forget the saved webhook?`)) return;
+    if (!confirm(`Forget the saved channel for "${title}"?\n\nTo only pause it, use its switch instead: that keeps the channel.`)) return;
     try { await api('server/discord', { webhook: '', kind }); show(msg, 'Removed.', 'good'); } catch (e) { show(msg, e.message, 'bad'); }
     refresh();
   };
-  const buttons = [input, save, test];
+  const saved = [test];
   if (kind === 'mods') {
     // Changes are posted by themselves; the whole list only when asked.
-    const full = el('button', { className: 'ghost', textContent: 'Post full list', id: 'hk-full' });
+    const full = el('button', { textContent: 'Post full list', id: 'hk-full' });
     full.onclick = async () => {
       full.disabled = true;
       try { await api('server/discord-modlist', {}); show(msg, 'The full mod list is on its way to the channel.', 'good'); }
       catch (err) { show(msg, err.message, 'bad'); }
       refresh();
     };
-    buttons.push(full);
+    saved.push(full);
   }
-  buttons.push(clear);
-  const row = el('div', { className: 'hookrow' },
-    el('div', { className: 'hookhead' }, el('b', { textContent: title }), state_),
-    el('div', { className: 'dim small', textContent: what }),
-    el('div', { className: 'row' }, ...buttons), msg);
+  saved.push(change, clear);
+  const row = el('div', { className: 'hookrow', id: 'hk-row-' + kind },
+    el('label', { className: 'hookhead' }, on, el('b', { textContent: title }), state_),
+    el('div', { className: 'dim small what', textContent: what }),
+    el('div', { className: 'row', id: 'hk-saved-' + kind }, ...saved),
+    el('div', { className: 'row', id: 'hk-edit-' + kind }, input, save, cancel), msg);
   $('hooks').append(row);
 }
 function renderDiscord() {
-  const hooks = state.server.hooks, chatSet = hooks.chat.set;
+  const hooks = state.server.hooks, chatSet = hooks.chat.set, all = state.server.discordOn;
+  let live = 0;
   for (const [kind] of hookKinds) {
     const h = hooks[kind], st = $('hk-state-' + kind);
-    st.textContent = h.set ? 'Connected (webhook ending ' + h.hint + ')' : (kind !== 'commands' && kind !== 'mods' && kind !== 'chat' && chatSet ? 'Goes to the Chat channel' : 'Not set up');
-    st.style.color = h.set ? 'var(--lime)' : '';
-    $('hk-test-' + kind).disabled = !h.set;
-    if (kind === 'mods') $('hk-full').disabled = !h.set;
-    $('hk-clear-' + kind).hidden = !h.set;
-    $('hk-in-' + kind).placeholder = h.set ? 'Paste a new address to replace the saved one' : 'Paste the webhook address';
+    const viaChat = !h.set && chatSet && kind !== 'commands' && kind !== 'mods' && kind !== 'chat';
+    const has = h.set || viaChat, sending = has && h.on && all;
+    if (sending) live++;
+    st.textContent = !has ? 'Not set up' : !h.on ? 'Paused' : !all ? 'Discord is off' : h.set ? 'On · channel ending ' + h.hint : 'On · goes to the Chat channel';
+    st.className = 'chip' + (sending ? ' ok' : has ? ' warnc' : '');
+    const sw = $('hk-on-' + kind);
+    if (document.activeElement !== sw) sw.checked = has && h.on;
+    sw.disabled = !has;
+    $('hk-row-' + kind).classList.toggle('off', !sending);
+    const editing = !h.set || hookEditing[kind];
+    $('hk-saved-' + kind).hidden = editing; $('hk-edit-' + kind).hidden = !editing;
+    $('hk-cancel-' + kind).hidden = !h.set;
+    if (kind === 'mods') $('hk-full').disabled = !sending;
+    $('hk-in-' + kind).placeholder = h.set ? 'Paste the new webhook address' : viaChat ? 'Paste a webhook address to give this its own channel' : 'Paste the webhook address';
     const msg = $('hk-msg-' + kind);
-    if (h.error && msg.hidden) show(msg, 'Last message could not be sent: ' + h.error, 'bad');
+    if (h.error && msg.hidden && sending) show(msg, 'Last message could not be sent: ' + h.error, 'bad small');
   }
+  if (document.activeElement !== $('dc-on')) $('dc-on').checked = all;
+  $('hooks').classList.toggle('alloff', !all);
+  const pill = $('dc-pill');
+  pill.textContent = !all ? 'Off' : live ? `Sending ${live} of ${hookKinds.length} kinds` : 'Nothing set up yet';
+  pill.className = 'pill' + (all && live ? ' running' : '');
 }
+$('dc-on').onchange = async e => {
+  try { await api('server/discord-toggle', { kind: '', on: e.target.checked }); show($('dc-msg'), e.target.checked ? 'Discord is on.' : 'Discord is off. Nothing is sent, and every channel stays saved.', 'good'); }
+  catch (err) { show($('dc-msg'), err.message, 'bad'); }
+  e.target.blur(); refresh();
+};
 $('hooks-list-save').onclick = async () => {
   const msg = $('hooks-list-msg');
   try {
@@ -1481,7 +1565,7 @@ function renderServer() {
 let subTab = 'main', players = null, playersSig = '';
 function setSubTab(name) {
   subTab = name;
-  for (const t of ['main', 'players', 'config']) {
+  for (const t of ['main', 'players', 'config', 'discord']) {
     $('sub-' + t).classList.toggle('on', name === t);
     $('srv-' + t).hidden = name !== t;
   }
@@ -1489,6 +1573,7 @@ function setSubTab(name) {
   if (name === 'config') loadConfigs();
 }
 $('sub-config').onclick = () => setSubTab('config');
+$('sub-discord').onclick = () => setSubTab('discord');
 $('sub-main').onclick = () => setSubTab('main');
 $('sub-players').onclick = () => setSubTab('players');
 async function loadPlayers() {
@@ -1504,7 +1589,8 @@ async function playerDo(name, action, ask, to, at) {
   loadPlayers();
 }
 function renderPlayers() {
-  const sig = JSON.stringify(players);
+  const q = $('pl-q').value.trim().toLowerCase();
+  const sig = JSON.stringify(players) + '\n' + q;
   if (sig === playersSig) return; // keep buttons still under the pointer
   playersSig = sig;
   const run = players.running, list = players.players;
@@ -1514,17 +1600,13 @@ function renderPlayers() {
   $('pl-none').hidden = list.length > 0;
   if (document.activeElement !== $('pl-wl')) $('pl-wl').checked = players.whitelist;
   for (const b of document.querySelectorAll('.pl-add')) b.disabled = !run;
-  $('pl-list').replaceChildren(...list.map(p => {
-    const btn = (label, action, o = {}) => {
-      const b = el('button', { textContent: label, disabled: !run && action !== 'reset', className: o.danger ? 'danger' : '' });
-      b.onclick = () => playerDo(p.name, action, o.ask);
-      return b;
-    };
+  $('pl-q').hidden = list.length < 6;
+  const rowFor = p => {
     const chips = [];
     if (p.op) chips.push(el('span', { className: 'chip ok', textContent: 'operator' }));
     if (p.whitelisted) chips.push(el('span', { className: 'chip', textContent: 'whitelisted' }));
     if (p.banned) chips.push(el('span', { className: 'chip badc', textContent: 'banned' }));
-    chips.push(el('span', { className: 'chip', textContent: p.online ? 'online now' : p.lastSeen ? 'last played ' + ago(p.lastSeen) : 'no saved progress' }));
+    if (!p.online) chips.push(el('span', { className: 'seen', textContent: p.lastSeen ? 'last played ' + ago(p.lastSeen) : 'has not played yet' }));
     const acts = [];
     // Teleporting needs two people in the game: send this player to
     // another, or bring another to this one.
@@ -1537,21 +1619,21 @@ function renderPlayers() {
         for (const o of others) g.append(el('option', { value: make(o.name), textContent: o.name }));
         sel.append(g);
       };
-      // Death points the launcher has recorded; without any, the one the
-      // game itself remembers.
-      if (p.deaths.length) {
-        const g = el('optgroup', { label: `Back to where ${p.name} died` });
-        for (const d of p.deaths) g.append(el('option', { value: 'death ' + d.at,
-          textContent: `${ago(d.at)} · ${d.dim.replace(/^minecraft:/, '').replace(/_/g, ' ')} ${d.x} ${d.y} ${d.z}` + (d.cause ? ' · ' + d.cause : '') }));
-        sel.append(g);
-      } else sel.append(el('option', { value: 'death', textContent: 'Back to where they last died' }));
       if (others.length) {
         group(`Send ${p.name} to`, n => p.name + ' ' + n);
         group(`Bring to ${p.name}`, n => n + ' ' + p.name);
       }
+      // Death points stay out of the menu: one entry for the latest, and
+      // one that opens the list of earlier ones the launcher has recorded.
+      const dg = el('optgroup', { label: 'Death points' });
+      dg.append(el('option', { value: 'death' + (p.deaths.length ? ' ' + p.deaths[0].at : ''),
+        textContent: 'Where they last died' + (p.deaths.length ? ` (${ago(p.deaths[0].at)})` : '') }));
+      if (p.deaths.length > 1) dg.append(el('option', { value: 'deaths', textContent: `Earlier deaths (${p.deaths.length - 1})…` }));
+      sel.append(dg);
       sel.onchange = () => {
         const [who, to] = sel.value.split(' ');
-        if (who === 'death') playerDo(p.name, 'tp-death', '', '', to || '');
+        if (who === 'deaths') openDeaths(p);
+        else if (who === 'death') playerDo(p.name, 'tp-death', '', '', to || '');
         else if (who) playerDo(who, 'tp', '', to);
         sel.value = '';
       };
@@ -1562,21 +1644,61 @@ function renderPlayers() {
       g.onclick = () => openGive(p.name);
       acts.push(g);
     }
-    if (p.online) acts.push(btn('Kick', 'kick'));
-    acts.push(p.op ? btn('Remove operator', 'deop') : btn('Make operator', 'op'));
-    acts.push(p.whitelisted ? btn('Un-whitelist', 'unwhitelist') : btn('Whitelist', 'whitelist'));
-    acts.push(p.banned ? btn('Unban', 'unban') : btn('Ban', 'ban', { danger: true, ask: `Ban ${p.name}? They are removed now and cannot join until you unban them.` }));
-    if (p.uuid) {
-      const rb = el('button', { textContent: 'Restore from backup' });
-      rb.onclick = () => openRestore(p);
-      acts.push(rb);
-    }
-    if (p.uuid && (p.hasData || p.online)) acts.push(btn('Reset character', 'reset', { danger: true, ask: `Reset ${p.name}'s character?\n\nTheir inventory, ender chest, position, experience, statistics and advancements on this server are removed, and they start over the next time they join. Use this when a player's data is corrupted and they cannot join.` + (p.online ? ' They are online and will be kicked first.' : '') + '\n\nThings they built stay. The old files are moved to "player-resets" in the server folder, not deleted.' }));
+    // Everything else sits in one menu, so a row stays one line.
+    const menu = el('select', { className: 'tp', ariaLabel: 'Manage ' + p.name });
+    menu.append(el('option', { value: '', textContent: 'Manage…' }));
+    const asks = {
+      ban: `Ban ${p.name}? They are removed now and cannot join until you unban them.`,
+      reset: `Reset ${p.name}'s character?\n\nTheir inventory, ender chest, position, experience, statistics and advancements on this server are removed, and they start over the next time they join. Use this when a player's data is corrupted and they cannot join.` + (p.online ? ' They are online and will be kicked first.' : '') + '\n\nThings they built stay. The old files are moved to "player-resets" in the server folder, not deleted.',
+    };
+    const section = (label, items) => {
+      const g = el('optgroup', { label });
+      for (const [text, action, needsServer] of items) g.append(el('option', { value: action, textContent: text, disabled: needsServer && !run }));
+      if (items.length) menu.append(g);
+    };
+    section('Access', [
+      ...(p.online ? [['Kick', 'kick', true]] : []),
+      p.op ? ['Remove operator', 'deop', true] : ['Make operator', 'op', true],
+      p.whitelisted ? ['Remove from whitelist', 'unwhitelist', true] : ['Add to whitelist', 'whitelist', true],
+      p.banned ? ['Unban', 'unban', true] : ['Ban…', 'ban', true],
+    ]);
+    section('Character', [
+      ...(p.uuid ? [['Restore from a backup…', 'restore', false]] : []),
+      ...(p.uuid && (p.hasData || p.online) ? [['Reset character…', 'reset', false]] : []),
+    ]);
+    menu.onchange = () => {
+      const action = menu.value;
+      menu.value = '';
+      if (action === 'restore') openRestore(p);
+      else if (action) playerDo(p.name, action, asks[action]);
+    };
+    acts.push(menu);
     return el('div', { className: 'player' + (p.online ? ' on' : '') }, el('span', { className: 'dot' }),
-      el('div', { className: 'who' }, el('b', { textContent: p.name }), el('div', { className: 'chips' }, ...chips)),
+      el('div', { className: 'who' }, el('b', { textContent: p.name }), ...chips),
       el('div', { className: 'acts' }, ...acts));
-  }));
+  };
+  const shown = list.filter(p => !q || p.name.toLowerCase().includes(q));
+  const online = shown.filter(p => p.online), offline = shown.filter(p => !p.online), out = [];
+  const group = (label, ps) => { if (ps.length) out.push(el('div', { className: 'plsec', textContent: `${label} · ${ps.length}` }), ...ps.map(rowFor)); };
+  group('Online', online); group('Offline', offline);
+  if (list.length && !shown.length) out.push(el('p', { className: 'dim', textContent: `No player called "${$('pl-q').value.trim()}".` }));
+  $('pl-list').replaceChildren(...out);
 }
+$('pl-q').oninput = () => { if (players) renderPlayers(); };
+// ---- a player's recorded death points ----
+function openDeaths(p) {
+  $('deaths-title').textContent = `Where ${p.name} died`;
+  $('deaths-list').replaceChildren(...p.deaths.map((d, i) => {
+    const go = el('button', { textContent: 'Teleport here' });
+    go.onclick = () => { $('deaths').close(); playerDo(p.name, 'tp-death', '', '', d.at); };
+    const place = `${d.dim.replace(/^minecraft:/, '').replace(/_/g, ' ')} · ${d.x} ${d.y} ${d.z}`;
+    return el('div', { className: 'modrow' },
+      el('div', { className: 'what' }, el('b', { textContent: ago(d.at) + (i ? '' : ' (latest)') }),
+        el('span', { textContent: place + (d.cause ? ' · ' + d.cause : '') })), go);
+  }));
+  $('deaths').showModal();
+}
+$('deaths-close').onclick = () => $('deaths').close();
 // ---- restore one player from a backup ----
 async function openRestore(p) {
   $('prestore-title').textContent = `Restore ${p.name} from a backup`;
@@ -1713,11 +1835,42 @@ async function loadServerMods() {
 $('srv-mods-box').ontoggle = e => { if (e.target.open) loadServerMods(); };
 
 // ---- mod settings ----
-let cfgGroups = null;
+let cfgGroups = null, reloads = null, reloadsRunning = false;
 async function loadConfigs() {
   try { cfgGroups = await api('server/configs', {}); show($('cfg-msg'), ''); }
   catch (e) { cfgGroups = []; show($('cfg-msg'), e.message, 'bad'); }
   renderConfigs();
+  loadReloads();
+}
+// Which mods can read their settings again while the server runs: the
+// launcher asks the running server for its reload commands.
+async function loadReloads() {
+  let err = '';
+  try { const r = await api('server/reloads', {}); reloads = r.commands; reloadsRunning = r.running; }
+  catch (e) { reloads = []; reloadsRunning = true; err = e.message; }
+  $('rl-hint').textContent = !reloadsRunning ? 'Some mods can read their settings again while the server runs. Start the server and the ones that can are listed here.'
+    : err ? 'Could not ask the server which mods can reload (' + err + ').'
+    : reloads.length ? 'These mods have a reload command, found by asking your server. After saving a change, press Reload and the mod reads its settings again, with nobody disconnected. A mod may still need a restart for some of its settings.'
+    : 'None of the mods on this server has a reload command the launcher could find, so restart the server after changing settings.';
+  $('rl-list').replaceChildren(...(reloads || []).map(c => {
+    const b = el('button', { textContent: 'Reload' });
+    b.onclick = () => runReload(c, b, $('rl-msg'));
+    return el('div', { className: 'rlrow' }, el('span', {}, el('b', { textContent: c.mod || 'Unknown mod' }), ' ', el('code', { textContent: '/' + c.command })), b);
+  }));
+  renderConfigs();
+}
+function reloadFor(mod) { return reloadsRunning && mod && (reloads || []).find(c => c.mod === mod); }
+async function runReload(c, btn, out) {
+  btn.disabled = true;
+  try { const r = await api('server/mod-reload', { command: c.command }); show(out, r.note, 'good'); }
+  catch (e) { show(out, e.message, 'bad'); }
+  btn.disabled = false;
+}
+let lastSrvStatus = '';
+function watchReloads() { // the list belongs to one run of the server
+  const st = state.server.status;
+  if (st !== lastSrvStatus && (st === 'running' || st === 'stopped') && subTab === 'config' && lastSrvStatus) loadReloads();
+  lastSrvStatus = st;
 }
 function renderConfigs() {
   const q = $('cfg-q').value.trim().toLowerCase(), list = $('cfg-list');
@@ -1736,7 +1889,14 @@ function renderConfigs() {
       b.onclick = () => openConfig(f.path, name);
       box.append(b);
     }
-    list.append(el('div', { className: 'cfgmod' }, el('b', { textContent: name }), box));
+    const head = el('div', { className: 'head' }, el('b', { textContent: name }));
+    const rc = reloadFor(g.mod);
+    if (rc) {
+      const rb = el('button', { textContent: 'Reload', title: 'Runs /' + rc.command + ' on the server' });
+      rb.onclick = () => runReload(rc, rb, $('cfg-msg'));
+      head.append(rb);
+    }
+    list.append(el('div', { className: 'cfgmod' }, head, box));
   }
   $('cfg-count').textContent = files ? `${files} files` : '';
   if (cfgGroups && !files) list.append(el('p', { className: 'dim', textContent: 'No settings files yet. Start the server once: that copies your pack\'s settings to the server and lets the mods write their own.' }));
@@ -1746,7 +1906,7 @@ $('cfg-q').oninput = renderConfigs;
 
 // The editor. cfgView is the file as the launcher sent it; cfgEdits holds
 // the form's changed values by field number.
-let cfgView = null, cfgMode = 'form', cfgEdits = {};
+let cfgView = null, cfgMode = 'form', cfgEdits = {}, cfgReload = null;
 function cfgWords(key) { // "maxStackSize" / "max_stack-size" -> "Max stack size"
   const w = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_\-.]+/g, ' ').trim().toLowerCase();
   return w ? w[0].toUpperCase() + w.slice(1) : key;
@@ -1806,7 +1966,7 @@ function showConfig(v, mode) {
   $('cfg-text').value = v.text;
   $('cfg-undo').hidden = !v.canUndo;
   const on = state.server.status !== 'stopped';
-  show($('cfg-run'), on ? 'The server is running. Some mods write their settings again when the server stops, which would undo a change made now. Safest: stop the server, change the settings, start it again.' : '', 'warn small');
+  show($('cfg-run'), on && cfgReload ? 'The server is running. This mod can reload: save your change, then press "Reload this mod".' : on ? 'The server is running. Some mods write their settings again when the server stops, which would undo a change made now. Safest: stop the server, change the settings, start it again.' : '', 'warn small');
   if (formOK) renderCfgForm();
   cfgSetMode(formOK && mode !== 'text' ? 'form' : 'text');
 }
@@ -1816,6 +1976,9 @@ async function openConfig(path, mod) {
   catch (e) { show($('cfg-msg'), e.message, 'bad'); return; }
   show($('cfg-msg'), '');
   $('cfg-title').textContent = mod === 'Other files' ? path : mod;
+  cfgReload = reloadFor(mod) || null;
+  $('cfg-reload').hidden = !cfgReload;
+  if (cfgReload) $('cfg-reload').title = 'Runs /' + cfgReload.command + ' on the server';
   $('cfg-sub').textContent = 'config/' + path;
   $('cfg-find').value = ''; show($('cfg-save-msg'), '');
   showConfig(v);
@@ -1833,13 +1996,18 @@ $('cfg-save').onclick = async () => {
   try {
     const v = await api('server/config-save', body);
     showConfig(v, cfgMode);
-    show($('cfg-save-msg'), state.server.status === 'stopped' ? 'Saved. The server uses it the next time it starts.' : 'Saved. Restart the server for it to take effect.', 'good');
+    show($('cfg-save-msg'), state.server.status === 'stopped' ? 'Saved. The server uses it the next time it starts.'
+      : cfgReload ? 'Saved. Press "Reload this mod" to use it now; if the change does not show, restart the server.' : 'Saved. Restart the server for it to take effect.', 'good');
   } catch (e) { show($('cfg-save-msg'), e.message, 'bad'); cfgMark(); }
 };
 $('cfg-undo').onclick = async () => {
   if (cfgDirty() && !confirm('Undo the last save? The changes you have not saved will be dropped too.')) return;
   try { showConfig(await api('server/config-undo', { path: cfgView.path }), cfgMode); show($('cfg-save-msg'), 'The file is back to how it was before the last save. Press Undo again to bring the change back.', 'good'); }
   catch (e) { show($('cfg-save-msg'), e.message, 'bad'); }
+};
+$('cfg-reload').onclick = () => {
+  if (cfgDirty() && !confirm('You have changes that are not saved yet; the mod would reload the file as it was. Reload anyway?')) return;
+  runReload(cfgReload, $('cfg-reload'), $('cfg-save-msg'));
 };
 function closeConfig() { if (!cfgDirty() || confirm('Close without saving your changes?')) $('cfg').close(); }
 $('cfg-close').onclick = closeConfig;
@@ -1900,7 +2068,7 @@ async function refresh() {
   $('ver').textContent = 'v' + state.version;
   $('sc-btn').hidden = $('sc-sep').hidden = !state.shortcuts;
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
-  renderMemory(); renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook(); renderBackups(); renderDiscord();
+  renderMemory(); renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook(); renderBackups(); renderDiscord(); watchReloads();
 }
 refresh();
 setInterval(refresh, 1000);

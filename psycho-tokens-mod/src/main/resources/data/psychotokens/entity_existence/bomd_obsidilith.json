@@ -1,0 +1,11 @@
+{
+  "type": "bosses_of_mass_destruction:obsidilith",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:pain_resistance",
+    "tensura:physical_attack_resistance"
+  ],
+  "max_magicule": 100000,
+  "min_magicule": 100000,
+  "spiritualHealth": 3000
+}
