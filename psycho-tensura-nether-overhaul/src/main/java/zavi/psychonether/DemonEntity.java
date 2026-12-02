@@ -68,7 +68,7 @@ import java.util.UUID;
  */
 public class DemonEntity extends HostileEntity {
     private static final TrackedData<Boolean> CASTING = DataTracker.registerData(DemonEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    static final Identifier GROWN = Identifier.of(PsychoNether.ID, "grown");
+    public static final Identifier GROWN = Identifier.of(PsychoNether.ID, "grown");
     /** How near a player must be to count as fighting a demon. */
     public static final int RANGE = 48;
 
@@ -291,7 +291,7 @@ public class DemonEntity extends HostileEntity {
         if (rising > 0 && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;
         }
-        boolean hurt = super.damage(source, amount);
+        boolean hurt = super.damage(source, source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY) ? amount : (float) (amount / grownHealth));
         if (hurt) {
             lastHurt = age;
         }
@@ -449,13 +449,10 @@ public class DemonEntity extends HostileEntity {
     }
 
     private void grow(Settings.Factors f) {
-        float before = getMaxHealth();
-        float share = before > 0 ? Math.min(1f, getHealth() / before) : 1f;
-        modifier(EntityAttributes.GENERIC_MAX_HEALTH, f.health());
+        // "More health" is done by taking that many times less damage (see damage()), not by raising the health
+        // itself: the game will not let anything have more than 1024, which a grown boss would pass at once.
+        modifier(EntityAttributes.GENERIC_MAX_HEALTH, 1);   // (clears what versions before 1.3.0 left on a saved demon)
         modifier(EntityAttributes.GENERIC_ATTACK_DAMAGE, f.damage());
-        if (getMaxHealth() != before) {
-            setHealth(Math.max(1f, share * getMaxHealth()));
-        }
         grownHealth = f.health();
         power = f.damage();
     }

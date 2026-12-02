@@ -227,6 +227,39 @@ def skin(name):
 
 for name in LOOK:
     skin(name)
+# The citizens are wrapped the same way (their eyes do not glow).
+for job in ('smith', 'merchant', 'alchemist'):
+    LOOK['citizen_' + job] = ((40, 30, 50), (0, 0, 2.0, 2.0), False)
+    skin('citizen_' + job)
+    del LOOK['citizen_' + job]
+    os.remove(A + 'textures/entity/citizen_%s_glow.png' % job)
+
+def dragon_hide():
+    """The Abyss Dragon is not a person's shape, so no drawing can be wrapped onto it: its hide is painted here.
+    Black-crimson scales, violet wing membranes with bones, a paler belly, burning eyes."""
+    k = 4
+    rnd = random.Random('dragon')
+    img = Image.new('RGBA', (128 * k, 128 * k), (0, 0, 0, 0))
+    def region(x0, y0, x1, y1, colour, scales=True):
+        for y in range(y0 * k, y1 * k):
+            for x in range(x0 * k, x1 * k):
+                row = y // 6
+                edge = (y % 6 == 0) or ((x + (3 if row % 2 else 0)) % 6 == 0)
+                kk = (0.55 if edge and scales else 1.0) * (0.9 + rnd.random() * 0.2)
+                img.putpixel((x, y), shade(colour, kk)[:3] + (255,))
+    hide, belly, wing, bone = (58, 12, 22), (120, 40, 44), (70, 20, 96), (222, 214, 200)
+    region(0, 0, 72, 34, hide); region(0, 40, 32, 56, hide); region(40, 40, 76, 55, hide); region(80, 40, 112, 51, belly)
+    region(0, 60, 40, 80, hide); region(44, 60, 80, 78, hide); region(80, 0, 96, 13, hide); region(100, 0, 108, 8, bone, False)
+    region(0, 90, 96, 109, wing, False)
+    d = ImageDraw.Draw(img)
+    for face in (18, 66):   # the bones of each side of a wing, fanning from the shoulder
+        for end in ((29, 0), (29, 9), (22, 17), (12, 17)):
+            d.line([(face * k, 91 * k), ((face + end[0]) * k, (91 + end[1]) * k)], fill=bone + (255,), width=3)
+    for x0 in (51, 55):     # eyes, on the front of the head
+        d.rectangle([x0 * k, 51 * k, (x0 + 2) * k - 1, 52 * k + 1], fill=(255, 190, 60, 255))
+    save(img, A + 'textures/entity/abyss_dragon.png')
+
+dragon_hide()
 
 # ---- items: each a drawing on a flat background, cut out and brought down to 64 pixels ----
 def cut_out(name, size=64):
@@ -302,7 +335,7 @@ RANKS = [('imp', 'Imp'), ('shade', 'Shade'), ('lesser_demon', 'Lesser Demon'), (
 for name in ('demon_horn', 'demon_core', 'primordial_sigil', 'primordial_heart'):
     put(A + 'models/item/%s.json' % name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':item/' + name}})
 put(A + 'models/item/abyssal_blade.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + ':item/abyssal_blade'}})
-for rid, _ in RANKS:
+for rid in [r for r, _ in RANKS] + ['citizen', 'abyss_dragon']:
     put(A + 'models/item/%s_spawn_egg.json' % rid, {'parent': 'minecraft:item/template_spawn_egg'})
 put(A + 'models/block/aura_crystal.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/aura_crystal'}})
 put(A + 'models/block/demon_altar.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
@@ -325,6 +358,8 @@ lang = {'itemGroup.psycho_nether': 'Psycho Nether',
         'block.psycho_nether.demon_altar': 'Demon Altar', 'block.psycho_nether.aura_crystal': 'Aura Crystal',
         'biome.psycho_nether.abyssal_wastes': 'Abyssal Wastes', 'biome.psycho_nether.aura_hollows': 'Aura Hollows',
         'biome.psycho_nether.fallen_boneyard': 'Boneyard of the Fallen'}
+lang.update({'entity.psycho_nether.citizen': 'Citizen of the Capital', 'item.psycho_nether.citizen_spawn_egg': 'Citizen Spawn Egg',
+             'entity.psycho_nether.abyss_dragon': 'Abyss Dragon', 'item.psycho_nether.abyss_dragon_spawn_egg': 'Abyss Dragon Spawn Egg'})
 for rid, title in RANKS:
     lang['entity.psycho_nether.' + rid] = title
     lang['item.psycho_nether.%s_spawn_egg' % rid] = title + ' Spawn Egg'
@@ -332,7 +367,7 @@ for rid, title in RANKS:
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_sounds
-TITLES = dict(RANKS)
+TITLES = dict(RANKS + [('abyss_dragon', 'Abyss Dragon')])
 for rid, lines in make_sounds.LINES.items():
     for moment, (japanese, meaning) in lines.items():
         key = 'subtitles.psycho_nether.voice.%s.%s' % (rid, moment)
@@ -369,6 +404,8 @@ drops = {
 }
 for rid, _ in RANKS[6:13]:   # each of the seven colours: its sigil, and treasure
     drops[rid] = [(1, [entry(NS + ':primordial_sigil')]), (1, [entry('minecraft:netherite_ingot', 1, 2)]), (1, [entry('minecraft:diamond', 3, 8)]), (1, [entry(C, 0, 1)]), (1, [entry(H, 4, 8)])]
+drops['abyss_dragon'] = [(1, [entry(NS + ':primordial_sigil', 1, 2)]), (1, [entry('minecraft:nether_star', 1, 2)]), (1, [entry('minecraft:netherite_ingot', 4, 8)]),
+                         (1, [entry(C, 2, 4)]), (1, [entry('minecraft:diamond_block', 2, 5)]), (1, [entry(H, 8, 16)])]
 for rid, pools in drops.items():
     put(D + 'loot_table/entities/%s.json' % rid, table('minecraft:entity', *pools))
 put(D + 'loot_table/blocks/aura_crystal.json', table('minecraft:block', (1, [entry(NS + ':aura_crystal')])))
@@ -405,11 +442,12 @@ SKILL = {'F': 'tensura:black_flame', 'L': 'tensura:black_lightning', 'S': 'tensu
 for rid, total, has in (('primordial_violet', 600000, 'SMH'), ('primordial_verdant', 650000, 'FM'), ('primordial_azure', 700000, 'LSM'), ('primordial_amber', 800000, 'FGC'),
                         ('primordial_pearl', 900000, 'FLH'), ('primordial_onyx', 1000000, 'FSC'), ('primordial_crimson', 1200000, 'FLSGC')):
     EP[rid] = (total * 4 // 5, total // 5, 3500, DARK + [SKILL[c] for c in has])
+EP['abyss_dragon'] = (2400000, 600000, 6000, DARK + ['tensura:black_flame', 'tensura:gravity_flight', 'tensura:ultraspeed_regeneration', 'tensura:flame_attack_nullification'])
 for rid, (magicule, aura, spirit, skills) in EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
 every = [{'id': NS + ':' + rid, 'required': False} for rid, _ in RANKS]
-bosses = every[4:]
+bosses = every[4:] + [{'id': NS + ':abyss_dragon', 'required': False}]
 for tag, who in (('daemons', every), ('monster', every), ('hostile_monster', every), ('no_fear', bosses), ('no_charm', bosses),
                  ('no_mind_control', bosses), ('no_possession', bosses), ('no_forced_warp', bosses)):
     put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': who})
@@ -492,10 +530,13 @@ biome('fallen_boneyard', 0x101c22, 'minecraft:ash', 0.02, 'soul_sand_valley', ['
 ours = [NS + ':abyssal_wastes', NS + ':aura_hollows', NS + ':fallen_boneyard']
 put(R + 'data/minecraft/tags/worldgen/biome/is_nether.json', {'replace': False, 'values': ours})
 
-for kind, name, step, spacing, separation, salt in (('tower', 'demon_tower', 'surface_structures', 20, 9, 77012301), ('sanctum', 'abyssal_sanctum', 'underground_decoration', 30, 12, 77012302)):
+for kind, name, step, spacing, separation, salt in (('tower', 'demon_tower', 'surface_structures', 20, 9, 77012301), ('sanctum', 'abyssal_sanctum', 'underground_decoration', 30, 12, 77012302),
+                                                    ('capital', 'infernal_capital', 'surface_structures', 44, 20, 77012303), ('roost', 'dragon_roost', 'surface_structures', 40, 18, 77012304)):
     put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': ['#minecraft:is_nether']})
     put(W + 'structure/%s.json' % name, {'type': NS + ':coded', 'kind': kind, 'biomes': '#%s:has_structure/%s' % (NS, name),
-                                         'step': step, 'spawn_overrides': {}, 'terrain_adaptation': 'none'})
+                                         'step': step, 'terrain_adaptation': 'none',
+                                         # No monster spawns inside the capital's walls.
+                                         'spawn_overrides': {'monster': {'bounding_box': 'full', 'spawns': []}} if kind == 'capital' else {}})
     put(W + 'structure_set/%s.json' % name, {'structures': [{'structure': NS + ':' + name, 'weight': 1}],
                                              'placement': {'type': 'minecraft:random_spread', 'spacing': spacing, 'separation': separation, 'salt': salt}})
 

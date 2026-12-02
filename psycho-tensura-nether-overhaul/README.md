@@ -6,6 +6,26 @@ A Fabric mod for Minecraft 1.21.1, made for The Psychos server. It turns the Net
 
 ![the demons](release/demons-preview.png)
 
+## The Infernal Capital (1.3.0)
+
+The Nether has a kingdom in it: a walled town of the monsters who chose trade over war, built in a great hall cut out of the rock. Four lamp-lit streets meet at a fountain of lava. There is a smithy, an alchemist's, a market of three stalls, houses, a garden of soulbloom, and a keep with a throne that stands empty. **No monster spawns inside its walls.** Find one with `/locate structure psycho_nether:infernal_capital` (they are rare).
+
+![the Infernal Capital](release/capital-preview.png) ![its market](release/capital-market-preview.png)
+
+Eight **citizens** live there: an ogre smith, goblin merchants and lizardman alchemists. They fight nobody and the demons leave them be. Right-click one to trade; they take **Demon Horns** as money (a merchant will also sell you horns for gold), and their shelves refill once a game day:
+
+| Citizen | Sells |
+| --- | --- |
+| Smith | Diamonds, netherite scrap, a diamond sword and chestplate, Abyss Bricks, and for 32 horns a Demon Core |
+| Merchant | Food, golden apples, ender pearls, bottles of experience, Demon Lanterns, Soulbloom |
+| Alchemist | Potions of fire resistance, healing and regeneration, splash harming, Aura Crystals, and for 20 horns a Totem of Undying |
+
+## The Abyss Dragon (1.3.0)
+
+The strongest thing in the Nether, stronger than its lord: 1,000 health and 3,000,000 Tensura EP. It circles over its **Dragon's Roost** (a pillar of black rock with a nest of gold, two treasure chests and a dragon egg on top; `/locate structure psycho_nether:dragon_roost`). When a player comes within about 56 blocks it dives on them, or hangs in the air and breathes a stream of Black Flame. It speaks, and it grows with your EP like the demons. Left alone it heals. It drops Primordial Sigils, nether stars, netherite, Demon Cores and diamond blocks.
+
+![the Abyss Dragon over its roost](release/dragon-preview.png)
+
 ## The demons
 
 From weakest to strongest (left to right in the picture). The lesser ranks are masked jesters; the great demons look human.
@@ -46,14 +66,14 @@ Every Primordial and the lord stop holding back at two thirds and at one third o
 
 ## Voices and sounds (1.1.0)
 
-The demons speak, in Japanese. Each has a line when it first sees a player, and calls out the name of a skill as it uses it: Black Flame, Black Lightning, Shadow Motion, Abyss Cannon, Hellflare. The lord also speaks when it stops holding back and when it falls. There are 57 lines in 14 voices. The great demons always speak, and what they said is shown above the hotbar with its meaning; the lesser ones speak only now and then. Subtitles (in the game's accessibility settings) show every line in English. The skills have their own sounds too (8 of them). Voices are on the game's **Voice/Speech** volume slider.
+The demons speak, in Japanese. Each has a line when it first sees a player, and calls out the name of a skill as it uses it: Black Flame, Black Lightning, Shadow Motion, Abyss Cannon, Hellflare. The lord also speaks when it stops holding back and when it falls. There are 59 lines in 15 voices (the dragon has two). The great demons always speak, and what they said is shown above the hotbar with its meaning; the lesser ones speak only now and then. Subtitles (in the game's accessibility settings) show every line in English. The skills have their own sounds too (8 of them). Voices are on the game's **Voice/Speech** volume slider.
 
 The voices are ElevenLabs' stock voices, made by `tools/make_sounds.py`. No real person's or actor's voice is imitated. Each line was checked by having it transcribed back; a few skill names are spelled in kana in the script because the voice misread their kanji.
 
 ## Tied to Tensura
 
 - **EP and skills**: every demon has Tensura existence points and Tensura skills (Black Flame, Black Lightning, Shadow Motion, Haki and so on), in Tensura's own files, so Tensura gives EP for killing one by its own rules, exactly as for its own monsters.
-- **Demons grow with you**: once a second each demon looks at the players within 48 blocks. If the strongest has more EP than the demon, then for every doubling past the demon's own EP it gains half its health again and hits a quarter harder, up to 8 times. It never shrinks mid-fight, and is itself again after half a minute alone.
+- **Demons grow with you**: once a second each demon looks at the players within 48 blocks. If the strongest has more EP than the demon, then for every doubling past the demon's own EP it gains half its health again and hits a quarter harder, up to 8 times. (Since 1.3.0 \"more health\" means it takes that many times less damage: the game does not allow anything more than 1,024 health, which had been quietly cutting the growth short.) It never shrinks mid-fight, and is itself again after half a minute alone.
 - **Crushing aura**: a mini boss or boss weighs on players within 18 blocks who are far weaker than it. Under a tenth of its EP: darkness, slowness and weakness. Under half: slowed and weakened. Stronger than that: nothing. (Without Tensura: slowness only.)
 - **Magicules**: the three new biomes are thick with them (Aura Hollows most of all).
 - The demons are in Tensura's `daemons` and `monster` groups, and the bosses in its groups that refuse fear, charm, mind control and possession.
@@ -80,7 +100,7 @@ New blocks (1.2.0), all found in the land and the buildings:
 
 ![inside a tower](release/tower-inside-preview.png)
 
-**Hellscape**: the mod carries a resource pack that repaints the Nether's own blocks to match. It is listed in the game's resource pack screen as "Psycho Nether: Hellscape", on to start with, and can be switched off there. So far it repaints netherrack only; the other seven textures are waiting on drawings.
+**Hellscape**: the mod carries a resource pack that repaints the Nether's own blocks to match. It is listed in the game's resource pack screen as "Psycho Nether: Hellscape", on to start with, and can be switched off there. It repaints netherrack, nether bricks, soul sand, soul soil, blackstone, basalt and glowstone.
 
 Two buildings, found all over the Nether (`/locate structure psycho_nether:demon_tower` and `psycho_nether:abyssal_sanctum`):
 

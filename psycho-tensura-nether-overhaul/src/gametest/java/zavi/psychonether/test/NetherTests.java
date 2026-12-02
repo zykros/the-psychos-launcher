@@ -160,15 +160,21 @@ public class NetherTests implements FabricGameTest {
             FakeTensura.EP.put(arch.getUuid(), 777.0);
             check(Tensura.ep(FakeTensura.class.getName(), arch) == 777.0, "EP should be read through Tensura's names");
             float ordinary = arch.getMaxHealth();
-            arch.setHealth(ordinary / 2);
-            check(arch.see(true, two) && Math.abs(arch.getMaxHealth() - ordinary * 2) < 0.01 && Math.abs(arch.getHealth() - ordinary) < 0.01,
-                    "twice the health, still half full: " + arch.getHealth() + "/" + arch.getMaxHealth());
+            var hit = ctx.getWorld().getDamageSources().magic();   // (magic: armour does not blur the sum)
+            arch.damage(hit, 20f);
+            check(Math.abs(ordinary - arch.getHealth() - 20f) < 0.01, "an ordinary Arch Demon takes a hit of 20 as 20");
+            arch.setHealth(ordinary);
+            arch.timeUntilRegen = 0;
+            check(arch.see(true, two) && arch.getMaxHealth() == ordinary, "it grows (and not by raising its health past what the game allows)");
+            arch.damage(hit, 20f);
+            check(Math.abs(ordinary - arch.getHealth() - 10f) < 0.01, "grown to twice the health, the same hit takes half as much: " + (ordinary - arch.getHealth()));
+            arch.timeUntilRegen = 0;
             check(Math.abs(arch.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) - Rank.ARCH.damage * 1.5) < 0.01, "and half as much damage again");
             check(!arch.see(true, none) && arch.grownHealth() == 2, "it does not shrink while somebody is still there");
             for (int second = 0; second < 30; second++) {
                 arch.see(false, two);
             }
-            check(Math.abs(arch.getMaxHealth() - ordinary) < 0.01 && arch.power() == 1, "half a minute alone: its ordinary self again");
+            check(arch.grownHealth() == 1 && arch.power() == 1, "half a minute alone: its ordinary self again");
             arch.discard();
         });
         ctx.complete();
@@ -199,12 +205,51 @@ public class NetherTests implements FabricGameTest {
                 check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/sfx/" + effect + ".ogg") != null && listed.contains("\"sfx." + effect + "\""), effect + " has no sound file");
             }
             check(voices == 57, "57 voice lines, not " + voices);
+            for (String moment : zavi.psychonether.Sounds.DRAGON) {
+                check(zavi.psychonether.Sounds.dragon(moment) != null && PsychoNether.class.getResource("/assets/psycho_nether/sounds/voice/abyss_dragon/" + moment + ".ogg") != null,
+                        "the dragon's line for " + moment + " has no sound file");
+            }
             check(zavi.psychonether.Sounds.voice(Rank.IMP, "cannon") == null, "an imp has no line for a skill it does not have");
             DemonEntity lord = spawn(ctx, Rank.PRIMORDIAL, 3, 3);
             check(lord.speak("cannon", false) && !lord.speak("flame", false) && lord.speak("phase2", true), "a great demon speaks, does not talk over itself, but its big moments are always heard");
             lord.discard();
         });
         ctx.complete();
+    }
+
+    // The citizens trade and keep to their town; the dragon grows like the demons, flies, and breathes Black Flame.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 200)
+    public void citizensTradeAndTheDragonFlies(TestContext ctx) {
+        named(() -> {
+            for (int job = 0; job < zavi.psychonether.CitizenEntity.JOBS.length; job++) {
+                var citizen = ctx.spawnMob(PsychoNether.CITIZEN, 2, 2, 2);
+                citizen.setJob(job);
+                check(citizen.job() == job && citizen.getOffers().size() >= 6, "a " + zavi.psychonether.CitizenEntity.JOBS[job] + " should have things to sell, not " + citizen.getOffers().size());
+                check(citizen.getOffers().get(0).getOriginalFirstBuyItem().isOf(PsychoNether.DEMON_HORN), "and takes Demon Horns for them");
+                check(citizen.cannotDespawn() && citizen.isFireImmune(), "citizens stay, and do not burn");
+                citizen.discard();
+            }
+        });
+        var dragon = ctx.spawnMob(PsychoNether.DRAGON, 4, 6, 4);
+        dragon.setAiDisabled(false);
+        named(() -> {
+            float ordinary = dragon.getMaxHealth();
+            check(ordinary == 1000f && dragon.hasNoGravity(), "the dragon has 1000 health and flies");
+            check(dragon.see(true, new Settings.Factors(8, 3)) && dragon.grownHealth() == 8, "it grows with the power of whoever fights it");
+            dragon.damage(ctx.getWorld().getDamageSources().magic(), 80f);
+            check(Math.abs(ordinary - dragon.getHealth() - 10f) < 0.01, "grown eightfold, a hit of 80 takes 10: " + (ordinary - dragon.getHealth()));
+            for (int second = 0; second < 30; second++) {
+                dragon.see(false, new Settings.Factors(2, 1.5));
+            }
+            check(dragon.grownHealth() == 1, "and is itself again when left alone");
+        });
+        var from = dragon.getPos();
+        // (Only the test's own few blocks are sure to be ticking, and it flies out of them within seconds: look early.)
+        ctx.waitAndRun(25, () -> named(() -> {
+            check(dragon.isAlive() && dragon.getPos().distanceTo(from) > 1, "left to itself the dragon should set off round its roost, not hang still (moved " + dragon.getPos().distanceTo(from) + ")");
+            dragon.discard();
+            ctx.complete();
+        }));
     }
 
     // The altar: a Demon Core calls the Primordial, once.
@@ -244,7 +289,9 @@ public class NetherTests implements FabricGameTest {
                 check(biomes.get(key.getValue()) != null, "the biome " + key.getValue() + " should be in the game");
             }
             var structures = server.getRegistryManager().get(RegistryKeys.STRUCTURE);
-            check(structures.get(PsychoNether.id("demon_tower")) != null && structures.get(PsychoNether.id("abyssal_sanctum")) != null, "both buildings should be in the game");
+            for (String building : new String[]{"demon_tower", "abyssal_sanctum", "infernal_capital", "dragon_roost"}) {
+                check(structures.get(PsychoNether.id(building)) != null, building + " should be in the game");
+            }
             ServerWorld nether = server.getWorld(World.NETHER);
             check(nether != null, "the test server has a Nether");
             String placed = NetherPlacing.place(server, nether);

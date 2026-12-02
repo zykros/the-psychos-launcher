@@ -30,7 +30,7 @@ public final class Bolts {
 
     private static final class Bolt {
         ServerWorld world;
-        DemonEntity owner;
+        LivingEntity owner;
         Vec3d pos, step;
         int life = 70;
         float damage;
@@ -40,7 +40,7 @@ public final class Bolts {
 
     private Bolts() {}
 
-    public static void fire(DemonEntity owner, Vec3d from, Vec3d at, float damage) {
+    public static void fire(LivingEntity owner, Vec3d from, Vec3d at, float damage) {
         if (!(owner.getWorld() instanceof ServerWorld world)) {
             return;
         }
@@ -83,7 +83,7 @@ public final class Bolts {
             return true;
         }
         List<LivingEntity> met = w.getEntitiesByClass(LivingEntity.class, Box.of(b.pos, 1.1, 1.1, 1.1),
-                e -> e.isAlive() && !(e instanceof DemonEntity) && !e.isSpectator());
+                e -> e.isAlive() && !(e instanceof DemonEntity) && !(e instanceof DragonEntity) && !(e instanceof CitizenEntity) && !e.isSpectator());
         if (met.isEmpty()) {
             return false;
         }

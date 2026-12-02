@@ -18,6 +18,8 @@ import zavi.psychonether.Rank;
 /** What a player's game needs to draw the demons. */
 public class PsychoNetherClient implements ClientModInitializer {
     public static final EntityModelLayer LAYER = new EntityModelLayer(PsychoNether.id("demon"), "main");
+    public static final EntityModelLayer CITIZEN = new EntityModelLayer(PsychoNether.id("citizen"), "main");
+    public static final EntityModelLayer DRAGON = new EntityModelLayer(PsychoNether.id("abyss_dragon"), "main");
 
     @Override
     public void onInitializeClient() {
@@ -30,6 +32,30 @@ public class PsychoNetherClient implements ClientModInitializer {
         for (Rank rank : Rank.values()) {
             EntityRendererRegistry.register(PsychoNether.type(rank), ctx -> new Renderer(ctx, rank));
         }
+        // A citizen is a plain person's shape (the same picture layout as the demons, without their extra parts).
+        EntityModelLayerRegistry.registerModelLayer(CITIZEN, () -> net.minecraft.client.model.TexturedModelData.of(
+                net.minecraft.client.render.entity.model.BipedEntityModel.getModelData(net.minecraft.client.model.Dilation.NONE, 0f), 128, 128));
+        EntityRendererRegistry.register(PsychoNether.CITIZEN, ctx -> new MobEntityRenderer<zavi.psychonether.CitizenEntity, net.minecraft.client.render.entity.model.BipedEntityModel<zavi.psychonether.CitizenEntity>>(
+                ctx, new net.minecraft.client.render.entity.model.BipedEntityModel<>(ctx.getPart(CITIZEN)), 0.5f) {
+            @Override
+            public Identifier getTexture(zavi.psychonether.CitizenEntity citizen) {
+                return PsychoNether.id("textures/entity/citizen_" + zavi.psychonether.CitizenEntity.JOBS[citizen.job()] + ".png");
+            }
+        });
+        EntityModelLayerRegistry.registerModelLayer(DRAGON, DragonModel::data);
+        EntityRendererRegistry.register(PsychoNether.DRAGON, ctx -> new MobEntityRenderer<zavi.psychonether.DragonEntity, DragonModel>(ctx, new DragonModel(ctx.getPart(DRAGON)), 2.5f) {
+            private final Identifier skin = PsychoNether.id("textures/entity/abyss_dragon.png");
+
+            @Override
+            public Identifier getTexture(zavi.psychonether.DragonEntity dragon) {
+                return skin;
+            }
+
+            @Override
+            protected void scale(zavi.psychonether.DragonEntity dragon, MatrixStack matrices, float tickDelta) {
+                matrices.scale(2.6f, 2.6f, 2.6f);
+            }
+        });
     }
 
     /** Draws a demon at its rank's size, with the parts of it that glow in the dark. */

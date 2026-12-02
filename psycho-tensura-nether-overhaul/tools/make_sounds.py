@@ -27,6 +27,7 @@ VOICES = {  # rank id -> a stock ElevenLabs voice
     'primordial_pearl': 'hpp4J3VqNfWAUOO0d1Us',    # Bella
     'primordial_onyx': 'JBFqnCBsd6RMkjVDRZzb',     # George: warm, captivating
     'primordial_crimson': 'IKne3meq5aSn9XLyUdCD',  # Charlie: deep, confident
+    'abyss_dragon': 'pqHfZKP75CvOlQylNhV4',        # Bill: old, wise
 }
 # rank id -> {moment: (what is said, with [how], and what it means)}
 # A few words are written in kana on purpose: the voice read their kanji wrongly (checked by having the
@@ -117,6 +118,10 @@ LINES = {
         'slam': ('[roaring] つぶれろ！', 'Be crushed!'),
         'cannon': ('[shouting] 消えろ！しんえん砲！', 'Vanish! Abyss Cannon!'),
     },
+    'abyss_dragon': {
+        'arrive': ('[booming, laughing] はっはっはっは！わが巣に来るとは、いい度胸だ！', 'Ha ha ha ha! To come to my roost: you have nerve!'),
+        'breath': ('[roaring] はいとなれ！', 'Become ash!'),
+    },
 }
 # The sounds of the skills themselves: name -> (what to make, seconds, what the subtitle says)
 EFFECTS = {
@@ -127,6 +132,7 @@ EFFECTS = {
     'cannon_fire': ('A colossal dark energy beam fires: a deafening blast and a deep sustained roar that fades, anime attack', 2.5, 'The Abyss Cannon fires'),
     'hellfire': ('A ring of fire sweeps outward across the ground: a roaring wave of flames rushing past with a low rumble', 2.5, 'Hellfire spreads'),
     'slam': ('A giant lands with a ground-shattering impact: a deep boom, cracking stone and falling rubble', 1.8, 'The ground is shattered'),
+    'dragon_roar': ('A colossal dragon roars: a deep earth-shaking bellow rising to a fierce screech, huge beast, echoing cavern', 3.0, 'The Abyss Dragon roars'),
     'summon': ('A dark summoning portal opens: eerie reversed whispers and a swelling otherworldly swirl ending in a low thump', 2.2, 'Demons are summoned'),
 }
 

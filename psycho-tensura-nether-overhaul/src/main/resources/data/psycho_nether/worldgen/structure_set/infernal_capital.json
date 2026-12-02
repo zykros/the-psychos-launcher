@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "psycho_nether:infernal_capital",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 44,
+    "separation": 20,
+    "salt": 77012303
+  }
+}

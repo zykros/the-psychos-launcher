@@ -21,8 +21,8 @@ final class NetherPlacing {
             // /place only builds in loaded chunks: make the ones the building will touch.
             String[] words = command.split(" ");
             int cx = Integer.parseInt(words[3]) >> 4, cz = Integer.parseInt(words[5]) >> 4;
-            for (int dx = -2; dx <= 2; dx++) {
-                for (int dz = -2; dz <= 2; dz++) {
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
                     source.getWorld().getChunk(cx + dx, cz + dz);
                 }
             }
@@ -125,6 +125,42 @@ final class NetherPlacing {
         }
         arch.get(0).discard();
         knight.get(0).discard();
+        // The capital: its people, its smithy and its fountain; and a roost with its dragon.
+        BlockPos capital = null, roost = null;
+        for (int n = 0; n < 12 && (capital == null || roost == null); n++) {
+            int x = 1000 + n * 200, z = 2000;
+            if (capital == null && run(server, source, "place structure psycho_nether:infernal_capital " + x + " 64 " + z, why) == 1) {
+                capital = new BlockPos((x >> 4 << 4) + 8, 0, (z >> 4 << 4) + 8);
+            }
+            if (roost == null && run(server, source, "place structure psycho_nether:dragon_roost " + x + " 64 " + (z + 400), why) == 1) {
+                roost = new BlockPos((x >> 4 << 4) + 8, 0, ((z + 400) >> 4 << 4) + 8);
+            }
+        }
+        if (capital == null || roost == null) {
+            return "could not raise " + (capital == null ? "a capital" : "a roost") + " (" + why[0] + ")";
+        }
+        Box town = new Box(capital.getX() - 32, 0, capital.getZ() - 32, capital.getX() + 32, 256, capital.getZ() + 32);
+        var people = nether.getEntitiesByClass(zavi.psychonether.CitizenEntity.class, town, c -> true);
+        if (people.size() != 8) {
+            return "the capital should have 8 citizens, not " + people.size();
+        }
+        int ground = people.get(0).getBlockY();
+        boolean anvil = false, lava = nether.getBlockState(new BlockPos(capital.getX() + 1, ground, capital.getZ())).isOf(Blocks.LAVA);
+        for (BlockPos p : BlockPos.iterate(capital.getX() + 8, ground, capital.getZ() - 11, capital.getX() + 18, ground, capital.getZ() - 5)) {
+            anvil |= nether.getBlockState(p).isOf(Blocks.ANVIL);
+        }
+        if (!anvil || !lava) {
+            return "the capital should have an anvil in its smithy (" + anvil + ") and lava in its fountain (" + lava + ")";
+        }
+        if (!nether.getBlockState(new BlockPos(capital.getX(), ground, capital.getZ() + 30)).isAir() || nether.getBlockState(new BlockPos(capital.getX() + 10, ground, capital.getZ() + 30)).isAir()) {
+            return "the capital's wall should stand, with a gate in the middle of its south side";
+        }
+        people.forEach(c -> c.discard());
+        var dragons = nether.getEntitiesByClass(zavi.psychonether.DragonEntity.class, new Box(roost.getX() - 24, 0, roost.getZ() - 24, roost.getX() + 24, 256, roost.getZ() + 24), d -> true);
+        if (dragons.size() != 1) {
+            return "a roost should have one dragon over it, not " + dragons.size();
+        }
+        dragons.get(0).discard();
         return null;
     }
 }

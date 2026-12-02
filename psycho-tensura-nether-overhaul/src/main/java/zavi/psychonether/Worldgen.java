@@ -54,7 +54,7 @@ public final class Worldgen {
     public static final RegistryKey<Biome> FALLEN_BONEYARD = RegistryKey.of(RegistryKeys.BIOME, PsychoNether.id("fallen_boneyard"));
 
     public static StructureType<Coded> STRUCTURE;
-    public static StructurePieceType TOWER, SANCTUM;
+    public static StructurePieceType TOWER, SANCTUM, CAPITAL, ROOST;
 
     private Worldgen() {}
 
@@ -65,6 +65,8 @@ public final class Worldgen {
         STRUCTURE = Registry.register(Registries.STRUCTURE_TYPE, PsychoNether.id("coded"), () -> Coded.CODEC);
         TOWER = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("tower"), (StructurePieceType.Simple) Tower::new);
         SANCTUM = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("sanctum"), (StructurePieceType.Simple) Sanctum::new);
+        CAPITAL = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("capital"), (StructurePieceType.Simple) Capital::new);
+        ROOST = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("roost"), (StructurePieceType.Simple) Roost::new);
 
         // Where the three biomes sit among the Nether's own (temperature, humidity; the rest are 0).
         NetherBiomes.addNetherBiome(ABYSSAL_WASTES, MultiNoiseUtil.createNoiseHypercube(0.45f, 0.45f, 0f, 0f, 0f, 0f, 0f));
@@ -280,7 +282,12 @@ public final class Worldgen {
                 if (room) {
                     int floor = y;
                     return Optional.of(new StructurePosition(new BlockPos(x, floor, z),
-                            collector -> collector.addPiece("sanctum".equals(kind) ? new Sanctum(x, floor, z) : new Tower(x, floor, z))));
+                            collector -> collector.addPiece(switch (kind) {
+                                case "sanctum" -> new Sanctum(x, floor, z);
+                                case "capital" -> new Capital(x, floor, z);
+                                case "roost" -> new Roost(x, floor, z);
+                                default -> new Tower(x, floor, z);
+                            })));
                 }
             }
             return Optional.empty();
@@ -612,6 +619,250 @@ public final class Worldgen {
                 }
             }
             lantern(world, box, sx + 1, cy + 3, sz + 1);
+        }
+    }
+
+    /**
+     * The Infernal Capital: a walled town of the monsters who chose trade
+     * over war, built in a hall cut out of the Nether. Four streets meet at
+     * a fountain of lava; there is a smithy, an alchemist's, a market, a few
+     * houses and a keep with an empty throne. Its people sell for Demon
+     * Horns. No monster spawns inside the walls.
+     */
+    public static class Capital extends Built {
+        public static final int HALF = 30;
+
+        Capital(int cx, int cy, int cz) {
+            super(CAPITAL, cx, cy, cz, new BlockBox(cx - HALF, cy - 7, cz - HALF, cx + HALF, cy + 18, cz + HALF));
+        }
+
+        public Capital(NbtCompound nbt) {
+            super(CAPITAL, nbt);
+        }
+
+        private void fill(StructureWorldAccess world, BlockBox box, int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
+            for (int x = Math.max(cx + x0, box.getMinX()); x <= Math.min(cx + x1, box.getMaxX()); x++) {
+                for (int z = Math.max(cz + z0, box.getMinZ()); z <= Math.min(cz + z1, box.getMaxZ()); z++) {
+                    for (int y = y0; y <= y1; y++) {
+                        world.setBlockState(new BlockPos(x, cy + y, z), state == null ? brick(x, cy + y, z) : state, 2);
+                    }
+                }
+            }
+        }
+
+        private void put(StructureWorldAccess world, BlockBox box, int dx, int dy, int dz, BlockState state) {
+            set(world, box, cx + dx, cy + dy, cz + dz, state);
+        }
+
+        /** A house: brick walls, a tiled floor, a plank roof with a lantern in it, a doorway on one side and a window on the others. */
+        private void house(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, int tall, Direction door, BlockState roof) {
+            BlockState air = Blocks.AIR.getDefaultState();
+            fill(world, box, x0, 0, z0, x1, tall, z1, null);
+            fill(world, box, x0 + 1, 0, z0 + 1, x1 - 1, tall - 1, z1 - 1, air);
+            fill(world, box, x0 - 1, tall, z0 - 1, x1 + 1, tall, z1 + 1, roof);
+            int mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+            put(world, box, mx, tall, mz, PsychoNether.DEMON_LANTERN.getDefaultState());
+            BlockState glass = Blocks.PURPLE_STAINED_GLASS.getDefaultState();
+            for (Direction side : Direction.Type.HORIZONTAL) {
+                int wx = side == Direction.WEST ? x0 : side == Direction.EAST ? x1 : mx, wz = side == Direction.NORTH ? z0 : side == Direction.SOUTH ? z1 : mz;
+                if (side == door) {
+                    put(world, box, wx, 0, wz, air);
+                    put(world, box, wx, 1, wz, air);
+                } else {
+                    put(world, box, wx, 1, wz, glass);
+                }
+            }
+        }
+
+        private void citizen(StructureWorldAccess world, BlockBox box, int dx, int dz, int job) {
+            BlockPos p = new BlockPos(cx + dx, cy, cz + dz);
+            if (!box.contains(p)) {
+                return;
+            }
+            CitizenEntity c = PsychoNether.CITIZEN.create(world.toServerWorld());
+            if (c != null) {
+                c.refreshPositionAndAngles(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                c.setJob(job);
+                c.initialize(world, world.getLocalDifficulty(p), SpawnReason.STRUCTURE, null);
+                world.spawnEntityAndPassengers(c);
+            }
+        }
+
+        @Override
+        public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator, Random random, BlockBox box, ChunkPos chunkPos, BlockPos pivot) {
+            BlockState air = Blocks.AIR.getDefaultState(), tile = PsychoNether.ABYSS_TILES.getDefaultState(), lamp = PsychoNether.DEMON_LANTERN.getDefaultState();
+            BlockState road = Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), post = Blocks.POLISHED_BLACKSTONE_BRICK_WALL.getDefaultState();
+            // The ground, and the hall cut out above it.
+            for (int x = Math.max(cx - HALF, box.getMinX()); x <= Math.min(cx + HALF, box.getMaxX()); x++) {
+                for (int z = Math.max(cz - HALF, box.getMinZ()); z <= Math.min(cz + HALF, box.getMaxZ()); z++) {
+                    int dx = x - cx, dz = z - cz;
+                    boolean street = Math.abs(dx) <= 2 || Math.abs(dz) <= 2;
+                    for (int y = -7; y <= 17; y++) {
+                        BlockState state = y < -1 ? PsychoNether.ABYSS_STONE.getDefaultState()
+                                : y == -1 ? (street ? road : hash(x, 0, z) % 5 == 0 ? PsychoNether.ABYSS_STONE.getDefaultState() : tile) : air;
+                        world.setBlockState(new BlockPos(x, cy + y, z), state, 2);
+                    }
+                }
+            }
+            // The wall, with battlements, three gates (the keep stands where the fourth would be) and a lit tower at each corner.
+            for (int d = -HALF; d <= HALF; d++) {
+                for (int y = 0; y <= 6; y++) {
+                    boolean merlon = y < 6 || (d & 1) == 0;
+                    boolean gate = Math.abs(d) <= 2 && y <= 3;
+                    if (merlon) {
+                        if (!gate) {
+                            put(world, box, d, y, HALF, brick(cx + d, cy + y, cz + HALF));
+                            put(world, box, -HALF, y, d, brick(cx - HALF, cy + y, cz + d));
+                            put(world, box, HALF, y, d, brick(cx + HALF, cy + y, cz + d));
+                        }
+                        put(world, box, d, y, -HALF, brick(cx + d, cy + y, cz - HALF));
+                    }
+                }
+            }
+            for (int sx : new int[]{-1, 1}) {
+                for (int sz : new int[]{-1, 1}) {
+                    fill(world, box, Math.min(sx * 27, sx * HALF), 0, Math.min(sz * 27, sz * HALF), Math.max(sx * 27, sx * HALF), 9, Math.max(sz * 27, sz * HALF), null);
+                    put(world, box, sx * 28, 10, sz * 28, lamp);
+                }
+            }
+            // The fountain where the streets meet: a ring of brick round a pool of lava, and a shard of aura crystal standing in it.
+            for (int dx = -5; dx <= 5; dx++) {
+                for (int dz = -5; dz <= 5; dz++) {
+                    int d2 = dx * dx + dz * dz;
+                    if (d2 <= 20) {
+                        put(world, box, dx, -1, dz, road);
+                        put(world, box, dx, 0, dz, d2 >= 10 ? brick(cx + dx, cy, cz + dz) : d2 == 0 ? PsychoNether.AURA_CRYSTAL.getDefaultState() : Blocks.LAVA.getDefaultState());
+                    }
+                }
+            }
+            pillar(world, box, cx, cy + 1, cz, 6);
+            put(world, box, 0, 7, 0, lamp);
+            // Lamp posts down the streets.
+            for (int d : new int[]{9, 16, 23}) {
+                for (int s : new int[]{-1, 1}) {
+                    for (int[] at : new int[][]{{3, s * d}, {-3, s * d}, {s * d, 3}, {s * d, -3}}) {
+                        if (at[1] < -12 && Math.abs(at[0]) <= 8) {
+                            continue; // the keep stands here
+                        }
+                        put(world, box, at[0], 0, at[1], post);
+                        put(world, box, at[0], 1, at[1], post);
+                        put(world, box, at[0], 2, at[1], lamp);
+                    }
+                }
+            }
+            BlockState crimson = Blocks.CRIMSON_PLANKS.getDefaultState(), warped = Blocks.WARPED_PLANKS.getDefaultState();
+            // The keep, at the head of the north street: a hall with an empty throne.
+            house(world, box, -8, -29, 8, -14, 9, Direction.SOUTH, Blocks.POLISHED_BLACKSTONE.getDefaultState());
+            fill(world, box, -1, 0, -14, 1, 3, -14, air);
+            fill(world, box, -2, 0, -27, 2, 0, -25, Blocks.GILDED_BLACKSTONE.getDefaultState());
+            put(world, box, 0, 1, -27, Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState().with(net.minecraft.block.StairsBlock.FACING, Direction.SOUTH));
+            fill(world, box, -1, 1, -28, 1, 4, -28, Blocks.PURPLE_WOOL.getDefaultState());
+            for (int[] at : new int[][]{{-6, -18}, {6, -18}, {-6, -24}, {6, -24}}) {
+                pillar(world, box, cx + at[0], cy, cz + at[1], 6);
+            }
+            fill(world, box, -1, -1, -24, 1, -1, -15, Blocks.PURPLE_CONCRETE.getDefaultState()); // a carpet up the hall, set into the floor
+            chest(world, box, random, cx - 6, cy, cz - 27, "chests/demon_tower");
+            // East of the keep, the smithy: open to the street.
+            house(world, box, 8, -11, 18, -5, 5, Direction.SOUTH, crimson);
+            fill(world, box, 10, 0, -5, 16, 3, -5, air);
+            put(world, box, 10, 0, -9, Blocks.ANVIL.getDefaultState());
+            put(world, box, 12, 0, -10, Blocks.BLAST_FURNACE.getDefaultState());
+            put(world, box, 14, 0, -10, Blocks.SMITHING_TABLE.getDefaultState());
+            put(world, box, 16, 0, -10, Blocks.LAVA_CAULDRON.getDefaultState());
+            // West of the keep, the alchemist's.
+            house(world, box, -18, -11, -8, -5, 5, Direction.SOUTH, warped);
+            put(world, box, -16, 0, -10, Blocks.BREWING_STAND.getDefaultState());
+            put(world, box, -14, 0, -10, Blocks.CAULDRON.getDefaultState());
+            fill(world, box, -12, 0, -10, -10, 2, -10, Blocks.BOOKSHELF.getDefaultState());
+            // South-east, the market: three stalls under coloured awnings.
+            for (int n = 0; n < 3; n++) {
+                int x0 = 7 + n * 7;
+                for (int[] at : new int[][]{{x0, 8}, {x0 + 4, 8}, {x0, 12}, {x0 + 4, 12}}) {
+                    put(world, box, at[0], 0, at[1], Blocks.CRIMSON_FENCE.getDefaultState());
+                    put(world, box, at[0], 1, at[1], Blocks.CRIMSON_FENCE.getDefaultState());
+                }
+                fill(world, box, x0, 2, 8, x0 + 4, 2, 12, (n == 1 ? Blocks.PURPLE_WOOL : Blocks.RED_WOOL).getDefaultState());
+                put(world, box, x0 + 2, 0, 11, Blocks.BARREL.getDefaultState());
+            }
+            // South-west and beyond, houses, and a garden of soulbloom.
+            house(world, box, -26, 7, -20, 13, 4, Direction.EAST, crimson);
+            house(world, box, -16, 7, -10, 13, 4, Direction.NORTH, warped);
+            house(world, box, -26, 18, -20, 24, 4, Direction.EAST, warped);
+            house(world, box, 8, 18, 14, 24, 4, Direction.NORTH, crimson);
+            house(world, box, 19, 18, 25, 24, 4, Direction.NORTH, warped);
+            house(world, box, 20, -24, 26, -18, 4, Direction.WEST, crimson);
+            house(world, box, -26, -24, -20, -18, 4, Direction.EAST, crimson);
+            fill(world, box, -16, -1, 17, -8, -1, 25, Blocks.SOUL_SOIL.getDefaultState());
+            for (int dx = -16; dx <= -8; dx += 2) {
+                for (int dz = 17; dz <= 25; dz += 2) {
+                    put(world, box, dx, 0, dz, PsychoNether.SOULBLOOM.getDefaultState());
+                }
+            }
+            // Its people.
+            citizen(world, box, 13, -8, 0);
+            citizen(world, box, -13, -8, 2);
+            citizen(world, box, 9, 10, 1);
+            citizen(world, box, 16, 10, 1);
+            citizen(world, box, 23, 10, 2);
+            citizen(world, box, 0, 8, 1);
+            citizen(world, box, -6, 0, 0);
+            citizen(world, box, 0, -20, 2);
+        }
+    }
+
+    /**
+     * A Dragon's Roost: a pillar of black rock with a nest of gold on top,
+     * and the Abyss Dragon circling over it.
+     */
+    public static class Roost extends Built {
+        public static final int TALL = 16;
+
+        Roost(int cx, int cy, int cz) {
+            super(ROOST, cx, cy, cz, new BlockBox(cx - 8, cy - 6, cz - 8, cx + 8, cy + TALL + 4, cz + 8));
+        }
+
+        public Roost(NbtCompound nbt) {
+            super(ROOST, nbt);
+        }
+
+        @Override
+        public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator, Random random, BlockBox box, ChunkPos chunkPos, BlockPos pivot) {
+            for (int dx = -7; dx <= 7; dx++) {
+                for (int dz = -7; dz <= 7; dz++) {
+                    int d2 = dx * dx + dz * dz, x = cx + dx, z = cz + dz;
+                    for (int y = -6; y <= TALL + 3; y++) {
+                        BlockState state = null;
+                        if (y < TALL) {   // the pillar, wider at the foot
+                            double r = 2.5 + Math.max(0, 4 - y) * 0.5;
+                            if (d2 <= r * r) {
+                                int h = hash(x, y, z) % 10;
+                                state = (h < 5 ? Blocks.BLACKSTONE : h < 8 ? Blocks.BASALT : PsychoNether.ABYSS_STONE).getDefaultState();
+                            } else if (y >= 0 && d2 <= 49) {
+                                state = Blocks.AIR.getDefaultState();
+                            }
+                        } else if (y == TALL) {   // the nest's floor
+                            state = d2 <= 40 ? (hash(x, y, z) % 6 == 0 ? Blocks.GOLD_BLOCK : Blocks.BLACKSTONE).getDefaultState() : null;
+                        } else if (d2 <= 49) {
+                            state = y == TALL + 1 && d2 > 30 ? Blocks.BONE_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState();   // a rim of bones
+                        }
+                        if (state != null) {
+                            set(world, box, x, cy + y, z, state);
+                        }
+                    }
+                }
+            }
+            chest(world, box, random, cx + 2, cy + TALL + 1, cz, "chests/sanctum_treasure");
+            chest(world, box, random, cx - 2, cy + TALL + 1, cz, "chests/sanctum_treasure");
+            set(world, box, cx, cy + TALL + 1, cz, Blocks.DRAGON_EGG.getDefaultState());
+            BlockPos above = new BlockPos(cx, cy + TALL + 8, cz);
+            if (box.contains(above)) {
+                DragonEntity dragon = PsychoNether.DRAGON.create(world.toServerWorld());
+                if (dragon != null) {
+                    dragon.refreshPositionAndAngles(cx + 0.5, cy + TALL + 8, cz + 0.5, 0, 0);
+                    dragon.initialize(world, world.getLocalDifficulty(above), SpawnReason.STRUCTURE, null);
+                    world.spawnEntityAndPassengers(dragon);
+                }
+            }
         }
     }
 }

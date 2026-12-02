@@ -341,6 +341,18 @@
       "psycho_nether:voice/primordial_crimson/cannon"
     ]
   },
+  "voice.abyss_dragon.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.abyss_dragon.arrive",
+    "sounds": [
+      "psycho_nether:voice/abyss_dragon/arrive"
+    ]
+  },
+  "voice.abyss_dragon.breath": {
+    "subtitle": "subtitles.psycho_nether.voice.abyss_dragon.breath",
+    "sounds": [
+      "psycho_nether:voice/abyss_dragon/breath"
+    ]
+  },
   "sfx.flame_cast": {
     "subtitle": "subtitles.psycho_nether.sfx.flame_cast",
     "sounds": [
@@ -381,6 +393,12 @@
     "subtitle": "subtitles.psycho_nether.sfx.slam",
     "sounds": [
       "psycho_nether:sfx/slam"
+    ]
+  },
+  "sfx.dragon_roar": {
+    "subtitle": "subtitles.psycho_nether.sfx.dragon_roar",
+    "sounds": [
+      "psycho_nether:sfx/dragon_roar"
     ]
   },
   "sfx.summon": {

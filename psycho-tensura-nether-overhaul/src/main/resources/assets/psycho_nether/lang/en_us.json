@@ -16,6 +16,10 @@
   "biome.psycho_nether.abyssal_wastes": "Abyssal Wastes",
   "biome.psycho_nether.aura_hollows": "Aura Hollows",
   "biome.psycho_nether.fallen_boneyard": "Boneyard of the Fallen",
+  "entity.psycho_nether.citizen": "Citizen of the Capital",
+  "item.psycho_nether.citizen_spawn_egg": "Citizen Spawn Egg",
+  "entity.psycho_nether.abyss_dragon": "Abyss Dragon",
+  "item.psycho_nether.abyss_dragon_spawn_egg": "Abyss Dragon Spawn Egg",
   "entity.psycho_nether.imp": "Imp",
   "item.psycho_nether.imp_spawn_egg": "Imp Spawn Egg",
   "entity.psycho_nether.shade": "Shade",
@@ -158,6 +162,10 @@
   "subtitles.psycho_nether.voice.primordial_crimson.slam.said": "「つぶれろ！」 Be crushed!",
   "subtitles.psycho_nether.voice.primordial_crimson.cannon": "Crimson Primordial: \"Vanish! Abyss Cannon!\"",
   "subtitles.psycho_nether.voice.primordial_crimson.cannon.said": "「消えろ！しんえん砲！」 Vanish! Abyss Cannon!",
+  "subtitles.psycho_nether.voice.abyss_dragon.arrive": "Abyss Dragon: \"Ha ha ha ha! To come to my roost: you have nerve!\"",
+  "subtitles.psycho_nether.voice.abyss_dragon.arrive.said": "「はっはっはっは！わが巣に来るとは、いい度胸だ！」 Ha ha ha ha! To come to my roost: you have nerve!",
+  "subtitles.psycho_nether.voice.abyss_dragon.breath": "Abyss Dragon: \"Become ash!\"",
+  "subtitles.psycho_nether.voice.abyss_dragon.breath.said": "「はいとなれ！」 Become ash!",
   "subtitles.psycho_nether.sfx.flame_cast": "Black Flame is thrown",
   "subtitles.psycho_nether.sfx.flame_hit": "Black Flame bursts",
   "subtitles.psycho_nether.sfx.lightning": "Black Lightning strikes",
@@ -165,5 +173,6 @@
   "subtitles.psycho_nether.sfx.cannon_fire": "The Abyss Cannon fires",
   "subtitles.psycho_nether.sfx.hellfire": "Hellfire spreads",
   "subtitles.psycho_nether.sfx.slam": "The ground is shattered",
+  "subtitles.psycho_nether.sfx.dragon_roar": "The Abyss Dragon roars",
   "subtitles.psycho_nether.sfx.summon": "Demons are summoned"
 }

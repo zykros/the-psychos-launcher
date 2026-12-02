@@ -64,6 +64,10 @@ public class Shot implements ClientModInitializer {
         }
         inWorld++;
         MinecraftServer server = client.getServer();
+        if ("town".equals(System.getenv("SHOT"))) {
+            town(client, server);
+            return;
+        }
         if ("land".equals(System.getenv("SHOT"))) {
             land(client, server);
             return;
@@ -197,6 +201,54 @@ public class Shot implements ClientModInitializer {
             picture(client, "sanctum-gate");
         } else if (inWorld == t + 840) {
             client.scheduleStop();
+        }
+    }
+
+    private BlockPos capital, roost;
+
+    /** SHOT=town: the Infernal Capital and its people, and a Dragon's Roost with its dragon. */
+    private void town(MinecraftClient client, MinecraftServer server) {
+        switch (inWorld) {
+            case 20 -> server.execute(() -> {
+                player(server).changeGameMode(GameMode.SPECTATOR);
+                server.getOverworld().getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+                ServerWorld nether = server.getWorld(World.NETHER);
+                var source = server.getCommandSource().withWorld(nether).withSilent();
+                for (int n = 0; n < 12 && (capital == null || roost == null); n++) {
+                    int x = 5000 + n * 200, z = 5000;
+                    if (capital == null && place(server, source, "infernal_capital", x, z)) {
+                        var people = nether.getEntitiesByClass(zavi.psychonether.CitizenEntity.class, new Box(x - 40, 0, z - 40, x + 56, 256, z + 56), c -> true);
+                        capital = new BlockPos((x >> 4 << 4) + 8, people.get(0).getBlockY(), (z >> 4 << 4) + 8);
+                    }
+                    if (roost == null && place(server, source, "dragon_roost", x, z + 400)) {
+                        var dragons = nether.getEntitiesByClass(zavi.psychonether.DragonEntity.class, new Box(x - 30, 0, z + 370, x + 46, 256, z + 446), d -> true);
+                        roost = new BlockPos((x >> 4 << 4) + 8, dragons.get(0).getBlockY(), ((z + 400) >> 4 << 4) + 8);
+                    }
+                }
+                System.out.println("[town] capital " + capital + ", roost " + roost);
+                look(server, capital.add(0, 13, 27), 180f, 28f);
+            });
+            case 260 -> {
+                picture(client, "capital-from-the-gate");
+                server.execute(() -> look(server, capital.add(16, 3, 17), 180f, 18f));
+            }
+            case 380 -> {
+                picture(client, "capital-market");
+                server.execute(() -> look(server, capital.add(0, 3, -15), 180f, 8f));
+            }
+            case 500 -> {
+                picture(client, "capital-throne");
+                server.execute(() -> look(server, capital.add(13, 2, -2), 180f, 10f));
+            }
+            case 620 -> {
+                picture(client, "capital-smithy");
+                server.execute(() -> look(server, roost.add(0, 2, 26), 180f, -8f));
+            }
+            case 820 -> picture(client, "dragon-1");
+            case 850 -> picture(client, "dragon-2");
+            case 880 -> picture(client, "dragon-3");
+            case 900 -> client.scheduleStop();
+            default -> { }
         }
     }
 

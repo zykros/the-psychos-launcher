@@ -33,7 +33,9 @@ public final class Sounds {
             Map.entry(Rank.KNIGHT, List.of("arrive", "slam")),
             Map.entry(Rank.ARCH, List.of("arrive", "flame", "lightning", "shadow", "summon")),
             Map.entry(Rank.PRIMORDIAL, List.of("arrive", "flame", "lightning", "shadow", "slam", "summon", "cannon", "hellfire", "phase2", "phase3", "death")));
-    public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon");
+    public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon", "dragon_roar");
+    /** The Abyss Dragon speaks too. */
+    public static final List<String> DRAGON = List.of("arrive", "breath");
 
     private static final Map<String, SoundEvent> ALL = new HashMap<>();
 
@@ -42,6 +44,7 @@ public final class Sounds {
     public static void register() {
         VOICE.forEach((rank, moments) -> moments.forEach(moment -> add("voice." + rank.id + "." + moment)));
         EFFECTS.forEach(effect -> add("sfx." + effect));
+        DRAGON.forEach(moment -> add("voice.abyss_dragon." + moment));
     }
 
     private static void add(String name) {
@@ -52,6 +55,10 @@ public final class Sounds {
     /** A rank's line for a moment, or null if it has nothing to say then. */
     public static SoundEvent voice(Rank rank, String moment) {
         return ALL.get("voice." + rank.id + "." + moment);
+    }
+
+    public static SoundEvent dragon(String moment) {
+        return ALL.get("voice.abyss_dragon." + moment);
     }
 
     public static SoundEvent effect(String name) {

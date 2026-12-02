@@ -40,6 +40,10 @@
     {
       "id": "psycho_nether:abyssal_primordial",
       "required": false
+    },
+    {
+      "id": "psycho_nether:abyss_dragon",
+      "required": false
     }
   ]
 }

@@ -52,6 +52,13 @@ DEMONS = {  # name: (background, what it is)
     'primordial_crimson': ('green', 'the crimson primordial demon, the oldest and proudest: a handsome pale face with glowing golden eyes and a confident smirk, '
                            'a wild spiky mane of long crimson-red hair, a bare chest under an open dark teal-blue long coat with a tall collar, a necklace of fangs, '
                            'black gloves, a crimson sash at the waist, black trousers, black boots'),
+    # The people of the Infernal Capital: monsters who would rather trade than fight.
+    'citizen_smith': ('green', 'a friendly ogre blacksmith of a monster nation: red skin, one short white horn on the forehead, tied-back black hair, a kind confident smile, '
+                      'a sleeveless dark tunic, a brown leather smith apron, leather bracers, dark trousers, sturdy boots'),
+    'citizen_merchant': ('magenta', 'a cheerful goblin merchant of a monster nation: green skin, large pointed ears, big bright eyes, a wide friendly smile, '
+                         'a purple travelling coat with gold buttons, a cream scarf, a leather satchel strap across the chest, brown trousers, brown boots'),
+    'citizen_alchemist': ('green', 'a calm lizardman alchemist of a monster nation: blue-green scaled skin, a short snout, gentle yellow eyes, small round spectacles, '
+                          'a long white-and-violet scholar robe with a high collar, a belt of small potion vials, sandals'),
 }
 ICON = ('A single video game inventory item icon in clean bold pixel-art style, viewed straight on, centred, filling most of the picture, '
         'thick dark outline, no text, no border, no shadow. Background: one flat solid green colour. The item: %s')
