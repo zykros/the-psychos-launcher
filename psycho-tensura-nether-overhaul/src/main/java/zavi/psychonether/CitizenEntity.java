@@ -126,7 +126,7 @@ public class CitizenEntity extends MerchantEntity {
                 offers.add(sell(horn, 48, Goods.tensura("hihiirokane_ingot", 1, new ItemStack(Items.NETHERITE_INGOT)), 2));
                 offers.add(sell(horn, 32, new ItemStack(PsychoNether.DEMON_CORE), 1));
                 offers.add(sell(Items.GOLD_INGOT, 4, new ItemStack(PsychoNether.ABYSS_BRICKS, 16), 12));
-                offers.add(new TradeOffer(new TradedItem(PsychoNether.DEMONITE, 4), new ItemStack(horn, 1), 32, 1, 0f));   // and so does the smith, who works it
+                offers.add(new TradeOffer(new TradedItem(PsychoNether.DEMONITE, 1), new ItemStack(horn, 3), 32, 1, 0f));   // and so does the smith, who works it
             }
             case 1 -> {   // the merchant: magic crystals, food, and horns for gold
                 offers.add(sell(horn, 3, Goods.tensura("low_quality_magic_crystal", 1, new ItemStack(Items.EXPERIENCE_BOTTLE, 4)), 12));
@@ -137,7 +137,7 @@ public class CitizenEntity extends MerchantEntity {
                 offers.add(sell(Items.GOLD_INGOT, 3, new ItemStack(PsychoNether.DEMON_LANTERN, 4), 12));
                 offers.add(sell(Items.GOLD_INGOT, 2, new ItemStack(PsychoNether.SOULBLOOM, 4), 12));
                 offers.add(new TradeOffer(new TradedItem(Items.GOLD_INGOT, 3), new ItemStack(horn, 1), 16, 1, 0f));
-                offers.add(new TradeOffer(new TradedItem(PsychoNether.DEMONITE, 4), new ItemStack(horn, 1), 32, 1, 0f));   // the merchant buys what miners dig up
+                offers.add(new TradeOffer(new TradedItem(PsychoNether.DEMONITE, 1), new ItemStack(horn, 3), 32, 1, 0f));   // the merchant buys what miners dig up
             }
             default -> {   // the alchemist: Tensura's healing and arcane potions
                 offers.add(sell(horn, 3, Goods.tensura("low_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.HEALING)), 12));

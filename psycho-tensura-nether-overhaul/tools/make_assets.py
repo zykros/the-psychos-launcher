@@ -457,7 +457,7 @@ for name in STONES + PLANTS:
         put(D + 'loot_table/blocks/demonite_ore.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:alternatives', 'children': [
             {'type': 'minecraft:item', 'name': NS + ':demonite_ore', 'conditions': [silk]},
             {'type': 'minecraft:item', 'name': NS + ':demonite', 'functions': [
-                {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}},
+                {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}},
                 {'function': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:ore_drops'},
                 {'function': 'minecraft:explosion_decay'}]}]}]}]})
         continue
@@ -465,7 +465,7 @@ for name in STONES + PLANTS:
 put(R + 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + ':aura_crystal'] + [NS + ':' + n for n in STONES if n not in ('aura_moss', 'grave_soil')]})
 put(R + 'data/minecraft/tags/block/mineable/shovel.json', {'replace': False, 'values': [NS + ':grave_soil']})
 put(R + 'data/minecraft/tags/block/mineable/hoe.json', {'replace': False, 'values': [NS + ':aura_moss']})
-put(R + 'data/minecraft/tags/block/needs_iron_tool.json', {'replace': False, 'values': [NS + ':demonite_ore']})
+put(R + 'data/minecraft/tags/block/needs_diamond_tool.json', {'replace': False, 'values': [NS + ':demonite_ore']})
 common = [entry('minecraft:gold_ingot', 1, 5, 10), entry('minecraft:gold_nugget', 4, 16, 10), entry('minecraft:quartz', 3, 9, 8), entry(H, 1, 3, 10),
           entry('minecraft:blaze_rod', 1, 3, 6), entry('minecraft:ender_pearl', 1, 3, 5), entry('minecraft:obsidian', 2, 6, 6),
           entry('minecraft:crying_obsidian', 1, 4, 5), entry('minecraft:golden_apple', 1, 1, 3), entry('minecraft:diamond', 1, 3, 4),
@@ -533,10 +533,11 @@ for flower in PLANTS:
     placed(flower + '_patch', NS + ':' + flower + '_patch', 16)
 placed('abyss_blobs', NS + ':abyss_blobs', 30)
 # Demonite ore: veins in netherrack and in abyss stone, through the whole height of every Nether biome.
-put(W + 'configured_feature/ore_demonite.json', {'type': 'minecraft:ore', 'config': {'size': 7, 'discard_chance_on_air_exposure': 0.0, 'targets': [
+put(W + 'configured_feature/ore_demonite.json', {'type': 'minecraft:ore', 'config': {'size': 3, 'discard_chance_on_air_exposure': 0.5, 'targets': [
     {'target': {'predicate_type': 'minecraft:block_match', 'block': 'minecraft:netherrack'}, 'state': {'Name': NS + ':demonite_ore'}},
     {'target': {'predicate_type': 'minecraft:block_match', 'block': NS + ':abyss_stone'}, 'state': {'Name': NS + ':demonite_ore'}}]}})
-placed('ore_demonite', NS + ':ore_demonite', 14)
+# Rare (1.8.2): a small vein in about one chunk in three, over the whole height, half of those lost where they would show in a cave wall.
+placed('ore_demonite', NS + ':ore_demonite', 1, rarity=3)
 placed('obsidian_blobs', NS + ':obsidian_blobs', 24)
 placed('soul_blobs', NS + ':soul_blobs', 50)
 placed('bone_blobs', NS + ':bone_blobs', 16)

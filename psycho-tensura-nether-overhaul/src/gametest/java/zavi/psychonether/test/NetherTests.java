@@ -322,16 +322,17 @@ public class NetherTests implements FabricGameTest {
             BlockPos at = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
             var ore = PsychoNether.DEMONITE_ORE.getDefaultState();
             var drops = net.minecraft.block.Block.getDroppedStacks(ore, ctx.getWorld(), at, null, null, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE));
-            check(drops.size() == 1 && drops.get(0).isOf(PsychoNether.DEMONITE) && drops.get(0).getCount() >= 1 && drops.get(0).getCount() <= 3,
-                    "demonite ore should give one to three demonite, not " + drops);
+            check(drops.size() == 1 && drops.get(0).isOf(PsychoNether.DEMONITE) && drops.get(0).getCount() >= 1 && drops.get(0).getCount() <= 2,
+                    "demonite ore should give one or two demonite, not " + drops);
+            check(ore.getHardness(ctx.getWorld(), at) == 30f && ore.isIn(net.minecraft.registry.tag.BlockTags.NEEDS_DIAMOND_TOOL), "demonite ore is as hard as ancient debris and needs a diamond pickaxe");
             var silk = new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE);
             silk.addEnchantment(ctx.getWorld().getRegistryManager().get(RegistryKeys.ENCHANTMENT).entryOf(net.minecraft.enchantment.Enchantments.SILK_TOUCH), 1);
             var whole = net.minecraft.block.Block.getDroppedStacks(ore, ctx.getWorld(), at, null, null, silk);
             check(whole.size() == 1 && whole.get(0).isOf(PsychoNether.DEMONITE_ORE.asItem()), "a silk-touch tool should take the ore itself, not " + whole);
             var merchant = ctx.spawnMob(PsychoNether.CITIZEN, 2, 2, 2);
             merchant.setJob(1);
-            check(merchant.getOffers().stream().anyMatch(o -> o.getOriginalFirstBuyItem().isOf(PsychoNether.DEMONITE) && o.getOriginalFirstBuyItem().getCount() == 4 && o.getSellItem().isOf(PsychoNether.DEMON_HORN)),
-                    "a merchant should give a Demon Horn for four demonite");
+            check(merchant.getOffers().stream().anyMatch(o -> o.getOriginalFirstBuyItem().isOf(PsychoNether.DEMONITE) && o.getOriginalFirstBuyItem().getCount() == 1 && o.getSellItem().isOf(PsychoNether.DEMON_HORN) && o.getSellItem().getCount() == 3),
+                    "a merchant should give three Demon Horns for one demonite");
             merchant.discard();
             check(PsychoNether.ABYSS_GRASS.getDefaultState().canPlaceAt(ctx.getWorld(), at) == ctx.getWorld().getBlockState(at.down()).isOf(PsychoNether.AURA_MOSS), "abyss grass does not grow on ordinary ground");
             ctx.getWorld().setBlockState(at.down(), PsychoNether.AURA_MOSS.getDefaultState());

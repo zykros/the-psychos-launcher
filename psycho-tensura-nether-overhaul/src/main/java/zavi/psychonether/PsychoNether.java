@@ -92,8 +92,8 @@ public class PsychoNether implements ModInitializer {
                 .dimensions(0.7f, 2.1f).makeFireImmune().maxTrackingRange(10).build());
         FabricDefaultAttributeRegistry.register(GUARD, GuardEntity.attributes());
         QUEST_BOARD = block("quest_board", new QuestBoardBlock(AbstractBlock.Settings.create().mapColor(MapColor.DARK_CRIMSON).strength(3.0f, 1200.0f).sounds(BlockSoundGroup.NETHER_WOOD)), Rarity.UNCOMMON);
-        DEMONITE_ORE = block("demonite_ore", new net.minecraft.block.ExperienceDroppingBlock(net.minecraft.util.math.intprovider.UniformIntProvider.create(2, 5),
-                AbstractBlock.Settings.create().mapColor(MapColor.DARK_RED).strength(3.0f, 3.0f).requiresTool().luminance(s -> 4).sounds(BlockSoundGroup.NETHER_ORE)), Rarity.COMMON);
+        DEMONITE_ORE = block("demonite_ore", new net.minecraft.block.ExperienceDroppingBlock(net.minecraft.util.math.intprovider.UniformIntProvider.create(6, 12),
+                AbstractBlock.Settings.create().mapColor(MapColor.DARK_RED).strength(30.0f, 1200.0f).requiresTool().luminance(s -> 4).sounds(BlockSoundGroup.NETHER_ORE)), Rarity.COMMON);
         AURA_MOSS = block("aura_moss", new Block(AbstractBlock.Settings.create().mapColor(MapColor.MAGENTA).strength(0.6f).luminance(s -> 4).sounds(BlockSoundGroup.MOSS_BLOCK)), Rarity.COMMON);
         EMBER_STONE = block("ember_stone", new Block(AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(1.8f, 6.0f).requiresTool().luminance(s -> 6).sounds(BlockSoundGroup.BASALT)), Rarity.COMMON);
         GRAVE_SOIL = block("grave_soil", new Block(AbstractBlock.Settings.create().mapColor(MapColor.LIGHT_GRAY).strength(0.5f).sounds(BlockSoundGroup.SOUL_SOIL)), Rarity.COMMON);

@@ -135,7 +135,7 @@ New blocks (1.2.0), all found in the land and the buildings:
 | Demon Lantern | set into the floors of towers and sanctums | As bright as glowstone |
 | Soulbloom | Aura Hollows and the Boneyard | A glowing flower |
 | Emberthorn | Abyssal Wastes and the Boneyard | A bramble that burns whoever walks through it (demons excepted) |
-| Demonite Ore (1.8.1) | veins in the rock of every Nether biome | Dark crimson crystals in the rock. Mined with an iron pickaxe or better, gives 1 to 3 **Demonite** (more with Fortune) and experience; a silk-touch tool takes the ore itself. Merchants and smiths in the capital give a Demon Horn for 4 Demonite, so mining is another way to earn the town's money. |
+| Demonite Ore | rare: a small vein in about one chunk in three, in the rock of every Nether biome | Dark crimson crystals in the rock. As hard as ancient debris and as proof against explosions; needs a **diamond pickaxe** or better. Gives 1 or 2 **Demonite** (more with Fortune) and a good deal of experience; a silk-touch tool takes the ore itself. Merchants and smiths in the capital give 3 Demon Horns for one Demonite. |
 | Aura Moss (1.8.0) | the floor of the Aura Hollows, the tops of floating islands | A softly glowing magenta moss |
 | Ember Stone (1.8.0) | the floor of the Abyssal Wastes | Black rock with glowing ember cracks; safe to walk on |
 | Grave Soil (1.8.0) | the floor of the Boneyard | Pale ash and bone |
