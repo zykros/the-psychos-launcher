@@ -625,8 +625,8 @@ public final class Worldgen {
     /**
      * The Infernal Capital: a walled town of the monsters who chose trade
      * over war, built in a hall cut out of the Nether. Four streets meet at
-     * a fountain of lava; there is a smithy, an alchemist's, a market, a few
-     * houses and a keep with an empty throne. Its people sell for Demon
+     * a fountain of lava; there is a smithy, an alchemist's, a row of shops, houses
+     * with pitched roofs and a keep with an empty throne. Its people sell for Demon
      * Horns. No monster spawns inside the walls.
      */
     public static class Capital extends Built {
@@ -654,8 +654,88 @@ public final class Worldgen {
             set(world, box, cx + dx, cy + dy, cz + dz, state);
         }
 
-        /** A house: brick walls, a tiled floor, a plank roof with a lantern in it, a doorway on one side and a window on the others. */
-        private void house(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, int tall, Direction door, BlockState roof) {
+        /**
+         * A proper house: a brick ground floor between timber corner posts, a real door, windows, a floor lamp, a
+         * barrel and a workbench inside, and a pitched roof of nether-wood stairs with an overhang. With two
+         * storeys, the upper one is timber, reached by a ladder.
+         */
+        private void house(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, int storeys, Direction door, boolean crimson) {
+            BlockState air = Blocks.AIR.getDefaultState();
+            BlockState planks = (crimson ? Blocks.CRIMSON_PLANKS : Blocks.WARPED_PLANKS).getDefaultState();
+            BlockState stem = (crimson ? Blocks.STRIPPED_CRIMSON_STEM : Blocks.STRIPPED_WARPED_STEM).getDefaultState();
+            BlockState stairs = (crimson ? Blocks.CRIMSON_STAIRS : Blocks.WARPED_STAIRS).getDefaultState();
+            BlockState glass = Blocks.PURPLE_STAINED_GLASS.getDefaultState();
+            int top = storeys * 4, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+            fill(world, box, x0, 0, z0, x1, 3, z1, null);
+            if (storeys > 1) {
+                fill(world, box, x0, 4, z0, x1, top - 1, z1, planks);
+            }
+            fill(world, box, x0 + 1, 0, z0 + 1, x1 - 1, top - 1, z1 - 1, air);
+            for (int[] corner : new int[][]{{x0, z0}, {x0, z1}, {x1, z0}, {x1, z1}}) {
+                fill(world, box, corner[0], 0, corner[1], corner[0], top - 1, corner[1], stem);
+            }
+            put(world, box, mx, -1, mz, PsychoNether.DEMON_LANTERN.getDefaultState());
+            for (int storey = 0; storey < storeys; storey++) {
+                int y = storey * 4 + 1;
+                for (Direction side : Direction.Type.HORIZONTAL) {
+                    boolean alongX = side.getAxis() == Direction.Axis.Z;
+                    int wx = side == Direction.WEST ? x0 : side == Direction.EAST ? x1 : mx, wz = side == Direction.NORTH ? z0 : side == Direction.SOUTH ? z1 : mz;
+                    if (side == door && storey == 0) {
+                        BlockState leaf = (crimson ? Blocks.CRIMSON_DOOR : Blocks.WARPED_DOOR).getDefaultState().with(net.minecraft.block.DoorBlock.FACING, side.getOpposite());
+                        put(world, box, wx, 0, wz, leaf.with(net.minecraft.block.DoorBlock.HALF, net.minecraft.block.enums.DoubleBlockHalf.LOWER));
+                        put(world, box, wx, 1, wz, leaf.with(net.minecraft.block.DoorBlock.HALF, net.minecraft.block.enums.DoubleBlockHalf.UPPER));
+                    } else {
+                        for (int d = -1; d <= 1; d += 2) {
+                            put(world, box, wx + (alongX ? d : 0), y, wz + (alongX ? 0 : d), glass);
+                        }
+                    }
+                }
+            }
+            if (storeys > 1) {   // the upper floor, and the ladder up to it in a corner
+                fill(world, box, x0 + 1, 4, z0 + 1, x1 - 1, 4, z1 - 1, planks);
+                for (int y = 0; y <= 4; y++) {
+                    put(world, box, x0 + 1, y, z1 - 1, Blocks.LADDER.getDefaultState().with(LadderBlock.FACING, Direction.EAST));
+                }
+                put(world, box, x1 - 1, 5, z0 + 1, Blocks.BOOKSHELF.getDefaultState());
+                put(world, box, x1 - 1, 5, z0 + 2, Blocks.BARREL.getDefaultState());
+            }
+            put(world, box, x1 - 1, 0, z1 - 1, Blocks.BARREL.getDefaultState());
+            put(world, box, x0 + 1, 0, z0 + 1, Blocks.CRAFTING_TABLE.getDefaultState());
+            // The roof: stairs rising from both long sides to a ridge, the gable ends filled in.
+            boolean ridgeAlongZ = (z1 - z0) >= (x1 - x0);
+            int lo = ridgeAlongZ ? x0 - 1 : z0 - 1, hi = ridgeAlongZ ? x1 + 1 : z1 + 1;
+            for (int i = 0; lo + i <= hi - i; i++) {
+                int a = lo + i, b = hi - i, y = top + i;
+                for (int along = (ridgeAlongZ ? z0 : x0) - 1; along <= (ridgeAlongZ ? z1 : x1) + 1; along++) {
+                    if (a == b) {
+                        put(world, box, ridgeAlongZ ? a : along, y, ridgeAlongZ ? along : a, planks);
+                    } else {
+                        put(world, box, ridgeAlongZ ? a : along, y, ridgeAlongZ ? along : a, stairs.with(net.minecraft.block.StairsBlock.FACING, ridgeAlongZ ? Direction.EAST : Direction.SOUTH));
+                        put(world, box, ridgeAlongZ ? b : along, y, ridgeAlongZ ? along : b, stairs.with(net.minecraft.block.StairsBlock.FACING, ridgeAlongZ ? Direction.WEST : Direction.NORTH));
+                    }
+                }
+                for (int across = a + 1; across <= b - 1; across++) {   // the two gable walls
+                    put(world, box, ridgeAlongZ ? across : x0, y, ridgeAlongZ ? z0 : across, planks);
+                    put(world, box, ridgeAlongZ ? across : x1, y, ridgeAlongZ ? z1 : across, planks);
+                }
+            }
+        }
+
+        /** A shop: a house whose street side has a wide serving hatch over a counter, under an awning. */
+        private void shop(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, boolean crimson, BlockState awning) {
+            house(world, box, x0, z0, x1, z1, 1, Direction.EAST, crimson);
+            int mx = (x0 + x1) / 2;
+            for (int x = mx - 1; x <= mx + 1; x++) {
+                put(world, box, x, 0, z0, Blocks.POLISHED_BLACKSTONE.getDefaultState());
+                put(world, box, x, 1, z0, Blocks.AIR.getDefaultState());
+                put(world, box, x, 2, z0, Blocks.AIR.getDefaultState());
+                put(world, box, x, 3, z0 - 1, awning);
+            }
+            put(world, box, x1 - 1, 0, z1 - 1, Blocks.CHEST.getDefaultState());
+        }
+
+        /** The keep's shell: brick walls, a flat stone roof with a lantern in it, a doorway and windows. */
+        private void hall(StructureWorldAccess world, BlockBox box, int x0, int z0, int x1, int z1, int tall, Direction door, BlockState roof) {
             BlockState air = Blocks.AIR.getDefaultState();
             fill(world, box, x0, 0, z0, x1, tall, z1, null);
             fill(world, box, x0 + 1, 0, z0 + 1, x1 - 1, tall - 1, z1 - 1, air);
@@ -750,9 +830,8 @@ public final class Worldgen {
                     }
                 }
             }
-            BlockState crimson = Blocks.CRIMSON_PLANKS.getDefaultState(), warped = Blocks.WARPED_PLANKS.getDefaultState();
             // The keep, at the head of the north street: a hall with an empty throne.
-            house(world, box, -8, -29, 8, -14, 9, Direction.SOUTH, Blocks.POLISHED_BLACKSTONE.getDefaultState());
+            hall(world, box, -8, -29, 8, -14, 9, Direction.SOUTH, Blocks.POLISHED_BLACKSTONE.getDefaultState());
             fill(world, box, -1, 0, -14, 1, 3, -14, air);
             fill(world, box, -2, 0, -27, 2, 0, -25, Blocks.GILDED_BLACKSTONE.getDefaultState());
             put(world, box, 0, 1, -27, Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState().with(net.minecraft.block.StairsBlock.FACING, Direction.SOUTH));
@@ -763,35 +842,29 @@ public final class Worldgen {
             fill(world, box, -1, -1, -24, 1, -1, -15, Blocks.PURPLE_CONCRETE.getDefaultState()); // a carpet up the hall, set into the floor
             chest(world, box, random, cx - 6, cy, cz - 27, "chests/demon_tower");
             // East of the keep, the smithy: open to the street.
-            house(world, box, 8, -11, 18, -5, 5, Direction.SOUTH, crimson);
-            fill(world, box, 10, 0, -5, 16, 3, -5, air);
+            house(world, box, 8, -11, 18, -5, 1, Direction.WEST, true);
+            fill(world, box, 10, 0, -5, 16, 2, -5, air);   // the forge is open to the street
             put(world, box, 10, 0, -9, Blocks.ANVIL.getDefaultState());
             put(world, box, 12, 0, -10, Blocks.BLAST_FURNACE.getDefaultState());
             put(world, box, 14, 0, -10, Blocks.SMITHING_TABLE.getDefaultState());
             put(world, box, 16, 0, -10, Blocks.LAVA_CAULDRON.getDefaultState());
             // West of the keep, the alchemist's.
-            house(world, box, -18, -11, -8, -5, 5, Direction.SOUTH, warped);
+            house(world, box, -18, -11, -8, -5, 2, Direction.SOUTH, false);
             put(world, box, -16, 0, -10, Blocks.BREWING_STAND.getDefaultState());
             put(world, box, -14, 0, -10, Blocks.CAULDRON.getDefaultState());
             fill(world, box, -12, 0, -10, -10, 2, -10, Blocks.BOOKSHELF.getDefaultState());
-            // South-east, the market: three stalls under coloured awnings.
-            for (int n = 0; n < 3; n++) {
-                int x0 = 7 + n * 7;
-                for (int[] at : new int[][]{{x0, 8}, {x0 + 4, 8}, {x0, 12}, {x0 + 4, 12}}) {
-                    put(world, box, at[0], 0, at[1], Blocks.CRIMSON_FENCE.getDefaultState());
-                    put(world, box, at[0], 1, at[1], Blocks.CRIMSON_FENCE.getDefaultState());
-                }
-                fill(world, box, x0, 2, 8, x0 + 4, 2, 12, (n == 1 ? Blocks.PURPLE_WOOL : Blocks.RED_WOOL).getDefaultState());
-                put(world, box, x0 + 2, 0, 11, Blocks.BARREL.getDefaultState());
-            }
+            // South-east, the market row: three shops, each with a serving hatch on the street and an awning over it.
+            shop(world, box, 6, 7, 11, 13, true, Blocks.RED_WOOL.getDefaultState());
+            shop(world, box, 13, 7, 18, 13, false, Blocks.PURPLE_WOOL.getDefaultState());
+            shop(world, box, 20, 7, 25, 13, true, Blocks.RED_WOOL.getDefaultState());
             // South-west and beyond, houses, and a garden of soulbloom.
-            house(world, box, -26, 7, -20, 13, 4, Direction.EAST, crimson);
-            house(world, box, -16, 7, -10, 13, 4, Direction.NORTH, warped);
-            house(world, box, -26, 18, -20, 24, 4, Direction.EAST, warped);
-            house(world, box, 8, 18, 14, 24, 4, Direction.NORTH, crimson);
-            house(world, box, 19, 18, 25, 24, 4, Direction.NORTH, warped);
-            house(world, box, 20, -24, 26, -18, 4, Direction.WEST, crimson);
-            house(world, box, -26, -24, -20, -18, 4, Direction.EAST, crimson);
+            house(world, box, -26, 7, -20, 13, 2, Direction.EAST, true);
+            house(world, box, -16, 7, -10, 13, 1, Direction.NORTH, false);
+            house(world, box, -26, 18, -20, 24, 1, Direction.EAST, false);
+            house(world, box, 8, 18, 14, 24, 2, Direction.NORTH, true);
+            house(world, box, 19, 18, 25, 24, 1, Direction.NORTH, false);
+            house(world, box, 20, -24, 26, -18, 2, Direction.WEST, true);
+            house(world, box, -26, -24, -20, -18, 1, Direction.EAST, true);
             fill(world, box, -16, -1, 17, -8, -1, 25, Blocks.SOUL_SOIL.getDefaultState());
             for (int dx = -16; dx <= -8; dx += 2) {
                 for (int dz = 17; dz <= 25; dz += 2) {
@@ -801,9 +874,9 @@ public final class Worldgen {
             // Its people.
             citizen(world, box, 13, -8, 0);
             citizen(world, box, -13, -8, 2);
-            citizen(world, box, 9, 10, 1);
-            citizen(world, box, 16, 10, 1);
-            citizen(world, box, 23, 10, 2);
+            citizen(world, box, 8, 10, 1);
+            citizen(world, box, 15, 10, 1);
+            citizen(world, box, 22, 10, 2);
             citizen(world, box, 0, 8, 1);
             citizen(world, box, -6, 0, 0);
             citizen(world, box, 0, -20, 2);

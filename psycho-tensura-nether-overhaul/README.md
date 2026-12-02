@@ -8,9 +8,9 @@ A Fabric mod for Minecraft 1.21.1, made for The Psychos server. It turns the Net
 
 ## The Infernal Capital (1.3.0)
 
-The Nether has a kingdom in it: a walled town of the monsters who chose trade over war, built in a great hall cut out of the rock. Four lamp-lit streets meet at a fountain of lava. There is a smithy, an alchemist's, a market of three stalls, houses, a garden of soulbloom, and a keep with a throne that stands empty. **No monster spawns inside its walls.** Find one with `/locate structure psycho_nether:infernal_capital` (they are rare).
+The Nether has a kingdom in it: a walled town of the monsters who chose trade over war, built in a great hall cut out of the rock. Four lamp-lit streets meet at a fountain of lava. There is a smithy with an open forge, a two-storey alchemist's, a row of three shops with serving hatches and awnings, houses (some of two storeys), a garden of soulbloom, and a keep with a throne that stands empty. Since 1.3.1 every building is a proper one: brick below, timber corner posts, real doors and windows, and a pitched roof of nether wood. **No monster spawns inside its walls.** Find one with `/locate structure psycho_nether:infernal_capital` (they are rare).
 
-![the Infernal Capital](release/capital-preview.png) ![its market](release/capital-market-preview.png)
+![the Infernal Capital](release/capital-preview.png)
 
 Eight **citizens** live there: an ogre smith, goblin merchants and lizardman alchemists. They fight nobody and the demons leave them be. Right-click one to trade; they take **Demon Horns** as money (a merchant will also sell you horns for gold), and their shelves refill once a game day:
 
