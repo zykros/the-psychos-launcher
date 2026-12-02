@@ -90,14 +90,15 @@ type job struct {
 
 // App is the state behind the local UI and the CLI.
 type App struct {
-	mu      sync.Mutex
-	dir     string
-	set     settings
-	scanner *Scanner
-	job     job
-	share   *http.Server
-	shareLn net.Listener
-	sharing *HostConfig
+	mu       sync.Mutex
+	reloadMu sync.Mutex // one reading of the server's command list at a time
+	dir      string
+	set      settings
+	scanner  *Scanner
+	job      job
+	share    *http.Server
+	shareLn  net.Listener
+	sharing  *HostConfig
 
 	publicIP        string // this computer's public address, looked up while sharing
 	publicIPAt      time.Time
@@ -1236,6 +1237,24 @@ func (a *App) uiHandler(token string) http.Handler {
 			return nil, err
 		}
 		return readConfig(dir, path)
+	})
+	// Mods that can read their settings again without a restart (see modreload.go).
+	api("server/reloads", func(map[string]any) (any, error) {
+		if status, _ := a.server.snapshot(); status != serverRunning {
+			return map[string]any{"running": false, "commands": []ReloadCommand{}}, nil
+		}
+		cmds, err := a.reloadCommands()
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"running": true, "commands": cmds}, nil
+	})
+	api("server/mod-reload", func(b map[string]any) (any, error) {
+		note, err := a.reloadMod(str(b, "command"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"note": note}, nil
 	})
 	api("server/settings", func(b map[string]any) (any, error) {
 		addr := strings.TrimSpace(str(b, "address"))
