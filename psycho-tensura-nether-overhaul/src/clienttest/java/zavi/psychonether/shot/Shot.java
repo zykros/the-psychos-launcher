@@ -1,0 +1,283 @@
+package zavi.psychonether.shot;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.World;
+import zavi.psychonether.DemonEntity;
+import zavi.psychonether.PsychoNether;
+import zavi.psychonether.Rank;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Not part of the mod that is shipped. Run with "gradle runClientShot"
+ * (under xvfb-run where there is no screen): it opens the world "shot" and
+ * saves pictures into build/clientshot/screenshots. By default the demons
+ * standing in a row and the Primordial's skills; with SHOT=land, the three
+ * biomes, a Demon Tower and an Abyssal Sanctum in the Nether.
+ */
+public class Shot implements ClientModInitializer {
+    private int ticks, inWorld;
+    private BlockPos floor;
+    private DemonEntity boss;
+    private LivingEntity victim;
+    private final List<DemonEntity> row = new ArrayList<>();
+    private BlockPos tower, sanctum;
+
+    @Override
+    public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (boss != null && boss.isAlive() && victim != null) {
+                boss.setTarget(victim);
+                boss.tickSkillsForTest();
+            }
+        });
+    }
+
+    private void tick(MinecraftClient client) {
+        ticks++;
+        client.options.pauseOnLostFocus = false;
+        client.options.hudHidden = true;
+        if (client.world == null || client.player == null || client.getServer() == null) {
+            if (ticks > 20 * 240) {
+                client.scheduleStop();
+            }
+            return;
+        }
+        if (client.currentScreen != null) {
+            client.setScreen(null);
+        }
+        inWorld++;
+        MinecraftServer server = client.getServer();
+        if ("land".equals(System.getenv("SHOT"))) {
+            land(client, server);
+            return;
+        }
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 40 -> server.execute(() -> stand(server, 0, 13, -4f));
+            case 120 -> picture(client, "row-day");
+            case 125 -> server.execute(() -> server.getOverworld().setTimeOfDay(18000));
+            case 190 -> picture(client, "row-night");
+            case 195 -> server.execute(() -> stand(server, -7.5, 5, -6f));
+            case 250 -> picture(client, "row-small-ones");
+            case 255 -> server.execute(() -> stand(server, 6, 6, -14f));
+            case 310 -> picture(client, "row-big-ones");
+            case 315 -> server.execute(() -> fight(server));
+            case 320 -> server.execute(() -> stand(server, 30, 16, -2f));
+            case 330 -> server.execute(() -> boss.begin(DemonEntity.Cast.CANNON));
+            case 362 -> picture(client, "skill-cannon-aim");
+            case 372 -> picture(client, "skill-cannon-fire");
+            case 400 -> server.execute(() -> boss.begin(DemonEntity.Cast.LIGHTNING));
+            case 418 -> picture(client, "skill-lightning-mark");
+            case 424 -> picture(client, "skill-lightning-strike");
+            case 450 -> server.execute(() -> boss.begin(DemonEntity.Cast.HELLFIRE));
+            case 480 -> picture(client, "skill-hellfire");
+            case 520 -> server.execute(() -> boss.begin(DemonEntity.Cast.SUMMON));
+            case 560 -> picture(client, "skill-summon");
+            case 570 -> server.execute(() -> zavi.psychonether.Bolts.fire(boss, boss.getEyePos(), victim.getPos().add(0, 1.5, 0), 1f));
+            case 576 -> picture(client, "skill-black-flame");
+            case 600 -> client.scheduleStop();
+            default -> { }
+        }
+    }
+
+    private ServerPlayerEntity player(MinecraftServer server) {
+        return server.getPlayerManager().getPlayerList().get(0);
+    }
+
+    private void setUp(MinecraftServer server) {
+        ServerPlayerEntity player = player(server);
+        ServerWorld world = server.getOverworld();
+        world.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
+        world.getGameRules().get(GameRules.DO_WEATHER_CYCLE).set(false, server);
+        world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+        world.setWeather(100000, 0, false, false);
+        world.setTimeOfDay(6000);
+        player.changeGameMode(GameMode.CREATIVE);
+        floor = new BlockPos(player.getBlockX(), 120, player.getBlockZ());
+        for (int x = -45; x <= 45; x++) {
+            for (int z = -30; z <= 30; z++) {
+                world.setBlockState(floor.add(x, 0, z), ((x + z) & 1) == 0 ? Blocks.SMOOTH_STONE.getDefaultState() : Blocks.STONE.getDefaultState());
+            }
+        }
+        double x = -10.5;
+        for (Rank rank : Rank.values()) {
+            DemonEntity d = PsychoNether.type(rank).create(world);
+            d.refreshPositionAndAngles(floor.getX() + 0.5 + x, floor.getY() + 1, floor.getZ() + 0.5, 0, 0);
+            d.setAiDisabled(true);
+            d.setPersistent();
+            d.headYaw = 0;
+            d.bodyYaw = 0;
+            world.spawnEntity(d);
+            row.add(d);
+            x += 2.2 + rank.width * 1.6;
+        }
+    }
+
+    /** The Primordial and something for it to aim at, off to one side of the row. */
+    private void fight(MinecraftServer server) {
+        ServerWorld world = server.getOverworld();
+        boss = PsychoNether.type(Rank.PRIMORDIAL).create(world);
+        boss.refreshPositionAndAngles(floor.getX() + 24.5, floor.getY() + 1, floor.getZ() + 0.5, -90, 0);
+        boss.setAiDisabled(true);
+        world.spawnEntity(boss);
+        victim = EntityType.IRON_GOLEM.create(world);
+        victim.refreshPositionAndAngles(floor.getX() + 36.5, floor.getY() + 1, floor.getZ() + 0.5, 90, 0);
+        ((net.minecraft.entity.mob.MobEntity) victim).setAiDisabled(true);
+        victim.setInvulnerable(true);
+        world.spawnEntity(victim);
+    }
+
+    private void stand(MinecraftServer server, double east, double back, float pitch) {
+        player(server).teleport(server.getOverworld(), floor.getX() + 0.5 + east, floor.getY() + 1, floor.getZ() + 0.5 + back, 180f, pitch);
+    }
+
+    // ---- SHOT=land ----
+
+    private static final String[] BIOMES = {"abyssal_wastes", "aura_hollows", "fallen_boneyard"};
+
+    private void land(MinecraftClient client, MinecraftServer server) {
+        if (inWorld == 20) {
+            server.execute(() -> {
+                player(server).changeGameMode(GameMode.SPECTATOR);
+                server.getOverworld().getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+            });
+        }
+        for (int i = 0; i < BIOMES.length; i++) {
+            int at = 40 + i * 420, n = i;
+            if (inWorld == at) {
+                server.execute(() -> toBiome(server, BIOMES[n]));
+            } else if (inWorld == at + 200) {
+                picture(client, "land-" + BIOMES[n] + "-1");
+                server.execute(() -> turn(server, 120f));
+            } else if (inWorld == at + 300) {
+                picture(client, "land-" + BIOMES[n] + "-2");
+                server.execute(() -> turn(server, 120f));
+            } else if (inWorld == at + 400) {
+                picture(client, "land-" + BIOMES[n] + "-3");
+            }
+        }
+        int t = 40 + BIOMES.length * 420;
+        if (inWorld == t) {
+            server.execute(() -> build(server));
+        } else if (inWorld == t + 20) {
+            server.execute(() -> look(server, tower.add(0, 12, 26), 180f, -18f));
+        } else if (inWorld == t + 220) {
+            picture(client, "tower-outside");
+            server.execute(() -> look(server, tower.add(0, zavi.psychonether.Worldgen.Tower.TOP + 2, 6), 180f, 8f));
+        } else if (inWorld == t + 320) {
+            picture(client, "tower-roof");
+            server.execute(() -> look(server, tower.add(0, 9, 4), 180f, 20f));
+        } else if (inWorld == t + 420) {
+            picture(client, "tower-inside");
+            server.execute(() -> look(server, sanctum.add(0, 4, 6), 180f, 22f));
+        } else if (inWorld == t + 620) {
+            picture(client, "sanctum-altar");
+            server.execute(() -> look(server, sanctum.add(-15, 3, 5), 180f, 10f));
+        } else if (inWorld == t + 720) {
+            picture(client, "sanctum-entrance");
+            server.execute(() -> look(server, sanctum.add(-15, zavi.psychonether.Worldgen.Sanctum.DEPTH + 3, 7), 180f, 20f));
+        } else if (inWorld == t + 820) {
+            picture(client, "sanctum-gate");
+        } else if (inWorld == t + 840) {
+            client.scheduleStop();
+        }
+    }
+
+    private void look(MinecraftServer server, BlockPos at, float yaw, float pitch) {
+        player(server).teleport(server.getWorld(World.NETHER), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, pitch);
+    }
+
+    private void turn(MinecraftServer server, float by) {
+        ServerPlayerEntity p = player(server);
+        p.teleport(p.getServerWorld(), p.getX(), p.getY(), p.getZ(), p.getYaw() + by, 5f);
+    }
+
+    /** Finds the biome in the Nether and puts the player somewhere open in it. */
+    private void toBiome(MinecraftServer server, String name) {
+        ServerWorld nether = server.getWorld(World.NETHER);
+        var found = nether.locateBiome(b -> b.matchesId(PsychoNether.id(name)), new BlockPos(0, 64, 0), 6400, 32, 64);
+        System.out.println("[land] " + name + " at " + (found == null ? "NOWHERE" : found.getFirst()));
+        if (found == null) {
+            return;
+        }
+        BlockPos at = found.getFirst();
+        // The most open spot nearby: the floor with the most air over it.
+        BlockPos best = at;
+        int bestRoom = -1;
+        for (int dx = -24; dx <= 24; dx += 8) {
+            for (int dz = -24; dz <= 24; dz += 8) {
+                for (int y = 34; y < 100; y++) {
+                    BlockPos p = new BlockPos(at.getX() + dx, y, at.getZ() + dz);
+                    if (nether.getBlockState(p).isAir() && !nether.getBlockState(p.down()).isAir() && nether.getBlockState(p.down()).getFluidState().isEmpty()
+                            && nether.getBiome(p).matchesId(PsychoNether.id(name))) {
+                        int room = 0;
+                        while (room < 30 && nether.getBlockState(p.up(room + 1)).isAir()) {
+                            room++;
+                        }
+                        if (room > bestRoom) {
+                            bestRoom = room;
+                            best = p;
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("[land] standing at " + best + " with " + bestRoom + " of air above");
+        player(server).teleport(nether, best.getX() + 0.5, best.getY() + 3, best.getZ() + 0.5, 0f, 5f);
+    }
+
+    /** Raises a tower and a sanctum near the player with the game's own /place. */
+    private void build(MinecraftServer server) {
+        ServerWorld nether = server.getWorld(World.NETHER);
+        var source = server.getCommandSource().withWorld(nether).withSilent();
+        for (int n = 0; n < 12 && (tower == null || sanctum == null); n++) {
+            int x = 3000 + n * 160, z = 3000;
+            if (tower == null && place(server, source, "demon_tower", x, z)) {
+                var arch = nether.getEntitiesByClass(DemonEntity.class, new Box(x - 16, 0, z - 16, x + 32, 256, z + 32), d -> d.rank == Rank.ARCH);
+                tower = new BlockPos((x >> 4 << 4) + 8, arch.get(0).getBlockY() - 1 - zavi.psychonether.Worldgen.Tower.TOP, (z >> 4 << 4) + 8);
+                arch.get(0).setAiDisabled(true);
+            }
+            if (sanctum == null && place(server, source, "abyssal_sanctum", x, z + 400)) {
+                var knight = nether.getEntitiesByClass(DemonEntity.class, new Box(x - 32, 0, z + 368, x + 48, 256, z + 448), d -> d.rank == Rank.KNIGHT);
+                sanctum = new BlockPos((x >> 4 << 4) + 8, knight.get(0).getBlockY(), ((z + 400) >> 4 << 4) + 8);
+                knight.get(0).setAiDisabled(true);
+            }
+        }
+        System.out.println("[land] tower " + tower + ", sanctum " + sanctum);
+    }
+
+    private boolean place(MinecraftServer server, net.minecraft.server.command.ServerCommandSource source, String what, int x, int z) {
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                source.getWorld().getChunk((x >> 4) + dx, (z >> 4) + dz);
+            }
+        }
+        try {
+            return server.getCommandManager().getDispatcher().execute("place structure psycho_nether:" + what + " " + x + " 64 " + z, source) > 0;
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException | RuntimeException e) {
+            System.out.println("[land] could not place " + what + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void picture(MinecraftClient client, String name) {
+        ScreenshotRecorder.saveScreenshot(client.runDirectory, name + ".png", client.getFramebuffer(), message -> { });
+    }
+}

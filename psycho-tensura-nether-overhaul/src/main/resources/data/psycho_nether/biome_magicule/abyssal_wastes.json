@@ -1,0 +1,16 @@
+{
+  "biome": "psycho_nether:abyssal_wastes",
+  "modifiers": [
+    {
+      "mode": "ADD",
+      "value": 20000.0
+    }
+  ],
+  "priority": 1,
+  "regen_modifiers": [
+    {
+      "mode": "ADD",
+      "value": 100.0
+    }
+  ]
+}

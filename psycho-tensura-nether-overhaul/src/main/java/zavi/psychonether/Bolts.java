@@ -1,0 +1,109 @@
+package zavi.psychonether;
+
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ * Black Flame: the bolts of dark fire demons throw. A bolt is not an
+ * entity, only a point that moves each tick and is drawn with particles,
+ * so nothing new has to be drawn by the player's game. It burns and
+ * withers the first living thing it meets that is not a demon.
+ */
+public final class Bolts {
+    static final DustParticleEffect DARK = new DustParticleEffect(new Vector3f(0.08f, 0.0f, 0.12f), 1.6f);
+    static final DustParticleEffect VIOLET = new DustParticleEffect(new Vector3f(0.55f, 0.1f, 0.85f), 1.1f);
+    static final DustParticleEffect CRIMSON = new DustParticleEffect(new Vector3f(0.75f, 0.04f, 0.08f), 1.1f);
+
+    private static final class Bolt {
+        ServerWorld world;
+        DemonEntity owner;
+        Vec3d pos, step;
+        int life = 70;
+        float damage;
+    }
+
+    private static final List<Bolt> flying = new ArrayList<>();
+
+    private Bolts() {}
+
+    public static void fire(DemonEntity owner, Vec3d from, Vec3d at, float damage) {
+        if (!(owner.getWorld() instanceof ServerWorld world)) {
+            return;
+        }
+        Vec3d way = at.subtract(from);
+        if (way.lengthSquared() < 0.01) {
+            return;
+        }
+        Bolt b = new Bolt();
+        b.world = world;
+        b.owner = owner;
+        b.pos = from;
+        b.step = way.normalize().multiply(0.45); // two steps a tick
+        b.damage = damage;
+        flying.add(b);
+        world.playSound(null, from.x, from.y, from.z, SoundEvents.ENTITY_BLAZE_SHOOT, SoundCategory.HOSTILE, 1.0f, 0.5f);
+    }
+
+    public static int flying() {
+        return flying.size();
+    }
+
+    public static void tick(MinecraftServer server) {
+        for (Iterator<Bolt> it = flying.iterator(); it.hasNext(); ) {
+            Bolt b = it.next();
+            if (--b.life <= 0 || step(b) || step(b)) {
+                it.remove();
+            }
+        }
+    }
+
+    /** Moves a bolt one step; true when it is spent. */
+    private static boolean step(Bolt b) {
+        b.pos = b.pos.add(b.step);
+        ServerWorld w = b.world;
+        w.spawnParticles(DARK, b.pos.x, b.pos.y, b.pos.z, 2, 0.08, 0.08, 0.08, 0);
+        w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, b.pos.x, b.pos.y, b.pos.z, 1, 0.05, 0.05, 0.05, 0.005);
+        BlockPos at = BlockPos.ofFloored(b.pos);
+        if (!w.isChunkLoaded(at) || !w.getBlockState(at).getCollisionShape(w, at).isEmpty()) {
+            burst(b);
+            return true;
+        }
+        List<LivingEntity> met = w.getEntitiesByClass(LivingEntity.class, Box.of(b.pos, 1.1, 1.1, 1.1),
+                e -> e.isAlive() && !(e instanceof DemonEntity) && !e.isSpectator());
+        if (met.isEmpty()) {
+            return false;
+        }
+        LivingEntity hit = met.get(0);
+        if (hit.damage(w.getDamageSources().indirectMagic(b.owner, b.owner), b.damage)) {
+            hit.setOnFireFor(4);
+            hit.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 80, 1), b.owner);
+        }
+        burst(b);
+        return true;
+    }
+
+    private static void burst(Bolt b) {
+        b.world.spawnParticles(ParticleTypes.LARGE_SMOKE, b.pos.x, b.pos.y, b.pos.z, 8, 0.2, 0.2, 0.2, 0.02);
+        b.world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, b.pos.x, b.pos.y, b.pos.z, 10, 0.2, 0.2, 0.2, 0.04);
+        b.world.playSound(null, b.pos.x, b.pos.y, b.pos.z, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE, 0.6f, 0.6f);
+    }
+
+    public static void clear(MinecraftServer server) {
+        flying.clear();
+    }
+}

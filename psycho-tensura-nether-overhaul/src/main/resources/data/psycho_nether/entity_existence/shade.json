@@ -1,0 +1,13 @@
+{
+  "type": "psycho_nether:shade",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:shadow_motion",
+    "tensura:darkness_attack_resistance"
+  ],
+  "max_aura": 400,
+  "max_magicule": 3600,
+  "min_aura": 400,
+  "min_magicule": 3600,
+  "spiritualHealth": 80
+}

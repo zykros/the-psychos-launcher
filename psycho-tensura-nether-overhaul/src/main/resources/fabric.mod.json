@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_nether",
+  "version": "${version}",
+  "name": "Psycho Tensura Nether Overhaul",
+  "description": "Turns the Nether into a land of demons for a Tensura pack: demon ranks from imps to a Primordial, their skills, three biomes thick with demonic aura, demon towers and a buried sanctum. Players need it installed too.",
+  "authors": ["Zavi"],
+  "license": "All rights reserved",
+  "icon": "assets/psycho_nether/icon.png",
+  "environment": "*",
+  "entrypoints": { "main": ["zavi.psychonether.PsychoNether"], "client": ["zavi.psychonether.client.PsychoNetherClient"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

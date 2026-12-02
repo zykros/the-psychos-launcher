@@ -1,0 +1,128 @@
+package zavi.psychonether;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.MapColor;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.entity.SpawnLocationTypes;
+import net.minecraft.entity.SpawnRestriction;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SpawnEggItem;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ToolMaterials;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.Rarity;
+import net.minecraft.world.Heightmap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Psycho Tensura Nether Overhaul: the Nether as a land of demons, for a
+ * pack built around Tensura. See the README for what is in it.
+ */
+public class PsychoNether implements ModInitializer {
+    public static final String ID = "psycho_nether";
+    public static final Logger LOG = LoggerFactory.getLogger(ID);
+    private static volatile Settings settings = new Settings();
+    private static final Map<Rank, EntityType<DemonEntity>> TYPES = new EnumMap<>(Rank.class);
+
+    public static Block DEMON_ALTAR, AURA_CRYSTAL;
+    public static Item DEMON_HORN, DEMON_CORE, PRIMORDIAL_HEART, ABYSSAL_BLADE;
+
+    public static Identifier id(String path) {
+        return Identifier.of(ID, path);
+    }
+
+    public static Settings settings() {
+        return settings;
+    }
+
+    public static EntityType<DemonEntity> type(Rank rank) {
+        return TYPES.get(rank);
+    }
+
+    @Override
+    public void onInitialize() {
+        settings = Settings.load();
+
+        for (Rank rank : Rank.values()) {
+            EntityType<DemonEntity> type = Registry.register(Registries.ENTITY_TYPE, id(rank.id),
+                    EntityType.Builder.<DemonEntity>create((t, world) -> new DemonEntity(t, world, rank), SpawnGroup.MONSTER)
+                            .dimensions(rank.width, rank.height).eyeHeight(rank.height * 0.87f).makeFireImmune().maxTrackingRange(10).build());
+            TYPES.put(rank, type);
+            FabricDefaultAttributeRegistry.register(type, DemonEntity.attributes(rank));
+            if (!rank.bar()) {
+                SpawnRestriction.register(type, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, DemonEntity::canSpawn);
+            }
+        }
+
+        DEMON_ALTAR = block("demon_altar", new DemonAltarBlock(AbstractBlock.Settings.create().mapColor(MapColor.BLACK)
+                .strength(-1.0f, 3600000.0f).luminance(s -> 10).dropsNothing().sounds(BlockSoundGroup.NETHERITE)), Rarity.EPIC);
+        AURA_CRYSTAL = block("aura_crystal", new Block(AbstractBlock.Settings.create().mapColor(MapColor.PURPLE)
+                .strength(1.5f).luminance(s -> 12).sounds(BlockSoundGroup.AMETHYST_BLOCK)), Rarity.UNCOMMON);
+
+        DEMON_HORN = item("demon_horn", new Item(new Item.Settings().food(new FoodComponent.Builder().nutrition(1).saturationModifier(0.1f).alwaysEdible()
+                .statusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 600, 0), 1f).build())));
+        DEMON_CORE = item("demon_core", new Item(new Item.Settings().rarity(Rarity.RARE).fireproof().component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)));
+        PRIMORDIAL_HEART = item("primordial_heart", new Item(new Item.Settings().rarity(Rarity.EPIC).fireproof().maxCount(1)
+                .component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)
+                .food(new FoodComponent.Builder().nutrition(8).saturationModifier(1.2f).alwaysEdible()
+                        .statusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 12000, 1), 1f)
+                        .statusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 12000, 1), 1f)
+                        .statusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 12000, 0), 1f)
+                        .statusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 2400, 1), 1f).build())));
+        ABYSSAL_BLADE = item("abyssal_blade", new AbyssalBlade(new Item.Settings().rarity(Rarity.EPIC).fireproof()
+                .attributeModifiers(SwordItem.createAttributeModifiers(ToolMaterials.NETHERITE, 5, -2.4f))));
+
+        int[][] eggs = {{0xb3261e, 0xffa53a}, {0x17131f, 0x9a4dff}, {0x5a1414, 0xffd23a}, {0x3a1650, 0xff3ad2}, {0x1c1c22, 0xd01818}, {0x120a0c, 0xd9a520}, {0x07050d, 0xb46bff}};
+        for (Rank rank : Rank.values()) {
+            item(rank.id + "_spawn_egg", new SpawnEggItem(type(rank), eggs[rank.ordinal()][0], eggs[rank.ordinal()][1], new Item.Settings()));
+        }
+
+        Registry.register(Registries.ITEM_GROUP, id("all"), FabricItemGroup.builder().icon(() -> new ItemStack(DEMON_CORE))
+                .displayName(Text.translatable("itemGroup.psycho_nether")).entries((context, entries) -> {
+                    for (Item item : new Item[]{DEMON_HORN, DEMON_CORE, PRIMORDIAL_HEART, ABYSSAL_BLADE, DEMON_ALTAR.asItem(), AURA_CRYSTAL.asItem()}) {
+                        entries.add(item);
+                    }
+                    for (Rank rank : Rank.values()) {
+                        entries.add(Registries.ITEM.get(id(rank.id + "_spawn_egg")));
+                    }
+                }).build());
+
+        Worldgen.register();
+
+        ServerTickEvents.END_SERVER_TICK.register(Bolts::tick);
+        ServerLifecycleEvents.SERVER_STOPPING.register(Bolts::clear);
+        LOG.info("Psycho Tensura Nether Overhaul ready ({}; settings in {})", Tensura.present() ? "Tensura found" : "Tensura is not on this server", Settings.path());
+    }
+
+    private static Block block(String name, Block block, Rarity rarity) {
+        Registry.register(Registries.BLOCK, id(name), block);
+        Registry.register(Registries.ITEM, id(name), new BlockItem(block, new Item.Settings().rarity(rarity)));
+        return block;
+    }
+
+    private static Item item(String name, Item item) {
+        return Registry.register(Registries.ITEM, id(name), item);
+    }
+}

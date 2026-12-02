@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_nether_test",
+  "version": "1.0.0",
+  "name": "Psycho Nether tests",
+  "environment": "*",
+  "entrypoints": { "fabric-gametest": ["zavi.psychonether.test.NetherTests"] },
+  "depends": { "psycho_nether": "*", "fabric-api": "*" }
+}

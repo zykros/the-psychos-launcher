@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "psycho_nether:imp",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:shade",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:lesser_demon",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:greater_demon",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:abyss_knight",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:arch_demon",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:abyssal_primordial",
+      "required": false
+    }
+  ]
+}

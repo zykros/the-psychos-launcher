@@ -1,0 +1,17 @@
+{
+  "type": "psycho_nether:arch_demon",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:black_flame",
+    "tensura:black_lightning",
+    "tensura:shadow_motion",
+    "tensura:summon_daemon",
+    "tensura:haki"
+  ],
+  "max_aura": 50000,
+  "max_magicule": 200000,
+  "min_aura": 50000,
+  "min_magicule": 200000,
+  "spiritualHealth": 2000
+}

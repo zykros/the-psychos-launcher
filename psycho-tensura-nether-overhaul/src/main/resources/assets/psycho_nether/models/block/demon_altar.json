@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "psycho_nether:block/demon_altar_top",
+    "side": "psycho_nether:block/demon_altar_side",
+    "bottom": "psycho_nether:block/demon_altar_bottom"
+  }
+}

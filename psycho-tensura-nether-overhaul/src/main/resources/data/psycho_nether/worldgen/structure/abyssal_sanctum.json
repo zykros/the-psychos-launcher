@@ -1,0 +1,8 @@
+{
+  "type": "psycho_nether:coded",
+  "kind": "sanctum",
+  "biomes": "#psycho_nether:has_structure/abyssal_sanctum",
+  "step": "underground_decoration",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

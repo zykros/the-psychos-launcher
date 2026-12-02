@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_nether_shot",
+  "version": "1.0.0",
+  "name": "Psycho Nether pictures",
+  "description": "Not shipped. Starts a game and saves pictures of the demons and their land.",
+  "environment": "client",
+  "entrypoints": { "client": ["zavi.psychonether.shot.Shot"] },
+  "depends": { "psycho_nether": "*" }
+}

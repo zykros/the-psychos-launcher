@@ -1,0 +1,11 @@
+{
+  "type": "psycho_nether:imp",
+  "abilities": [
+    "tensura:magic_sense"
+  ],
+  "max_aura": 200,
+  "max_magicule": 1300,
+  "min_aura": 200,
+  "min_magicule": 1300,
+  "spiritualHealth": 40
+}

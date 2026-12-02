@@ -1,0 +1,13 @@
+{
+  "type": "psycho_nether:lesser_demon",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:black_flame"
+  ],
+  "max_aura": 1000,
+  "max_magicule": 8000,
+  "min_aura": 1000,
+  "min_magicule": 8000,
+  "spiritualHealth": 200
+}
