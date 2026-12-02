@@ -138,6 +138,9 @@
   .modrow .what { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
   .modrow .what b { display: block; font-size: 14px; }
   .modrow .what span { color: var(--dim); }
+  .modrow .what b a { color: inherit; text-decoration: none; }
+  .modrow .what b a:hover, .modrow .what b a:focus-visible { color: var(--lime); text-decoration: underline; text-underline-offset: 2px; }
+  .modrow .what b .ext { font-weight: 400; font-size: 12px; }
   .modrow button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .modrow button { flex: none; padding: 6px 12px; font-size: 13px; }
   .subtabs { display: inline-flex; padding: 4px; margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
@@ -439,7 +442,7 @@
       </div>
       <div class="extra" style="margin-top:16px">
         <div class="extra-head"><b>Add a mod</b></div>
-        <p class="dim small" style="margin:4px 0 0">Search <span id="h-mod-for">Modrinth</span>, or paste a mod's Modrinth address. Mods it requires are added with it.</p>
+        <p class="dim small" style="margin:4px 0 0">Search <span id="h-mod-for">Modrinth</span>, or paste a mod's Modrinth address. Mods it requires are added with it. Click a mod's name to read about it on Modrinth first.</p>
         <div class="modsearch">
           <input type="text" id="h-mod-q" placeholder="e.g. minimap, sodium, waystones" autocomplete="off" spellcheck="false" aria-label="Search for a mod">
           <button id="h-mod-search">Search</button>
@@ -1109,8 +1112,14 @@ function renderModHits() {
       catch (e) { show($('h-msg'), e.message, 'bad'); }
     };
     const pic = h.icon ? el('img', { src: h.icon, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }) : el('div', { className: 'noicon' });
+    // The title opens the mod's own page on Modrinth, to read about it first.
+    const title = el('b', {});
+    if (/^[A-Za-z0-9_-]{1,64}$/.test(h.id)) {
+      const a = el('a', { href: 'https://modrinth.com/mod/' + h.id, target: '_blank', rel: 'noopener noreferrer', textContent: h.title, title: 'Open this mod\'s page on Modrinth' });
+      title.append(a, el('span', { className: 'ext', textContent: ' ↗' }));
+    } else title.textContent = h.title;
     return el('div', { className: 'modrow' }, pic,
-      el('div', { className: 'what' }, el('b', { textContent: h.title }),
+      el('div', { className: 'what' }, title,
         el('span', { textContent: h.description + ' · ' + h.downloads.toLocaleString() + ' downloads' })), b);
   }));
 }
