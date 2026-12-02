@@ -49,6 +49,10 @@ public class Shot implements ClientModInitializer {
         }
         inWorld++;
         MinecraftServer server = client.getServer();
+        if ("note".equals(System.getenv("SHOT"))) {
+            deathNote(client, server);
+            return;
+        }
         switch (inWorld) {
             case 20 -> server.execute(() -> setUp(server));
             case 60 -> server.execute(() -> stand(server, 4, 12f));
@@ -69,6 +73,39 @@ public class Shot implements ClientModInitializer {
             case 525 -> server.execute(() -> standAt(server, 10, 3.5, -22f));
             case 580 -> picture(client, "portal-close");
             case 590 -> client.scheduleStop();
+            default -> {}
+        }
+    }
+
+    /**
+     * SHOT=note: the Psycho Death Note. The player is handed one, the game
+     * writes a name in it the way closing the book does, and pictures are
+     * taken as the Psychos come: from behind the player, and through their eyes.
+     */
+    private void deathNote(MinecraftClient client, MinecraftServer server) {
+        final int wrote = 80;
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 50 -> server.execute(() -> {
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                player.teleport(server.getOverworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 8.5, 180f, -12f);
+                player.getInventory().clear();
+                player.getInventory().setStack(0, zavi.psychotokens.DeathNote.create(1));
+                player.getInventory().selectedSlot = 0;
+            });
+            case 70 -> client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            case wrote -> client.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.BookUpdateC2SPacket(
+                    0, java.util.List.of("L"), java.util.Optional.empty()));
+            case wrote + 30 -> picture(client, "note-1-they-come");
+            case wrote + 66 -> picture(client, "note-2-surrounded");
+            case wrote + 68 -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+            case wrote + 74 -> picture(client, "note-3-through-their-eyes");
+            case wrote + 92 -> picture(client, "note-4-the-big-one");
+            case wrote + 94 -> client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            case wrote + 106 -> picture(client, "note-5-mouth-open");
+            case wrote + 119 -> picture(client, "note-6-eaten");
+            case wrote + 135 -> picture(client, "note-7-after");
+            case wrote + 170 -> client.scheduleStop();
             default -> {}
         }
     }

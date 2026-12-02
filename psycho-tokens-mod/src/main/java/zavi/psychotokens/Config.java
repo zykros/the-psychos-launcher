@@ -52,7 +52,7 @@ public class Config {
     public String shopTitle = "Psycho Shop";
     /** Which version of the mod last wrote this file; lets a newer version change the shop once. */
     public int configVersion = 0;
-    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_death, psycho_home, psycho_summon or psycho_portal. */
+    /** What the shop sells, in the order shown. Up to 45 offers. An item is a game or mod item id, or psychotokens:psycho_death, psycho_home, psycho_summon, psycho_portal or psycho_death_note. */
     public List<Offer> shop = new ArrayList<>();
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -67,7 +67,8 @@ public class Config {
         c.shop.add(new Offer(Warp.Kind.HOME.shopId(), 1, 1));
         c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
         c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
-        c.configVersion = 5;
+        c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
+        c.configVersion = 6;
         return c;
     }
 
@@ -76,12 +77,18 @@ public class Config {
      * Before version 3 the shop is cleared (1.2.2 left only the warp on
      * sale). Version 4 (1.3.0) replaces the single Psycho Warp with Psycho
      * Death and Psycho Home at 1 token each. Version 5 (1.5.0) adds Psycho
-     * Summon for 5 and Psycho Portal for 10. Offers the host added
+     * Summon for 5 and Psycho Portal for 10. Version 6 (1.6.0) adds the
+     * Psycho Death Note for 3. Offers the host added
      * themselves are left alone. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 5) {
+        if (c.configVersion >= 6) {
             return false;
+        }
+        if (c.configVersion == 5) { // 1.6.0: the Psycho Death Note goes on sale, at the end
+            noteOnSale(c);
+            c.configVersion = 6;
+            return true;
         }
         if (c.configVersion < 3) {
             c.shop.clear();
@@ -100,8 +107,18 @@ public class Config {
         }
         at = putOnSale(c, at, Warp.Kind.SUMMON, 5);
         putOnSale(c, at, Warp.Kind.PORTAL, 10);
-        c.configVersion = 5;
+        noteOnSale(c);
+        c.configVersion = 6;
         return true;
+    }
+
+    private static void noteOnSale(Config c) {
+        for (Offer o : c.shop) {
+            if (o != null && DeathNote.SHOP_ID.equals(o.item == null ? "" : o.item.trim())) {
+                return;
+            }
+        }
+        c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
     }
 
     /** Adds an offer for a warp at a place in the shop unless it is on sale already; returns the place after it. */

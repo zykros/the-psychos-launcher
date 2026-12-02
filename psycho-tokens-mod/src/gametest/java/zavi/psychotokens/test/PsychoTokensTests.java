@@ -27,6 +27,21 @@ import java.util.ArrayList;
 
 /** Tests that run inside a real (headless) Minecraft server. */
 public class PsychoTokensTests implements FabricGameTest {
+    /** Runs part of a test, turning an unexpected error into a failure that says where it came from. */
+    private static void named(Runnable part) {
+        try {
+            part.run();
+        } catch (GameTestException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            StringBuilder where = new StringBuilder(e.toString());
+            for (int i = 0; i < Math.min(5, e.getStackTrace().length); i++) {
+                where.append(" < ").append(e.getStackTrace()[i]);
+            }
+            throw new GameTestException(where.toString());
+        }
+    }
+
     private static void check(boolean ok, String what) {
         if (!ok) {
             throw new GameTestException(what);
@@ -268,15 +283,15 @@ public class PsychoTokensTests implements FabricGameTest {
         Config old = new Config();
         old.shop = new ArrayList<>();
         old.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
-        check(Config.upgradeForTest(old) && old.shop.size() == 4
+        check(Config.upgradeForTest(old) && old.shop.size() == 5 && zavi.psychotokens.DeathNote.SHOP_ID.equals(old.shop.get(4).item) && old.shop.get(4).price == 3
                         && DEATH.shopId().equals(old.shop.get(0).item) && old.shop.get(0).price == 1 && old.shop.get(0).count == 1
                         && HOME.shopId().equals(old.shop.get(1).item) && old.shop.get(1).price == 1
                         && Warp.Kind.SUMMON.shopId().equals(old.shop.get(2).item) && old.shop.get(2).price == 5
                         && Warp.Kind.PORTAL.shopId().equals(old.shop.get(3).item) && old.shop.get(3).price == 10,
                 "an old settings file should end up selling the four warps at their prices");
         old.shop.add(new Config.Offer("minecraft:emerald", 1, 1));
-        check(!Config.upgradeForTest(old) && old.shop.size() == 5, "and only once: offers added afterwards stay");
-        old.shop.remove(4);
+        check(!Config.upgradeForTest(old) && old.shop.size() == 6, "and only once: offers added afterwards stay");
+        old.shop.remove(5);
 
         // A 1.2.2 file: the single warp goes, the two new ones come, the host's own offers stay.
         Config last = new Config();
@@ -284,7 +299,7 @@ public class PsychoTokensTests implements FabricGameTest {
         last.shop = new ArrayList<>();
         last.shop.add(new Config.Offer(Warp.OLD_SHOP_ID, 1, 5));
         last.shop.add(new Config.Offer("minecraft:elytra", 1, 30));
-        check(Config.upgradeForTest(last) && last.shop.size() == 5 && DEATH.shopId().equals(last.shop.get(0).item)
+        check(Config.upgradeForTest(last) && last.shop.size() == 6 && DEATH.shopId().equals(last.shop.get(0).item)
                         && HOME.shopId().equals(last.shop.get(1).item) && Warp.Kind.SUMMON.shopId().equals(last.shop.get(2).item)
                         && Warp.Kind.PORTAL.shopId().equals(last.shop.get(3).item) && "minecraft:elytra".equals(last.shop.get(4).item),
                 "a 1.2.2 file should swap the warp for the new ones and keep the rest");
@@ -296,7 +311,7 @@ public class PsychoTokensTests implements FabricGameTest {
         recent.shop.add(new Config.Offer(DEATH.shopId(), 1, 3));
         recent.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
         recent.shop.add(new Config.Offer(HOME.shopId(), 1, 2));
-        check(Config.upgradeForTest(recent) && recent.shop.size() == 5 && recent.shop.get(0).price == 3 && recent.shop.get(2).price == 2
+        check(Config.upgradeForTest(recent) && recent.shop.size() == 6 && zavi.psychotokens.DeathNote.SHOP_ID.equals(recent.shop.get(5).item) && recent.shop.get(0).price == 3 && recent.shop.get(2).price == 2
                         && Warp.Kind.SUMMON.shopId().equals(recent.shop.get(3).item) && recent.shop.get(3).price == 5
                         && Warp.Kind.PORTAL.shopId().equals(recent.shop.get(4).item) && recent.shop.get(4).price == 10,
                 "a 1.4 file should gain Psycho Summon for 5 and Psycho Portal for 10 after the warps it has");
@@ -312,8 +327,10 @@ public class PsychoTokensTests implements FabricGameTest {
         check(json.has("alsoDropFrom") && json.getAsJsonArray("alsoDropFrom").size() == 1 && json.getAsJsonArray("alsoDropFrom").get(0).getAsString().equals("tensura"),
                 "alsoDropFrom should be written in, naming Tensura: " + written);
         check(json.has("bossMobs") && json.getAsJsonArray("bossMobs").isEmpty(), "bossMobs should be written in, empty");
-        check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 4
-                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 5,
+        // (That file is from 1.5: it also gains the Psycho Death Note, at the end of the shop.)
+        check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 5
+                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 6
+                        && json.getAsJsonArray("shop").get(4).getAsJsonObject().get("item").getAsString().equals(zavi.psychotokens.DeathNote.SHOP_ID),
                 "the host's own values must be kept: " + written);
         check(Config.rewrittenForTest(written) == null, "a file that has every setting is left alone");
 
@@ -666,6 +683,103 @@ public class PsychoTokensTests implements FabricGameTest {
         zavi.psychotokens.Summons.forget(silent);
         p.getInventory().clear();
         ctx.complete();
+    }
+
+    private static ItemStack noteWith(String... pages) {
+        ItemStack note = zavi.psychotokens.DeathNote.create(1);
+        var list = new ArrayList<net.minecraft.text.RawFilteredPair<String>>();
+        for (String page : pages) {
+            list.add(net.minecraft.text.RawFilteredPair.of(page));
+        }
+        note.set(net.minecraft.component.DataComponentTypes.WRITABLE_BOOK_CONTENT, new net.minecraft.component.type.WritableBookContentComponent(list));
+        return note;
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 260)
+    public void theDeathNoteEatsWhoeverWritesInIt(TestContext ctx) {
+        named(() -> {
+        var world = ctx.getWorld();
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000f1"), "Kira"));
+        ServerPlayerEntity bystander = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000f2"), "L"));
+        zavi.psychotokens.DeathNote.stopAll(world.getServer());
+        BlockPos here = ctx.getAbsolutePos(new BlockPos(4, 2, 4));
+        p.getInventory().clear();
+        p.clearStatusEffects();
+        p.teleport(world, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 0, 0);
+
+        // The note: a book to write in, that no recipe takes and the shop sells one at a time.
+        ItemStack blank = zavi.psychotokens.DeathNote.create(1);
+        check(zavi.psychotokens.DeathNote.isNote(blank) && blank.isOf(Items.WRITABLE_BOOK) && blank.getName().getString().equals("Psycho Death Note"), "a made note is a note, and a book to write in");
+        check(!zavi.psychotokens.DeathNote.isNote(new ItemStack(Items.WRITABLE_BOOK)) && !Tokens.isToken(blank) && !Warp.isWarp(blank), "a plain book and quill is not a note");
+        check(zavi.psychotokens.DeathNote.written(blank) == null, "a new note is blank");
+        check(zavi.psychotokens.NoCrafting.blocks(blank), "a note must not be an ingredient");
+        Config c = new Config();
+        c.shop = new ArrayList<>();
+        c.shop.add(new Config.Offer(zavi.psychotokens.DeathNote.SHOP_ID, 5, 3));
+        Tokens.give(p, 3);
+        ShopHandler shop = new ShopHandler(1, p.getInventory(), c);
+        shop.onSlotClick(0, 0, SlotActionType.PICKUP, p);
+        check(Tokens.count(p) == 0 && count(p, Items.WRITABLE_BOOK) == 1, "the shop sells one note for 3 tokens");
+
+        // Holding a blank one does nothing.
+        check(!zavi.psychotokens.DeathNote.check(p) && !zavi.psychotokens.DeathNote.isHappeningTo(p) && count(p, Items.WRITABLE_BOOK) == 1, "a blank note does nothing");
+
+        // What counts as writing: the first line of writing, tidied.
+        check("Light Yagami".equals(zavi.psychotokens.DeathNote.written(noteWith("", "  \n  Light Yagami \nand more"))), "the first written line is the name");
+        check(zavi.psychotokens.DeathNote.written(noteWith("", "   \n ")) == null, "blank pages are not writing");
+        check(zavi.psychotokens.DeathNote.written(noteWith("x".repeat(80))).length() == 32, "a long scrawl is cut short");
+        ItemStack signed = noteWith().withItem(Items.WRITTEN_BOOK);
+        signed.remove(net.minecraft.component.DataComponentTypes.WRITABLE_BOOK_CONTENT);
+        signed.set(net.minecraft.component.DataComponentTypes.WRITTEN_BOOK_CONTENT, new net.minecraft.component.type.WrittenBookContentComponent(
+                net.minecraft.text.RawFilteredPair.of("L"), "Kira", 0, java.util.List.of(), true));
+        check(zavi.psychotokens.DeathNote.isNote(signed) && "L".equals(zavi.psychotokens.DeathNote.written(signed)), "a note that was signed instead still counts, by its title");
+
+        // Writing a name springs it on the writer, and the note is gone.
+        p.getInventory().clear();
+        p.getInventory().offerOrDrop(noteWith("L"));
+        check(zavi.psychotokens.DeathNote.check(p) && zavi.psychotokens.DeathNote.isHappeningTo(p), "writing a name should spring the note");
+        check(count(p, Items.WRITABLE_BOOK) == 0, "the note is used up");
+        check(!zavi.psychotokens.DeathNote.isHappeningTo(bystander), "it happens to the writer, not to anyone else");
+
+        ctx.waitAndRun(10, () -> named(() -> {
+            // Pinned: carried off the spot, they are put back.
+            p.teleport(world, here.getX() + 3.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        }));
+        ctx.waitAndRun(14, () -> named(() -> {
+            check(p.getBlockPos().equals(here), "the writer should be held where they stood, at " + p.getBlockPos());
+            check(p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS), "and slowed to a stop");
+        }));
+        ctx.waitAndRun(zavi.psychotokens.DeathNote.SWARM_TICKS, () -> named(() -> {
+            check(zavi.psychotokens.DeathNote.babiesAround(p) == zavi.psychotokens.DeathNote.BABIES, "all the little ones should be there: " + zavi.psychotokens.DeathNote.babiesAround(p));
+            check(zavi.psychotokens.DeathNote.giantOver(p) == null, "the big one has not come yet");
+            var near = world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity.class, new Box(here).expand(2.2), e -> true);
+            check(near.size() >= zavi.psychotokens.DeathNote.BABIES, "they should have closed in around the writer: " + near.size() + " within reach");
+        }));
+        ctx.waitAndRun(zavi.psychotokens.DeathNote.MOUTH_OPENS + 5, () -> named(() -> {
+            var giant = zavi.psychotokens.DeathNote.giantOver(p);
+            check(giant != null && !giant.isRemoved(), "the big one should have come");
+            check(giant.getY() > here.getY() + 2 && giant.squaredDistanceTo(p) > 4, "it is still on its way, in front and above");
+            var stack = ((net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) giant).getStackReference(0).get();
+            var model = stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);
+            check(model != null && model.value() == zavi.psychotokens.Portals.OPEN_MOUTH_MODEL, "with its mouth open");
+            check(!zavi.psychotokens.DeathNote.ate(p), "not eaten yet");
+        }));
+        ctx.waitAndRun(zavi.psychotokens.DeathNote.EATEN + 5, () -> named(() -> {
+            // (A simulated player cannot die, so the moment itself is what is checked.)
+            check(zavi.psychotokens.DeathNote.ate(p), "the writer should have been eaten");
+            check(zavi.psychotokens.DeathNote.babiesAround(p) == 0, "the little ones scatter");
+            var giant = zavi.psychotokens.DeathNote.giantOver(p);
+            check(giant != null && Math.abs(giant.getX() - (here.getX() + 0.5)) < 0.5 && Math.abs(giant.getZ() - (here.getZ() + 0.5)) < 0.5, "the big one is on top of the writer");
+        }));
+        ctx.waitAndRun(zavi.psychotokens.DeathNote.OVER + 8, () -> named(() -> {
+            check(!zavi.psychotokens.DeathNote.isHappeningTo(p), "it should be over");
+            var left = world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity.class, new Box(here).expand(14), e -> true);
+            check(left.isEmpty(), "nothing should be left behind: " + left.size());
+            check(!p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS), "and the writer is let go");
+            p.getInventory().clear();
+            ctx.complete();
+        }));
+        });
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE)

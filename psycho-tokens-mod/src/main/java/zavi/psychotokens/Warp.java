@@ -233,6 +233,11 @@ public final class Warp {
         }
     }
 
+    /** Ends a player's safe time early. */
+    public static void unprotect(ServerPlayerEntity player) {
+        safeUntil.remove(player.getUuid());
+    }
+
     /** Whether the player is still inside the safe time after a Psycho Death or answering a summon. */
     public static boolean isSafe(ServerPlayerEntity player) {
         Integer until = safeUntil.get(player.getUuid());

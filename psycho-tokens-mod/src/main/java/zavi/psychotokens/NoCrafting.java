@@ -13,7 +13,7 @@ public final class NoCrafting {
     private NoCrafting() {}
 
     public static boolean blocks(ItemStack stack) {
-        return Tokens.isToken(stack) || Warp.isWarp(stack);
+        return Tokens.isToken(stack) || Warp.isWarp(stack) || DeathNote.isNote(stack);
     }
 
     public static boolean blocks(RecipeInput input) {

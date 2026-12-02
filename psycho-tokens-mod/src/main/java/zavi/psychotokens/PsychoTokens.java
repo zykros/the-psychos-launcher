@@ -92,6 +92,8 @@ public class PsychoTokens implements ModInitializer {
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Portals.onLoad(entity));
         ServerTickEvents.END_SERVER_TICK.register(Portals::tick);
         ServerTickEvents.END_SERVER_TICK.register(Summons::tick);
+        ServerTickEvents.END_SERVER_TICK.register(DeathNote::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(DeathNote::stopAll);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Portals::closeAll);
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
@@ -126,6 +128,18 @@ public class PsychoTokens implements ModInitializer {
                         .then(giveWarp("givehome", Warp.Kind.HOME))
                         .then(giveWarp("giveportal", Warp.Kind.PORTAL))
                         .then(giveWarp("givesummon", Warp.Kind.SUMMON))
+                        .then(CommandManager.literal("givenote").requires(s -> s.hasPermissionLevel(2))
+                                .then(CommandManager.argument("player", EntityArgumentType.player())
+                                        .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 16))
+                                                .executes(ctx -> {
+                                                    ServerPlayerEntity p = EntityArgumentType.getPlayer(ctx, "player");
+                                                    int n = IntegerArgumentType.getInteger(ctx, "amount");
+                                                    for (int i = 0; i < n; i++) {
+                                                        p.getInventory().offerOrDrop(DeathNote.create(1));
+                                                    }
+                                                    ctx.getSource().sendFeedback(() -> Text.literal("Gave " + n + " Psycho Death Note to " + p.getName().getString()), true);
+                                                    return n;
+                                                }))))
                         .then(CommandManager.literal("yes").executes(ctx -> Summons.answer(ctx.getSource().getPlayerOrThrow(), true) ? 1 : 0))
                         .then(CommandManager.literal("no").executes(ctx -> Summons.answer(ctx.getSource().getPlayerOrThrow(), false) ? 1 : 0))
                         // The name from before there were two warps; older launchers still use it.
