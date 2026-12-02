@@ -15,7 +15,7 @@ Unlike Psycho Tokens, **every player needs this mod**, not just the server, beca
 2. Restart the server from the launcher's Server tab.
 3. Players get it the next time they press Play.
 
-It needs Tensura: Reincarnated and Fabric API, which the pack already has. It was written against Tensura 2.0.1.3 and ManasCore 4.0.0.2, the versions in Slimes Adventure 1.13.4. Without Tensura installed it does nothing.
+It needs Tensura: Reincarnated and Fabric API, which the pack already has. It was written against Tensura 2.0.1.3 and ManasCore 4.0.0.2, the versions in Slimes Adventure 1.13.4. Its tests also pass with Tensura 2.0.1.5. Without Tensura installed it does nothing.
 
 ## Settings
 
