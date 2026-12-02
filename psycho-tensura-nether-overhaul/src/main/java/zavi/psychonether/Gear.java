@@ -31,9 +31,11 @@ import java.util.Map;
  * are far beyond the game's own (its best, hihi'irokane, has 3600 uses, a
  * speed of 27 and 76 more damage, where netherite has 2031, 9 and 4;
  * read from tensura-fabric 2.0.1.5), so on a server with Tensura demonite
- * is set just above hihi'irokane, to be one of the strongest things there.
+ * is set in that league: about two thirds of hihi'irokane's damage to start
+ * with, because beside Tensura the gear also grows with its wearer's EP, up
+ * to twice as strong (see GearPower), which takes it well past hihi'irokane.
  * Without Tensura those numbers would be absurd, and it is a step above
- * netherite instead.
+ * netherite instead, and does not grow.
  */
 public final class Gear {
     public static final List<Item> ALL = new ArrayList<>();
@@ -43,12 +45,12 @@ public final class Gear {
 
     /** The numbers behind the tools: {uses, speed, extra damage, enchantability}. */
     public static float[] tool(boolean tensura) {
-        return tensura ? new float[]{4000, 28, 80, 50} : new float[]{2600, 10, 5, 18};
+        return tensura ? new float[]{4000, 28, 48, 50} : new float[]{2600, 10, 5, 18};
     }
 
     /** The numbers behind the armour: {helmet, chestplate, leggings, boots, toughness, knockback resistance, enchantability}. */
     public static float[] armour(boolean tensura) {
-        return tensura ? new float[]{6, 12, 10, 6, 8f, 0.2f, 48} : new float[]{4, 9, 7, 4, 4f, 0.15f, 18};
+        return tensura ? new float[]{4, 9, 7, 4, 5f, 0.2f, 48} : new float[]{4, 9, 7, 4, 4f, 0.15f, 18};
     }
 
     public static void register() {

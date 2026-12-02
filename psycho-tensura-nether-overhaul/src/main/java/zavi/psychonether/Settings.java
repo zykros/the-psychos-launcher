@@ -20,6 +20,14 @@ public class Settings {
     public double most = 8;
     /** Mini bosses and bosses weigh on players far weaker than they are (slowness, weakness, darkness). */
     public boolean fearAura = true;
+    /** Demonite gear grows with its wearer's EP (beside Tensura only). */
+    public boolean gearScaling = true;
+    /** Demonite gear draws magicules from its wearer, and goes dormant without them (beside Tensura only). */
+    public boolean gearDrain = true;
+    /** Magicules a second for each piece of demonite armour worn, and for a demonite tool held. More as the gear grows. */
+    public double gearDrainPerPiece = 3, gearDrainHeld = 2;
+    /** Magicules for each blow struck, and each block mined, with a demonite tool. */
+    public double gearDrainPerHit = 20, gearDrainPerBlock = 5;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 

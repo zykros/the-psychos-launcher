@@ -180,11 +180,34 @@ How strong it is depends on whether the server has Tensura, because Tensura's me
 | --- | --- | --- | --- | --- |
 | Tool uses | 2,031 | 3,600 | **4,000** | 2,600 |
 | Mining speed | 9 | 27 | **28** | 10 |
-| Extra damage | 4 | 76 | **80** | 5 |
-| Armour, full set | 20 | not read | **34** | 24 |
-| Armour toughness, each piece | 3 | 7.5 | **8** | 4 |
+| Extra damage | 4 | 76 | **48, growing to 96** | 5 |
+| Armour, full set | 20 | not read | **24, growing to 48** | 24 |
+| Armour toughness, each piece | 3 | 7.5 | **5, growing to 10** | 4 |
 
-The game does not count more than 30 armour unless another mod raises that limit, so beside Tensura a full set is at or over the top.
+The game does not count more than 30 armour unless another mod raises that limit, so a grown full set goes over the top.
+
+### It grows with you, and feeds on you (1.11.0)
+
+Beside Tensura, demonite gear is alive with its wearer's power.
+
+**It grows.** Up to 50,000 EP it is its ordinary self. Past that, a demonite weapon's damage and demonite armour's protection and toughness gain a fifth for every doubling of your EP, up to twice as much:
+
+| Your EP | Strength | Sword's extra damage | Full set's armour |
+| --- | --- | --- | --- |
+| up to 50,000 | ×1 | 48 | 24 |
+| 100,000 | ×1.2 | 58 | 29 |
+| 200,000 | ×1.4 | 67 | 34 |
+| 400,000 | ×1.6 | 77 (hihi'irokane's level) | 38 |
+| 800,000 | ×1.8 | 86 | 43 |
+| 1,600,000 and over | ×2 | 96 | 48 |
+
+That is why it starts lower than it did in 1.9.0 (48 damage, where it was 80): it now ends higher. Mining speed and the number of uses do not grow.
+
+**It drinks your magicules.** Every second, each piece of demonite armour you wear takes 3 magicules and a demonite tool in your hand takes 2; every blow struck with one takes 20 and every block mined 5. The every-second cost grows with the gear: a full suit and a sword cost 14 a second at ordinary strength and 28 at full.
+
+**Starved, it goes dormant.** If you have not the magicules to pay, the gear takes what is left and falls to **half** its ordinary strength until you have magicules again. A line above the hotbar tells you when it goes dormant and when its strength changes. Gear lying in your pack costs nothing; nor does anything in creative mode.
+
+Without Tensura there is no EP and there are no magicules, so the gear neither grows nor drinks.
 
 ### Demonite achievements (1.10.0)
 
@@ -209,6 +232,10 @@ Six achievements, in the game's own achievements screen under their own tab. Eac
 | `healthPerDoubling`, `damagePerDoubling` | What a demon gains for every doubling of EP past its own. `0.5` and `0.25` to start with. |
 | `most` | The most times its ordinary health or damage a demon can reach. `8` to start with. |
 | `fearAura` | Whether mini bosses and the boss weigh on weaker players. |
+| `gearScaling` | Whether demonite gear grows with its wearer's EP (and can go dormant). |
+| `gearDrain` | Whether demonite gear takes magicules. Off, it grows for free. |
+| `gearDrainPerPiece`, `gearDrainHeld` | Magicules a second for each piece of armour worn, and for a tool in hand. `3` and `2` to start with. |
+| `gearDrainPerHit`, `gearDrainPerBlock` | Magicules for each blow struck and each block mined with a demonite tool. `20` and `5` to start with. |
 
 ## Good to know
 

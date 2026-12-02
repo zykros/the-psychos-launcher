@@ -355,7 +355,26 @@ public class NetherTests implements FabricGameTest {
             }
             float[] plain = zavi.psychonether.Gear.tool(false), beside = zavi.psychonether.Gear.tool(true);
             check(plain[0] > 2031 && plain[1] > 9 && plain[2] > 4, "without Tensura, demonite tools are a step above netherite");
-            check(beside[0] > 3600 && beside[1] > 27 && beside[2] > 76, "beside Tensura, they are above hihi'irokane (3600 uses, speed 27, 76 damage)");
+            check(beside[0] > 3600 && beside[1] > 27 && beside[2] * zavi.psychonether.GearPower.MOST > 76, "beside Tensura, grown to the full, they pass hihi'irokane (3600 uses, speed 27, 76 damage)");
+            // The gear grows with its wearer's EP, and what it drinks grows with it.
+            var P = zavi.psychonether.GearPower.class;
+            check(zavi.psychonether.GearPower.factor(0) == 1 && zavi.psychonether.GearPower.factor(50_000) == 1, "at 50,000 EP or under, the gear is its ordinary self");
+            check(Math.abs(zavi.psychonether.GearPower.factor(100_000) - 1.2) < 1e-9 && Math.abs(zavi.psychonether.GearPower.factor(400_000) - 1.6) < 1e-9, "a fifth more for every doubling of EP");
+            check(zavi.psychonether.GearPower.factor(1e12) == 2.0, "never more than twice");
+            Settings s = new Settings();
+            check(zavi.psychonether.GearPower.upkeep(4, true, 1, s) == 14 && zavi.psychonether.GearPower.upkeep(4, true, 2, s) == 28 && zavi.psychonether.GearPower.upkeep(0, false, 2, s) == 0,
+                    "a full suit and a tool in hand cost 14 magicules a second, twice that at full power, and nothing when none is worn");
+            // Magicules are taken through Tensura's own names (a stand-in here): never below nothing, and it says when there were too few.
+            var pig = ctx.spawnMob(EntityType.PIG, 1, 2, 1);
+            String fake = FakeTensura.class.getName();
+            FakeTensura.EP.put(pig.getUuid(), 1.0);
+            FakeTensura.MAGICULE.put(pig.getUuid(), 30.0);
+            int sent = FakeTensura.dirtied;
+            check(Tensura.drain(fake, pig, 14) && Tensura.magicule(fake, pig) == 16 && FakeTensura.dirtied == sent + 1, "14 of 30 magicules taken, and the change sent on");
+            check(!Tensura.drain(fake, pig, 20) && Tensura.magicule(fake, pig) == 0, "asked for more than is left: what is left is taken, and it says so");
+            check(!Tensura.drain(fake, pig, 5) && Tensura.magicule(fake, pig) == 0, "nothing left: nothing taken");
+            check(!Tensura.drain("no.such.Mod", pig, 5) == false, "without Tensura the gear is not starved");
+            pig.discard();
             var sword = new net.minecraft.item.ItemStack(zavi.psychonether.Gear.SWORD);
             check(sword.getMaxDamage() == 2600 && sword.isEnchantable(), "the sword has 2600 uses here and can be enchanted");
             double[] damage = {0};
