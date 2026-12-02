@@ -148,7 +148,11 @@
   .subtabs button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
   .player { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line);
     border-radius: 12px; background: var(--raised); margin-bottom: 6px; }
-  .player .who { flex: 1 1 170px; min-width: 0; }
+  .player .who { flex: 1 1 170px; min-width: 0; display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; }
+  .player .seen { color: var(--dim); font-size: 12.5px; }
+  .player:not(.on) .who b { color: #cfc7de; }
+  .plsec { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--dim); margin: 12px 2px 6px; }
+  .plsec:first-child { margin-top: 0; }
   .player .who b { font-size: 15px; overflow-wrap: anywhere; }
   .player .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
   .player.on .dot { background: var(--lime); box-shadow: 0 0 8px rgba(182, 255, 60, .6); }
@@ -590,24 +594,22 @@
     <section class="card">
       <h2>Players <span class="dim small" id="pl-count" style="font-weight:400"></span></h2>
       <p class="dim small" id="pl-hint" style="margin:0 0 10px"></p>
+      <input type="text" id="pl-q" placeholder="Search players" autocomplete="off" spellcheck="false" aria-label="Search players" hidden style="margin-bottom:8px">
       <div class="msg" id="pl-msg" hidden style="margin:0 0 10px"></div>
       <div id="pl-list"></div>
       <div class="empty dim" id="pl-none" hidden><p>Nobody has joined yet. Players appear here once they connect.</p></div>
     </section>
     <section class="card">
-      <h2>Someone who has not joined yet</h2>
-      <p class="dim small" style="margin:0 0 8px">Type their Minecraft name to whitelist, op or ban them ahead of time. The server has to be running.</p>
-      <div class="modsearch" style="flex-wrap:wrap">
+      <h2>Who can join</h2>
+      <label class="field" style="margin-bottom:4px"><input type="checkbox" class="switch" id="pl-wl">Only whitelisted players can join</label>
+      <p class="dim small" style="margin:0 0 14px">Turning this on while the server runs also removes anyone online who is not on the list, so whitelist your friends (and yourself) first.</p>
+      <label class="field" style="margin:0"><span>Someone who has not joined yet: type their Minecraft name to whitelist, op or ban them ahead of time. The server has to be running.</span></label>
+      <div class="modsearch" style="flex-wrap:wrap;margin-top:0">
         <input type="text" id="pl-name" maxlength="16" placeholder="Minecraft name" autocomplete="off" spellcheck="false" aria-label="Minecraft name" style="flex:1 1 180px">
         <button data-act="whitelist" class="pl-add">Whitelist</button>
         <button data-act="op" class="pl-add">Make operator</button>
         <button data-act="ban" class="pl-add">Ban</button>
       </div>
-    </section>
-    <section class="card">
-      <h2>Whitelist</h2>
-      <label class="field"><input type="checkbox" id="pl-wl">Only whitelisted players can join</label>
-      <p class="dim small" style="margin:0">Turning this on while the server runs also removes anyone online who is not on the list, so whitelist your friends (and yourself) first.</p>
     </section>
     </div>
 
@@ -1587,7 +1589,8 @@ async function playerDo(name, action, ask, to, at) {
   loadPlayers();
 }
 function renderPlayers() {
-  const sig = JSON.stringify(players);
+  const q = $('pl-q').value.trim().toLowerCase();
+  const sig = JSON.stringify(players) + '\n' + q;
   if (sig === playersSig) return; // keep buttons still under the pointer
   playersSig = sig;
   const run = players.running, list = players.players;
@@ -1597,17 +1600,13 @@ function renderPlayers() {
   $('pl-none').hidden = list.length > 0;
   if (document.activeElement !== $('pl-wl')) $('pl-wl').checked = players.whitelist;
   for (const b of document.querySelectorAll('.pl-add')) b.disabled = !run;
-  $('pl-list').replaceChildren(...list.map(p => {
-    const btn = (label, action, o = {}) => {
-      const b = el('button', { textContent: label, disabled: !run && action !== 'reset', className: o.danger ? 'danger' : '' });
-      b.onclick = () => playerDo(p.name, action, o.ask);
-      return b;
-    };
+  $('pl-q').hidden = list.length < 6;
+  const rowFor = p => {
     const chips = [];
     if (p.op) chips.push(el('span', { className: 'chip ok', textContent: 'operator' }));
     if (p.whitelisted) chips.push(el('span', { className: 'chip', textContent: 'whitelisted' }));
     if (p.banned) chips.push(el('span', { className: 'chip badc', textContent: 'banned' }));
-    chips.push(el('span', { className: 'chip', textContent: p.online ? 'online now' : p.lastSeen ? 'last played ' + ago(p.lastSeen) : 'no saved progress' }));
+    if (!p.online) chips.push(el('span', { className: 'seen', textContent: p.lastSeen ? 'last played ' + ago(p.lastSeen) : 'has not played yet' }));
     const acts = [];
     // Teleporting needs two people in the game: send this player to
     // another, or bring another to this one.
@@ -1645,21 +1644,47 @@ function renderPlayers() {
       g.onclick = () => openGive(p.name);
       acts.push(g);
     }
-    if (p.online) acts.push(btn('Kick', 'kick'));
-    acts.push(p.op ? btn('Remove operator', 'deop') : btn('Make operator', 'op'));
-    acts.push(p.whitelisted ? btn('Un-whitelist', 'unwhitelist') : btn('Whitelist', 'whitelist'));
-    acts.push(p.banned ? btn('Unban', 'unban') : btn('Ban', 'ban', { danger: true, ask: `Ban ${p.name}? They are removed now and cannot join until you unban them.` }));
-    if (p.uuid) {
-      const rb = el('button', { textContent: 'Restore from backup' });
-      rb.onclick = () => openRestore(p);
-      acts.push(rb);
-    }
-    if (p.uuid && (p.hasData || p.online)) acts.push(btn('Reset character', 'reset', { danger: true, ask: `Reset ${p.name}'s character?\n\nTheir inventory, ender chest, position, experience, statistics and advancements on this server are removed, and they start over the next time they join. Use this when a player's data is corrupted and they cannot join.` + (p.online ? ' They are online and will be kicked first.' : '') + '\n\nThings they built stay. The old files are moved to "player-resets" in the server folder, not deleted.' }));
+    // Everything else sits in one menu, so a row stays one line.
+    const menu = el('select', { className: 'tp', ariaLabel: 'Manage ' + p.name });
+    menu.append(el('option', { value: '', textContent: 'Manage…' }));
+    const asks = {
+      ban: `Ban ${p.name}? They are removed now and cannot join until you unban them.`,
+      reset: `Reset ${p.name}'s character?\n\nTheir inventory, ender chest, position, experience, statistics and advancements on this server are removed, and they start over the next time they join. Use this when a player's data is corrupted and they cannot join.` + (p.online ? ' They are online and will be kicked first.' : '') + '\n\nThings they built stay. The old files are moved to "player-resets" in the server folder, not deleted.',
+    };
+    const section = (label, items) => {
+      const g = el('optgroup', { label });
+      for (const [text, action, needsServer] of items) g.append(el('option', { value: action, textContent: text, disabled: needsServer && !run }));
+      if (items.length) menu.append(g);
+    };
+    section('Access', [
+      ...(p.online ? [['Kick', 'kick', true]] : []),
+      p.op ? ['Remove operator', 'deop', true] : ['Make operator', 'op', true],
+      p.whitelisted ? ['Remove from whitelist', 'unwhitelist', true] : ['Add to whitelist', 'whitelist', true],
+      p.banned ? ['Unban', 'unban', true] : ['Ban…', 'ban', true],
+    ]);
+    section('Character', [
+      ...(p.uuid ? [['Restore from a backup…', 'restore', false]] : []),
+      ...(p.uuid && (p.hasData || p.online) ? [['Reset character…', 'reset', false]] : []),
+    ]);
+    menu.onchange = () => {
+      const action = menu.value;
+      menu.value = '';
+      if (action === 'restore') openRestore(p);
+      else if (action) playerDo(p.name, action, asks[action]);
+    };
+    acts.push(menu);
     return el('div', { className: 'player' + (p.online ? ' on' : '') }, el('span', { className: 'dot' }),
-      el('div', { className: 'who' }, el('b', { textContent: p.name }), el('div', { className: 'chips' }, ...chips)),
+      el('div', { className: 'who' }, el('b', { textContent: p.name }), ...chips),
       el('div', { className: 'acts' }, ...acts));
-  }));
+  };
+  const shown = list.filter(p => !q || p.name.toLowerCase().includes(q));
+  const online = shown.filter(p => p.online), offline = shown.filter(p => !p.online), out = [];
+  const group = (label, ps) => { if (ps.length) out.push(el('div', { className: 'plsec', textContent: `${label} · ${ps.length}` }), ...ps.map(rowFor)); };
+  group('Online', online); group('Offline', offline);
+  if (list.length && !shown.length) out.push(el('p', { className: 'dim', textContent: `No player called "${$('pl-q').value.trim()}".` }));
+  $('pl-list').replaceChildren(...out);
 }
+$('pl-q').oninput = () => { if (players) renderPlayers(); };
 // ---- a player's recorded death points ----
 function openDeaths(p) {
   $('deaths-title').textContent = `Where ${p.name} died`;
