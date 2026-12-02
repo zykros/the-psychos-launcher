@@ -756,6 +756,25 @@ public class PsychoTokensTests implements FabricGameTest {
                 net.minecraft.text.RawFilteredPair.of("L"), "Kira", 0, java.util.List.of(), true));
         check(zavi.psychotokens.DeathNote.isNote(signed) && "L".equals(zavi.psychotokens.DeathNote.written(signed)), "a note that was signed instead still counts, by its title");
 
+        // Who it falls on: the writer, unless the roll comes up (one in ten) and the name is an online player's.
+        var online = java.util.List.of(p, bystander);
+        check(zavi.psychotokens.DeathNote.victim(p, "L", online, 0.5, 0.1) == p, "nine times in ten it falls on the writer");
+        check(zavi.psychotokens.DeathNote.victim(p, " l ", online, 0.05, 0.1) == bystander, "one time in ten it falls on the player named, however the name is typed");
+        check(zavi.psychotokens.DeathNote.victim(p, "Nobody", online, 0.05, 0.1) == p, "a name that is no online player's falls on the writer even then");
+        check(zavi.psychotokens.DeathNote.victim(p, "Kira", online, 0.05, 0.1) == p, "writing your own name gets you, as ever");
+        check(zavi.psychotokens.DeathNote.victim(p, "L", online, 0.0, 0.0) == p, "with the chance set to nothing it never works");
+        check(zavi.psychotokens.DeathNote.victim(p, "L", java.util.List.of(p), 0.05, 0.1) == p, "a named player who is not online is safe");
+        // When it works, it is the named player it happens to, and they know who wrote it.
+        zavi.psychotokens.DeathNote.start(bystander, p, "L");
+        check(zavi.psychotokens.DeathNote.isHappeningTo(bystander) && !zavi.psychotokens.DeathNote.isHappeningTo(p) && zavi.psychotokens.DeathNote.writerFor(bystander) == p,
+                "when it works it happens to the player named");
+        check(zavi.psychotokens.DeathNote.victim(p, "L", online, 0.05, 0.1) == p, "someone it is already happening to cannot be named again meanwhile");
+        zavi.psychotokens.DeathNote.stopAll(world.getServer());
+        Config noLuck = new Config(); // the rest of this test is the usual way: no chance of it working
+        noLuck.deathNoteKillChance = 0;
+        Config beforeNote = PsychoTokens.config();
+        PsychoTokens.setConfig(noLuck);
+
         // Writing a name springs it on the writer, and the note is gone.
         p.getInventory().clear();
         p.getInventory().offerOrDrop(noteWith("L"));
@@ -798,6 +817,7 @@ public class PsychoTokensTests implements FabricGameTest {
             var left = world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity.class, new Box(here).expand(14), e -> true);
             check(left.isEmpty(), "nothing should be left behind: " + left.size());
             check(!p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS), "and the writer is let go");
+            PsychoTokens.setConfig(beforeNote);
             p.getInventory().clear();
             ctx.complete();
         }));

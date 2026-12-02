@@ -64,6 +64,12 @@ public class Config {
     public List<String> alsoDropFrom = new ArrayList<>(ALSO_DROP_FROM);
     /** Extra bosses, by kind ("tensura:orc_disaster"): each always drops bossTokens, like the wither. */
     public List<String> bossMobs = new ArrayList<>(BOSS_MOBS);
+    /**
+     * Chance (0 to 1) that a Psycho Death Note really works: that the
+     * player whose name was written is the one eaten, instead of the
+     * writer. Only when that name is a player who is online. 0 for never.
+     */
+    public double deathNoteKillChance = 0.1;
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
     /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */
@@ -194,6 +200,7 @@ public class Config {
         }
         c.dropChance = Math.max(0, Math.min(1, c.dropChance));
         c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
+        c.deathNoteKillChance = Math.max(0, Math.min(1, c.deathNoteKillChance));
         if (c.alsoDropFrom == null) {
             c.alsoDropFrom = new ArrayList<>();
         }
