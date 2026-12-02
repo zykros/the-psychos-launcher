@@ -423,6 +423,10 @@ func TestAddHiddenModAndBetaLine(t *testing.T) {
 	if hits, err := a.searchMods("https://evil.example/mod/dragons"); err != nil || len(hits) != 0 {
 		t.Fatalf("only Modrinth addresses are looked up: %+v %v", hits, err)
 	}
+	// "and" where the mod's name has none still finds it.
+	if hits, err := a.searchMods("the bridge and"); err != nil || len(hits) != 1 || hits[0].ID != "bridge" {
+		t.Fatalf("small words should be dropped when nothing is found: %+v %v", hits, err)
+	}
 
 	// The add-on brings the mod it needs, at the beta its line has moved to.
 	added, err := a.addMod("bridge", Progress{})
@@ -438,5 +442,30 @@ func TestAddHiddenModAndBetaLine(t *testing.T) {
 	// A beta only days ahead of a release does not win.
 	if added, err := a.addMod("minimap", Progress{}); err != nil || strings.Join(added, ",") != "minimap-3.0.jar" {
 		t.Fatalf("added = %v %v", added, err)
+	}
+}
+
+// A well-known mod that Modrinth hides from search is found by its everyday
+// name, however that is spelled, and listed with what search did find.
+func TestSearchFindsUnlistedModByEverydayName(t *testing.T) {
+	f := newFakeModrinth(t)
+	f.add("iceandfire-ce", "2.0", "iceandfire-2.0.jar", "dragons")
+	f.add("tensura-iceandfire-compat", "1", "compat-1.jar", "compat")
+	f.hidden["iceandfire-ce"] = true
+	a, _ := hostApp(t, f)
+
+	for _, q := range []string{"ice and fire", "Ice & Fire", "iceandfire", "Ice and Fire: Dragons"} {
+		hits, err := a.searchMods(q)
+		if err != nil || len(hits) == 0 || hits[0].ID != "iceandfire-ce" {
+			t.Fatalf("searchMods(%q) = %+v %v", q, hits, err)
+		}
+	}
+	// Named after something else, it comes after what search found.
+	hits, err := a.searchMods("tensura-iceandfire")
+	if err != nil || len(hits) != 2 || hits[0].ID != "tensura-iceandfire-compat" || hits[1].ID != "iceandfire-ce" {
+		t.Fatalf("an add-on search = %+v %v", hits, err)
+	}
+	if hits, err := a.searchMods("tensura"); err != nil || len(hits) != 1 || hits[0].ID != "tensura-iceandfire-compat" {
+		t.Fatalf("an unrelated search = %+v %v", hits, err)
 	}
 }

@@ -478,27 +478,64 @@ func (a *App) searchMods(query string) ([]ModHit, error) {
 		loaderFacet = append(loaderFacet, "categories:"+l)
 	}
 	facets, _ := json.Marshal([][]string{{"project_type:mod"}, loaderFacet, {"versions:" + c.Minecraft}})
-	var res struct {
-		Hits []struct {
-			ProjectID   string `json:"project_id"`
-			Title       string `json:"title"`
-			Description string `json:"description"`
-			Downloads   int64  `json:"downloads"`
-			IconURL     string `json:"icon_url"`
-		} `json:"hits"`
+	out := []ModHit{}
+	search := func(query string) error {
+		var res struct {
+			Hits []struct {
+				ProjectID   string `json:"project_id"`
+				Title       string `json:"title"`
+				Description string `json:"description"`
+				Downloads   int64  `json:"downloads"`
+				IconURL     string `json:"icon_url"`
+			} `json:"hits"`
+		}
+		q := url.Values{"query": {query}, "limit": {"12"}, "index": {"relevance"}, "facets": {string(facets)}}
+		if err := a.modrinth("GET", "/v2/search?"+q.Encode(), nil, &res); err != nil {
+			return err
+		}
+		for _, h := range res.Hits {
+			hit := ModHit{ID: h.ProjectID, Title: h.Title, Description: h.Description, Downloads: h.Downloads}
+			if trustedURL(h.IconURL) {
+				hit.Icon = h.IconURL
+			}
+			_, hit.Installed = installed[h.ProjectID]
+			out = append(out, hit)
+		}
+		return nil
 	}
-	q := url.Values{"query": {query}, "limit": {"12"}, "index": {"relevance"}, "facets": {string(facets)}}
-	if err := a.modrinth("GET", "/v2/search?"+q.Encode(), nil, &res); err != nil {
+	if err := search(query); err != nil {
 		return nil, err
 	}
-	out := []ModHit{}
-	for _, h := range res.Hits {
-		hit := ModHit{ID: h.ProjectID, Title: h.Title, Description: h.Description, Downloads: h.Downloads}
-		if trustedURL(h.IconURL) {
-			hit.Icon = h.IconURL
+	// Modrinth wants every word to match, so "and" in place of a mod's "&"
+	// finds nothing: try again without the small words.
+	if plain := withoutSmallWords(query); len(out) == 0 && plain != "" && plain != query {
+		if err := search(plain); err != nil {
+			return nil, err
 		}
-		_, hit.Installed = installed[h.ProjectID]
-		out = append(out, hit)
+	}
+	// A well-known mod that search never shows is added to the list.
+	squashed := squash(query)
+	for _, u := range unlistedMods {
+		if !strings.Contains(squashed, u.words) {
+			continue
+		}
+		hit, err := a.modByName(u.project, c)
+		if err != nil {
+			continue
+		}
+		found := false
+		for _, h := range out {
+			found = found || h.ID == hit.ID
+		}
+		if found {
+			continue
+		}
+		_, hit.Installed = installed[hit.ID]
+		if strings.HasPrefix(squashed, u.words) {
+			out = append([]ModHit{*hit}, out...)
+		} else {
+			out = append(out, *hit)
+		}
 	}
 	// One word may be a mod's exact Modrinth name: put that mod first if
 	// search did not find it.
@@ -518,6 +555,39 @@ func (a *App) searchMods(query string) ([]ModHit, error) {
 }
 
 var projectIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// unlistedMods are mods people look for by name that Modrinth's search never
+// shows, because their authors marked them "unlisted": the words to spot in
+// what was typed (as squash leaves them) and the mod's Modrinth name.
+var unlistedMods = []struct{ words, project string }{
+	{"iceandfire", "iceandfire-ce"},
+}
+
+// squash reduces what was typed to its letters and digits, lower case, with
+// "&" read as "and": "Ice & Fire" and "ice and fire" both give "iceandfire".
+func squash(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(strings.ReplaceAll(s, "&", "and")) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// withoutSmallWords drops the words of a search that a mod's name often
+// spells another way or leaves out.
+func withoutSmallWords(query string) string {
+	var keep []string
+	for _, w := range strings.Fields(query) {
+		switch strings.ToLower(w) {
+		case "and", "&", "the", "of", "for", "a", "an", "mod":
+		default:
+			keep = append(keep, w)
+		}
+	}
+	return strings.Join(keep, " ")
+}
 
 // leftBehind is how much newer a beta must be than the newest full release
 // before the release is taken to be abandoned.
