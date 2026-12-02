@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "psycho_nether:demonite_ore"
+    },
+    "title": {
+      "translate": "advancements.psycho_nether.demonite.everything.title"
+    },
+    "description": {
+      "translate": "advancements.psycho_nether.demonite.everything.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "psycho_nether:demonite/full_set"
+}

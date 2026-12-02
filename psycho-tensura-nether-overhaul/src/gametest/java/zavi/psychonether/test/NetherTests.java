@@ -322,8 +322,8 @@ public class NetherTests implements FabricGameTest {
             BlockPos at = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
             var ore = PsychoNether.DEMONITE_ORE.getDefaultState();
             var drops = net.minecraft.block.Block.getDroppedStacks(ore, ctx.getWorld(), at, null, null, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE));
-            check(drops.size() == 1 && drops.get(0).isOf(PsychoNether.DEMONITE) && drops.get(0).getCount() >= 1 && drops.get(0).getCount() <= 2,
-                    "demonite ore should give one or two demonite, not " + drops);
+            check(drops.size() == 1 && drops.get(0).isOf(PsychoNether.DEMONITE) && drops.get(0).getCount() == 1,
+                    "demonite ore should give one demonite, not " + drops);
             check(ore.getHardness(ctx.getWorld(), at) == 30f && ore.isIn(net.minecraft.registry.tag.BlockTags.NEEDS_DIAMOND_TOOL), "demonite ore is as hard as ancient debris and needs a diamond pickaxe");
             var silk = new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE);
             silk.addEnchantment(ctx.getWorld().getRegistryManager().get(RegistryKeys.ENCHANTMENT).entryOf(net.minecraft.enchantment.Enchantments.SILK_TOUCH), 1);
@@ -331,8 +331,8 @@ public class NetherTests implements FabricGameTest {
             check(whole.size() == 1 && whole.get(0).isOf(PsychoNether.DEMONITE_ORE.asItem()), "a silk-touch tool should take the ore itself, not " + whole);
             var merchant = ctx.spawnMob(PsychoNether.CITIZEN, 2, 2, 2);
             merchant.setJob(1);
-            check(merchant.getOffers().stream().anyMatch(o -> o.getOriginalFirstBuyItem().isOf(PsychoNether.DEMONITE) && o.getOriginalFirstBuyItem().getCount() == 1 && o.getSellItem().isOf(PsychoNether.DEMON_HORN) && o.getSellItem().getCount() == 3),
-                    "a merchant should give three Demon Horns for one demonite");
+            check(merchant.getOffers().stream().anyMatch(o -> o.getOriginalFirstBuyItem().isOf(PsychoNether.DEMONITE) && o.getOriginalFirstBuyItem().getCount() == 1 && o.getSellItem().isOf(PsychoNether.DEMON_HORN) && o.getSellItem().getCount() == 8),
+                    "a merchant should give eight Demon Horns for one demonite");
             merchant.discard();
             check(PsychoNether.ABYSS_GRASS.getDefaultState().canPlaceAt(ctx.getWorld(), at) == ctx.getWorld().getBlockState(at.down()).isOf(PsychoNether.AURA_MOSS), "abyss grass does not grow on ordinary ground");
             ctx.getWorld().setBlockState(at.down(), PsychoNether.AURA_MOSS.getDefaultState());
@@ -371,6 +371,37 @@ public class NetherTests implements FabricGameTest {
             }
             check(armour[0] == 24, "a full set gives 24 armour here (netherite gives 20), not " + armour[0]);
             check(new net.minecraft.item.ItemStack(zavi.psychonether.Gear.PICKAXE).isSuitableFor(PsychoNether.DEMONITE_ORE.getDefaultState()), "a demonite pickaxe can mine demonite ore");
+        });
+        ctx.complete();
+    }
+
+    // The demonite achievements: which are earned by what a player holds, that each exists in the game, and that each has its voice.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void demoniteAchievements(TestContext ctx) {
+        named(() -> {
+            var A = zavi.psychonether.Achievements.class;
+            java.util.function.Function<net.minecraft.item.Item[], java.util.List<String>> with = items -> {
+                var held = new java.util.ArrayList<net.minecraft.item.ItemStack>();
+                for (var item : items) {
+                    held.add(new net.minecraft.item.ItemStack(item));
+                }
+                return zavi.psychonether.Achievements.earned(held);
+            };
+            var G = zavi.psychonether.Gear.class;
+            check(with.apply(new net.minecraft.item.Item[]{net.minecraft.item.Items.DIAMOND}).isEmpty(), "nothing of demonite, nothing earned");
+            check(with.apply(new net.minecraft.item.Item[]{PsychoNether.DEMONITE}).equals(java.util.List.of("demonite")), "a shard of demonite earns the first");
+            check(with.apply(new net.minecraft.item.Item[]{zavi.psychonether.Gear.PICKAXE}).equals(java.util.List.of("demonite", "tool")), "a pickaxe earns the first two");
+            check(with.apply(new net.minecraft.item.Item[]{zavi.psychonether.Gear.SWORD}).equals(java.util.List.of("demonite", "tool", "sword")), "the sword has one of its own");
+            check(with.apply(new net.minecraft.item.Item[]{zavi.psychonether.Gear.HELMET, zavi.psychonether.Gear.BOOTS}).equals(java.util.List.of("demonite", "armour")), "two pieces are not a suit");
+            check(with.apply(new net.minecraft.item.Item[]{zavi.psychonether.Gear.HELMET, zavi.psychonether.Gear.CHESTPLATE, zavi.psychonether.Gear.LEGGINGS, zavi.psychonether.Gear.BOOTS})
+                    .equals(java.util.List.of("demonite", "armour", "full_set")), "four pieces are");
+            check(with.apply(zavi.psychonether.Gear.ALL.toArray(new net.minecraft.item.Item[0])).equals(zavi.psychonether.Achievements.ALL), "all nine earn every one");
+            var loader = ctx.getWorld().getServer().getAdvancementLoader();
+            for (String name : zavi.psychonether.Achievements.ALL) {
+                check(loader.get(PsychoNether.id("demonite/" + name)) != null, "the achievement " + name + " should be in the game");
+                check(zavi.psychonether.Sounds.person("world_voice", name) != null
+                        && PsychoNether.class.getResource("/assets/psycho_nether/sounds/voice/world_voice/" + name + ".ogg") != null, "the achievement " + name + " should have its voice");
+            }
         });
         ctx.complete();
     }
@@ -415,7 +446,7 @@ public class NetherTests implements FabricGameTest {
             check(Worldgen.Tower.floorsFor(8) == 5 && Worldgen.Tower.floorsFor(48) == 6 && Worldgen.Tower.floorsFor(500) == 10, "a tower has five floors in a low cavern and up to ten in a tall one");
             check(Worldgen.Roost.tallFor(10) == 16 && Worldgen.Roost.tallFor(60) == 38 && Worldgen.Roost.tallFor(500) == 44, "a roost's spire is as tall as its cavern allows, within reason");
             check(Worldgen.Cover.ground(Worldgen.ABYSSAL_WASTES, 0, true).isOf(PsychoNether.ABYSS_STONE) && Worldgen.Cover.ground(Worldgen.FALLEN_BONEYARD, 0, true).isOf(PsychoNether.GRAVE_SOIL)
-                    && Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 0, true).isOf(PsychoNether.AURA_MOSS) && Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 0, false).isOf(PsychoNether.ABYSS_STONE)
+                    && Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 0, true).isOf(PsychoNether.AURA_MOSS) && Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 0, false).isOf(PsychoNether.ABYSS_STONE) && !Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 99, false).isOf(PsychoNether.DEMONITE_ORE)
                     && Worldgen.Cover.ground(Worldgen.ABYSSAL_WASTES, 50, true).isOf(PsychoNether.EMBER_STONE)
                     && Worldgen.Cover.ground(net.minecraft.world.biome.BiomeKeys.NETHER_WASTES, 0, true) == null, "each of our biomes has its own ground, and the game's own are left alone");
             for (String building : new String[]{"demon_tower", "abyssal_sanctum", "infernal_capital", "dragon_roost", "waystation"}) {

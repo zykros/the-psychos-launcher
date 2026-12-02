@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "psycho_nether:demonite_sword"
+    },
+    "title": {
+      "translate": "advancements.psycho_nether.demonite.sword.title"
+    },
+    "description": {
+      "translate": "advancements.psycho_nether.demonite.sword.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "psycho_nether:demonite/tool"
+}

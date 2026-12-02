@@ -1085,7 +1085,7 @@ public final class Worldgen {
                         BlockPos p = at.add(dx, dy, dz);
                         int h = hash(p.getX(), p.getY(), p.getZ()) % 10;
                         BlockState state = dy == 0 ? (h < 5 ? PsychoNether.AURA_MOSS : h < 8 ? PsychoNether.ABYSS_STONE : Blocks.SOUL_SOIL).getDefaultState()
-                                : (h < 4 ? PsychoNether.ABYSS_STONE : h < 7 ? Blocks.BLACKSTONE : hash(p.getX() * 7, p.getY(), p.getZ() * 3) % 60 != 0 ? Blocks.BASALT : PsychoNether.DEMONITE_ORE).getDefaultState();
+                                : (h < 4 ? PsychoNether.ABYSS_STONE : h < 7 ? Blocks.BLACKSTONE : Blocks.BASALT).getDefaultState();
                         world.setBlockState(p, state, 2);
                     }
                 }
@@ -1187,7 +1187,7 @@ public final class Worldgen {
                 if (top) {
                     return (roll < 55 ? PsychoNether.AURA_MOSS : roll < 80 ? PsychoNether.ABYSS_STONE : roll < 88 ? Blocks.CRYING_OBSIDIAN : roll < 94 ? PsychoNether.AURA_CRYSTAL : PsychoNether.SPIRIT_CRYSTAL).getDefaultState();
                 }
-                return (roll < 82 ? PsychoNether.ABYSS_STONE : roll < 98 ? Blocks.OBSIDIAN : PsychoNether.DEMONITE_ORE).getDefaultState();
+                return (roll < 84 ? PsychoNether.ABYSS_STONE : Blocks.OBSIDIAN).getDefaultState();   // (no demonite here since 1.9.1: it is found only by digging for its veins)
             }
             if (biome == FALLEN_BONEYARD) {   // the ash and bone of a graveyard
                 return (roll < 45 ? PsychoNether.GRAVE_SOIL : roll < 68 ? Blocks.SOUL_SOIL : roll < 84 ? Blocks.SOUL_SAND : roll < 94 ? Blocks.BONE_BLOCK : Blocks.NETHERRACK).getDefaultState();

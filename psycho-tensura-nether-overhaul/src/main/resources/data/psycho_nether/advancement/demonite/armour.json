@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "psycho_nether:demonite_chestplate"
+    },
+    "title": {
+      "translate": "advancements.psycho_nether.demonite.armour.title"
+    },
+    "description": {
+      "translate": "advancements.psycho_nether.demonite.armour.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "psycho_nether:demonite/demonite"
+}

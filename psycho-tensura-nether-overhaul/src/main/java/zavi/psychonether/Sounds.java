@@ -36,7 +36,8 @@ public final class Sounds {
     public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon", "dragon_roar", "quest_take", "quest_done");
     /** The people of the capital: who says what. */
     public static final Map<String, List<String>> PEOPLE = Map.of("citizen_smith", List.of("greet"), "citizen_merchant", List.of("greet"),
-            "citizen_alchemist", List.of("greet"), "guard", List.of("alert", "greet"));
+            "citizen_alchemist", List.of("greet"), "guard", List.of("alert", "greet"),
+            "world_voice", Achievements.ALL);   // (the voice that announces the demonite achievements)
     /** The air of each of the three biomes (named in the biomes' own files). */
     public static final List<String> AMBIENCE = List.of("abyssal_wastes", "aura_hollows", "fallen_boneyard");
     /** The Abyss Dragon speaks too. */

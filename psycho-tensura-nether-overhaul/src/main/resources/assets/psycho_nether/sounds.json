@@ -383,6 +383,42 @@
       "psycho_nether:voice/guard/greet"
     ]
   },
+  "voice.world_voice.demonite": {
+    "subtitle": "subtitles.psycho_nether.voice.world_voice.demonite",
+    "sounds": [
+      "psycho_nether:voice/world_voice/demonite"
+    ]
+  },
+  "voice.world_voice.tool": {
+    "subtitle": "subtitles.psycho_nether.voice.world_voice.tool",
+    "sounds": [
+      "psycho_nether:voice/world_voice/tool"
+    ]
+  },
+  "voice.world_voice.sword": {
+    "subtitle": "subtitles.psycho_nether.voice.world_voice.sword",
+    "sounds": [
+      "psycho_nether:voice/world_voice/sword"
+    ]
+  },
+  "voice.world_voice.armour": {
+    "subtitle": "subtitles.psycho_nether.voice.world_voice.armour",
+    "sounds": [
+      "psycho_nether:voice/world_voice/armour"
+    ]
+  },
+  "voice.world_voice.full_set": {
+    "subtitle": "subtitles.psycho_nether.voice.world_voice.full_set",
+    "sounds": [
+      "psycho_nether:voice/world_voice/full_set"
+    ]
+  },
+  "voice.world_voice.everything": {
+    "subtitle": "subtitles.psycho_nether.voice.world_voice.everything",
+    "sounds": [
+      "psycho_nether:voice/world_voice/everything"
+    ]
+  },
   "sfx.flame_cast": {
     "subtitle": "subtitles.psycho_nether.sfx.flame_cast",
     "sounds": [

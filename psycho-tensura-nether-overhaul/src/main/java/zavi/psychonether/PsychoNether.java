@@ -166,6 +166,7 @@ public class PsychoNether implements ModInitializer {
         Worldgen.register();
 
         ServerTickEvents.END_SERVER_TICK.register(Bolts::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Achievements::tick);
         ServerLifecycleEvents.SERVER_STOPPING.register(Bolts::clear);
         LOG.info("Psycho Tensura Nether Overhaul ready ({}; settings in {})", Tensura.present() ? "Tensura found" : "Tensura is not on this server", Settings.path());
     }

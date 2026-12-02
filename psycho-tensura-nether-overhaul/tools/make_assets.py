@@ -410,6 +410,29 @@ for kind, pattern in SHAPES.items():
         key['/'] = {'item': 'minecraft:blaze_rod'}
     put(D + 'recipe/demonite_%s.json' % kind, {'type': 'minecraft:crafting_shaped', 'category': 'equipment', 'pattern': pattern, 'key': key,
                                               'result': {'id': NS + ':demonite_' + kind, 'count': 1}})
+# The demonite achievements. Nothing in the game can complete one by itself ("impossible"): Achievements.java grants them,
+# which is how it knows when to have them announced.
+ACHIEVE = [  # name, picture, kind, title, what it says, what it comes after
+    ('demonite', 'demonite', 'task', 'Demon Stone', 'Find demonite, the rarest thing in the Nether\'s rock', None),
+    ('tool', 'demonite_pickaxe', 'task', 'Forged in the Abyss', 'Make a tool of demonite', 'demonite'),
+    ('sword', 'demonite_sword', 'goal', 'Edge of the Abyss', 'Make the demonite sword', 'tool'),
+    ('armour', 'demonite_chestplate', 'task', 'Demon Plate', 'Make a piece of demonite armour', 'demonite'),
+    ('full_set', 'demonite_helmet', 'challenge', 'Master of the Demon Ore', 'Have a full suit of demonite armour', 'armour'),
+    ('everything', 'demonite_ore', 'challenge', 'Nothing Left to Dig For', 'Have every tool and every piece of armour of demonite', 'full_set'),
+]
+ACHIEVE_NAMES = {}
+for name, icon, frame, title, text, after in ACHIEVE:
+    ACHIEVE_NAMES['advancements.psycho_nether.demonite.%s.title' % name] = title
+    ACHIEVE_NAMES['advancements.psycho_nether.demonite.%s.description' % name] = text
+    entry = {'display': {'icon': {'id': NS + ':' + icon}, 'title': {'translate': 'advancements.psycho_nether.demonite.%s.title' % name},
+                         'description': {'translate': 'advancements.psycho_nether.demonite.%s.description' % name},
+                         'frame': frame, 'show_toast': True, 'announce_to_chat': True, 'hidden': False},
+             'criteria': {'earned': {'trigger': 'minecraft:impossible'}}}
+    if after:
+        entry['parent'] = NS + ':demonite/' + after
+    else:
+        entry['display']['background'] = NS + ':textures/block/abyss_bricks.png'
+    put(D + 'advancement/demonite/%s.json' % name, entry)
 # So that they can be enchanted like any other gear.
 for tag, kind in (('swords', 'sword'), ('pickaxes', 'pickaxe'), ('axes', 'axe'), ('shovels', 'shovel'), ('hoes', 'hoe'),
                   ('head_armor', 'helmet'), ('chest_armor', 'chestplate'), ('leg_armor', 'leggings'), ('foot_armor', 'boots')):
@@ -452,7 +475,7 @@ for rid, title in RANKS:
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_sounds
-TITLES = dict(RANKS + [('abyss_dragon', 'Abyss Dragon'), ('citizen_smith', 'Smith'), ('citizen_merchant', 'Merchant'), ('citizen_alchemist', 'Alchemist'), ('guard', 'Capital Guard')])
+TITLES = dict(RANKS + [('abyss_dragon', 'Abyss Dragon'), ('citizen_smith', 'Smith'), ('citizen_merchant', 'Merchant'), ('citizen_alchemist', 'Alchemist'), ('guard', 'Capital Guard'), ('world_voice', 'A voice')])
 for biome in make_sounds.AMBIENCE:
     lang['subtitles.psycho_nether.ambient.' + biome] = 'The air of the Nether'
 for rid, lines in make_sounds.LINES.items():
@@ -462,6 +485,7 @@ for rid, lines in make_sounds.LINES.items():
         lang[key + '.said'] = '\u300c%s\u300d %s' % (japanese.split('] ')[-1] if japanese.count('[') == 1 else ''.join(part.split('] ')[-1] for part in japanese.split('[') if part), meaning)
 for effect, (_, _, subtitle) in make_sounds.EFFECTS.items():
     lang['subtitles.psycho_nether.sfx.' + effect] = subtitle
+lang.update(ACHIEVE_NAMES)
 put(A + 'lang/en_us.json', lang)
 
 # ---- drops ----
@@ -502,7 +526,6 @@ for name in STONES + PLANTS:
         put(D + 'loot_table/blocks/demonite_ore.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:alternatives', 'children': [
             {'type': 'minecraft:item', 'name': NS + ':demonite_ore', 'conditions': [silk]},
             {'type': 'minecraft:item', 'name': NS + ':demonite', 'functions': [
-                {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}},
                 {'function': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:ore_drops'},
                 {'function': 'minecraft:explosion_decay'}]}]}]}]})
         continue
@@ -578,11 +601,12 @@ for flower in PLANTS:
     placed(flower + '_patch', NS + ':' + flower + '_patch', 16)
 placed('abyss_blobs', NS + ':abyss_blobs', 30)
 # Demonite ore: veins in netherrack and in abyss stone, through the whole height of every Nether biome.
-put(W + 'configured_feature/ore_demonite.json', {'type': 'minecraft:ore', 'config': {'size': 3, 'discard_chance_on_air_exposure': 0.5, 'targets': [
+put(W + 'configured_feature/ore_demonite.json', {'type': 'minecraft:ore', 'config': {'size': 2, 'discard_chance_on_air_exposure': 1.0, 'targets': [
     {'target': {'predicate_type': 'minecraft:block_match', 'block': 'minecraft:netherrack'}, 'state': {'Name': NS + ':demonite_ore'}},
     {'target': {'predicate_type': 'minecraft:block_match', 'block': NS + ':abyss_stone'}, 'state': {'Name': NS + ':demonite_ore'}}]}})
-# Rare (1.8.2): a small vein in about one chunk in three, over the whole height, half of those lost where they would show in a cave wall.
-placed('ore_demonite', NS + ':ore_demonite', 1, rarity=3)
+# Very rare (1.9.1, now that the strongest gear is made of it): one or two blocks in about one chunk in ten, over the whole
+# height, and never where it would show in a cave wall. It has to be dug for.
+placed('ore_demonite', NS + ':ore_demonite', 1, rarity=10)
 placed('obsidian_blobs', NS + ':obsidian_blobs', 24)
 placed('soul_blobs', NS + ':soul_blobs', 50)
 placed('bone_blobs', NS + ':bone_blobs', 16)

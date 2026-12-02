@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "psycho_nether:demonite"
+    },
+    "title": {
+      "translate": "advancements.psycho_nether.demonite.demonite.title"
+    },
+    "description": {
+      "translate": "advancements.psycho_nether.demonite.demonite.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false,
+    "background": "psycho_nether:textures/block/abyss_bricks.png"
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -135,7 +135,7 @@ New blocks (1.2.0), all found in the land and the buildings:
 | Demon Lantern | set into the floors of towers and sanctums | As bright as glowstone |
 | Soulbloom | Aura Hollows and the Boneyard | A glowing flower |
 | Emberthorn | Abyssal Wastes and the Boneyard | A bramble that burns whoever walks through it (demons excepted) |
-| Demonite Ore | rare: a small vein in about one chunk in three, in the rock of every Nether biome | Dark crimson crystals in the rock. As hard as ancient debris and as proof against explosions; needs a **diamond pickaxe** or better. Gives 1 or 2 **Demonite** (more with Fortune) and a good deal of experience; a silk-touch tool takes the ore itself. Merchants and smiths in the capital give 3 Demon Horns for one Demonite. |
+| Demonite Ore | very rare (1.9.1): one or two blocks in about one chunk in ten, buried in the rock of any Nether biome, never showing in a cave wall | Dark crimson crystals in the rock. As hard as ancient debris and as proof against explosions; needs a **diamond pickaxe** or better. Gives one **Demonite** (Fortune can give more) and a good deal of experience; a silk-touch tool takes the ore itself. Merchants and smiths in the capital give 8 Demon Horns for one. |
 | Aura Moss (1.8.0) | the floor of the Aura Hollows, the tops of floating islands | A softly glowing magenta moss |
 | Ember Stone (1.8.0) | the floor of the Abyssal Wastes | Black rock with glowing ember cracks; safe to walk on |
 | Grave Soil (1.8.0) | the floor of the Boneyard | Pale ash and bone |
@@ -172,7 +172,7 @@ Each demon also has a spawn egg, in the creative tab "Psycho Nether".
 
 Demonite is the rarest thing in the Nether's rock, and what is made of it is among the strongest gear there is. ![demonite gear](release/demonite-gear.png)
 
-A sword, pickaxe, axe, shovel and hoe, and a helmet, chestplate, leggings and boots. They are made in the crafting table in the game's usual shapes, with Demonite where diamonds would go and **blaze rods** for handles. A full set of armour takes 24 Demonite and the five tools 11. All of it is fireproof, can be enchanted, and is mended with Demonite on an anvil.
+A sword, pickaxe, axe, shovel and hoe, and a helmet, chestplate, leggings and boots. They are made in the crafting table in the game's usual shapes, with Demonite where diamonds would go and **blaze rods** for handles. A full set of armour takes 24 Demonite and the five tools 11, which at one or two ore in every tenth chunk is a very long dig. All of it is fireproof, can be enchanted, and is mended with Demonite on an anvil.
 
 How strong it is depends on whether the server has Tensura, because Tensura's metals are far beyond the game's own:
 
@@ -185,6 +185,19 @@ How strong it is depends on whether the server has Tensura, because Tensura's me
 | Armour toughness, each piece | 3 | 7.5 | **8** | 4 |
 
 The game does not count more than 30 armour unless another mod raises that limit, so beside Tensura a full set is at or over the top.
+
+### Demonite achievements (1.10.0)
+
+Six achievements, in the game's own achievements screen under their own tab. Each is earned by having the thing in your inventory, and each is announced to you alone by a calm voice, in Japanese, in the manner of the notices the story's world gives its people; what it said, and what it means, shows above the hotbar.
+
+| Achievement | Earned by | The voice says |
+| --- | --- | --- |
+| Demon Stone | Finding demonite | "Notice. Demonite has been acquired." |
+| Forged in the Abyss | Making any demonite tool | "Notice. A demonite tool has been acquired." |
+| Edge of the Abyss | Making the demonite sword | "Notice. The demonite sword has been acquired." |
+| Demon Plate | Making any piece of demonite armour | "Notice. Demonite armour has been acquired." |
+| Master of the Demon Ore (a challenge) | Having all four pieces of armour | "Notice. The full suit of demonite is complete. The title 'Master of the Demon Ore' has been acquired." |
+| Nothing Left to Dig For (a challenge) | Having all nine pieces of gear | "Notice. Every piece of demonite gear has been acquired. ...Congratulations." |
 
 ## Settings
 

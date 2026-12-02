@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "psycho_nether:demonite_helmet"
+    },
+    "title": {
+      "translate": "advancements.psycho_nether.demonite.full_set.title"
+    },
+    "description": {
+      "translate": "advancements.psycho_nether.demonite.full_set.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "psycho_nether:demonite/armour"
+}

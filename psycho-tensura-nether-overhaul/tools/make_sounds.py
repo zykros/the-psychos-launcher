@@ -32,6 +32,7 @@ VOICES = {  # rank id -> a stock ElevenLabs voice
     'citizen_merchant': 'TX3LPaxmHKxFdv7VOQHJ',    # Liam: energetic
     'citizen_alchemist': 'cjVigY5qzO86Huf0OWal',   # Eric: smooth
     'guard': 'onwK4e9ZLuTAKqWW03F9',               # Daniel: steady
+    'world_voice': 'Xb7hH8MSUJpSbSDYk0k2',         # Alice: clear, even (the voice that announces achievements)
 }
 # rank id -> {moment: (what is said, with [how], and what it means)}
 # A few words are written in kana on purpose: the voice read their kanji wrongly (checked by having the
@@ -139,6 +140,17 @@ LINES = {
     'guard': {
         'alert': ('[stern, shouting] とまれ！ここから先は、通さん！', 'Halt! You shall not pass!'),
         'greet': ('[polite, firm] ようこそ、みやこへ。もめごとは、なしで頼む。', 'Welcome to the capital. No trouble, please.'),
+    },
+    # The demonite achievements, announced to the player who earns one: calm and even, as a notice is read out.
+    'world_voice': {
+        'demonite': ('[calm, even, announcing] こく。デモナイトを、かくとく、しました。', 'Notice. Demonite has been acquired.'),
+        'tool': ('[calm, even, announcing] こく。デモナイトの、どうぐを、かくとく、しました。', 'Notice. A demonite tool has been acquired.'),
+        'sword': ('[calm, even, announcing] こく。デモナイトの、つるぎを、かくとく、しました。', 'Notice. The demonite sword has been acquired.'),
+        'armour': ('[calm, even, announcing] こく。デモナイトの、ぼうぐを、かくとく、しました。', 'Notice. Demonite armour has been acquired.'),
+        'full_set': ('[calm, even, announcing] こく。デモナイトの、よろいが、すべて、そろいました。しょうごう、まこうの、あるじを、かくとく、しました。',
+                     'Notice. The full suit of demonite is complete. The title "Master of the Demon Ore" has been acquired.'),
+        'everything': ('[calm, even, announcing, then warm] こく。すべての、デモナイトそうびを、かくとく、しました。……おめでとうございます。',
+                       'Notice. Every piece of demonite gear has been acquired. ...Congratulations.'),
     },
 }
 # The sounds of the skills themselves: name -> (what to make, seconds, what the subtitle says)
