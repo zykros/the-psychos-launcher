@@ -49,6 +49,10 @@ public class Shot implements ClientModInitializer {
         }
         inWorld++;
         MinecraftServer server = client.getServer();
+        if ("timer".equals(System.getenv("SHOT"))) {
+            timer(client, server);
+            return;
+        }
         if ("invasion".equals(System.getenv("SHOT"))) {
             invasion(client, server);
             return;
@@ -78,6 +82,28 @@ public class Shot implements ClientModInitializer {
             case 580 -> picture(client, "portal-close");
             case 590 -> client.scheduleStop();
             default -> {}
+        }
+    }
+
+    /**
+     * SHOT=timer: nothing is started by hand. With invasionEveryMinutes set very low in
+     * build/clientshot/config/psychotokens.json, the player just stands there, and a picture is
+     * taken every two seconds to catch the invasion that should come by itself.
+     */
+    private void timer(MinecraftClient client, MinecraftServer server) {
+        if (inWorld == 20) {
+            server.execute(() -> setUp(server));
+        } else if (inWorld == 50) {
+            server.execute(() -> server.getPlayerManager().getPlayerList().get(0).teleport(
+                    server.getOverworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 12.5, 180f, 8f));
+        } else if (inWorld == 60) {
+            client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+        } else if (inWorld >= 80 && inWorld <= 880 && inWorld % 40 == 0) {
+            boolean visiting = zavi.psychotokens.Invasions.isVisiting(server.getPlayerManager().getPlayerList().get(0));
+            System.out.println("[timer] tick " + inWorld + " visiting=" + visiting);
+            picture(client, String.format("timer-%03d%s", inWorld, visiting ? "-visit" : ""));
+        } else if (inWorld == 900) {
+            client.scheduleStop();
         }
     }
 
