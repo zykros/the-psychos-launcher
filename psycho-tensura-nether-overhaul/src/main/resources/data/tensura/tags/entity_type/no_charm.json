@@ -48,6 +48,10 @@
     {
       "id": "psycho_nether:calamity_dragon",
       "required": false
+    },
+    {
+      "id": "psycho_nether:inferno_tyrant",
+      "required": false
     }
   ]
 }

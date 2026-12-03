@@ -146,6 +146,7 @@ LOOK = {
     'primordial_pearl':   ((40, 30, 50),    (340, 15, 0.6, 0.7), False),
     'primordial_onyx':    ((40, 30, 50),    (0, 50, 0.6, 0.8), False),
     'primordial_crimson': ((40, 30, 50),    (30, 60, 0.5, 0.85), False),
+    'inferno_tyrant':     ((24, 20, 24),    (25, 60, 0.5, 0.85), False),
 }
 
 def glows(c, rule):
@@ -467,7 +468,69 @@ def reaver_hide():
         H.shine((x0, y0, w, h * 0.6), white_light)                        # its eyes, and not its teeth
     H.save('sky_reaver')
 
-calamity_hide(); hellfang_hide(); reaver_hide()
+def tyrant_extras():
+    """The Inferno Tyrant's own parts, painted into the free right-hand side of its picture: horns, ears, the mane of flame
+    (a drawing on blue, cut out; all of it glows), its tail, the tails of its sash and the ember on its shoulder."""
+    path = A + 'textures/entity/inferno_tyrant'
+    img, lit = Image.open(path + '.png').convert('RGBA'), Image.open(path + '_glow.png').convert('RGBA')
+    rnd = random.Random('tyrant')
+    def block(x, y, w, h, a, b, glow=False):   # a colour running down into another, speckled
+        for py in range(y * K, (y + h) * K):
+            for px in range(x * K, (x + w) * K):
+                f = (py - y * K) / max(1, h * K - 1)
+                c = shade(tuple(int(p + (q - p) * f) for p, q in zip(a, b)), 1 + (rnd.random() - 0.5) * 0.14)[:3] + (255,)
+                img.putpixel((px, py), c)
+                if glow:
+                    lit.putpixel((px, py), c)
+    black, grey = (16, 14, 18), (58, 52, 60)
+    px0 = img.load()
+    for y in range(64 * K):                 # the drawing's green background shows at the edges of the arms: paint it skin
+        for x in range(64 * K):
+            r, g, b, a_ = px0[x, y]
+            if a_ and g > r + 35 and g > b + 35:
+                px0[x, y] = (96, 58, 34, 255)
+    block(64, 0, 8, 9, black, grey); block(72, 0, 8, 8, grey, black); block(80, 0, 4, 5, black, (90, 84, 92))   # horns: root, middle, tip
+    skin_ = average(img.crop((21 * K, 21 * K, 27 * K, 24 * K)))[:3]
+    block(84, 0, 8, 3, skin_, shade(skin_, 0.8)[:3])                                                            # ears
+    block(64, 40, 20, 10, shade(skin_, 0.75)[:3], shade(skin_, 0.6)[:3]); block(84, 40, 20, 10, shade(skin_, 0.6)[:3], shade(skin_, 0.5)[:3])
+    block(104, 40, 18, 9, shade(skin_, 0.5)[:3], (30, 20, 16))                                                  # the tail, darker to its tip
+    block(64, 52, 8, 13, (190, 30, 70), (120, 14, 50))                                                          # the sash
+    block(72, 52, 8, 4, (255, 220, 90), (255, 120, 30), glow=True)                                              # the ember
+    mane = Image.open(ART + 'tyrant_mane.png').convert('RGBA'); px = mane.load()
+    for y in range(mane.size[1]):
+        for x in range(mane.size[0]):
+            r, g, b, _ = px[x, y]
+            if b > r + 30 and b > g + 30:
+                px[x, y] = (230, 60, 20, 0)   # the colour of flame, so that no blue is left at the edges when it is made smaller
+    for (x, y, w, h), crop in (((64, 12, 24, 24), (0, 0, 1, 1)), ((88, 12, 16, 20), (0.2, 0.05, 0.8, 1))):
+        W, Hh = mane.size
+        part = mane.crop((int(crop[0] * W), int(crop[1] * Hh), int(crop[2] * W), int(crop[3] * Hh))).resize((w * K, h * K), Image.LANCZOS)
+        part.putalpha(part.getchannel('A').point(lambda v: 255 * (v > 128)))
+        img.paste(part, (x * K, y * K)); lit.paste(part, (x * K, y * K))
+    save(img, path + '.png'); save(lit, path + '_glow.png')
+
+def ooze_hide():
+    """An Abyss Ooze: Venice's dripping sludge over every box, darker towards the ground, runs of it down the arms, and
+    two slanted yellow-green eyes that glow."""
+    H = Hide(128, 128, 4)
+    sw = swatch('ooze_skin')
+    H.skin((0, 0, 128, 128), sw, 44, 1.35)
+    H.skin((0, 0, 128, 38), sw, 44, 0.75)                 # the puddle, darker
+    H.skin((30, 59, 8, 7), sw, 44, 0.9)                 # drips
+    H.skin((76, 59, 24, 9), sw, 44, 0.85)                 # the hands, where they meet the puddle
+    front = faces(0, 59, 8, 8, 7)['front']
+    x0, y0 = front[0], front[1]
+    H.skin((x0 + 0.5, y0 + 2.5, 7, 3), sw, 44, 0.3)        # the hollow of its face, and the dark of its mouth
+    H.skin((x0 + 2.5, y0 + 5.5, 3, 2.5), sw, 44, 0.25)
+    for ex, rise in ((1.25, 1), (4.75, -1)):             # each eye a slanted slit, brighter in the middle
+        for i in range(8):
+            f = i / 7
+            yy = y0 + 3.5 + (0.5 - f) * 0.75 * rise
+            c = (236, 244, 120) if 2 <= i <= 5 else (168, 190, 60)
+            H.px((x0 + ex + i * 0.25, yy, 0.25, 0.75), c, 1.0)
+    H.save('abyss_ooze')
+
+calamity_hide(); hellfang_hide(); reaver_hide(); tyrant_extras(); ooze_hide()
 
 # ---- items: each a drawing on a flat background, cut out and brought down to 64 pixels ----
 def cut_out(name, size=64):
@@ -645,7 +708,7 @@ for name, icon, frame, title, text, after in ACHIEVE:
 for tag, kind in (('swords', 'sword'), ('pickaxes', 'pickaxe'), ('axes', 'axe'), ('shovels', 'shovel'), ('hoes', 'hoe'),
                   ('head_armor', 'helmet'), ('chest_armor', 'chestplate'), ('leg_armor', 'leggings'), ('foot_armor', 'boots')):
     put(R + 'data/minecraft/tags/item/%s.json' % tag, {'replace': False, 'values': [NS + ':demonite_' + kind]})
-for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon', 'calamity_dragon', 'hellfang', 'sky_reaver']:
+for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon', 'calamity_dragon', 'hellfang', 'sky_reaver', 'inferno_tyrant', 'abyss_ooze']:
     put(A + 'models/item/%s_spawn_egg.json' % rid, {'parent': 'minecraft:item/template_spawn_egg'})
 put(A + 'models/block/aura_crystal.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/aura_crystal'}})
 put(A + 'models/block/demon_altar.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
@@ -678,7 +741,11 @@ lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.
              'entity.psycho_nether.abyss_dragon': 'Abyss Dragon', 'item.psycho_nether.abyss_dragon_spawn_egg': 'Abyss Dragon Spawn Egg',
              'entity.psycho_nether.calamity_dragon': 'Calamity Dragon', 'item.psycho_nether.calamity_dragon_spawn_egg': 'Calamity Dragon Spawn Egg',
              'entity.psycho_nether.hellfang': 'Hellfang', 'item.psycho_nether.hellfang_spawn_egg': 'Hellfang Spawn Egg',
-             'entity.psycho_nether.sky_reaver': 'Sky Reaver', 'item.psycho_nether.sky_reaver_spawn_egg': 'Sky Reaver Spawn Egg'})
+             'entity.psycho_nether.sky_reaver': 'Sky Reaver', 'item.psycho_nether.sky_reaver_spawn_egg': 'Sky Reaver Spawn Egg',
+             'entity.psycho_nether.inferno_tyrant': 'Inferno Tyrant', 'item.psycho_nether.inferno_tyrant_spawn_egg': 'Inferno Tyrant Spawn Egg',
+             'entity.psycho_nether.abyss_ooze': 'Abyss Ooze', 'item.psycho_nether.abyss_ooze_spawn_egg': 'Abyss Ooze Spawn Egg',
+             'entity.psycho_nether.abyss_ooze.darting': 'Darting Ooze', 'entity.psycho_nether.abyss_ooze.common': 'Abyss Ooze',
+             'entity.psycho_nether.abyss_ooze.hulking': 'Hulking Ooze'})
 for rid, title in RANKS:
     lang['entity.psycho_nether.' + rid] = title
     lang['item.psycho_nether.%s_spawn_egg' % rid] = title + ' Spawn Egg'
@@ -686,7 +753,7 @@ for rid, title in RANKS:
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_sounds
-TITLES = dict(RANKS + [('abyss_dragon', 'Abyss Dragon'), ('citizen_smith', 'Smith'), ('citizen_merchant', 'Merchant'), ('citizen_alchemist', 'Alchemist'), ('guard', 'Capital Guard'), ('world_voice', 'A voice')])
+TITLES = dict(RANKS + [('abyss_dragon', 'Abyss Dragon'), ('citizen_smith', 'Smith'), ('citizen_merchant', 'Merchant'), ('citizen_alchemist', 'Alchemist'), ('guard', 'Capital Guard'), ('world_voice', 'A voice'), ('inferno_tyrant', 'Inferno Tyrant'), ('moon_jester', 'Moonmask Jester')])
 for biome in make_sounds.AMBIENCE:
     lang['subtitles.psycho_nether.ambient.' + biome] = 'The air of the Nether'
 for rid, lines in make_sounds.LINES.items():
@@ -732,6 +799,9 @@ for rid, _ in RANKS[6:13]:   # each of the seven colours: its sigil, and treasur
     drops[rid] = [(1, [entry(NS + ':primordial_sigil')]), (1, [entry('minecraft:netherite_ingot', 1, 2)]), (1, [entry('minecraft:diamond', 3, 8)]), (1, [entry(C, 0, 1)]), (1, [entry(H, 4, 8)])]
 drops['abyss_dragon'] = [(1, [entry(NS + ':primordial_sigil', 1, 2)]), (1, [entry('minecraft:nether_star', 1, 2)]), (1, [entry('minecraft:netherite_ingot', 4, 8)]),
                          (1, [entry(C, 2, 4)]), (1, [entry('minecraft:diamond_block', 2, 5)]), (1, [entry(H, 8, 16)])]
+drops['inferno_tyrant'] = [(1, [entry(C, 1, 2)]), (1, [entry(H, 6, 10)]), (1, [entry('minecraft:blaze_rod', 4, 8)]), (1, [entry('minecraft:magma_cream', 3, 6)]),
+                           (1, [entry('minecraft:netherite_scrap', 2, 4)]), (1, [entry(NS + ':demonite', 1, 2)])]
+drops['abyss_ooze'] = [(1, [entry('minecraft:slime_ball', 0, 2)]), (1, [entry(H, chance=0.15)])]
 drops['calamity_dragon'] = [(1, [entry(NS + ':primordial_sigil', 2, 3)]), (1, [entry('minecraft:nether_star', 3, 5)]), (1, [entry('minecraft:netherite_ingot', 8, 16)]),
                             (1, [entry(NS + ':demonite', 6, 12)]), (1, [entry(C, 4, 8)]), (1, [entry('minecraft:diamond_block', 6, 10)]), (1, [entry(H, 16, 32)])]
 drops['hellfang'] = [(1, [entry('minecraft:bone', 1, 3)]), (1, [entry('minecraft:leather', 0, 2)]), (1, [entry(H, 0, 1)])]
@@ -787,12 +857,14 @@ EP['abyss_dragon'] = (2400000, 600000, 6000, DARK + ['tensura:black_flame', 'ten
 EP['calamity_dragon'] = (9600000, 2400000, 12000, DARK + ['tensura:gravity_flight', 'tensura:ultraspeed_regeneration', 'tensura:flame_attack_nullification'])
 EP['hellfang'] = (24000, 6000, 300, [])
 EP['sky_reaver'] = (96000, 24000, 900, ['tensura:gravity_flight'])
+EP['inferno_tyrant'] = (1200000, 300000, 5000, DARK + ['tensura:flame_attack_nullification'])
+EP['abyss_ooze'] = (16000, 4000, 200, [])
 for rid, (magicule, aura, spirit, skills) in EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
 every = [{'id': NS + ':' + rid, 'required': False} for rid, _ in RANKS]
-bosses = every[4:] + [{'id': NS + ':abyss_dragon', 'required': False}, {'id': NS + ':calamity_dragon', 'required': False}]
-every = every + [{'id': NS + ':hellfang', 'required': False}, {'id': NS + ':sky_reaver', 'required': False}]
+bosses = every[4:] + [{'id': NS + ':' + b, 'required': False} for b in ('abyss_dragon', 'calamity_dragon', 'inferno_tyrant')]
+every = every + [{'id': NS + ':' + b, 'required': False} for b in ('hellfang', 'sky_reaver', 'inferno_tyrant', 'abyss_ooze')]
 for tag, who in (('daemons', every), ('monster', every), ('hostile_monster', every), ('no_fear', bosses), ('no_charm', bosses),
                  ('no_mind_control', bosses), ('no_possession', bosses), ('no_forced_warp', bosses)):
     put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': who})

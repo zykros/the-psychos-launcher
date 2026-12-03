@@ -88,6 +88,9 @@ public final class Worldgen {
         // The beasts are everywhere in the Nether, our own three biomes included: packs of Hellfangs on the ground, Sky Reavers in the air.
         BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.HELLFANG, 9, 2, 4);
         BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.REAVER, 14, 1, 1);
+        // Oozes are the commonest thing in the Nether; an Inferno Tyrant is a rare meeting (its own spawn rule turns three in four away).
+        BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.OOZE, 40, 2, 5);
+        BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.TYRANT, 2, 1, 1);
         BiomeModifications.addFeature(elsewhere, GenerationStep.Feature.UNDERGROUND_DECORATION,
                 RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("aura_crystals_rare")));
         // Floating islands hang in the open caverns of every Nether biome.

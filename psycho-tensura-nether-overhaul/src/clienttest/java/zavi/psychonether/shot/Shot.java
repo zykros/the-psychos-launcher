@@ -76,6 +76,10 @@ public class Shot implements ClientModInitializer {
             land(client, server);
             return;
         }
+        if ("new".equals(System.getenv("SHOT"))) {
+            newcomers(client, server);
+            return;
+        }
         if ("beast".equals(System.getenv("SHOT"))) {
             beasts(client, server);
             return;
@@ -172,6 +176,68 @@ public class Shot implements ClientModInitializer {
     }
 
     /** SHOT=beast: the Calamity Dragon in each of its poses, with an iron golem beside it for size; then Hellfangs and Sky Reavers. */
+    // ---- SHOT=new: the Inferno Tyrant in three poses (front, side-on, casting) and the three kinds of ooze ----
+    private void newcomers(MinecraftClient client, MinecraftServer server) {
+        switch (inWorld) {
+            case 20 -> server.execute(() -> {
+                ServerPlayerEntity player = player(server);
+                ServerWorld world = server.getOverworld();
+                world.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
+                world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+                world.setWeather(100000, 0, false, false);
+                world.setTimeOfDay(6000);
+                player.changeGameMode(GameMode.CREATIVE);
+                floor = new BlockPos(player.getBlockX(), 120, player.getBlockZ());
+                for (int x = -30; x <= 30; x++) {
+                    for (int z = -30; z <= 30; z++) {
+                        world.setBlockState(floor.add(x, 0, z), ((x + z) & 1) == 0 ? Blocks.SMOOTH_STONE.getDefaultState() : Blocks.STONE.getDefaultState());
+                    }
+                }
+                var poses = new zavi.psychonether.TyrantEntity.Act[]{zavi.psychonether.TyrantEntity.Act.METEOR, zavi.psychonether.TyrantEntity.Act.NONE, zavi.psychonether.TyrantEntity.Act.NONE,
+                        zavi.psychonether.TyrantEntity.Act.NOVA};
+                for (int i = 0; i < 4; i++) {
+                    var tyrant = PsychoNether.TYRANT.create(world);
+                    tyrant.refreshPositionAndAngles(floor.getX() + 0.5 - 13.5 + i * 9, floor.getY() + 1, floor.getZ() - 11.5, i == 2 ? 90 : 0, 0);
+                    tyrant.setAiDisabled(true);
+                    tyrant.setPersistent();
+                    tyrant.headYaw = tyrant.bodyYaw = tyrant.getYaw();
+                    tyrant.show(poses[i]);
+                    world.spawnEntity(tyrant);
+                }
+                var kinds = zavi.psychonether.OozeEntity.Kind.values();
+                var acts = new zavi.psychonether.OozeEntity.Act[]{zavi.psychonether.OozeEntity.Act.NONE, zavi.psychonether.OozeEntity.Act.NONE, zavi.psychonether.OozeEntity.Act.NONE,
+                        zavi.psychonether.OozeEntity.Act.NONE, zavi.psychonether.OozeEntity.Act.SLAM};
+                for (int i = 0; i < 5; i++) {
+                    var ooze = PsychoNether.OOZE.create(world);
+                    ooze.refreshPositionAndAngles(floor.getX() + 0.5 - 6 + i * 3, floor.getY() + 1, floor.getZ() - 2.5, i == 3 ? 90 : 0, 0);
+                    ooze.setKind(kinds[i < 3 ? i : i == 3 ? 1 : 2]);
+                    ooze.setAiDisabled(true);
+                    ooze.setPersistent();
+                    ooze.headYaw = ooze.bodyYaw = ooze.getYaw();
+                    world.spawnEntity(ooze);
+                    if (acts[i] != zavi.psychonether.OozeEntity.Act.NONE) {
+                        ooze.begin(acts[i]);
+                    }
+                }
+            });
+            case 40 -> server.execute(() -> from(server, 0, 0, 9, 180f, -14f));
+            case 130 -> picture(client, "new-wide");
+            case 132 -> server.execute(() -> from(server, 0, 0, 3, 180f, 0f));
+            case 170 -> picture(client, "new-oozes");
+            case 172 -> server.execute(() -> from(server, 0, 0, -2, 180f, -22f));
+            case 210 -> picture(client, "new-tyrants");
+            case 212 -> server.execute(() -> from(server, -4.5, 0, -6, 180f, -40f));
+            case 250 -> picture(client, "new-tyrant-close");
+            case 252 -> server.execute(() -> {
+                server.getOverworld().setTimeOfDay(18000);
+                from(server, 0, 0, 5, 180f, -14f);
+            });
+            case 310 -> picture(client, "new-night");
+            case 330 -> client.scheduleStop();
+            default -> { }
+        }
+    }
+
     private void beasts(MinecraftClient client, MinecraftServer server) {
         var M = zavi.psychonether.CalamityEntity.Move.class;
         switch (inWorld) {

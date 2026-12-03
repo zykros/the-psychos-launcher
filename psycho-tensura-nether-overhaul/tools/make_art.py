@@ -36,6 +36,16 @@ DEMONS = {  # name: (background, what it is)
     'abyssal_primordial': ('green', 'the slime-born demon lord of the underworld: a slender youth whose very long straight light-blue hair hangs down over the eyes hiding them completely '
                            'and falls past the shoulders, under the hair only a wide white toothy grin, a dark navy long coat with a tall upturned collar, '
                            'pale violet fur trim at the collar, the cuffs and the boot tops, a small golden pendant, dark trousers, tall dark boots'),
+    # The Inferno Tyrant (1.17.0): its horns, its mane of flame and its tail are parts of the model, so the drawing has none.
+    'inferno_tyrant': ('green', 'a towering lord of flame, lean and muscular with dark bronze-brown skin: a golden mask-crown covering the brow and nose with one large violet eye-shaped gem '
+                       'set in the middle of the forehead, narrow glowing eyes with black markings under them, long pointed ears, straight red hair hanging close behind the neck, '
+                       'a bare muscular chest and stomach, forearms and hands covered in segmented brown armour plates like a lobster shell with golden bracelets at the wrists, '
+                       'a wide golden belt hung with large white fang ornaments, a crimson-magenta cloth sash at the hips, black baggy trousers with one white stripe down the outside of each leg, '
+                       'golden anklets, bare feet. No horns, no tail and no flames in this drawing'),
+    # The Moonmask Jester (1.18.0): its six ghostly arms are parts of the model, so the drawing has only its own two.
+    'moon_jester': ('green', 'a lean, sinister masked jester demon: wild spiky silver-white hair swept back, long pointed ears, a smooth white mask covering the whole face with narrow closed smiling eye slits, '
+                    'a wide thin sly smile and a pale golden crescent moon on the forehead, lean reddish-brown skin showing at the upper arms and neck, a close-fitting dark charcoal bodysuit with pale grey armour plates over the chest and stomach, '
+                    'one small violet gem at the breastbone, big black spiked shoulder guards curving upward, black spiked gauntlets with long claws, black armoured legs with spikes at the knees, black clawed boots. No wings, no tail and no extra arms'),
     # The seven Primordials, one for each colour.
     'primordial_violet': ('magenta', 'the violet primordial demon, a small mischievous girl: lilac-purple hair with one side ponytail tied with a black ribbon, glowing golden eyes, '
                           'a mint-green sleeveless dress with a pale yellow bow at the collar, black frilled gloves, black shoes'),
@@ -173,7 +183,13 @@ WING = ('One single outstretched monster wing alone, with no body, seen flat fro
         'long finger bones fanning from the arm down to a ragged scalloped trailing edge along the bottom, the skin stretched between them, '
         'filling the whole picture. Richly detailed hand-painted anime fantasy game art, even lighting, no perspective, no shadow, no text. '
         'Background: one flat solid magenta colour. The wing: %s')
+FLAME = ('One single great plume of wild hair made of living flame, alone, with no head and no body: a broad mane of blazing red and orange fire rising and spreading '
+         'upwards and outwards from a narrow root at the bottom middle of the picture into many curling tongues of flame, bright yellow-orange at the root and deep red at the tips, '
+         'filling the picture. Bold anime fantasy art, flat cel-shaded colours with clean shapes, no outlines darker than deep red, no smoke, no text. '
+         'Background: one flat solid pure blue colour. %s')
 BEASTS = {  # name: (kind, view, what)
+    'tyrant_mane': (FLAME, None, ''),
+    'ooze_skin': (SKIN, None, 'thick glossy dripping dark slime, charcoal black and deep slate purple-grey, with long vertical runs, drips and swirls of melting sludge, pale lilac-grey wet highlights along the ridges, no eyes and no faces'),
     'calamity_plates': (SKIN, None, 'overlapping jagged black dragon scales and armour plates, nearly black with a faint navy sheen, with thin cracks of bright glowing electric-blue light running between the plates like cooling lava but blue'),
     'calamity_belly': (SKIN, None, 'broad horizontal dark slate-blue belly plates of a dragon, like the underside of a snake, with a soft blue glow in the seams between them'),
     'calamity_side': (HEAD, 'side profile, facing left,', 'a fearsome black dragon with its long jaws closed: black plated scales cracked with glowing electric-blue veins, a long narrow snout, a ridged brow, one narrow glowing white-blue eye with no pupil, rows of pale fangs showing along the closed lips, blue light glowing in the nostril. No horns and no frills on this head'),

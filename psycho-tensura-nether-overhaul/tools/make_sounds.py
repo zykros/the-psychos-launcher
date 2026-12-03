@@ -32,6 +32,8 @@ VOICES = {  # rank id -> a stock ElevenLabs voice
     'citizen_merchant': 'TX3LPaxmHKxFdv7VOQHJ',    # Liam: energetic
     'citizen_alchemist': 'cjVigY5qzO86Huf0OWal',   # Eric: smooth
     'guard': 'onwK4e9ZLuTAKqWW03F9',               # Daniel: steady
+    'inferno_tyrant': 'nPczCjzI2devNBz1zQrb',      # Brian: deep, resonant
+    'moon_jester': 'N2lVS1w4EtoT3dr4eOWO',         # Callum: husky trickster
     'world_voice': 'Xb7hH8MSUJpSbSDYk0k2',         # Alice: clear, even (the voice that announces achievements)
 }
 # rank id -> {moment: (what is said, with [how], and what it means)}
@@ -155,6 +157,22 @@ LINES = {
         'alert': ('[stern, shouting] とまれ！ここからさきは、とおさん！', 'Halt! You shall not pass!'),
         'greet': ('[firm, proud, welcoming] ようこそ、みやこへ。もめごとは、なしで頼む。', 'Welcome to the capital. No trouble, please.'),
     },
+    # The Inferno Tyrant: a proud lord of flame who enjoys a fight.
+    'inferno_tyrant': {
+        'arrive': ('[booming, arrogant, laughing] はっはっは！よくきたな、にんげん！もえつきるがいい！', 'Ha ha ha! So you have come, human! Burn away to nothing!'),
+        'pillar': ('[shouting, fierce] ほのおよ、たて！フレイムピラー！', 'Flames, rise! Flame Pillar!'),
+        'nova': ('[roaring, at the top of the voice] すべて、やきつくせ！インフェルノ！', 'Burn it all! Inferno!'),
+        'rage': ('[furious, snarling, delighted] おもしろい……ほんきで、いくぞ！', 'Interesting... now I fight in earnest!'),
+        'death': ('[weak, breathless, amused] みごとだ……つよき、ものよ。', 'Well done... strong one.'),
+    },
+    'moon_jester': {
+        'arrive': ('[low sinister chuckle building into unhinged villainous laughter] くくく……あーっはっはっは！みーつけた。', 'Heh heh heh... ah ha ha ha! Found you.'),
+        'laugh': ('[shrill, creepy, mocking cackle] ひーっひっひっひっひ！', '(a cackle)'),
+        'taunt': ('[sing-song, mocking, sweetly polite] にげても、むだですよ？', 'Running is no use, you know?'),
+        'grasp': ('[gleeful, theatrical] さあ、おどりましょう！', 'Now, let us dance!'),
+        'storm': ('[ecstatic, shouting, laughing] もっと、もっと！たのしませてください！', 'More, more! Entertain me!'),
+        'death': ('[breathless, still giggling weakly] ああ……たのしかった……くくく。', 'Ah... that was fun... heh heh.'),
+    },
     # The demonite achievements, announced to the player who earns one: calm and even, as a notice is read out.
     'world_voice': {
         'demonite': ('[calm, even, announcing] こく。デモナイトを、かくとく、しました。', 'Notice. Demonite has been acquired.'),
@@ -191,6 +209,15 @@ EFFECTS = {
     'calamity_gale': ('Enormous leathery wings beating hard: deep heavy whooshing wing flaps and a howling gale of wind, giant dragon', 3.0, 'Great wings beat up a gale'),
     'calamity_charge': ('A colossal energy attack charging: a deep rising hum and crackling electricity building to an unbearable whine, anime ultimate attack charge', 2.5, 'The Calamity Dragon gathers its breath'),
     'calamity_beam': ('A gigantic energy beam fires and sustains: an overwhelming blast followed by a continuous roaring laser of plasma and fire, anime ultimate attack', 3.0, 'A beam of blue fire'),
+    'tyrant_roar': ('A giant demon lord of fire roars: a huge deep booming humanoid battle roar with crackling flames flaring up around it, echoing cavern', 3.0, 'The Inferno Tyrant roars'),
+    'tyrant_flame': ('A great burst of fire erupts upward with a deep whoosh and a roar of flames, like a flamethrower pillar igniting', 2.0, 'Flames erupt'),
+    'ooze_gurgle': ('A thick slime monster gurgles and bubbles wetly, a low moaning glug of viscous sludge, close up', 1.5, 'An ooze gurgles'),
+    'ooze_spit': ('A wet sticky glob of slime is spat out and splatters, a thick squelching splat', 1.0, 'An ooze spits'),
+    'ooze_slam': ('A huge mass of heavy slime slams down on stone with a deep wet thud and a splash of sludge', 1.5, 'An ooze slams down'),
+    'jester_whisper': ('Creepy unsettling whispering voices and a faint distorted music box, eerie horror ambience, a presence nearby', 3.0, 'Something whispers'),
+    'jester_grasp': ('A ghostly spectral hand reaches and snatches: an eerie rising ethereal whoosh ending in a sharp magical snap', 1.5, 'Ghostly hands grasp'),
+    'jester_orb': ('A dark magic orb is hurled: a warbling eerie hum that swells and a bright sinister zap', 1.2, 'Dark magic flies'),
+    'tyrant_nova': ('A massive fiery explosion: a deep boom, then a rushing wall of flame spreading outward and crackling away', 3.0, 'An inferno bursts'),
     'hellfang_howl': ('A huge demonic wolf howls: a long deep chilling howl with a dark growling undertone, monster wolf, echoing cavern', 3.0, 'A Hellfang howls'),
     'hellfang_growl': ('A large monstrous wolf snarls and growls viciously, deep and guttural, close up', 1.5, 'A Hellfang snarls'),
     'reaver_call': ('A giant flying sea-monster calls in the distance: a deep eerie whale-like moan with a rasping edge, echoing cavern', 3.0, 'A Sky Reaver calls'),

@@ -19,6 +19,8 @@ import zavi.psychonether.Bolts;
 import zavi.psychonether.DemonAltarBlock;
 import zavi.psychonether.DemonEntity;
 import zavi.psychonether.HellfangEntity;
+import zavi.psychonether.OozeEntity;
+import zavi.psychonether.TyrantEntity;
 import zavi.psychonether.ReaverEntity;
 import zavi.psychonether.PsychoNether;
 import zavi.psychonether.Rank;
@@ -176,6 +178,133 @@ public class NetherTests implements FabricGameTest {
             d.discard();
         });
         ctx.complete();
+    }
+
+    // The Inferno Tyrant: every one of its flames burns its prey and none burns a demon; it grows with the players near; it rages.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    public void theTyrantBurns(TestContext ctx) {
+        TyrantEntity tyrant = ctx.spawnMob(PsychoNether.TYRANT, 1, 2, 1);
+        tyrant.setAiDisabled(true);
+        DemonEntity demon = spawn(ctx, Rank.LESSER, 5, 5);
+        demon.setAiDisabled(true);
+        var golem = ctx.spawnMob(EntityType.IRON_GOLEM, 6, 2, 5);
+        golem.setAiDisabled(true);
+        named(() -> {
+            check(tyrant.getMaxHealth() == 600f && tyrant.getHeight() == 7f, "an Inferno Tyrant has 600 health and stands seven blocks tall");
+            check(Bolts.spared(tyrant) && !tyrant.canTarget(demon), "it is one of ours: no flame of ours touches it, and it hunts no demon");
+            check(tyrant.see(true, new Settings.Factors(3, 2)) && tyrant.grownHealth() == 3, "it should grow with the strongest player near");
+            float had = tyrant.getHealth();
+            tyrant.damage(ctx.getWorld().getDamageSources().generic(), 30f);
+            check(Math.abs(had - tyrant.getHealth() - 10f) < 0.01f, "grown threefold, a blow of 30 should cost it 10, not " + (had - tyrant.getHealth()));
+            for (int i = 0; i < 30; i++) {
+                tyrant.see(false, new Settings.Factors(1, 1));
+            }
+            check(tyrant.grownHealth() == 1, "and shrink back after half a minute alone");
+            tyrant.setHealth(tyrant.getMaxHealth());
+        });
+        TyrantEntity.Act[] steps = {TyrantEntity.Act.RAGE, TyrantEntity.Act.PILLAR, TyrantEntity.Act.WAVE, TyrantEntity.Act.METEOR, TyrantEntity.Act.NOVA, TyrantEntity.Act.DASH};
+        int[] at = {-1};
+        float[] before = {0};
+        ctx.forEachRemainingTick(() -> named(() -> {
+            if (at[0] >= steps.length) {
+                return;
+            }
+            tyrant.setTarget(golem);
+            if (at[0] >= 0 && tyrant.act() != TyrantEntity.Act.NONE) {
+                tyrant.tickForTest();
+                return;
+            }
+            if (at[0] >= 0) {
+                TyrantEntity.Act done = steps[at[0]];
+                if (done == TyrantEntity.Act.RAGE) {
+                    check(tyrant.enraged(), "it should be in a rage");
+                    check(golem.getHealth() >= before[0], "its roar throws things back and hurts nothing");
+                } else {
+                    check(golem.getHealth() < before[0], "the Tyrant's " + done + " should have burnt its prey (" + golem.getHealth() + " of " + before[0] + ")");
+                }
+            }
+            if (++at[0] >= steps.length) {
+                check(demon.getHealth() >= demon.getMaxHealth(), "nothing the Tyrant does should hurt a demon");
+                check(ctx.getWorld().getBlockState(golem.getBlockPos()).isAir(), "its fire sets no block alight");
+                tyrant.discard();
+                golem.discard();
+                demon.discard();
+                ctx.complete();
+                return;
+            }
+            tyrant.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(1.5, 2, 1.5)));
+            tyrant.setVelocity(0, 0, 0);
+            golem.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(6.5, 2, 5.5)));
+            golem.setVelocity(0, 0, 0);
+            golem.setHealth(golem.getMaxHealth());
+            golem.extinguish();
+            before[0] = golem.getHealth();
+            tyrant.begin(steps[at[0]]);
+        }));
+    }
+
+    // The oozes: three kinds, each with its own moves; a Hulking Ooze falls apart into two small ones.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void theOozesCreep(TestContext ctx) {
+        OozeEntity small = ctx.spawnMob(PsychoNether.OOZE, 1, 2, 1), plain = ctx.spawnMob(PsychoNether.OOZE, 1, 2, 4), huge = ctx.spawnMob(PsychoNether.OOZE, 3, 2, 6);
+        small.setKind(OozeEntity.Kind.DARTING);
+        plain.setKind(OozeEntity.Kind.COMMON);
+        huge.setKind(OozeEntity.Kind.HULKING);
+        var golem = ctx.spawnMob(EntityType.IRON_GOLEM, 6, 2, 4);
+        golem.setAiDisabled(true);
+        for (OozeEntity o : new OozeEntity[]{small, plain, huge}) {
+            o.setAiDisabled(o != small);   // the small one must really jump, which a mob with its mind off cannot
+            o.setTarget(golem);
+        }
+        named(() -> {
+            check(small.getMaxHealth() == 24f && plain.getMaxHealth() == 50f && huge.getMaxHealth() == 140f, "the three kinds have 24, 50 and 140 health");
+            check(small.getHeight() < plain.getHeight() && plain.getHeight() < huge.getHeight(), "and three sizes");
+            check(small.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) > 2 * huge.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED), "the small one is more than twice as fast as the huge one");
+            check(Bolts.spared(small) && !small.canTarget(plain), "oozes are ours, and do not hunt each other");
+            check(small.getName().getString().equals("Darting Ooze") && huge.getName().getString().equals("Hulking Ooze"), "each kind has its name, not " + small.getName().getString());
+            check(huge.see(true, new Settings.Factors(2, 2)) && huge.grownHealth() == 2, "an ooze grows with the players near");
+        });
+        OozeEntity[] who = {small, small, plain, huge, huge};
+        OozeEntity.Act[] steps = {OozeEntity.Act.LUNGE, OozeEntity.Act.SINK, OozeEntity.Act.SPIT, OozeEntity.Act.SPIT, OozeEntity.Act.SLAM};
+        int[] at = {-1, 0};
+        float[] before = {0};
+        ctx.forEachRemainingTick(() -> named(() -> {
+            if (at[0] >= steps.length) {
+                return;
+            }
+            if (at[0] >= 0 && (who[at[0]].act() != OozeEntity.Act.NONE || at[1]++ < 30)) {
+                if (who[at[0]].isAiDisabled()) {
+                    who[at[0]].tickForTest();   // and a second and a half more, for what it spat to land
+                }
+                return;
+            }
+            if (at[0] >= 0) {
+                if (steps[at[0]] == OozeEntity.Act.SINK) {
+                    check(small.distanceTo(golem) < 4.5, "sinking should bring it up beside its prey, not " + small.distanceTo(golem) + " away");
+                } else {
+                    check(golem.getHealth() < before[0], "a " + who[at[0]].kind() + " ooze's " + steps[at[0]] + " should have hurt its prey (" + golem.getHealth() + " of " + before[0] + ")");
+                }
+            }
+            if (++at[0] >= steps.length) {
+                Box near = new Box(ctx.getAbsolutePos(new BlockPos(4, 2, 4))).expand(12);
+                int smallOnes = ctx.getWorld().getEntitiesByClass(OozeEntity.class, near, o -> o.kind() == OozeEntity.Kind.DARTING).size();
+                huge.damage(ctx.getWorld().getDamageSources().generic(), 100000f);
+                var now = ctx.getWorld().getEntitiesByClass(OozeEntity.class, near, o -> o.kind() == OozeEntity.Kind.DARTING && o.isAlive());
+                check(now.size() == smallOnes + 2, "a Hulking Ooze should fall apart into two Darting Oozes, not " + (now.size() - smallOnes));
+                now.forEach(net.minecraft.entity.Entity::discard);
+                plain.discard();
+                golem.discard();
+                ctx.complete();
+                return;
+            }
+            at[1] = 0;
+            small.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(1.5, 2, 1.5)));
+            golem.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(steps[at[0]] == OozeEntity.Act.SLAM ? 5.5 : 6.5, 2, steps[at[0]] == OozeEntity.Act.LUNGE ? 2.5 : 4.5)));
+            golem.setVelocity(0, 0, 0);
+            golem.setHealth(golem.getMaxHealth());
+            before[0] = golem.getHealth();
+            who[at[0]].begin(steps[at[0]]);
+        }));
     }
 
     // The beasts: a Hellfang pounces, steps through shadow, calls lightning and howls its pack on; a Sky Reaver spits, swoops and screams. Neither harms a demon.
@@ -388,7 +517,7 @@ public class NetherTests implements FabricGameTest {
                 check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/sfx/" + effect + ".ogg") != null && listed.contains("\"sfx." + effect + "\""), effect + " has no sound file");
             }
             check(voices == 71, "71 voice lines, not " + voices);
-            check(zavi.psychonether.Sounds.EFFECTS.size() == 28, "28 sounds of skills and beasts, not " + zavi.psychonether.Sounds.EFFECTS.size());
+            check(zavi.psychonether.Sounds.EFFECTS.size() == 34, "34 sounds of skills and beasts, not " + zavi.psychonether.Sounds.EFFECTS.size());
             for (var who : zavi.psychonether.Sounds.PEOPLE.entrySet()) {
                 for (String moment : who.getValue()) {
                     check(zavi.psychonether.Sounds.person(who.getKey(), moment) != null

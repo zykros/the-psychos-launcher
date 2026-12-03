@@ -36,10 +36,12 @@ public final class Sounds {
     public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon", "dragon_roar", "quest_take", "quest_done",
             "siphon", "miasma", "frost", "meteor", "wheel", "void", "rush",
             "calamity_roar", "calamity_breath", "calamity_gale", "calamity_charge", "calamity_beam",
-            "hellfang_howl", "hellfang_growl", "reaver_call", "reaver_screech", "reaver_spit");
+            "hellfang_howl", "hellfang_growl", "reaver_call", "reaver_screech", "reaver_spit",
+            "tyrant_roar", "tyrant_flame", "tyrant_nova", "ooze_gurgle", "ooze_spit", "ooze_slam");
     /** The people of the capital: who says what. */
     public static final Map<String, List<String>> PEOPLE = Map.of("citizen_smith", List.of("greet"), "citizen_merchant", List.of("greet"),
             "citizen_alchemist", List.of("greet"), "guard", List.of("alert", "greet"),
+            "inferno_tyrant", List.of("arrive", "pillar", "nova", "rage", "death"),
             "world_voice", Achievements.ALL);   // (the voice that announces the demonite achievements)
     /** The air of each of the three biomes (named in the biomes' own files). */
     public static final List<String> AMBIENCE = List.of("abyssal_wastes", "aura_hollows", "fallen_boneyard");

@@ -54,6 +54,8 @@ public final class Bolts {
         Vec3d pos;
         int life;
         float damage;
+        /** The Inferno Tyrant's: ordinary red fire, not blue. */
+        boolean red;
     }
 
     private static final List<Patch> burning = new ArrayList<>();
@@ -61,7 +63,7 @@ public final class Bolts {
     /** Whom no flame of ours ever touches: demons, the dragons and beasts of the Nether, and the people of the capital. */
     public static boolean spared(LivingEntity e) {
         return e instanceof DemonEntity || e instanceof DragonEntity || e instanceof CalamityEntity || e instanceof CitizenEntity
-                || e instanceof HellfangEntity || e instanceof ReaverEntity;
+                || e instanceof HellfangEntity || e instanceof ReaverEntity || e instanceof TyrantEntity || e instanceof OozeEntity;
     }
 
     /** A bolt of blue flame. No sound of its own: whoever breathes it makes the noise. */
@@ -91,6 +93,15 @@ public final class Bolts {
         p.damage = damage;
         p.life = ticks;
         burning.add(p);
+    }
+
+    /** Ground left burning red. */
+    public static void ember(ServerWorld world, Vec3d at, LivingEntity owner, float damage, int ticks) {
+        int before = burning.size();
+        patch(world, at, owner, damage, ticks);
+        if (burning.size() > before) {
+            burning.get(burning.size() - 1).red = true;
+        }
     }
 
     public static int burning() {
@@ -137,8 +148,8 @@ public final class Bolts {
                 continue;
             }
             if (p.life % 2 == 0) {
-                p.world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, p.pos.x, p.pos.y + 0.2, p.pos.z, 3, 0.7, 0.15, 0.7, 0.01);
-                p.world.spawnParticles(BLUE, p.pos.x, p.pos.y + 0.4, p.pos.z, 1, 0.7, 0.3, 0.7, 0);
+                p.world.spawnParticles(p.red ? ParticleTypes.FLAME : ParticleTypes.SOUL_FIRE_FLAME, p.pos.x, p.pos.y + 0.2, p.pos.z, 3, 0.7, 0.15, 0.7, 0.01);
+                p.world.spawnParticles(p.red ? GOLD : BLUE, p.pos.x, p.pos.y + 0.4, p.pos.z, 1, 0.7, 0.3, 0.7, 0);
             }
             if (p.life % 10 == 0) {
                 for (LivingEntity e : p.world.getEntitiesByClass(LivingEntity.class, Box.of(p.pos.add(0, 0.8, 0), 3, 2.4, 3), e -> e.isAlive() && !spared(e) && !e.isSpectator())) {

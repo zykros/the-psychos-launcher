@@ -467,6 +467,72 @@
       "psycho_nether:voice/guard/greet"
     ]
   },
+  "voice.inferno_tyrant.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.inferno_tyrant.arrive",
+    "sounds": [
+      "psycho_nether:voice/inferno_tyrant/arrive"
+    ]
+  },
+  "voice.inferno_tyrant.pillar": {
+    "subtitle": "subtitles.psycho_nether.voice.inferno_tyrant.pillar",
+    "sounds": [
+      "psycho_nether:voice/inferno_tyrant/pillar"
+    ]
+  },
+  "voice.inferno_tyrant.nova": {
+    "subtitle": "subtitles.psycho_nether.voice.inferno_tyrant.nova",
+    "sounds": [
+      "psycho_nether:voice/inferno_tyrant/nova"
+    ]
+  },
+  "voice.inferno_tyrant.rage": {
+    "subtitle": "subtitles.psycho_nether.voice.inferno_tyrant.rage",
+    "sounds": [
+      "psycho_nether:voice/inferno_tyrant/rage"
+    ]
+  },
+  "voice.inferno_tyrant.death": {
+    "subtitle": "subtitles.psycho_nether.voice.inferno_tyrant.death",
+    "sounds": [
+      "psycho_nether:voice/inferno_tyrant/death"
+    ]
+  },
+  "voice.moon_jester.arrive": {
+    "subtitle": "subtitles.psycho_nether.voice.moon_jester.arrive",
+    "sounds": [
+      "psycho_nether:voice/moon_jester/arrive"
+    ]
+  },
+  "voice.moon_jester.laugh": {
+    "subtitle": "subtitles.psycho_nether.voice.moon_jester.laugh",
+    "sounds": [
+      "psycho_nether:voice/moon_jester/laugh"
+    ]
+  },
+  "voice.moon_jester.taunt": {
+    "subtitle": "subtitles.psycho_nether.voice.moon_jester.taunt",
+    "sounds": [
+      "psycho_nether:voice/moon_jester/taunt"
+    ]
+  },
+  "voice.moon_jester.grasp": {
+    "subtitle": "subtitles.psycho_nether.voice.moon_jester.grasp",
+    "sounds": [
+      "psycho_nether:voice/moon_jester/grasp"
+    ]
+  },
+  "voice.moon_jester.storm": {
+    "subtitle": "subtitles.psycho_nether.voice.moon_jester.storm",
+    "sounds": [
+      "psycho_nether:voice/moon_jester/storm"
+    ]
+  },
+  "voice.moon_jester.death": {
+    "subtitle": "subtitles.psycho_nether.voice.moon_jester.death",
+    "sounds": [
+      "psycho_nether:voice/moon_jester/death"
+    ]
+  },
   "voice.world_voice.demonite": {
     "subtitle": "subtitles.psycho_nether.voice.world_voice.demonite",
     "sounds": [
@@ -633,6 +699,60 @@
     "subtitle": "subtitles.psycho_nether.sfx.calamity_beam",
     "sounds": [
       "psycho_nether:sfx/calamity_beam"
+    ]
+  },
+  "sfx.tyrant_roar": {
+    "subtitle": "subtitles.psycho_nether.sfx.tyrant_roar",
+    "sounds": [
+      "psycho_nether:sfx/tyrant_roar"
+    ]
+  },
+  "sfx.tyrant_flame": {
+    "subtitle": "subtitles.psycho_nether.sfx.tyrant_flame",
+    "sounds": [
+      "psycho_nether:sfx/tyrant_flame"
+    ]
+  },
+  "sfx.ooze_gurgle": {
+    "subtitle": "subtitles.psycho_nether.sfx.ooze_gurgle",
+    "sounds": [
+      "psycho_nether:sfx/ooze_gurgle"
+    ]
+  },
+  "sfx.ooze_spit": {
+    "subtitle": "subtitles.psycho_nether.sfx.ooze_spit",
+    "sounds": [
+      "psycho_nether:sfx/ooze_spit"
+    ]
+  },
+  "sfx.ooze_slam": {
+    "subtitle": "subtitles.psycho_nether.sfx.ooze_slam",
+    "sounds": [
+      "psycho_nether:sfx/ooze_slam"
+    ]
+  },
+  "sfx.jester_whisper": {
+    "subtitle": "subtitles.psycho_nether.sfx.jester_whisper",
+    "sounds": [
+      "psycho_nether:sfx/jester_whisper"
+    ]
+  },
+  "sfx.jester_grasp": {
+    "subtitle": "subtitles.psycho_nether.sfx.jester_grasp",
+    "sounds": [
+      "psycho_nether:sfx/jester_grasp"
+    ]
+  },
+  "sfx.jester_orb": {
+    "subtitle": "subtitles.psycho_nether.sfx.jester_orb",
+    "sounds": [
+      "psycho_nether:sfx/jester_orb"
+    ]
+  },
+  "sfx.tyrant_nova": {
+    "subtitle": "subtitles.psycho_nether.sfx.tyrant_nova",
+    "sounds": [
+      "psycho_nether:sfx/tyrant_nova"
     ]
   },
   "sfx.hellfang_howl": {

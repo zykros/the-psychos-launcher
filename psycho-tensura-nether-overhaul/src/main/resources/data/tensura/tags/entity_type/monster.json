@@ -64,6 +64,14 @@
     {
       "id": "psycho_nether:sky_reaver",
       "required": false
+    },
+    {
+      "id": "psycho_nether:inferno_tyrant",
+      "required": false
+    },
+    {
+      "id": "psycho_nether:abyss_ooze",
+      "required": false
     }
   ]
 }

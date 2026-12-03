@@ -1,0 +1,9 @@
+{
+  "type": "psycho_nether:abyss_ooze",
+  "abilities": [],
+  "max_aura": 4000,
+  "max_magicule": 16000,
+  "min_aura": 4000,
+  "min_magicule": 16000,
+  "spiritualHealth": 200
+}

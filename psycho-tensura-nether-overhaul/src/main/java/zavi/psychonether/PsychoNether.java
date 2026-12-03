@@ -50,6 +50,8 @@ public class PsychoNether implements ModInitializer {
     public static EntityType<DragonEntity> DRAGON;
     public static EntityType<CalamityEntity> CALAMITY;
     public static EntityType<HellfangEntity> HELLFANG;
+    public static EntityType<TyrantEntity> TYRANT;
+    public static EntityType<OozeEntity> OOZE;
     public static EntityType<ReaverEntity> REAVER;
     public static EntityType<GuardEntity> GUARD;
     public static Block QUEST_BOARD, PLASTER, DEMONITE_ORE, AURA_MOSS, EMBER_STONE, GRAVE_SOIL, SPIRIT_CRYSTAL, ABYSS_GRASS;
@@ -93,6 +95,14 @@ public class PsychoNether implements ModInitializer {
         CALAMITY = Registry.register(Registries.ENTITY_TYPE, id("calamity_dragon"), EntityType.Builder.<CalamityEntity>create(CalamityEntity::new, SpawnGroup.MONSTER)
                 .dimensions(9.0f, 7.0f).makeFireImmune().maxTrackingRange(16).build());
         FabricDefaultAttributeRegistry.register(CALAMITY, CalamityEntity.attributes());
+        TYRANT = Registry.register(Registries.ENTITY_TYPE, id("inferno_tyrant"), EntityType.Builder.<TyrantEntity>create(TyrantEntity::new, SpawnGroup.MONSTER)
+                .dimensions(2.4f, 7.0f).eyeHeight(6.3f).makeFireImmune().maxTrackingRange(12).build());
+        FabricDefaultAttributeRegistry.register(TYRANT, TyrantEntity.attributes());
+        SpawnRestriction.register(TYRANT, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, TyrantEntity::canSpawn);
+        OOZE = Registry.register(Registries.ENTITY_TYPE, id("abyss_ooze"), EntityType.Builder.<OozeEntity>create(OozeEntity::new, SpawnGroup.MONSTER)
+                .dimensions(1.1f, 1.9f).makeFireImmune().maxTrackingRange(8).build());
+        FabricDefaultAttributeRegistry.register(OOZE, OozeEntity.attributes());
+        SpawnRestriction.register(OOZE, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, OozeEntity::canSpawn);
         HELLFANG = Registry.register(Registries.ENTITY_TYPE, id("hellfang"), EntityType.Builder.<HellfangEntity>create(HellfangEntity::new, SpawnGroup.MONSTER)
                 .dimensions(1.5f, 1.7f).makeFireImmune().maxTrackingRange(10).build());
         FabricDefaultAttributeRegistry.register(HELLFANG, HellfangEntity.attributes());
@@ -159,6 +169,8 @@ public class PsychoNether implements ModInitializer {
         item("calamity_dragon_spawn_egg", new SpawnEggItem(CALAMITY, 0x10142c, 0x6aa8ff, new Item.Settings()));
         item("hellfang_spawn_egg", new SpawnEggItem(HELLFANG, 0x3e4269, 0xf0f2f8, new Item.Settings()));
         item("sky_reaver_spawn_egg", new SpawnEggItem(REAVER, 0x1c2a5a, 0x7fd8ff, new Item.Settings()));
+        item("inferno_tyrant_spawn_egg", new SpawnEggItem(TYRANT, 0x5a3418, 0xff5a1e, new Item.Settings()));
+        item("abyss_ooze_spawn_egg", new SpawnEggItem(OOZE, 0x2a2834, 0xd8e86a, new Item.Settings()));
 
         Registry.register(Registries.ITEM_GROUP, id("all"), FabricItemGroup.builder().icon(() -> new ItemStack(DEMON_CORE))
                 .displayName(Text.translatable("itemGroup.psycho_nether")).entries((context, entries) -> {
@@ -181,6 +193,8 @@ public class PsychoNether implements ModInitializer {
                     entries.add(Registries.ITEM.get(id("calamity_dragon_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("hellfang_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("sky_reaver_spawn_egg")));
+                    entries.add(Registries.ITEM.get(id("inferno_tyrant_spawn_egg")));
+                    entries.add(Registries.ITEM.get(id("abyss_ooze_spawn_egg")));
                 }).build());
 
         Worldgen.register();

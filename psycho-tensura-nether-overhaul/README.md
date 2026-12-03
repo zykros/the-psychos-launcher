@@ -117,6 +117,35 @@ A winged beast as big as a Wither, with a shark's jaws and white burning eyes, g
 
 None of the three harms a demon, and the demons do not harm them.
 
+## The Inferno Tyrant (1.17.0)
+
+A lord of flame **seven blocks tall**: bronze skin, a golden mask-crown with a violet gem, two long black horns, a mane of living fire that flickers (and flares up when it is angry), a long tail. 600 health, heavy armour, cannot be knocked back or burnt. It is a rare meeting anywhere in the Nether, has a boss bar, and has a spawn egg.
+
+It walks you down and punches (its fists set you alight), and between blows:
+
+- **Flame Pillar**: three rings of sparks appear under you one after another; each bursts into a pillar of fire most of a second later and leaves the ground burning. Keep moving.
+- **Fire Wave**: it draws back, then a wall of fire five blocks wide runs along the ground the way it faced. Step aside.
+- **Meteor Rain**: it lifts its arms and burning stones fall, each on a ring shown first.
+- **Inferno**: it curls up gathering fire for over a second (a ring shows how far it will reach), then a ring of flame runs out along the ground to 13 blocks. Jump it, or be out of reach.
+- **Blazing Charge**: it shows a line of fire, then charges along it, leaving the ground burning.
+- **Rage**: once, at half health, it roars (which throws you back but does not hurt), and from then on attacks nearly twice as often.
+
+Its fire is light and damage only: it never sets a block alight. It speaks five lines in Japanese. It drops a Demon Core or two, Demon Horns, blaze rods, magma cream, netherite scrap and a little demonite.
+
+**Tensura**: it has 1,500,000 EP for Tensura to pay out on the kill, and it grows with the strongest player within 64 blocks, like the demons (taking less damage and hitting harder).
+
+## The Abyss Oozes (1.17.0)
+
+Hunched figures of dark running sludge with slanted yellow-green eyes, each standing out of its own puddle. They are the **commonest thing in the Nether** now, wandering in groups of two to five, in three kinds:
+
+| Kind | Size | Health | Speed | What it does |
+| --- | --- | --- | --- | --- |
+| **Darting Ooze** (about half of them) | small | 24 | fast | Lunges at you; melts into its puddle and comes up behind you (a dark ring shows where) |
+| **Abyss Ooze** | man-sized | 50 | middling | Spits a glob of sludge that slows you; can sink and resurface too |
+| **Hulking Ooze** (about one in seven) | huge | 140 | slow | Spits three globs at once; hauls its arms up for a second and slams the ground (jump, or get out of the ring); **falls apart into two Darting Oozes** when killed |
+
+Their touch slows you. They drop slime balls and now and then a Demon Horn. Beside Tensura each gives EP on the kill and grows with the players near, like everything else here.
+
 ## The demons
 
 From weakest to strongest (left to right in the picture). The lesser ranks are masked jesters; the great demons look human.
