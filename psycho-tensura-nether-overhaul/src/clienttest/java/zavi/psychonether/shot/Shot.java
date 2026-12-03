@@ -202,7 +202,7 @@ public class Shot implements ClientModInitializer {
                 var acts = zavi.psychonether.HellfangEntity.Act.values();
                 for (int i = 0; i < 5; i++) {
                     var wolf = PsychoNether.HELLFANG.create(world);
-                    wolf.refreshPositionAndAngles(floor.getX() - 5.5 + i * 3, floor.getY() + 1, floor.getZ() + 30.5, i == 4 ? 90 : 0, 0);
+                    wolf.refreshPositionAndAngles(floor.getX() - 9.5 + i * 4.5, floor.getY() + 1, floor.getZ() + 30.5, i == 4 ? 0 : 90, 0);
                     wolf.setAiDisabled(true);
                     wolf.setPersistent();
                     wolf.headYaw = wolf.bodyYaw = wolf.getYaw();
@@ -213,7 +213,7 @@ public class Shot implements ClientModInitializer {
                 var does = zavi.psychonether.ReaverEntity.Act.values();
                 for (int i = 0; i < 3; i++) {
                     var reaver = PsychoNether.REAVER.create(world);
-                    reaver.refreshPositionAndAngles(floor.getX() - 7.5 + i * 8, floor.getY() + 4, floor.getZ() + 27.5, i == 2 ? 70 : 0, 0);
+                    reaver.refreshPositionAndAngles(floor.getX() - 10.5 + i * 10, floor.getY() + 5, floor.getZ() + 26.5, i == 2 ? 0 : 90, 0);
                     reaver.setAiDisabled(true);
                     reaver.setPersistent();
                     reaver.headYaw = reaver.bodyYaw = reaver.getYaw();
@@ -224,7 +224,9 @@ public class Shot implements ClientModInitializer {
             });
             case 40 -> server.execute(() -> from(server, 0, 3, 16, 180f, 0f));
             case 130 -> picture(client, "calamity-ground");
-            case 132 -> server.execute(() -> from(server, 30, 4, -13, 90f, 0f));
+            case 132 -> server.execute(() -> from(server, 9, 9, 7, 140f, -8f));
+            case 160 -> picture(client, "calamity-head");
+            case 162 -> server.execute(() -> from(server, 30, 4, -13, 90f, 0f));
             case 190 -> picture(client, "calamity-ground-side");
             case 192 -> pose(server, zavi.psychonether.CalamityEntity.Move.ROAR, 0);
             case 240 -> picture(client, "calamity-roar-side");
@@ -249,11 +251,15 @@ public class Shot implements ClientModInitializer {
             case 700 -> picture(client, "calamity-fly-side");
             case 702 -> server.execute(() -> from(server, 0, 1, 39, 180f, 0f));
             case 760 -> picture(client, "wolves-and-reavers");
-            case 762 -> server.execute(() -> from(server, 2, 0.5, 35, 180f, 2f));
+            case 762 -> server.execute(() -> from(server, 0, 0.6, 38, 180f, 2f));
             case 820 -> picture(client, "wolves");
-            case 822 -> server.execute(() -> from(server, 0, 4, 37, 180f, -3f));
+            case 822 -> server.execute(() -> from(server, 6.5, 0.3, 34.2, 210f, 0f));
+            case 850 -> picture(client, "wolf-close");
+            case 852 -> server.execute(() -> from(server, 0, 5, 40, 180f, -3f));
             case 880 -> picture(client, "reavers");
-            case 882 -> server.execute(() -> from(server, 12, 5, 27.5, 90f, 5f));
+            case 882 -> server.execute(() -> from(server, 7, 4.6, 32.5, 202f, 0f));
+            case 910 -> picture(client, "reaver-close");
+            case 912 -> server.execute(() -> from(server, 12, 5, 27.5, 90f, 5f));
             case 940 -> picture(client, "reavers-side");
             // And awake: set on a golem that cannot be hurt, to see its fire.
             case 942 -> server.execute(() -> {

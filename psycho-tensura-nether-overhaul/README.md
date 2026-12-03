@@ -59,6 +59,18 @@ The strongest thing in the Nether, stronger than its lord: 1,000 health and 3,00
 
 Three new creatures, each made after a picture the owner sent. ![the Calamity Dragon standing, roaring, flying and breathing; Hellfangs; Sky Reavers](release/beasts.png)
 
+### Their looks and movement (1.16.0)
+
+Since 1.16.0 the three beasts are painted from drawings instead of patterns made in code. For each one, Venice drew its hide as a seamless skin, its head square-on from the side and from the front, and a whole wing from above; the mod fits those onto the model: the hide over every part, the two head drawings onto the boxes of the head, and the wing drawing onto the wing, whose outline is now the drawing's own ragged outline instead of a rectangle. What glows in the dark (the dragon's cracks and eyes, the wolf's eyes, the reaver's eyes and trails) is picked out of the same drawings.
+
+They are still built of boxes, as everything in the game is, but of more of them, and they move more:
+
+- **Calamity Dragon**: four horns, brow ridges, a crest, cheek frills that flare as its jaws open, fangs that lock together, plated shoulders, haunches, clawed feet, wing claws, spines down its neck and a blade on its tail. It breathes, its mane and spines bristle when it is angry, its tail ripples, it leans into its turns in the air, its wing tips trail and fold on the upstroke. Its bite now draws back, lunges and snaps shut; its tail winds up and whips across; it sinks on its legs as it lands and pushes off as it rises; it throws its head about as it roars.
+- **Hellfang**: ears that turn and flatten, locks of mane that lift as its hackles rise, a ruff under its chest, cheek fur, legs that bend at the knee, claws, a tail in two lengths. It trots, and at speed gallops with its whole back. Its crouch sinks down with the tail lashing, its leap stretches out and gathers in, it sits back to howl, and it paws the ground before it throws its horn up.
+- **Sky Reaver**: a body in two lengths that swims through the air, fins under its chest, a second back fin, a shark's upright tail fin, wing claws, and two trails of light streaming back from its eyes. It beats for a while and then glides, banks into its turns, noses up and down as it climbs and falls, and snaps its head forward with each bolt it spits.
+
+No ready-made 3D model was used: an image maker cannot make one, so the shapes are still made by hand in the mod. Seen in the picture client (the picture above). Not seen: any of it in motion (the pictures are stills), with shaders, or beside the pack's other mods.
+
 ### The Calamity Dragon
 
 A black dragon the size of a house, veined with blue light, with a white mane and pale blue wings. It sleeps in its **lair**: a wide bowl of black rock under a dome of open air, burning blue in places, ringed by eight claws of obsidian, with three treasure chests. Lairs are the rarest thing in the mod (about one every 1,100 blocks; `/locate structure psycho_nether:calamity_lair`).

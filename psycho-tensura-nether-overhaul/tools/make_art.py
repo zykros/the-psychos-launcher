@@ -160,6 +160,36 @@ PLANTS = {
     'emberthorn': 'an emberthorn: a twisting thorny black bramble with small glowing orange-red buds like embers',
 }
 
+# The three beasts are painted in code onto box models; these give that paint real detail: seamless skins,
+# heads seen square-on from the side and the front, and whole wings seen from above. make_assets.py lays them
+# onto each box (see Hide there).
+SKIN = ('A seamless tileable square texture of a the hide of a fantasy monster, viewed flat straight on, filling the whole picture edge to edge, '
+        'richly detailed hand-painted anime fantasy game art, crisp, even lighting, no perspective, no text, no border, no vignette. The hide: %s')
+HEAD = ('A strictly flat orthographic %s view of only the head of a fantasy monster, cut off cleanly at the back of the skull with no neck or body, '
+        'centred and filling most of the picture, richly detailed hand-painted anime fantasy game art with clean dark outlines, even lighting, '
+        'no perspective, no shadow, no floor, no text, no border. Background: one flat solid magenta colour. The head: %s')
+WING = ('One single outstretched monster wing alone, with no body, seen flat from directly above like a technical drawing, lying horizontally: '
+        'the shoulder joint at the top left corner of the picture, the arm bone running straight along the top edge to the wingtip at the top right, '
+        'long finger bones fanning from the arm down to a ragged scalloped trailing edge along the bottom, the skin stretched between them, '
+        'filling the whole picture. Richly detailed hand-painted anime fantasy game art, even lighting, no perspective, no shadow, no text. '
+        'Background: one flat solid magenta colour. The wing: %s')
+BEASTS = {  # name: (kind, view, what)
+    'calamity_plates': (SKIN, None, 'overlapping jagged black dragon scales and armour plates, nearly black with a faint navy sheen, with thin cracks of bright glowing electric-blue light running between the plates like cooling lava but blue'),
+    'calamity_belly': (SKIN, None, 'broad horizontal dark slate-blue belly plates of a dragon, like the underside of a snake, with a soft blue glow in the seams between them'),
+    'calamity_side': (HEAD, 'side profile, facing left,', 'a fearsome black dragon with its long jaws closed: black plated scales cracked with glowing electric-blue veins, a long narrow snout, a ridged brow, one narrow glowing white-blue eye with no pupil, rows of pale fangs showing along the closed lips, blue light glowing in the nostril. No horns and no frills on this head'),
+    'calamity_front': (HEAD, 'head-on front', 'a fearsome black dragon looking straight at the viewer with its jaws closed, perfectly symmetrical: black plated scales cracked with glowing electric-blue veins, a ridged brow, two narrow glowing white-blue eyes with no pupils, two nostrils glowing blue, pale fangs along the closed lips. No horns and no frills on this head'),
+    'calamity_wing': (WING, None, 'a huge black dragon wing: black scaled arm and finger bones cracked with glowing blue, the skin between them a pale icy blue veined with brighter glowing blue, torn at the edge'),
+    'hellfang_fur': (SKIN, None, 'thick shaggy slate-blue wolf fur, all the tufts lying downwards, with darker navy shadows between the tufts and a few lighter tips'),
+    'hellfang_mane': (SKIN, None, 'long thick snow-white wolf mane fur, all the tufts lying downwards, with soft pale blue-grey shadows between the tufts'),
+    'hellfang_side': (HEAD, 'side profile, facing left,', 'a demonic wolf with its mouth closed and snarling: dark navy-blue fur on the brow and the top of the head, white fur on the cheeks, muzzle and chin, one fierce glowing yellow eye, a black nose, white fangs showing along the lips. No ears and no horn on this head'),
+    'hellfang_front': (HEAD, 'head-on front', 'a demonic wolf looking straight at the viewer, snarling with its mouth closed, perfectly symmetrical: dark navy-blue fur on the brow and the top of the head, white fur on the cheeks, muzzle and chin, two fierce glowing yellow eyes, a black nose, white fangs showing. No ears and no horn on this head'),
+    'reaver_skin': (SKIN, None, 'the smooth deep navy-blue hide of a great shark, with fine darker dapples, a few pale scars and scratches, and faint rows of small rough scales'),
+    'reaver_belly': (SKIN, None, 'the pale blue-grey underbelly of a great shark, smooth with soft horizontal folds and faint darker flecks'),
+    'reaver_side': (HEAD, 'side profile, facing left,', 'a monstrous flying shark with a blunt heavy snout and its jaws closed: deep navy-blue hide above, pale blue-grey below, one white burning eye with no pupil trailing a wisp of pale blue light backwards, gill slits behind the jaw, a row of jagged white teeth showing along the closed mouth'),
+    'reaver_front': (HEAD, 'head-on front', 'a monstrous flying shark looking straight at the viewer, perfectly symmetrical, jaws closed: a blunt heavy snout, deep navy-blue hide above, pale blue-grey below, two white burning eyes with no pupils set wide apart, a wide mouth with a row of jagged white teeth showing'),
+    'reaver_wing': (WING, None, 'a broad wing of a flying sea monster, like a manta ray crossed with a bat: dark navy arm and finger bones, the skin between them deep teal with lighter teal veins'),
+}
+
 def draw(name, prompt, width, height):
     path = ART + name + '.png'
     if os.path.exists(path) and name not in sys.argv:
@@ -198,3 +228,6 @@ if __name__ == '__main__':
     for name, what in PLANTS.items():
         if not only or name in only:
             draw(name, PLANT % what, 1024, 1024)
+    for name, (kind, view, what) in BEASTS.items():
+        if not only or name in only:
+            draw(name, kind % ((view, what) if view else what), 1536 if kind is WING else 1024, 1024)

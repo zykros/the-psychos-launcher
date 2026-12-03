@@ -49,6 +49,9 @@ public class HellfangEntity extends HostileEntity {
     private int actTicks, wait = 40, howlWait;
     private Vec3d mark;
     private boolean bitten;
+    /** In the player's game only: what is being drawn, and for how many ticks it has been. */
+    public Act shown = Act.NONE;
+    public int shownFor = 100;
 
     public HellfangEntity(EntityType<? extends HellfangEntity> type, World world) {
         super(type, world);
@@ -84,6 +87,20 @@ public class HellfangEntity extends HostileEntity {
 
     public Act act() {
         return act;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (getWorld().isClient) {
+            Act now = shownAct();
+            if (now != shown) {
+                shown = now;
+                shownFor = 0;
+            } else {
+                shownFor++;
+            }
+        }
     }
 
     /** What the player's game should draw it doing. */

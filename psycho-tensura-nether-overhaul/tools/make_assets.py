@@ -3,7 +3,7 @@
 and writes the small data files that go with them (models, names, drops, Tensura's EP files). Run from the
 mod's folder: python3 tools/make_assets.py. It needs no network: the drawings are kept in the repository."""
 import json, os, random
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 R = 'src/main/resources/'
 A = R + 'assets/psycho_nether/'
@@ -267,179 +267,203 @@ def faces(u, v, w, h, d):
     return {'top': (u + d, v, w, d), 'bottom': (u + d + w, v, w, d), 'right': (u, v + d, d, h), 'front': (u + d, v + d, w, h),
             'left': (u + d + w, v + d, d, h), 'back': (u + d + w + d, v + d, w, h)}
 
+def keyed(name):
+    """A drawing with its flat magenta background made see-through."""
+    im = Image.open(ART + name + '.png').convert('RGB')
+    r, g, b = im.split()
+    bg = ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v > 150)), g.point(lambda v: 255 * (v < 110))),
+                             ImageChops.multiply(ImageChops.subtract(r, g).point(lambda v: 255 * (v > 90)), b.point(lambda v: 255 * (v > 70))))
+    out = im.convert('RGBA')
+    out.putalpha(ImageChops.invert(bg).filter(ImageFilter.MinFilter(3)))   # a pixel in from the edge, to lose the pink fringe
+    return out
+
+def swatch(name):
+    return Image.open(ART + name + '.png').convert('RGB')
+
+def blue_light(im):
+    r, g, b = im.split()
+    return ImageChops.multiply(b.point(lambda v: 255 * (v > 150)), ImageChops.subtract(b, r).point(lambda v: 255 * (v > 55)))
+
+def yellow_light(im):
+    r, g, b = im.split()
+    return ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v > 170)), g.point(lambda v: 255 * (v > 140))), ImageChops.subtract(r, b).point(lambda v: 255 * (v > 90)))
+
+def white_light(im):
+    return im.convert('L').point(lambda v: 255 * (v > 200))
+
 class Hide:
-    """A beast's picture and the picture of what glows on it, painted side by side."""
-    def __init__(self, w, h, k, seed):
-        self.k, self.rnd = k, random.Random(seed)
-        self.img = Image.new('RGBA', (w * k, h * k), (0, 0, 0, 0)); self.lit = Image.new('RGBA', (w * k, h * k), (0, 0, 0, 255))
-    def fur(self, box, colour, spread=0.14, streak=0.0, glow=0.0):
-        x0, y0, w, h = box; k = self.k
-        for x in range(int(x0 * k), int((x0 + w) * k)):
-            run = 1.0 + (self.rnd.random() - 0.5) * streak
-            for y in range(int(y0 * k), int((y0 + h) * k)):
-                c = shade(colour, run * (1 - spread / 2 + self.rnd.random() * spread))[:3]
-                self.img.putpixel((x, y), c + (255,))
-                if glow:
-                    self.lit.putpixel((x, y), shade(c, glow)[:3] + (255,))
-    def cells(self, box, dark, line, size=9, glow=0.0, thin=1.3):
-        """Scales like cracked stone: dark plates with a net of light between them."""
-        x0, y0, w, h = box; k = self.k
-        X0, Y0, X1, Y1 = int(x0 * k), int(y0 * k), int((x0 + w) * k), int((y0 + h) * k)
-        pts = {}
-        def pt(gx, gy):
-            if (gx, gy) not in pts:
-                r = random.Random(hash((gx, gy, 77)))
-                pts[(gx, gy)] = ((gx + 0.15 + r.random() * 0.7) * size, (gy + 0.15 + r.random() * 0.7) * size, 0.75 + r.random() * 0.5)
-            return pts[(gx, gy)]
-        for y in range(Y0, Y1):
-            for x in range(X0, X1):
-                gx, gy = x // size, y // size
-                best = second = 1e9; tone = 1.0
-                for ax in (gx - 1, gx, gx + 1):
-                    for ay in (gy - 1, gy, gy + 1):
-                        px, py, t = pt(ax, ay)
-                        dd = ((px - x) ** 2 + (py - y) ** 2) ** 0.5
-                        if dd < best:
-                            second, best, tone = best, dd, t
-                        elif dd < second:
-                            second = dd
-                edge = second - best
-                if edge < thin:
-                    c = line
-                    if glow:
-                        self.lit.putpixel((x, y), shade(line, glow)[:3] + (255,))
-                else:
-                    c = shade(dark, tone * (0.8 if edge < thin * 2 else 1.0) * (0.92 + self.rnd.random() * 0.16))
-                self.img.putpixel((x, y), tuple(c[:3]) + (255,))
-    def px(self, box, colour, glow=0.0):
-        x0, y0, w, h = box; k = self.k
-        ImageDraw.Draw(self.img).rectangle([int(x0 * k), int(y0 * k), int((x0 + w) * k) - 1, int((y0 + h) * k) - 1], fill=tuple(colour) + (255,))
-        if glow:
-            ImageDraw.Draw(self.lit).rectangle([int(x0 * k), int(y0 * k), int((x0 + w) * k) - 1, int((y0 + h) * k) - 1], fill=shade(colour, glow)[:3] + (255,))
-    def teeth(self, box, down=True):
-        """A row of fangs along the top or the bottom edge of a side."""
-        x0, y0, w, h = box; k = self.k; d = ImageDraw.Draw(self.img)
-        n = max(2, int(w * k // 6))
-        for i in range(n):
-            xa = x0 * k + i * (w * k) / n; xb = xa + (w * k) / n; mid = (xa + xb) / 2; tall = min(h * k * 0.6, 7)
-            if down:
-                d.polygon([(xa + 1, y0 * k), (xb - 1, y0 * k), (mid, y0 * k + tall)], fill=(240, 244, 250, 255))
-            else:
-                d.polygon([(xa + 1, (y0 + h) * k - 1), (xb - 1, (y0 + h) * k - 1), (mid, (y0 + h) * k - 1 - tall)], fill=(240, 244, 250, 255))
-    def membrane(self, top, bottom, colour, bone, fingers):
-        """A wing's skin, seen from above and from below: finger bones fanning across it and a ragged trailing edge."""
+    """A beast's picture and the picture of what glows on it. Venice's drawings give the detail (tools/make_art.py, BEASTS):
+    seamless skins laid over every box, a head seen from the side and from the front fitted to the head's boxes, and a
+    whole wing whose outline becomes the wing's. Sizes are in the model's own units; k is pixels to a unit."""
+    def __init__(self, w, h, k):
+        self.k = k
+        self.img = Image.new('RGBA', (w * k, h * k), (0, 0, 0, 0)); self.lit = Image.new('RGB', (w * k, h * k), (0, 0, 0))
+    def at(self, box):
         k = self.k
-        for (x0, y0, w, h) in (top, bottom):
-            self.fur((x0, y0, w, h), colour, 0.12, 0.25)
-            d = ImageDraw.Draw(self.img)
-            for f in fingers:
-                d.line([(x0 * k, y0 * k + 2), ((x0 + w * f[0]) * k, (y0 + h * f[1]) * k)], fill=tuple(bone) + (255,), width=max(2, k))
-            n = max(3, int(w // 5))
-            for i in range(n):   # bites out of the trailing edge
-                cx = (x0 + (i + 0.5) * w / n) * k; r = w * k / n * 0.46
-                d.ellipse([cx - r, (y0 + h) * k - r * 0.9, cx + r, (y0 + h) * k + r * 0.9], fill=(0, 0, 0, 0))
+        return round(box[0] * k), round(box[1] * k), max(1, round(box[2] * k)), max(1, round(box[3] * k))
+    def skin(self, box, sw, span, dim=1.0):
+        """Lays a seamless skin over a box, one whole swatch to every span units."""
+        x, y, w, h = self.at(box); size = int(span * self.k)
+        sw = sw.resize((size, size), Image.LANCZOS)
+        if dim != 1.0:
+            sw = sw.point(lambda v: min(255, int(v * dim)))
+        part = Image.new('RGB', (w, h)); ox, oy = (x * 7) % size, (y * 5) % size   # so that no two sides start at the same place
+        for ty in range(-oy, h, size):
+            for tx in range(-ox, w, size):
+                part.paste(sw, (tx, ty))
+        self.img.paste(part, (x, y))
+    def art(self, box, im, crop, mirror=False, flip=False, cut=False, dim=1.0):
+        """Fits part of a drawing (crop: left, top, right, bottom as fractions of it) to a box. Where the drawing is
+        see-through what was there stays, unless cut is set: then the box is cut to the drawing's outline."""
+        x, y, w, h = self.at(box); W, H = im.size
+        part = im.crop((round(crop[0] * W), round(crop[1] * H), round(crop[2] * W), round(crop[3] * H))).resize((w, h), Image.LANCZOS)
+        if mirror:
+            part = ImageOps.mirror(part)
+        if flip:
+            part = ImageOps.flip(part)
+        alpha = part.getchannel('A').point(lambda v: 255 * (v > 128))
+        if dim != 1.0:
+            part = part.convert('RGB').point(lambda v: int(v * dim)).convert('RGBA')
+        part.putalpha(alpha)
+        if cut:
+            self.img.paste(part, (x, y))
+        else:
+            self.img.paste(part, (x, y), part)
+    def profile(self, im, crop, zs, ys, boxes):
+        """Fits a head drawn from the side, nose to the left, to both sides of each of the head's boxes. crop is the part of
+        the drawing that is the whole head, zs and ys the span of the head from nose to nape and from crown to chin, and
+        each box (its faces, its nearest z, its top y)."""
+        cw, ch = (crop[2] - crop[0]) / (zs[1] - zs[0]), (crop[3] - crop[1]) / (ys[1] - ys[0])
+        for f, z, y in boxes:
+            d, h = f['left'][2], f['left'][3]
+            part = (crop[0] + (z - zs[0]) * cw, crop[1] + (y - ys[0]) * ch, crop[0] + (z + d - zs[0]) * cw, crop[1] + (y + h - ys[0]) * ch)
+            self.art(f['left'], im, part); self.art(f['right'], im, part, mirror=True)
+    def px(self, box, colour, glow=0.0):
+        x, y, w, h = self.at(box)
+        ImageDraw.Draw(self.img).rectangle([x, y, x + w - 1, y + h - 1], fill=tuple(colour) + (255,))
+        if glow:
+            ImageDraw.Draw(self.lit).rectangle([x, y, x + w - 1, y + h - 1], fill=shade(colour, glow)[:3])
+    def fade(self, box, a, b, glow=0.0, down=False):
+        """A colour running into another along a box (a horn from root to tip)."""
+        n = int((box[3] if down else box[2]) * self.k)
+        for i in range(n):
+            c = tuple(int(p + (q - p) * i / max(1, n - 1)) for p, q in zip(a, b))
+            self.px((box[0], box[1] + i / self.k, box[2], 1 / self.k) if down else (box[0] + i / self.k, box[1], 1 / self.k, box[3]), c, glow)
+    def shine(self, box, light, strength=1.0):
+        """Whatever a rule calls light inside a box glows in the dark."""
+        x, y, w, h = self.at(box)
+        part = self.img.crop((x, y, x + w, y + h)); mask = ImageChops.multiply(light(part.convert('RGB')), part.getchannel('A'))
+        self.lit.paste(part.convert('RGB').point(lambda v: min(255, int(v * strength))), (x, y), mask)
+    def wing(self, im, parts, deep):
+        """A wing drawn whole (shoulder top left, arm along the top) laid over its lengths, each (its faces, where it starts
+        along the wing, how far back it reaches); deep is how far back the whole drawing reaches. A box's picture has the
+        back of the box at its top, so the drawing goes in upside down."""
+        long = sum(f['top'][2] for f, _, _ in parts)
+        for f, x, d in parts:
+            w = f['top'][2]
+            for side in ('top', 'bottom'):
+                self.art(f[side], im, (x / long, 0, (x + w) / long, d / deep), flip=True, cut=True)
     def save(self, name):
-        save(self.img, A + 'textures/entity/%s.png' % name); save(self.lit, A + 'textures/entity/%s_glow.png' % name)
+        save(self.img, A + 'textures/entity/%s.png' % name); save(self.lit.convert('RGBA'), A + 'textures/entity/%s_glow.png' % name)
 
 def calamity_hide():
-    """Black plates netted with blue light, a paler belly, white mane, pale blue wings: after the picture the owner sent."""
-    H = Hide(256, 256, 2, 'calamity')
-    dark, line, belly, belly_line = (14, 17, 40), (58, 92, 186), (58, 84, 160), (120, 160, 235)
-    H.cells((0, 0, 256, 150), dark, line, 13, 0.55, 0.8)
-    H.cells(faces(0, 0, 14, 12, 28)['bottom'], belly, belly_line, 9, 0.3)
-    H.cells(faces(0, 40, 16, 14, 12)['bottom'], belly, belly_line, 9, 0.3)
-    for n, (u, v, w) in enumerate(((0, 106, 8), (48, 106, 6), (92, 106, 4), (132, 106, 3))):
-        H.cells(faces(u, v, w, w, 14)['bottom'], belly, belly_line, 9, 0.3)
-    H.cells(faces(0, 66, 8, 8, 10)['bottom'], belly, belly_line, 9, 0.3)
-    H.cells(faces(40, 66, 7, 7, 10)['bottom'], belly, belly_line, 9, 0.3)
-    H.fur((50, 86, 14, 15), (236, 240, 250), 0.1, 0.35)          # the mane
-    H.fur((66, 86, 12, 10), (10, 13, 32), 0.2)                   # spines
-    for i in range(22):                                          # horns: dark at the root, pale at the tip
-        t = i / 21.0
-        H.px((148 + i, 66, 1, 11), tuple(int(a + (b - a) * t) for a, b in zip((24, 28, 56), (205, 220, 248))))
+    """Black plates cracked with blue light, a plated belly, a white mane, pale blue wings: after the picture the owner sent."""
+    H = Hide(256, 256, 4)
+    plates, belly, wing, side, front = swatch('calamity_plates'), swatch('calamity_belly'), keyed('calamity_wing'), keyed('calamity_side'), keyed('calamity_front')
+    H.skin((0, 0, 256, 256), plates, 34)
+    for box in ((0, 0, 14, 12, 28), (0, 40, 16, 14, 12), (0, 66, 8, 8, 10), (40, 66, 7, 7, 10), (0, 86, 6, 2, 15),
+                (0, 106, 8, 8, 14), (48, 106, 6, 6, 14), (92, 106, 4, 4, 14), (132, 106, 3, 3, 14)):
+        H.skin(faces(*box)['bottom'], belly, 14)
+    H.skin((90, 0, 26, 10), plates, 20, 1.3)                      # shoulder plates, lighter than what they lie on
+    H.skin((50, 86, 14, 15), swatch('hellfang_mane'), 14)         # the mane
+    H.fade((66, 86, 12, 10), (10, 13, 32), (70, 110, 215), 0.5, down=False)   # spines, lit along their back edge
+    for horn in ((148, 66, 22, 11), (154, 0, 14, 7)):             # horns: dark at the root, pale at the tip
+        H.fade(horn, (24, 28, 56), (205, 220, 248))
+    for bone in ((170, 0, 4, 3), (176, 0, 8, 5), (186, 0, 10, 5)):
+        H.fade(bone, (244, 242, 232), (196, 198, 210), down=True) # fangs and claws
+    for skin_ in ((120, 0, 14, 11), (200, 0, 22, 18), (120, 20, 18, 11)):   # frills, the tail's blade, the crest: wing skin
+        H.art(skin_, wing, (0.30, 0.22, 0.52, 0.55), dim=0.5)
     head, snout, jaw = faces(80, 66, 9, 7, 8), faces(116, 66, 6, 4, 8), faces(0, 86, 6, 2, 15)
-    for side, x in ((head['right'], head['right'][0] + 5), (head['left'], head['left'][0] + 1)):
-        H.px((x - 0.5, side[1] + 1.5, 3, 2), (10, 12, 28))
-        H.px((x, side[1] + 2, 2, 1), (215, 245, 255), 1.0)        # eyes
-    H.px(jaw['top'], (40, 120, 255), 0.9)                        # the fire in its throat
+    H.profile(side, (0.03, 0.30, 0.78, 0.80), (-16, 0), (-4, 3.5), ((head, -8, -4), (snout, -16, -2.5), (jaw, -16, 1.5)))
+    # From the front the snout hides the middle of the head, so the eyes go in the strip above it.
+    H.art((head['front'][0], head['front'][1], 9, 2), front, (0.15, 0.34, 0.85, 0.52))
+    H.art((head['front'][0], head['front'][1] + 2, 9, 5), front, (0.15, 0.52, 0.85, 0.90))
+    H.art(snout['front'], front, (0.34, 0.60, 0.66, 0.86))
+    H.art(jaw['front'], front, (0.36, 0.86, 0.64, 0.96))
+    H.art(head['top'], front, (0.20, 0.03, 0.80, 0.36))
+    H.px(jaw['top'], (40, 120, 255), 0.9)                         # the fire in its throat
     H.px(snout['bottom'], (40, 120, 255), 0.9)
-    for side in (snout['right'], snout['left']):
-        H.teeth((side[0], side[1] + side[3] - 1.5, side[2], 1.5), down=False)
-    for side in (jaw['right'], jaw['left']):
-        H.teeth((side[0], side[1], side[2], 2), down=True)
-    wing, bone = (118, 150, 222), (16, 20, 48)
-    H.fur((0, 150, 256, 106), bone, 0.2)                         # arms of the wings, and the edges of their skin
-    inner, outer = faces(0, 160, 22, 1, 24), faces(0, 190, 30, 1, 26)
-    H.membrane(inner['top'], inner['bottom'], wing, bone, ((0.5, 1.0), (1.0, 0.75)))
-    H.membrane(outer['top'], outer['bottom'], wing, bone, ((0.35, 1.0), (0.75, 1.0), (1.0, 0.6)))
+    H.skin((0, 150, 256, 106), plates, 26, 0.8)                   # the arms of the wings
+    inner, outer = faces(0, 160, 22, 0, 24), faces(0, 190, 30, 0, 26)
+    H.wing(wing, ((inner, 0, 24), (outer, 22, 26)), 26)
+    H.shine((0, 0, 256, 150), blue_light)
+    H.shine((0, 150, 256, 106), blue_light, 0.25)                 # the wings' veins glow, but softly
     H.save('calamity_dragon')
 
 def hellfang_hide():
     """Slate-blue fur, a white mane and muzzle, yellow eyes, one golden horn, green bindings on its legs."""
-    H = Hide(128, 64, 4, 'hellfang')
-    slate, white, navy = (64, 68, 110), (238, 240, 248), (40, 44, 86)
-    H.fur((0, 0, 128, 64), slate, 0.16, 0.12)
-    H.fur(faces(0, 0, 8, 8, 16)['bottom'], (150, 154, 185), 0.12, 0.3)
-    H.fur((48, 0, 42, 21), white, 0.08, 0.1)                      # the mane
-    head = faces(0, 24, 7, 7, 6)
-    H.fur(head['top'], navy, 0.14, 0.2)
-    for name in ('right', 'left', 'front'):
-        x0, y0, w, h = head[name]
-        H.fur((x0, y0, w, 3), navy, 0.14, 0.2); H.fur((x0, y0 + 3, w, h - 3), white, 0.08, 0.2)
-    fx, fy = head['front'][0], head['front'][1]
-    for ex in (fx + 1, fx + 5):
-        H.px((ex, fy + 2, 1, 1), (255, 214, 40), 1.0); H.px((ex + 0.35, fy + 2.2, 0.3, 0.7), (10, 10, 10))
-    H.fur((26, 24, 16, 7), (226, 229, 240), 0.08)                 # muzzle
-    nose = faces(26, 24, 4, 3, 4)['front']
-    H.px((nose[0] + 1, nose[1], 2, 1), (20, 20, 30))
-    for side in (faces(26, 24, 4, 3, 4)['right'], faces(26, 24, 4, 3, 4)['left']):
-        H.teeth((side[0], side[1] + 2, side[2], 1), down=False)
-    H.fur((44, 24, 6, 4), navy, 0.14)                             # ears
+    H = Hide(128, 64, 8)
+    fur, mane, side, front = swatch('hellfang_fur'), swatch('hellfang_mane'), keyed('hellfang_side'), keyed('hellfang_front')
+    mane = mane.point(lambda v: max(0, 255 - int((255 - v) * 2.6)))   # deeper shadows between the locks, or the mane is one white block
+    H.skin((0, 0, 128, 64), fur, 14)
+    H.skin(faces(0, 0, 8, 8, 16)['bottom'], fur, 14, 1.5)
+    for white in ((48, 0, 42, 21), (100, 12, 18, 8), (92, 0, 16, 10), (108, 0, 8, 6), (30, 40, 16, 8), (26, 24, 16, 7), (50, 40, 16, 5)):
+        H.skin(white, mane, 12)                                   # mane, ruff, tufts, cheeks, tail's tip, muzzle, jaw
+    head, snout, jaw = faces(0, 24, 7, 7, 6), faces(26, 24, 4, 3, 4), faces(50, 40, 4, 1, 4)
+    H.skin((0, 24, 26, 13), fur, 14, 0.62)                        # the dark crown of the head, and the ears
+    H.skin((44, 24, 6, 4), fur, 14, 0.62)
+    H.profile(side, (0.05, 0.30, 0.75, 0.813), (-10, 0), (-4, 3), ((head, -6, -4), (snout, -10, -1), (jaw, -10, 2)))
+    H.art(head['front'], front, (0.20, 0.30, 0.80, 0.895))
+    H.art(snout['front'], front, (0.38, 0.60, 0.62, 0.80))
+    H.art(jaw['front'], front, (0.38, 0.84, 0.62, 0.92))
+    H.art(head['top'], front, (0.22, 0.10, 0.78, 0.40))
+    H.art(snout['top'], front, (0.40, 0.44, 0.60, 0.66))
+    H.px(jaw['top'], (150, 40, 50))
     for i in range(6):                                            # horn: banded gold
         H.px((52, 24 + i, 4, 1), (222, 180, 78) if i % 2 == 0 else (176, 132, 50), 0.35)
     wrap = faces(72, 24, 3, 4, 3)
-    H.fur((72, 24, 12, 7), (122, 160, 98), 0.1)                   # the bindings
+    H.px((72, 24, 12, 7), (122, 160, 98))                         # the bindings
     for name in ('right', 'left', 'front', 'back'):
         x0, y0, w, h = wrap[name]
-        for band in (1, 2):
-            H.px((x0, y0 + band - 0.1, w, 0.2), (84, 116, 66))
-        H.fur((x0, y0 + 3, w, 1), (232, 234, 242), 0.08)          # paws
-    H.fur(wrap['bottom'], (232, 234, 242), 0.08)
-    H.fur((30, 40, 16, 8), white, 0.08, 0.3)                      # the tip of the tail
-    H.fur((50, 40, 16, 5), (226, 229, 240), 0.08)                 # jaw
-    H.px(faces(50, 40, 4, 1, 4)['top'], (150, 40, 50))
+        for band in (0, 1, 2):
+            H.px((x0, y0 + band + 0.75, w, 0.25), (84, 116, 66))
+            H.px((x0, y0 + band, w, 0.12), (150, 186, 124))
+        H.skin((x0, y0 + 3, w, 1), mane, 12)                      # paws
+    H.skin(wrap['bottom'], mane, 12)
+    H.fade((92, 12, 8, 2), (60, 60, 70), (20, 20, 26), down=True) # claws
+    for part in (head['right'], head['left'], head['front']):
+        H.shine(part, yellow_light)
     H.save('hellfang')
 
 def reaver_hide():
     """Deep navy above and pale below, like a shark; white burning eyes with a trail behind them; teal wings."""
-    H = Hide(128, 128, 4, 'reaver')
-    navy, pale, line = (26, 36, 92), (150, 176, 218), (44, 62, 132)
-    H.cells((0, 0, 128, 80), navy, line, 14)
-    body = faces(0, 0, 10, 8, 22)
-    H.fur(body['bottom'], pale, 0.1, 0.2)
-    for name in ('right', 'left'):
-        x0, y0, w, h = body[name]
-        H.fur((x0, y0 + h - 2.5, w, 2.5), pale, 0.1, 0.2)
+    H = Hide(128, 128, 6)
+    skin_, belly, wing, side, front = swatch('reaver_skin'), swatch('reaver_belly'), keyed('reaver_wing'), keyed('reaver_side'), keyed('reaver_front')
+    H.skin((0, 0, 128, 128), skin_, 24)
+    for box in ((0, 0, 10, 8, 12), (64, 0, 9, 7, 11), (0, 48, 6, 6, 10), (32, 48, 4, 4, 10)):   # pale beneath, and a third of the way up its sides
+        f = faces(*box)
+        H.skin(f['bottom'], belly, 16)
+        for name in ('right', 'left'):
+            x0, y0, w, h = f[name]
+            H.skin((x0, y0 + h * 0.68, w, h * 0.32), belly, 16)
+            H.px((x0, y0 + h * 0.68 - 0.17, w, 0.17), (20, 30, 78))
     head, jaw = faces(0, 30, 11, 7, 9), faces(40, 30, 10, 2, 8)
-    for name, front in (('right', True), ('left', False)):
-        x0, y0, w, h = head[name]
-        ex = x0 + w - 4 if front else x0 + 1
-        H.px((x0, y0 + 2.2, w, 0.6), (120, 200, 255), 0.6)        # the trail its eye leaves
-        H.px((ex, y0 + 1.5, 3, 2), (240, 250, 255), 1.0)          # the eye
-        H.teeth((x0, y0 + h - 1.5, w, 1.5), down=False)
-    H.teeth((head['front'][0], head['front'][1] + 5.5, 11, 1.5), down=False)
-    H.fur((40, 30, 36, 10), pale, 0.1)
+    H.skin((40, 30, 36, 10), belly, 16)
+    H.profile(side, (0.02, 0.28, 0.66, 0.82), (-9, 0), (-4.5, 4.5), ((head, -9, -4.5), (jaw, -8.5, 2.5)))
+    H.art(head['front'], front, (0.17, 0.25, 0.83, 0.74))
+    H.art(jaw['front'], front, (0.20, 0.74, 0.80, 0.90))
+    H.art(head['top'], front, (0.25, 0.10, 0.75, 0.42))
     H.px(jaw['top'], (120, 24, 40))
-    for name in ('right', 'left', 'front'):
-        x0, y0, w, h = jaw[name]
-        H.teeth((x0, y0, w, 2), down=True)
-    H.fur((60, 48, 36, 7), (36, 96, 140), 0.12)                   # the fluke
-    H.fur((0, 64, 18, 13), (16, 22, 60), 0.15)                    # the back fin
-    teal, bone = (44, 112, 156), (14, 20, 54)
-    H.fur((0, 80, 128, 48), bone, 0.2)
-    inner, outer = faces(0, 80, 20, 1, 14), faces(0, 96, 16, 1, 12)
-    H.membrane(inner['top'], inner['bottom'], teal, bone, ((0.5, 1.0), (1.0, 0.8)))
-    H.membrane(outer['top'], outer['bottom'], teal, bone, ((0.4, 1.0), (0.85, 1.0)))
+    for fin in ((60, 48, 36, 7), (0, 64, 18, 13), (20, 64, 20, 5), (44, 64, 14, 14), (84, 64, 12, 8)):   # fluke, fins: wing skin
+        H.art(fin, wing, (0.30, 0.25, 0.48, 0.60))
+    H.fade((60, 64, 22, 11), (235, 248, 255), (40, 110, 200), 1.0)        # the trails from its eyes
+    H.fade((98, 64, 8, 4), (230, 232, 236), (120, 126, 140), down=True)   # wing claws
+    H.skin((0, 110, 128, 18), skin_, 24, 0.7)                             # the arms of the wings
+    inner, outer = faces(0, 80, 20, 0, 14), faces(0, 96, 16, 0, 12)
+    H.wing(wing, ((inner, 0, 14), (outer, 20, 12)), 14)
+    for part in (head['right'], head['left'], head['front']):
+        x0, y0, w, h = part
+        H.shine((x0, y0, w, h * 0.6), white_light)                        # its eyes, and not its teeth
     H.save('sky_reaver')
 
 calamity_hide(); hellfang_hide(); reaver_hide()
