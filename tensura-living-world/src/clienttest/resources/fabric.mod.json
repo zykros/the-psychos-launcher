@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "living_world_shot",
+  "version": "1.0.0",
+  "name": "Living World pictures",
+  "description": "Not shipped. Starts a game and saves pictures of the towns and their people.",
+  "environment": "client",
+  "entrypoints": { "client": ["zavi.livingworld.shot.Shot"] },
+  "depends": { "living_world": "*" }
+}

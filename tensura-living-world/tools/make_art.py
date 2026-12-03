@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Has Venice draw each of the world's people from the front and from the back, and the mod's few items and
+blocks, into tools/art/. make_assets.py then wraps those drawings onto the models. Run from the mod's folder:
+python3 tools/make_art.py [names]
+
+A drawing that is already there is left alone (delete it, or pass its name, to have it drawn again). It needs a
+Venice key: in this project's cloud environment one is saved for api.venice.ai and added to requests by the
+network, so none appears here.
+
+The designs are our own. They take their spirit from the story the pack is built around (a nation of monsters
+in a great forest, a kingdom of dwarves under a mountain, a small kingdom of merchants and adventurers) but
+none is a named character from it, and the prompts name none."""
+import base64, json, os, sys, urllib.request
+
+ART = 'tools/art/'
+MODEL = os.environ.get('VENICE_MODEL', 'gpt-image-2')
+BODY = ('A character sheet for a 3D block-figure toy made of plain rectangular boxes, like a Minecraft player skin: a cube head, '
+        'a box torso, two straight box arms hanging straight down at the sides touching the torso, two straight box legs together. '
+        'Strictly flat orthographic %s view, perfectly symmetrical stance, full figure from the top of the head to the soles, '
+        'filling the height of the picture, centred. Drawn in a Japanese anime style, not realistic: flat cel-shaded colours with '
+        'one tone of shadow, clean dark outlines, a simple anime face with large expressive anime eyes, bright saturated colours, '
+        'bold readable shapes, no gritty texture, no realistic anatomy or muscle detail. Empty hands, no weapons, no bags held. '
+        'No perspective, no shadow, no floor, no text, no border. Background: one flat solid %s colour. The character: %s')
+PEOPLE = {  # name: (background, what they are)
+    # The free kingdom of merchants and adventurers.
+    'human_merchant': ('green', 'a cheerful travelling merchant, a man with short brown hair and a trimmed beard, a mustard-yellow tunic under a deep blue sleeveless coat with brass buttons, a leather belt with pouches, brown trousers, sturdy brown boots'),
+    'human_farmer': ('green', 'a kind farm woman with a long auburn braid, a cream blouse with rolled sleeves, a moss-green apron dress, a straw-coloured headscarf, brown shoes'),
+    'human_innkeeper': ('green', 'a stout jolly innkeeper, a bald man with a big brown moustache, a white shirt with rolled sleeves, a wine-red waistcoat, a long white apron, dark trousers, black shoes'),
+    'human_guard': ('green', 'a town guard of a small trade kingdom: an open-faced steel kettle helmet, a calm young face, a chainmail shirt under a sky-blue tabard with a white border, leather gloves, grey trousers, brown boots'),
+    'human_swordsman': ('green', 'a young adventurer swordsman with messy blond hair and a confident grin, a red scarf, a brown leather cuirass over a white shirt, steel shoulder guard on one shoulder, fingerless gloves, dark trousers, leather boots'),
+    'human_mage': ('green', 'a young adventurer mage, a woman with long wavy violet hair and bright green eyes, a wide pointed dark blue witch hat with a gold band, a dark blue short robe with gold trim over a white blouse, a brown belt with a small book charm, black stockings, brown boots'),
+    'human_clerk': ('green', 'a friendly adventurer guild receptionist, a woman with chestnut hair in a neat bun and a bright smile, a white blouse with a green ribbon tie, a dark green fitted vest with gold buttons, a long dark green skirt, brown shoes'),
+    'guildmaster': ('green', 'a grizzled veteran guild master, a broad man with grey swept-back hair, a scar over one eye and a short grey beard, a long dark brown leather coat with a fur collar worn over a steel breastplate, heavy gloves, dark trousers, tall boots'),
+    # The monsters' federation in the great forest.
+    'goblin': ('magenta', 'a small friendly goblin villager: green skin, large pointed ears, big bright yellow eyes, a wide smile, a cream cloth tunic with a brown rope belt, brown shorts, bare green feet'),
+    'hobgoblin_guard': ('magenta', 'a proud hobgoblin soldier of a monster nation: green skin, pointed ears, short dark hair with a red headband, a determined face, a dark blue Japanese-style gi jacket with white edging under light lamellar chest armour laced with red cord, dark blue hakama trousers, straw sandals with white socks'),
+    'oni_warrior': ('green', 'a handsome ogre-kin samurai of a monster nation: light tan skin, two short black horns on the forehead, wild crimson-red hair, sharp red eyes, a black kimono jacket with a red flame pattern at the hem worn over a white under-robe, a wide red sash belt, black hakama trousers, sandals'),
+    'oni_maiden': ('green', 'a graceful ogre-kin shrine maiden of a monster nation: fair skin, two small white horns on the forehead, long straight pale pink hair tied low, gentle pink eyes, a white kimono top with wide sleeves, a bright red hakama skirt, a red ribbon, white socks and sandals'),
+    'oni_general': ('green', 'the lord commander of a monster nation, a tall ogre-kin noble: fair skin, two long black horns on the forehead, long straight silver-white hair, cool golden eyes, a long white haori coat with a dark blue storm-cloud pattern over a dark indigo kimono, a gold cord belt, black hakama trousers, black boots'),
+    'orc_worker': ('magenta', 'a gentle burly orc builder of a monster nation: grey-green skin, a broad boar-like nose, two small tusks, kind small eyes, a yellow cloth headband, a sleeveless tan work vest, a wide brown belt with tool loops, dark green baggy trousers, heavy boots'),
+    'lizardfolk': ('magenta', 'a lizardman warrior of a monster nation: teal-blue scaled skin, a short reptile snout, calm yellow eyes, a small head crest, a bronze chest plate over a blue cloth wrap, a blue loincloth with a gold border, bronze bracers, bare clawed feet'),
+    # The dwarves' kingdom under the mountain.
+    'dwarf_smith': ('green', 'a stocky dwarf master blacksmith: a huge braided ginger beard with brass rings, bushy eyebrows, a soot-stained cream shirt with rolled sleeves, a thick dark leather apron, heavy leather gloves, brown trousers, iron-capped boots'),
+    'dwarf_guard': ('green', 'a stocky dwarf soldier of a mountain kingdom: a long braided black beard, an open-faced steel helmet with brass trim, heavy steel plate armour with brass rivets over a dark red gambeson, steel gauntlets, steel greaves and boots'),
+    'dwarf_king': ('green', 'the heroic king of the dwarves, taller and broader than other dwarves: a stern noble face, a short neat black beard and slicked-back black hair, a simple gold crown, polished steel plate armour with gold edging, a long deep-red royal cape with white fur at the shoulders, steel boots'),
+    # The Horde.
+    'orc_raider': ('magenta', 'a savage starving orc raider: dull olive-brown skin, a boar-like snout, two big yellowed tusks, glowing hungry yellow eyes, a rusty iron pot helmet, ragged brown hide armour with bone toggles, a rope belt with a skull, torn dark trousers, wrapped feet'),
+    'orc_shaman': ('magenta', 'a hunched orc shaman: dull olive-brown skin, a boar-like snout, small tusks, glowing sickly green eyes, a headdress of feathers and small bones, a ragged dark purple hooded robe with green rune marks, a necklace of teeth, wrapped feet'),
+    'orc_chief': ('magenta', 'a huge orc warlord: dark grey-green skin, a boar-like snout, two enormous curved tusks, burning yellow eyes, a black iron crown-helmet with horns, heavy black iron plate armour with spikes on the shoulders, a tattered blood-red cloak at the shoulders, a belt of skulls, iron boots'),
+}
+ICON = ('A single video game inventory item icon in clean bold pixel-art style, viewed straight on, centred, filling most of the picture, '
+        'thick dark outline, no text, no border, no shadow. Background: one flat solid green colour. The item: %s')
+ITEMS = {
+    'guild_tag': 'an adventurer guild identification tag: a small rectangular bronze metal plate on a short neck chain, embossed with a simple crossed sword and staff emblem',
+    'icon': 'a round emblem: a cute smiling blue slime sitting in front of a small Japanese-style castle town under a rising sun, bright anime colours',
+}
+TILE = ('A seamless tileable square game block texture, viewed flat straight on, filling the whole picture edge to edge, '
+        'in the style of the painted backgrounds of a bright Japanese isekai fantasy anime: clean cel shading, flat colours with soft gradients, '
+        'simple readable shapes, not gritty, not photorealistic, even lighting, no perspective, no text, no border, no vignette. The surface: %s')
+BLOCKS = {
+    'guild_board': 'a wooden adventurer guild quest board: warm oak planks in a sturdy darker frame, with many cream paper quest notices pinned to it in neat rows, some with red wax seals and small monster sketches',
+    'war_drum_side': 'the side of a crude orc war drum: dark wood staves bound with rusty iron bands and rope, with bone toggles and a red painted tusk mark',
+    'war_drum_top': 'the top of a crude orc war drum seen from above: a round stretched tan hide skin laced to a dark wooden rim with rope, a red painted boar skull mark in the middle',
+}
+
+def draw(name, prompt, width, height):
+    path = ART + name + '.png'
+    if os.path.exists(path) and name not in sys.argv:
+        return
+    print('drawing', name, flush=True)
+    body = {'model': MODEL, 'prompt': prompt, 'width': width, 'height': height, 'format': 'png', 'hide_watermark': True, 'safe_mode': True}
+    req = urllib.request.Request('https://api.venice.ai/api/v1/image/generate', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=400) as r:
+            image = json.load(r)['images'][0]
+    except urllib.error.HTTPError as e:
+        print('  refused:', name, e.code, e.read()[:300], flush=True)
+        return
+    except Exception as e:
+        print('  failed:', name, e, flush=True)
+        return
+    os.makedirs(ART, exist_ok=True)
+    with open(path, 'wb') as f:
+        f.write(base64.b64decode(image))
+    from PIL import Image   # kept at half size: plenty for wrapping onto a model, and small enough to keep in the repository
+    im = Image.open(path).convert('RGB')
+    im.resize((im.size[0] // 2, im.size[1] // 2), Image.LANCZOS).save(path, optimize=True)
+
+if __name__ == '__main__':
+    only = [a for a in sys.argv[1:] if not a.startswith('-')]
+    jobs = []
+    for name, (back, what) in PEOPLE.items():
+        for view in ('front', 'back'):
+            if not only or name in only or name + '_' + view in only:
+                jobs.append((name + '_' + view, BODY % (view, back, what + ('. Seen from behind: the back of the head and hair, the back of the clothes.' if view == 'back' else '')), 1024, 1536))
+    for name, what in ITEMS.items():
+        if not only or name in only:
+            jobs.append((name, ICON % what, 1024, 1024))
+    for name, what in BLOCKS.items():
+        if not only or name in only:
+            jobs.append((name, TILE % what, 1024, 1024))
+    from concurrent.futures import ThreadPoolExecutor   # a drawing takes Venice about two minutes: several at once
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(lambda j: draw(*j), jobs))

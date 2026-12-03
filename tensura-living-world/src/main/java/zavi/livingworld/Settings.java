@@ -1,0 +1,75 @@
+package zavi.livingworld;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/** The mod's settings, in config/living_world.json. */
+public class Settings {
+    /** Whether the heads of the nations can be killed for good. Off: one brought to the brink withdraws, and remembers. */
+    public boolean leadersCanDie = false;
+    /** Game days before a war camp whose chief was slain (its drum still standing) raises a new chief. 0: never. */
+    public int campReturnDays = 20;
+    /** The most raiders a war camp keeps about its drum. */
+    public int campMostRaiders = 12;
+    /** Each game day, the chance that a party of other adventurers takes a posted quest before a player does. */
+    public double rivalPartyChance = 0.15;
+    /** Each game day, the chance that something happens between two nations (a trade pact, an incident at a border). */
+    public double worldEventChance = 0.35;
+    /** Whether news of the world (a camp fallen, a pact signed) is told to everyone in chat. */
+    public boolean tellNews = true;
+    /** Roaming orc raiders in the wild, away from any camp (0 for none; 5 is about as common as a witch). */
+    public int roamingRaiderWeight = 5;
+    /** At or below this standing with a nation, its guards attack on sight. */
+    public int outlawBelow = -40;
+    /** Below this standing, a nation's shopkeepers will not serve. */
+    public int noTradeBelow = -15;
+    /** Guild points needed for each rank after F: E, D, C, B, A, Special A, S, Special S. */
+    public int[] rankPoints = {10, 30, 70, 150, 300, 600, 1200, 2500};
+    /** The strongest foe a member must have slain for each of those ranks, in Tensura's EP (without Tensura: its health times 100). */
+    public double[] rankFoe = {0, 1000, 3000, 6000, 10000, 100000, 400000, 1000000};
+    /** Creatures of other mods that town guards must never attack (Tensura's own peaceful folk). */
+    public List<String> guardsSpare = new ArrayList<>(List.of("tensura:goblin", "tensura:dwarf", "tensura:lizardman", "tensura:slime", "tensura:metal_slime", "tensura:orc",
+            "tensura:direwolf", "tensura:hound_dog", "tensura:pegasus", "tensura:unicorn", "tensura:winged_cat"));
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public static Path path() {
+        return FabricLoader.getInstance().getConfigDir().resolve("living_world.json");
+    }
+
+    public static Settings load() {
+        Path p = path();
+        try {
+            Settings s = Files.exists(p) ? GSON.fromJson(Files.readString(p, StandardCharsets.UTF_8), Settings.class) : null;
+            Settings usual = new Settings();
+            if (s == null) {
+                s = usual;
+            }
+            if (s.rankPoints == null || s.rankPoints.length != 8) {
+                s.rankPoints = usual.rankPoints;
+            }
+            if (s.rankFoe == null || s.rankFoe.length != 8) {
+                s.rankFoe = usual.rankFoe;
+            }
+            if (s.guardsSpare == null) {
+                s.guardsSpare = usual.guardsSpare;
+            }
+            s.campMostRaiders = Math.max(3, Math.min(40, s.campMostRaiders));
+            s.rivalPartyChance = Math.max(0, Math.min(1, s.rivalPartyChance));
+            s.worldEventChance = Math.max(0, Math.min(1, s.worldEventChance));
+            Files.createDirectories(p.getParent());
+            Files.writeString(p, GSON.toJson(s), StandardCharsets.UTF_8);
+            return s;
+        } catch (java.io.IOException | RuntimeException e) {
+            LivingWorld.LOG.error("Could not read {} ({}); using the usual settings", p, e.toString());
+            return new Settings();
+        }
+    }
+}

@@ -1,0 +1,52 @@
+package zavi.livingworld;
+
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The people's voices (a few words of Japanese when greeted, a shout when
+ * a guard turns on an enemy) and the sounds of the world. The files are
+ * made by tools/make_sounds.py, whose table this must match (a test
+ * checks that every sound named here has its file).
+ */
+public final class Sounds {
+    /** Who says what: a voice (see FolkEntity.Look) and its moments. */
+    public static final Map<String, List<String>> VOICES = Map.ofEntries(
+            Map.entry("merchant", List.of("greet")), Map.entry("farmer", List.of("greet")), Map.entry("innkeeper", List.of("greet")),
+            Map.entry("guard", List.of("greet", "alert")), Map.entry("swordsman", List.of("greet", "alert")), Map.entry("mage", List.of("greet", "alert")),
+            Map.entry("clerk", List.of("greet")), Map.entry("guildmaster", List.of("greet", "alert")), Map.entry("goblin", List.of("greet")),
+            Map.entry("hobgoblin", List.of("greet", "alert")), Map.entry("oni_warrior", List.of("greet", "alert")), Map.entry("oni_maiden", List.of("greet")),
+            Map.entry("oni_general", List.of("greet", "alert")), Map.entry("orc_worker", List.of("greet")), Map.entry("lizardfolk", List.of("greet", "alert")),
+            Map.entry("dwarf_smith", List.of("greet")), Map.entry("dwarf_guard", List.of("greet", "alert")), Map.entry("dwarf_king", List.of("greet", "alert")),
+            Map.entry("orc_chief", List.of("charge", "frenzy", "death")));
+    public static final List<String> EFFECTS = List.of("quest_take", "quest_done", "rank_up", "war_drum", "orc_grunt", "shield_up", "shield_block", "shield_break",
+            "hex_chant", "hex_strike", "hex_mend", "spell_chant", "spell_strike", "chief_windup", "chief_cleave", "chief_charge", "chief_dazed", "chief_roar");
+
+    private static final Map<String, SoundEvent> ALL = new HashMap<>();
+
+    private Sounds() {}
+
+    public static void register() {
+        VOICES.forEach((who, moments) -> moments.forEach(moment -> add("voice." + who + "." + moment)));
+        EFFECTS.forEach(effect -> add("sfx." + effect));
+    }
+
+    private static void add(String name) {
+        Identifier id = LivingWorld.id(name);
+        ALL.put(name, Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id)));
+    }
+
+    public static SoundEvent voice(String who, String moment) {
+        return ALL.get("voice." + who + "." + moment);
+    }
+
+    public static SoundEvent effect(String name) {
+        return ALL.get("sfx." + name);
+    }
+}

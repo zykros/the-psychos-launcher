@@ -1,0 +1,8 @@
+{
+  "type": "living_world:coded",
+  "kind": "camp",
+  "biomes": "#living_world:has_structure/war_camp",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {}
+}

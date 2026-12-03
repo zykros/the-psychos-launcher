@@ -1,0 +1,296 @@
+{
+  "voice.merchant.greet": {
+    "subtitle": "subtitles.living_world.voice.merchant",
+    "sounds": [
+      "living_world:voice/merchant/greet"
+    ]
+  },
+  "voice.farmer.greet": {
+    "subtitle": "subtitles.living_world.voice.farmer",
+    "sounds": [
+      "living_world:voice/farmer/greet"
+    ]
+  },
+  "voice.innkeeper.greet": {
+    "subtitle": "subtitles.living_world.voice.innkeeper",
+    "sounds": [
+      "living_world:voice/innkeeper/greet"
+    ]
+  },
+  "voice.guard.greet": {
+    "subtitle": "subtitles.living_world.voice.guard",
+    "sounds": [
+      "living_world:voice/guard/greet"
+    ]
+  },
+  "voice.guard.alert": {
+    "subtitle": "subtitles.living_world.voice.guard",
+    "sounds": [
+      "living_world:voice/guard/alert"
+    ]
+  },
+  "voice.swordsman.greet": {
+    "subtitle": "subtitles.living_world.voice.swordsman",
+    "sounds": [
+      "living_world:voice/swordsman/greet"
+    ]
+  },
+  "voice.swordsman.alert": {
+    "subtitle": "subtitles.living_world.voice.swordsman",
+    "sounds": [
+      "living_world:voice/swordsman/alert"
+    ]
+  },
+  "voice.mage.greet": {
+    "subtitle": "subtitles.living_world.voice.mage",
+    "sounds": [
+      "living_world:voice/mage/greet"
+    ]
+  },
+  "voice.mage.alert": {
+    "subtitle": "subtitles.living_world.voice.mage",
+    "sounds": [
+      "living_world:voice/mage/alert"
+    ]
+  },
+  "voice.clerk.greet": {
+    "subtitle": "subtitles.living_world.voice.clerk",
+    "sounds": [
+      "living_world:voice/clerk/greet"
+    ]
+  },
+  "voice.guildmaster.greet": {
+    "subtitle": "subtitles.living_world.voice.guildmaster",
+    "sounds": [
+      "living_world:voice/guildmaster/greet"
+    ]
+  },
+  "voice.guildmaster.alert": {
+    "subtitle": "subtitles.living_world.voice.guildmaster",
+    "sounds": [
+      "living_world:voice/guildmaster/alert"
+    ]
+  },
+  "voice.goblin.greet": {
+    "subtitle": "subtitles.living_world.voice.goblin",
+    "sounds": [
+      "living_world:voice/goblin/greet"
+    ]
+  },
+  "voice.hobgoblin.greet": {
+    "subtitle": "subtitles.living_world.voice.hobgoblin",
+    "sounds": [
+      "living_world:voice/hobgoblin/greet"
+    ]
+  },
+  "voice.hobgoblin.alert": {
+    "subtitle": "subtitles.living_world.voice.hobgoblin",
+    "sounds": [
+      "living_world:voice/hobgoblin/alert"
+    ]
+  },
+  "voice.oni_warrior.greet": {
+    "subtitle": "subtitles.living_world.voice.oni_warrior",
+    "sounds": [
+      "living_world:voice/oni_warrior/greet"
+    ]
+  },
+  "voice.oni_warrior.alert": {
+    "subtitle": "subtitles.living_world.voice.oni_warrior",
+    "sounds": [
+      "living_world:voice/oni_warrior/alert"
+    ]
+  },
+  "voice.oni_maiden.greet": {
+    "subtitle": "subtitles.living_world.voice.oni_maiden",
+    "sounds": [
+      "living_world:voice/oni_maiden/greet"
+    ]
+  },
+  "voice.oni_general.greet": {
+    "subtitle": "subtitles.living_world.voice.oni_general",
+    "sounds": [
+      "living_world:voice/oni_general/greet"
+    ]
+  },
+  "voice.oni_general.alert": {
+    "subtitle": "subtitles.living_world.voice.oni_general",
+    "sounds": [
+      "living_world:voice/oni_general/alert"
+    ]
+  },
+  "voice.orc_worker.greet": {
+    "subtitle": "subtitles.living_world.voice.orc_worker",
+    "sounds": [
+      "living_world:voice/orc_worker/greet"
+    ]
+  },
+  "voice.lizardfolk.greet": {
+    "subtitle": "subtitles.living_world.voice.lizardfolk",
+    "sounds": [
+      "living_world:voice/lizardfolk/greet"
+    ]
+  },
+  "voice.lizardfolk.alert": {
+    "subtitle": "subtitles.living_world.voice.lizardfolk",
+    "sounds": [
+      "living_world:voice/lizardfolk/alert"
+    ]
+  },
+  "voice.dwarf_smith.greet": {
+    "subtitle": "subtitles.living_world.voice.dwarf_smith",
+    "sounds": [
+      "living_world:voice/dwarf_smith/greet"
+    ]
+  },
+  "voice.dwarf_guard.greet": {
+    "subtitle": "subtitles.living_world.voice.dwarf_guard",
+    "sounds": [
+      "living_world:voice/dwarf_guard/greet"
+    ]
+  },
+  "voice.dwarf_guard.alert": {
+    "subtitle": "subtitles.living_world.voice.dwarf_guard",
+    "sounds": [
+      "living_world:voice/dwarf_guard/alert"
+    ]
+  },
+  "voice.dwarf_king.greet": {
+    "subtitle": "subtitles.living_world.voice.dwarf_king",
+    "sounds": [
+      "living_world:voice/dwarf_king/greet"
+    ]
+  },
+  "voice.dwarf_king.alert": {
+    "subtitle": "subtitles.living_world.voice.dwarf_king",
+    "sounds": [
+      "living_world:voice/dwarf_king/alert"
+    ]
+  },
+  "voice.orc_chief.charge": {
+    "subtitle": "subtitles.living_world.voice.orc_chief",
+    "sounds": [
+      "living_world:voice/orc_chief/charge"
+    ]
+  },
+  "voice.orc_chief.frenzy": {
+    "subtitle": "subtitles.living_world.voice.orc_chief",
+    "sounds": [
+      "living_world:voice/orc_chief/frenzy"
+    ]
+  },
+  "voice.orc_chief.death": {
+    "subtitle": "subtitles.living_world.voice.orc_chief",
+    "sounds": [
+      "living_world:voice/orc_chief/death"
+    ]
+  },
+  "sfx.quest_take": {
+    "subtitle": "subtitles.living_world.sfx.quest_take",
+    "sounds": [
+      "living_world:sfx/quest_take"
+    ]
+  },
+  "sfx.quest_done": {
+    "subtitle": "subtitles.living_world.sfx.quest_done",
+    "sounds": [
+      "living_world:sfx/quest_done"
+    ]
+  },
+  "sfx.rank_up": {
+    "subtitle": "subtitles.living_world.sfx.rank_up",
+    "sounds": [
+      "living_world:sfx/rank_up"
+    ]
+  },
+  "sfx.war_drum": {
+    "subtitle": "subtitles.living_world.sfx.war_drum",
+    "sounds": [
+      "living_world:sfx/war_drum"
+    ]
+  },
+  "sfx.orc_grunt": {
+    "subtitle": "subtitles.living_world.sfx.orc_grunt",
+    "sounds": [
+      "living_world:sfx/orc_grunt"
+    ]
+  },
+  "sfx.shield_up": {
+    "subtitle": "subtitles.living_world.sfx.shield_up",
+    "sounds": [
+      "living_world:sfx/shield_up"
+    ]
+  },
+  "sfx.shield_block": {
+    "subtitle": "subtitles.living_world.sfx.shield_block",
+    "sounds": [
+      "living_world:sfx/shield_block"
+    ]
+  },
+  "sfx.shield_break": {
+    "subtitle": "subtitles.living_world.sfx.shield_break",
+    "sounds": [
+      "living_world:sfx/shield_break"
+    ]
+  },
+  "sfx.hex_chant": {
+    "subtitle": "subtitles.living_world.sfx.hex_chant",
+    "sounds": [
+      "living_world:sfx/hex_chant"
+    ]
+  },
+  "sfx.hex_strike": {
+    "subtitle": "subtitles.living_world.sfx.hex_strike",
+    "sounds": [
+      "living_world:sfx/hex_strike"
+    ]
+  },
+  "sfx.hex_mend": {
+    "subtitle": "subtitles.living_world.sfx.hex_mend",
+    "sounds": [
+      "living_world:sfx/hex_mend"
+    ]
+  },
+  "sfx.spell_chant": {
+    "subtitle": "subtitles.living_world.sfx.spell_chant",
+    "sounds": [
+      "living_world:sfx/spell_chant"
+    ]
+  },
+  "sfx.spell_strike": {
+    "subtitle": "subtitles.living_world.sfx.spell_strike",
+    "sounds": [
+      "living_world:sfx/spell_strike"
+    ]
+  },
+  "sfx.chief_windup": {
+    "subtitle": "subtitles.living_world.sfx.chief_windup",
+    "sounds": [
+      "living_world:sfx/chief_windup"
+    ]
+  },
+  "sfx.chief_cleave": {
+    "subtitle": "subtitles.living_world.sfx.chief_cleave",
+    "sounds": [
+      "living_world:sfx/chief_cleave"
+    ]
+  },
+  "sfx.chief_charge": {
+    "subtitle": "subtitles.living_world.sfx.chief_charge",
+    "sounds": [
+      "living_world:sfx/chief_charge"
+    ]
+  },
+  "sfx.chief_dazed": {
+    "subtitle": "subtitles.living_world.sfx.chief_dazed",
+    "sounds": [
+      "living_world:sfx/chief_dazed"
+    ]
+  },
+  "sfx.chief_roar": {
+    "subtitle": "subtitles.living_world.sfx.chief_roar",
+    "sounds": [
+      "living_world:sfx/chief_roar"
+    ]
+  }
+}

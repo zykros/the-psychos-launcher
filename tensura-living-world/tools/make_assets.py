@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Makes every picture in the mod from the drawings in tools/art/ (which tools/make_art.py has Venice draw)
+and writes the data files that go with them: models, names, drops, recipes, Tensura's EP files, and where
+each kind of place may stand in the world. Run from the mod's folder: python3 tools/make_assets.py.
+It needs no network: the drawings are kept in the repository. Never edit what it writes by hand."""
+import json, os, random
+from PIL import Image
+
+R = 'src/main/resources/'
+NS = 'living_world'
+A = R + 'assets/%s/' % NS
+D = R + 'data/%s/' % NS
+
+def put(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+        f.write('\n')
+
+def save(img, path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path)
+
+def shade(c, k):
+    return tuple(max(0, min(255, int(v * k))) for v in c[:3]) + ((c[3],) if len(c) > 3 else (255,))
+
+# The model's layout is the ordinary body in a 128x128 grid (see client/DemonModel); every grid square gets
+# 4x4 pixels, so a face that used to be 8 pixels across is now 32 (the "64x" look).
+import colorsys
+ART = 'tools/art/'
+K = 4
+
+def background_mask(im):
+    """True where the picture is its flat background: whatever is joined to the corners and near their colour."""
+    w, h = im.size
+    px = im.load()
+    corner = px[2, 2]
+    seen = bytearray(w * h)
+    stack = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
+    while stack:
+        x, y = stack.pop()
+        if x < 0 or y < 0 or x >= w or y >= h or seen[y * w + x]:
+            continue
+        c = px[x, y]
+        if abs(c[0] - corner[0]) + abs(c[1] - corner[1]) + abs(c[2] - corner[2]) > 110:
+            continue
+        seen[y * w + x] = 1
+        stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+    return seen
+
+class View:
+    """One drawing, measured: where the figure's top and feet are, and how wide it is across the arms."""
+    def __init__(self, path):
+        self.im = Image.open(path).convert('RGB')
+        self.w, self.h = self.im.size
+        self.bg = background_mask(self.im)
+        rows = [y for y in range(self.h) if any(not self.bg[y * self.w + x] for x in range(0, self.w, 2))]
+        self.top, self.bottom = rows[0], rows[-1] + 1
+        tall = self.bottom - self.top
+        lefts, rights = [], []
+        for y in range(self.top + int(tall * 0.32), self.top + int(tall * 0.5)):   # across the upper arms
+            xs = [x for x in range(self.w) if not self.bg[y * self.w + x]]
+            lefts.append(xs[0]); rights.append(xs[-1] + 1)
+        lefts.sort(); rights.sort()
+        left, right = lefts[len(lefts) // 2], rights[len(rights) // 2]
+        self.mid, self.u = (left + right) / 2, (right - left) / 16
+        # The drawings are not all built alike (a big head here, long legs there), so find this one's own
+        # shoulders and hands: down the middle of an arm, the longest unbroken stretch runs from one to the other.
+        x, best, start = int(self.mid - 6.5 * self.u), (0, 0, 0), None
+        for y in range(self.top, self.bottom + 1):
+            solid = y < self.bottom and not self.bg[y * self.w + x]
+            if solid and start is None:
+                start = y
+            if not solid and start is not None:
+                best, start = max(best, (y - start, start, y)), None
+        self.shoulder, self.hand = (best[1] - self.top) / tall, (best[2] - self.top) / tall
+
+    def row(self, units):
+        """The picture row for a height in the model's units: 0 the top of the head, 8 the shoulders, 20 the hands, 32 the soles."""
+        tall = self.bottom - self.top
+        marks = [(0, 0.0), (8, self.shoulder), (20, self.hand), (32, 1.0)]
+        for (a, fa), (b, fb) in zip(marks, marks[1:]):
+            if units <= b:
+                return self.top + tall * (fa + (fb - fa) * (units - a) / (b - a))
+        return self.bottom
+
+    def cut(self, x0, y0, x1, y1, w, h):
+        """The part of the figure from x0..x1 (in sixteenths of its width, from its middle) and y0..y1 (in
+        thirty-seconds of its height), as w by h grid squares. Background that strays in takes the colour beside it."""
+        box = (int(self.mid + x0 * self.u), int(self.row(y0)), int(self.mid + x1 * self.u), max(int(self.row(y0)) + 1, int(self.row(y1))))
+        part = self.im.crop(box).copy()
+        pw, ph = part.size
+        px = part.load()
+        for y in range(ph):
+            last = None
+            row = [None] * pw
+            for x in range(pw):
+                sx, sy = box[0] + x, box[1] + y
+                solid = 0 <= sx < self.w and 0 <= sy < self.h and not self.bg[sy * self.w + sx]
+                if solid:
+                    last = px[x, y]
+                row[x] = last
+            nxt = None
+            for x in range(pw - 1, -1, -1):
+                sx, sy = box[0] + x, box[1] + y
+                solid = 0 <= sx < self.w and 0 <= sy < self.h and not self.bg[sy * self.w + sx]
+                if solid:
+                    nxt = px[x, y]
+                else:
+                    px[x, y] = row[x] or nxt or (0, 0, 0)
+        return part.resize((w * K, h * K), Image.BOX)
+
+def average(im):
+    return im.resize((1, 1), Image.BOX).getpixel((0, 0))
+
+def speckled(colour, w, h, rnd, spread=0.12):
+    im = Image.new('RGB', (w * K, h * K))
+    for y in range(h * K):
+        for x in range(w * K):
+            im.putpixel((x, y), shade(colour, 1 + (rnd.random() - 0.5) * 2 * spread)[:3])
+    return im
+
+#          horns            where it glows: (hue from, hue to, least saturation, least brightness), and whether the chest glows too
+
+def cut_out(name, size=64):
+    im = Image.open(ART + name + '.png').convert('RGB')
+    bg = background_mask(im)
+    w, h = im.size
+    out = im.convert('RGBA')
+    px = out.load()
+    xs, ys = [], []
+    for y in range(h):
+        for x in range(w):
+            if bg[y * w + x]:
+                px[x, y] = (0, 0, 0, 0)
+            else:
+                xs.append(x); ys.append(y)
+    out = out.crop((min(xs), min(ys), max(xs) + 1, max(ys) + 1))
+    side = max(out.size)
+    square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    square.paste(out, ((side - out.size[0]) // 2, (side - out.size[1]) // 2))
+    small = square.resize((size, size), Image.LANCZOS)
+    alpha = small.getchannel('A').point(lambda a: 255 if a > 110 else 0)   # a hard edge, as the game's own items have
+    small.putalpha(alpha)
+    return small
+
+
+def entry(item, lo=1, hi=1, weight=None, chance=None):
+    e = {'type': 'minecraft:item', 'name': item}
+    if (lo, hi) != (1, 1):
+        e['functions'] = [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]
+    if weight:
+        e['weight'] = weight
+    if chance is not None:
+        e['conditions'] = [{'condition': 'minecraft:random_chance', 'chance': chance}]
+    return e
+
+def table(kind, *pools):
+    return {'type': kind, 'pools': [{'rolls': p[0], 'entries': p[1]} for p in pools]}
+
+
+
+def skin(name, out=None, tint=None):
+    """Wraps a person's two drawings onto the game's own two-legged model, laid out in a 128x128 grid
+    (see client/LivingWorldClient), 4 pixels to a grid square."""
+    rnd = random.Random(name)
+    front, back = View(ART + name + '_front.png'), View(ART + name + '_back.png')
+    # Hair joined to a shoulder, or a cape down to the floor, fools the measuring in one view: trust the other.
+    for a, b in ((front, back), (back, front)):
+        if a.shoulder < 0.15 or a.shoulder > 0.4:
+            a.shoulder = b.shoulder
+        if a.hand > 0.75 or a.hand < 0.5:
+            a.hand = b.hand
+    img = Image.new('RGBA', (128 * K, 128 * K), (0, 0, 0, 0))
+    def place(part, x, y):
+        img.paste(part, (x * K, y * K))
+    def side(a, b, x, y, w, h):   # a face no drawing shows: half from the edge of one neighbour, half from the other
+        place(a.resize(((w // 2) * K, h * K), Image.BOX), x, y)
+        place(b.resize(((w - w // 2) * K, h * K), Image.BOX), x + w // 2, y)
+    place(front.cut(-4, 0, 4, 8, 8, 8), 8, 8)
+    place(back.cut(-4, 0, 4, 8, 8, 8), 24, 8)
+    side(back.cut(3, 0, 4, 8, 1, 8), front.cut(-4, 0, -3, 8, 1, 8), 0, 8, 8, 8)
+    side(front.cut(3, 0, 4, 8, 1, 8), back.cut(-4, 0, -3, 8, 1, 8), 16, 8, 8, 8)
+    crown = front.cut(-4, 0, 4, 1, 8, 1)
+    place(crown.resize((8 * K, 8 * K), Image.BOX), 8, 0)
+    place(speckled(average(front.cut(-2, 7, 2, 8, 4, 1)), 8, 8, rnd, 0.05), 16, 0)
+    place(front.cut(-4, 8, 4, 20, 8, 12), 20, 20)
+    place(back.cut(-4, 8, 4, 20, 8, 12), 32, 20)
+    side(back.cut(3, 8, 4, 20, 1, 12), front.cut(-4, 8, -3, 20, 1, 12), 16, 20, 4, 12)
+    side(front.cut(3, 8, 4, 20, 1, 12), back.cut(-4, 8, -3, 20, 1, 12), 28, 20, 4, 12)
+    place(speckled(average(front.cut(-4, 8, 4, 9, 8, 1)), 8, 4, rnd, 0.06), 20, 16)
+    place(speckled(average(front.cut(-4, 19, 4, 20, 8, 1)), 8, 4, rnd, 0.06), 28, 16)
+    place(front.cut(-8, 8, -4, 20, 4, 12), 44, 20)
+    place(back.cut(4, 8, 8, 20, 4, 12), 52, 20)
+    side(back.cut(7, 8, 8, 20, 1, 12), front.cut(-8, 8, -7, 20, 1, 12), 40, 20, 4, 12)
+    side(front.cut(-5, 8, -4, 20, 1, 12), back.cut(4, 8, 5, 20, 1, 12), 48, 20, 4, 12)
+    place(speckled(average(front.cut(-8, 8, -4, 9, 4, 1)), 4, 4, rnd, 0.06), 44, 16)
+    place(speckled(average(front.cut(-8, 19, -4, 20, 4, 1)), 4, 4, rnd, 0.06), 48, 16)
+    place(front.cut(-4, 20, 0, 32, 4, 12), 4, 20)
+    place(back.cut(0, 20, 4, 32, 4, 12), 12, 20)
+    side(back.cut(3, 20, 4, 32, 1, 12), front.cut(-4, 20, -3, 32, 1, 12), 0, 20, 4, 12)
+    side(front.cut(-1, 20, 0, 32, 1, 12), back.cut(0, 20, 1, 32, 1, 12), 8, 20, 4, 12)
+    place(speckled(average(front.cut(-4, 20, 0, 21, 4, 1)), 4, 4, rnd, 0.06), 4, 16)
+    place(speckled(average(front.cut(-4, 31, 0, 32, 4, 1)), 4, 4, rnd, 0.06), 8, 16)
+    if tint:
+        r, g, b, a = img.split()
+        img = Image.merge('RGBA', (r.point(lambda v: int(v * tint[0])), g.point(lambda v: int(v * tint[1])), b.point(lambda v: int(v * tint[2])), a))
+    save(img, A + 'textures/entity/%s.png' % (out or name))
+
+FOLK = ['human_merchant', 'human_farmer', 'human_innkeeper', 'human_guard', 'human_swordsman', 'human_mage', 'human_clerk', 'guildmaster', 'goblin',
+        'hobgoblin_guard', 'oni_warrior', 'oni_maiden', 'oni_general', 'orc_worker', 'lizardfolk', 'dwarf_smith', 'dwarf_guard', 'dwarf_king']   # FolkEntity.Look
+for name in FOLK:
+    skin(name)
+skin('orc_raider', 'orc_grunt')
+skin('orc_raider', 'orc_brute', (0.8, 0.84, 0.92))   # the same drawing, darker and colder
+skin('orc_shaman')
+skin('orc_chief')
+
+def tile(name, size=64):
+    return Image.open(ART + name + '.png').convert('RGBA').resize((size, size), Image.LANCZOS)
+
+save(tile('guild_board'), A + 'textures/block/guild_board.png')
+save(tile('war_drum_side'), A + 'textures/block/war_drum_side.png')
+save(tile('war_drum_top'), A + 'textures/block/war_drum_top.png')
+save(cut_out('guild_tag'), A + 'textures/item/guild_tag.png')
+save(Image.open(ART + 'icon.png').convert('RGBA').resize((256, 256), Image.LANCZOS), A + 'icon.png')
+
+# ---- models ----
+put(A + 'models/block/guild_board.json', {'parent': 'minecraft:block/cube', 'textures': {
+    'particle': NS + ':block/guild_board', 'north': NS + ':block/guild_board', 'south': NS + ':block/guild_board', 'east': NS + ':block/guild_board',
+    'west': NS + ':block/guild_board', 'up': 'minecraft:block/spruce_planks', 'down': 'minecraft:block/spruce_planks'}})
+put(A + 'models/block/war_drum.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
+    'side': NS + ':block/war_drum_side', 'top': NS + ':block/war_drum_top', 'bottom': 'minecraft:block/spruce_planks'}})
+for b in ('guild_board', 'war_drum'):
+    put(A + 'blockstates/%s.json' % b, {'variants': {'': {'model': '%s:block/%s' % (NS, b)}}})
+    put(A + 'models/item/%s.json' % b, {'parent': '%s:block/%s' % (NS, b)})
+    put(D + 'loot_table/blocks/%s.json' % b, table('minecraft:block', (1, [entry(NS + ':' + b)])))
+put(R + 'data/minecraft/tags/block/mineable/axe.json', {'replace': False, 'values': [NS + ':guild_board', NS + ':war_drum']})
+put(A + 'models/item/guild_tag.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':item/guild_tag'}})
+EGGS = {'folk': 'Townsperson', 'soldier': 'Soldier', 'leader': 'Leader', 'orc_grunt': 'Horde Grunt', 'orc_brute': 'Horde Brute', 'orc_shaman': 'Horde Shaman', 'orc_chief': 'Horde Chief'}
+for e in EGGS:
+    put(A + 'models/item/%s_spawn_egg.json' % e, {'parent': 'minecraft:item/template_spawn_egg'})
+put(D + 'recipe/guild_board.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['PPP', 'PBP', 'PPP'],
+                                   'key': {'P': {'item': 'minecraft:paper'}, 'B': {'tag': 'minecraft:planks'}}, 'result': {'id': NS + ':guild_board', 'count': 1}})
+
+# ---- names ----
+SUB = {'quest_take': 'A notice is taken', 'quest_done': 'A job is paid', 'rank_up': 'A rank is earned', 'war_drum': 'War drum beats', 'orc_grunt': 'Orc grunts',
+       'shield_up': 'Shield raised', 'shield_block': 'Blow turned aside', 'shield_break': 'Guard broken', 'hex_chant': 'Shaman chants', 'hex_strike': 'Hex strikes',
+       'hex_mend': 'Shaman mends', 'spell_chant': 'Mage chants', 'spell_strike': 'Spell strikes', 'chief_windup': 'Chief draws back', 'chief_cleave': 'Chief cleaves',
+       'chief_charge': 'Chief charges', 'chief_dazed': 'Chief reels', 'chief_roar': 'Chief roars'}   # Sounds.EFFECTS
+VOICES = {'merchant': 'Merchant', 'farmer': 'Farmer', 'innkeeper': 'Innkeeper', 'guard': 'Guard', 'swordsman': 'Swordsman', 'mage': 'Mage', 'clerk': 'Guild clerk',
+          'guildmaster': 'Guild master', 'goblin': 'Goblin', 'hobgoblin': 'Hobgoblin', 'oni_warrior': 'Warrior', 'oni_maiden': 'Maiden', 'oni_general': 'Lord commander',
+          'orc_worker': 'Orc', 'lizardfolk': 'Lizardman', 'dwarf_smith': 'Dwarf', 'dwarf_guard': 'Dwarf guard', 'dwarf_king': 'Dwarf king', 'orc_chief': 'Horde chief'}
+lang = {'itemGroup.living_world': 'Tensura: Living World', 'block.living_world.guild_board': 'Guild Notice Board', 'block.living_world.war_drum': 'Horde War Drum',
+        'item.living_world.guild_tag': 'Guild Tag'}
+for e, title in EGGS.items():
+    lang['entity.living_world.' + e] = title
+    lang['item.living_world.%s_spawn_egg' % e] = title + ' Spawn Egg'
+for s, text in SUB.items():
+    lang['subtitles.living_world.sfx.' + s] = text
+for v, text in VOICES.items():
+    lang['subtitles.living_world.voice.' + v] = text + ' speaks'
+put(A + 'lang/en_us.json', lang)
+
+# ---- drops and chests (vanilla things only: a loot file that names a missing mod's item is thrown away whole;
+# Tensura's coins and goods are handed out in code, by the guild and the shops) ----
+drops = {
+    'orc_grunt': [(1, [entry('minecraft:rotten_flesh', 0, 2)]), (1, [entry('minecraft:iron_nugget', 0, 3)]), (1, [entry('minecraft:leather', chance=0.25)])],
+    'orc_brute': [(1, [entry('minecraft:rotten_flesh', 1, 2)]), (1, [entry('minecraft:iron_ingot', 0, 2)]), (1, [entry('minecraft:shield', chance=0.08)])],
+    'orc_shaman': [(1, [entry('minecraft:bone', 1, 3)]), (1, [entry('minecraft:glowstone_dust', 0, 2)]), (1, [entry('minecraft:experience_bottle', chance=0.3)])],
+    'orc_chief': [(1, [entry('minecraft:gold_ingot', 3, 7)]), (1, [entry('minecraft:iron_ingot', 4, 9)]), (1, [entry('minecraft:diamond', 1, 2)]),
+                  (1, [entry('minecraft:emerald', 2, 5)])],
+}
+for rid, pools in drops.items():
+    put(D + 'loot_table/entities/%s.json' % rid, table('minecraft:entity', *pools))
+some = lambda lo, hi: {'type': 'minecraft:uniform', 'min': lo, 'max': hi}
+put(D + 'loot_table/chests/war_camp.json', table('minecraft:chest', (some(5, 8), [
+    entry('minecraft:iron_ingot', 2, 6, 10), entry('minecraft:gold_ingot', 1, 4, 8), entry('minecraft:bread', 2, 6, 10), entry('minecraft:wheat', 4, 12, 8),
+    entry('minecraft:leather', 2, 5, 8), entry('minecraft:emerald', 1, 4, 6), entry('minecraft:arrow', 4, 12, 8), entry('minecraft:iron_sword', 1, 1, 4),
+    entry('minecraft:saddle', 1, 1, 3), entry('minecraft:diamond', 1, 2, 2), entry('minecraft:golden_apple', 1, 1, 2)])))
+put(D + 'loot_table/chests/wayside.json', table('minecraft:chest', (some(2, 4), [
+    entry('minecraft:bread', 1, 4, 10), entry('minecraft:apple', 1, 3, 8), entry('minecraft:torch', 2, 8, 8), entry('minecraft:string', 1, 4, 6),
+    entry('minecraft:map', 1, 1, 3), entry('minecraft:iron_nugget', 2, 8, 6), entry('minecraft:cooked_beef', 1, 3, 6)])))
+put(D + 'loot_table/chests/keep.json', table('minecraft:chest', (some(4, 6), [
+    entry('minecraft:emerald', 2, 6, 10), entry('minecraft:gold_ingot', 2, 5, 8), entry('minecraft:iron_ingot', 3, 8, 10), entry('minecraft:book', 1, 3, 6),
+    entry('minecraft:diamond', 1, 2, 3), entry('minecraft:iron_chestplate', 1, 1, 3), entry('minecraft:name_tag', 1, 1, 3)])))
+put(D + 'loot_table/chests/mine.json', table('minecraft:chest', (some(4, 6), [
+    entry('minecraft:raw_iron', 3, 9, 10), entry('minecraft:raw_gold', 2, 6, 8), entry('minecraft:coal', 4, 12, 10), entry('minecraft:diamond', 1, 3, 4),
+    entry('minecraft:iron_pickaxe', 1, 1, 5), entry('minecraft:rail', 4, 12, 6), entry('minecraft:tnt', 1, 3, 3), entry('minecraft:redstone', 3, 9, 6)])))
+
+# ---- Tensura: how strong each raider is in its eyes (its own format, as its own mobs have), and its tags.
+# Magicule + aura is the EP; it is set near health x 100, which is what the guild goes by where Tensura is absent.
+EP = {'orc_grunt': (2400, 600, 60, []), 'orc_brute': (3500, 1500, 100, ['tensura:pain_resistance']),
+      'orc_shaman': (2400, 300, 60, ['tensura:magic_sense']), 'orc_chief': (16000, 6000, 400, ['tensura:pain_resistance', 'tensura:magic_sense'])}
+for rid, (magicule, aura, spirit, skills) in EP.items():
+    put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
+                                              'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
+orcs = [{'id': NS + ':' + rid, 'required': False} for rid in EP]
+for tag in ('monster', 'hostile_monster'):
+    put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': orcs})
+
+# ---- where each kind of place may stand, and how far apart ----
+# Distances are in chunks (16 blocks). The great places are rare and far from one another on purpose.
+W = D + 'worldgen/'
+FOREST = ['minecraft:forest', 'minecraft:flower_forest', 'minecraft:birch_forest', 'minecraft:cherry_grove']
+PLAIN = ['minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:meadow', 'minecraft:savanna']
+PLACES = (  # kind, name, biomes, spacing, separation, salt, keep clear of (set, chunks)
+    ('capital', 'stormwood_capital', FOREST, 80, 40, 88120301, None),
+    ('town', 'brightmoor_town', PLAIN, 64, 32, 88120302, ('stormwood_capital', 12)),
+    ('hold', 'ironhold', ['#minecraft:is_mountain', '#minecraft:is_hill'], 72, 36, 88120303, None),
+    ('camp', 'war_camp', FOREST + PLAIN + ['minecraft:taiga', 'minecraft:snowy_plains', 'minecraft:badlands', 'minecraft:savanna_plateau'], 28, 12, 88120304, ('brightmoor_town', 10)),
+    ('wayside', 'wayside_camp', FOREST + PLAIN + ['minecraft:taiga', 'minecraft:snowy_plains'], 20, 8, 88120305, ('war_camp', 5)),
+)
+for kind, name, biomes, spacing, separation, salt, clear in PLACES:
+    put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': biomes})
+    put(W + 'structure/%s.json' % name, {'type': NS + ':coded', 'kind': kind, 'biomes': '#%s:has_structure/%s' % (NS, name), 'step': 'surface_structures',
+                                         'terrain_adaptation': 'none' if kind == 'hold' else 'beard_thin',
+                                         # No monsters appear by themselves inside a town's walls.
+                                         'spawn_overrides': {} if kind == 'camp' else {'monster': {'bounding_box': 'full', 'spawns': []}}})
+    placement = {'type': 'minecraft:random_spread', 'spacing': spacing, 'separation': separation, 'salt': salt}
+    if clear:
+        placement['exclusion_zone'] = {'other_set': NS + ':' + clear[0], 'chunk_count': clear[1]}
+    put(W + 'structure_set/%s.json' % name, {'structures': [{'structure': NS + ':' + name, 'weight': 1}], 'placement': placement})
+put(D + 'tags/worldgen/structure/settlements.json', {'values': [NS + ':stormwood_capital', NS + ':brightmoor_town', NS + ':ironhold']})
+print('assets written')

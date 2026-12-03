@@ -1,0 +1,84 @@
+package zavi.livingworld;
+
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * What people say when spoken to. It depends on who they are, how their
+ * nation stands with the speaker, what they can see of the speaker (a
+ * monster is a monster), and what is really going on in the world: the
+ * nearest war camp, how two nations are getting on. Nobody says anything
+ * about a player that they could not know.
+ */
+final class Talk {
+    private Talk() {}
+
+    private static String pick(FolkEntity who, String... lines) {
+        return lines[who.getRandom().nextInt(lines.length)];
+    }
+
+    static String direction(BlockPos from, BlockPos to) {
+        int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
+        String ns = dz < -Math.abs(dx) / 2 ? "north" : dz > Math.abs(dx) / 2 ? "south" : "", ew = dx > Math.abs(dz) / 2 ? "east" : dx < -Math.abs(dz) / 2 ? "west" : "";
+        int far = (int) Math.sqrt((double) dx * dx + (double) dz * dz);
+        return (ns.isEmpty() || ew.isEmpty() ? ns + ew : ns + "-" + ew) + ", " + (far < 150 ? "close by" : far < 500 ? "a fair walk" : "a long way");
+    }
+
+    static String line(FolkEntity who, ServerPlayerEntity player, WorldState state, int rep) {
+        Faction f = who.faction();
+        boolean monster = Tensura.monster(player), men = f == Faction.BRIGHTMOOR || f == Faction.VALEMONT;
+        if (rep <= LivingWorld.settings().outlawBelow) {
+            return pick(who, "You have nerve, showing your face here.", "Guards! It is that one again!", "I know what you did. Everyone does.");
+        }
+        if (rep < -14) {
+            return pick(who, "I have nothing to say to you.", "We have heard about you. Keep walking.", "Do your business and leave.");
+        }
+        // One time in three, news that is really true: where the nearest war camp is, or how the nations are getting on.
+        int roll = who.getRandom().nextInt(6);
+        if (roll == 0) {
+            BlockPos camp = state.nearestActiveCamp(who.getBlockPos(), 1500);
+            if (camp != null) {
+                return "There is an orc war camp to the " + direction(who.getBlockPos(), camp) + ". " + (who.job().fights() ? "Its chief is the one to kill: the rest scatter without him."
+                        : "The guild has a notice up about it. I just want it gone.");
+            }
+        } else if (roll == 1) {
+            Faction other = Faction.values()[who.getRandom().nextInt(4)];
+            if (other != f) {
+                int rel = state.relation(f, other);
+                return rel >= 25 ? "We do good trade with the " + other.title + " these days." : rel <= -36 ? "The " + other.title + "? We sleep with one eye open."
+                        : "The " + other.title + " keep to themselves, and so do we.";
+            }
+        }
+        if (who.job() == FolkEntity.Job.LEADER) {
+            if (rep < 40) {
+                return f == Faction.FEDERATION ? "Stormwood is open to any who come in peace. That is all you need to know of me, for now."
+                        : f == Faction.IRONHOLD ? "You stand before the king of Ironhold. State your business with my ministers, not with me."
+                        : "The guild pays for work done, not for talk. Read the board.";
+            }
+            return f == Faction.FEDERATION ? "You have done right by this forest. Walk our streets as one of us."
+                    : f == Faction.IRONHOLD ? "Ironhold remembers its friends. My smiths will see you well armed."
+                    : "Good work out there. There are not many I would say that to.";
+        }
+        if (monster && men && rep < 15) {
+            return pick(who, "A monster, walking in like anybody... I am watching you.", "You can talk? Hm. Do not make me regret this.", "No trouble, monster. The guard is nervous enough.");
+        }
+        if (monster && f == Faction.FEDERATION) {
+            return pick(who, "Welcome, friend. All kinds live here.", "New to the forest? Nobody here will ask what you were before.", "You will fit in. Everyone does, sooner or later.");
+        }
+        if (rep >= 40) {
+            return pick(who, "Good to see you again!", "If you need anything, ask. You have earned it.", "They speak well of you here.");
+        }
+        return switch (who.job()) {
+            case GUARD -> pick(who, "Keep your blade sheathed inside the walls.", "Quiet watch. I prefer it that way.", "Strangers are welcome. Trouble is not.");
+            case ADVENTURER -> pick(who, "The board had better work yesterday. Somebody took the good one.", "Rank is not points. They want to know what you have killed.",
+                    "If you are after the camp notice, be quick. So are we.");
+            case FARMER -> pick(who, "Rain would be welcome.", "The fields do not tend themselves.", "Wheat, carrots, potatoes. I buy them all.");
+            default -> switch (who.temper()) {
+                case "gruff" -> pick(who, "What.", "I am busy.");
+                case "timid" -> pick(who, "Oh! You startled me.", "Is it safe on the roads?");
+                case "kind" -> pick(who, "Have you eaten? You look worn.", "Mind how you go out there.");
+                default -> pick(who, "Fine day.", "You are not from here, are you?", "Passing through?");
+            };
+        };
+    }
+}

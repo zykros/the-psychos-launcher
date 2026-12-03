@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "living_world",
+  "version": "${version}",
+  "name": "Tensura: Living World",
+  "description": "Fills the Overworld of a Tensura pack with civilisation: a monster federation's capital in the forest, a kingdom of dwarves under the mountain, a kingdom of merchants and adventurers with its guild, orc war camps with their chiefs, people with jobs and days of their own, reputation with each nation, and guild ranks from F to Special S. Players need it installed too.",
+  "authors": ["Zavi"],
+  "license": "All rights reserved",
+  "icon": "assets/living_world/icon.png",
+  "environment": "*",
+  "entrypoints": { "main": ["zavi.livingworld.LivingWorld"], "client": ["zavi.livingworld.client.LivingWorldClient"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "living_world:orc_grunt",
+  "abilities": [],
+  "max_aura": 600,
+  "max_magicule": 2400,
+  "min_aura": 600,
+  "min_magicule": 2400,
+  "spiritualHealth": 60
+}

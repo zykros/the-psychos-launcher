@@ -1,0 +1,11 @@
+{
+  "type": "living_world:orc_brute",
+  "abilities": [
+    "tensura:pain_resistance"
+  ],
+  "max_aura": 1500,
+  "max_magicule": 3500,
+  "min_aura": 1500,
+  "min_magicule": 3500,
+  "spiritualHealth": 100
+}

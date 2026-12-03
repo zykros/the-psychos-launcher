@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "living_world:ironhold",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 72,
+    "separation": 36,
+    "salt": 88120303
+  }
+}

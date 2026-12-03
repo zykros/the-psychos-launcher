@@ -36,6 +36,7 @@ var ownMods = []ownMod{
 	newOwnMod("Psycho Tensura Nether Overhaul", "psycho_nether", "psycho-tensura-nether-overhaul", "psycho-tensura-nether-overhaul"),
 	newOwnMod("Tensura Skill Extras", "tensura_skill_extras", "tensura-skill-extras-mod", "tensura-skill-extras"),
 	newOwnMod("Psycho Tensura Decor", "psycho_decor", "psycho-tensura-decor", "psycho-tensura-decor"),
+	newOwnMod("Tensura: Living World", "living_world", "tensura-living-world", "tensura-living-world"),
 }
 
 // feed is where the mod's latest.json and jars are published.

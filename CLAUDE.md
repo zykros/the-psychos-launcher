@@ -1,14 +1,15 @@
 # The Psychos: working notes
 
-Notes for whoever (or whichever Claude session) works on this repository next. Five separate projects live here:
+Notes for whoever (or whichever Claude session) works on this repository next. Six separate projects live here:
 
 - **The launcher** (repository root): a Windows program, written in Go.
 - **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
 - **Psycho Tensura Nether Overhaul** (`psycho-tensura-nether-overhaul/`): a second Fabric mod for 1.21.1, with its own section below.
 - **Tensura Skill Extras** (`tensura-skill-extras-mod/`): a Fabric add-on for Tensura: Reincarnated, with two skills only slimes have and the Living Armor race. See its section below.
 - **Psycho Tensura Decor** (`psycho-tensura-decor/`): a Fabric mod of building and furniture blocks. See its section below.
+- **Tensura: Living World** (`tensura-living-world/`): a Fabric mod that puts nations, towns, people, a guild and orc war camps into the Overworld, on top of Tensura. See its section below.
 
-They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer jar of each of the four mods that the pack already has, by reading each one's `release/latest.json` on GitHub (the `ownMods` table in `psychotokens.go`; since launcher 0.32.0, before that only Psycho Tokens). A new mod of the owner's needs a row in that table. A mod the pack does not have yet is not offered: it is first added by its direct link.
+They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer jar of each of the five mods that the pack already has, by reading each one's `release/latest.json` on GitHub (the `ownMods` table in `psychotokens.go`; since launcher 0.32.0, before that only Psycho Tokens; Living World since 0.33.0). A new mod of the owner's needs a row in that table. A mod the pack does not have yet is not offered: it is first added by its direct link.
 
 The owner is Zavi (GitHub `zykros`). They are not a programmer: explain things in plain words, say what was and was not tested, and give download links.
 
@@ -35,7 +36,7 @@ Where things are:
 | `ui.html` | The whole interface |
 | `sync.go`, `pack.go`, `host.go` | Pack manifest, sharing, syncing |
 | `mods.go`, `modcheck.go`, `modlog.go` | Update/add/remove/restore mods; compatibility check; Discord mod list |
-| `psychotokens.go` | Offers new versions of the owner's own four mods in the Share tab's update check |
+| `psychotokens.go` | Offers new versions of the owner's own five mods in the Share tab's update check |
 | `modconfig.go` | Server tab → Mod settings: lists the server's `config` files by mod, edits them as a form or as text |
 | `modreload.go` | Mod settings → Reload: finds the running server's `<command> reload` commands from its answer to `help`, and runs them |
 | `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
@@ -232,6 +233,20 @@ To release: bump `mod_version`, run `./release.sh`, update the README, commit an
 - The slime statue and the look are a homage with no character's name, as in the Nether mod. Keep it that way.
 - Ideas **not built**: storage in the crate, keg and chest of drawers; tables that join up; ready-made buildings a player can place whole (the owner's "decor builds" was read as blocks to build with; ask if they meant this); more colours of roof, cloth and lantern.
 - The launcher offers this mod's updates since 0.32.0 (Share → Check for updates), once the pack has it. The direct link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-X.Y.Z.jar`.
+
+## Tensura: Living World (the Overworld mod)
+
+`tensura-living-world/` (mod id `living_world`, package `zavi.livingworld`), begun in 1.0.0 from a long design the owner sent ("TENSURA: LIVING WORLD": a living Overworld of nations, NPCs with lives, a guild, factions, war, dungeons, an economy; about fourteen sections). **That design is years of work; it is being built in milestones**, and the README ends with the roadmap of what is not built. Read the README first. Same build, test and release commands as Psycho Tokens, run from its folder. **Every player needs the jar.** It runs without Tensura.
+
+- **The design's first rule: read Tensura first, invent nothing, duplicate nothing.** Tensura (2.0.1.3) already has goblins, orcs, lizardmen, dwarves, their villages, a labyrinth, coins, goods. This mod adds what it lacks (cities, nations, standing, a guild, an enemy that holds ground) and uses Tensura's things by **registry lookup and reflection only** (`Tensura`): `TensuraStorages.getExistenceFrom(entity).getEP()`, ManasCore's `RaceAPI.getRaceFrom(entity).getRace()` (an Optional whose value has `getRaceId()`), items `tensura:<id>` through `Tensura.item(id, count, fallback)`, coins through `Tensura.coin(tier)`, creatures through `Tensura.creature`. Every Tensura id in the code was read from the 2.0.1.3 jar's names; add no id without reading it there. A loot file must name vanilla items only (one that names a missing mod's item is thrown away whole).
+- **Our own names**: Stormwood Federation (monsters), Kingdom of Ironhold (dwarves), Kingdom of Brightmoor (humans, the guild), Kingdom of Valemont (exists in diplomacy only), the Orc Horde. The owner's design asks for "canonical legendary characters"; none is in the mod, and the owner was told the homage rule of the Nether mod is kept here: **no character's or place's name from the story in the mod, the prompts or the voice lines**, unless the owner says otherwise.
+- **Nothing scales with the player** (the design forbids it). A raider's strength is fixed; difficulty is in what each does (`RaiderEntity`: the brute's front-blocking shield, the shaman's marked ground, the chief's telegraphed cleave and dodgeable charge).
+- `WorldState` (a `PersistentState`, `data/living_world.dat` in the overworld) is everything the world remembers: nation-to-nation relations, each player's standing per nation, war camps (keyed by their drum's position), guild members and the day's boards, news. `day()` runs once a game day. `esteem` is the only way standing moves.
+- `FolkEntity` is every townsperson (three entity types by tier: `folk`, `soldier`, `leader`; what one is, is its `Look`, `Job` and `Faction`). A `Look` needs: its drawing in `make_art.py`, its name in `FOLK` in `make_assets.py`, a voice in `make_sounds.py` and `Sounds.VOICES`.
+- The five places are built in code (`Worldgen`: `Capital`, `Town`, `Hold`, `Camp`, `Wayside`, on the helpers in `Built`), one structure type `living_world:coded` with a `kind`. `Coded.getStructurePosition` refuses water and ground more uneven than `unevenness(kind)`. `Worldgen.raise` builds one outright (tests and pictures). Where each may stand and how far apart is in `PLACES` in `make_assets.py`.
+- **The test server's overworld is flat, four blocks deep and at y -60** (its Nether is real). `/place` works there for the surface places; Ironhold cannot be dug, so the test raises it in the air with `Worldgen.raise`. A second blow within half a second is ignored by the game: a test that strikes twice sets `timeUntilRegen = 0`.
+- **The picture client needs an ordinary world**, which the test world is not: copy `build/gametest/world` to `build/clientshot/saves/shot`, delete its `region`, `entities`, `poi`, `data` and `playerdata`, and rewrite the overworld's generator in `level.dat` to `{type: minecraft:noise, settings: minecraft:overworld, biome_source: {type: minecraft:multi_noise, preset: minecraft:overworld}}` (python `nbtlib` does it). `Shot` then finds the nearest of each place **that the game itself generated** (`locateStructure`; its radius counts rings of the structure's spacing, not chunks: 200 never came back), goes there and photographs it. `SHOT=people` photographs only the line-up.
+- Voices: all 31 lines were transcribed back (`make_sounds.py --check`) and matched. Lines are mostly kana on purpose.
 
 ## The cloud environment
 

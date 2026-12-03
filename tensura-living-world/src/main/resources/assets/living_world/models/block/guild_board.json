@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "living_world:block/guild_board",
+    "north": "living_world:block/guild_board",
+    "south": "living_world:block/guild_board",
+    "east": "living_world:block/guild_board",
+    "west": "living_world:block/guild_board",
+    "up": "minecraft:block/spruce_planks",
+    "down": "minecraft:block/spruce_planks"
+  }
+}

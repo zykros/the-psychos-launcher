@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Makes the people's voices (a few words of Japanese, spoken by ElevenLabs' stock voices) and the sounds of
+the guild, the war camps and the fighting, and writes sounds.json. Run from the mod's folder:
+python3 tools/make_sounds.py
+
+A sound that is already in the mod is left alone, so running this again costs nothing; delete a file (or pass
+--force) to have it made afresh. It needs an ElevenLabs key: in this project's cloud environment one is saved
+for api.elevenlabs.io and added to requests by the network, so none appears here. No real person's voice is
+imitated: only the stock voices named below are used. The lines are our own, not quotations.
+
+The tables must match Sounds.java (a test checks every file is there). `--check` has every voice line
+transcribed back and prints what was heard beside what was meant."""
+import json, os, subprocess, sys, tempfile, urllib.request
+
+OUT = 'src/main/resources/assets/living_world/'
+MODEL = 'eleven_v3'   # understands [tags] for how a line is said
+VOICES = {  # voice (FolkEntity.Look) -> a stock ElevenLabs voice
+    'merchant': 'TX3LPaxmHKxFdv7VOQHJ',     # Liam: energetic
+    'farmer': 'hpp4J3VqNfWAUOO0d1Us',       # Bella: bright, warm
+    'innkeeper': 'iP95p4xoKVk53GoZ742B',    # Chris: down-to-earth
+    'guard': 'onwK4e9ZLuTAKqWW03F9',        # Daniel: steady
+    'swordsman': 'bIHbv24MWmeRgasZH58o',    # Will: young optimist
+    'mage': 'FGY2WhTYpPnrIDTdsKH5',         # Laura: quirky
+    'clerk': 'cgSgspJ2msm6clMCkdW9',        # Jessica: playful, bright
+    'guildmaster': 'pqHfZKP75CvOlQylNhV4',  # Bill: old, wise
+    'goblin': 'N2lVS1w4EtoT3dr4eOWO',       # Callum: husky
+    'hobgoblin': 'SOYHLrjzK2X1ezoPC6cr',    # Harry: fierce
+    'oni_warrior': 'IKne3meq5aSn9XLyUdCD',  # Charlie: deep, confident
+    'oni_maiden': 'pFZP5JQG7iQjIQuC4Bku',   # Lily: velvety
+    'oni_general': 'cjVigY5qzO86Huf0OWal',  # Eric: smooth
+    'orc_worker': 'nPczCjzI2devNBz1zQrb',   # Brian: deep, comforting
+    'lizardfolk': 'CwhRBWXzGAHq8TQ4Fs17',   # Roger: resonant
+    'dwarf_smith': 'JBFqnCBsd6RMkjVDRZzb',  # George: warm
+    'dwarf_guard': 'pNInz6obpgDQGcFmaJgB',  # Adam: firm
+    'dwarf_king': 'nPczCjzI2devNBz1zQrb',   # Brian: deep, resonant
+    'orc_chief': 'pNInz6obpgDQGcFmaJgB',    # Adam: dominant
+}
+# voice -> {moment: (what is said, with [how], and what it means)}. Mostly kana: the voice misreads some kanji.
+LINES = {
+    'merchant': {'greet': ('[cheerful] いらっしゃい！いい品がそろってるよ！', 'Welcome! I have fine goods!')},
+    'farmer': {'greet': ('[warm] あら、こんにちは。いいお天気ですね。', 'Oh, hello. Lovely weather, is it not?')},
+    'innkeeper': {'greet': ('[hearty] よく来たな！まあ、すわってくれ。', 'Good to see you! Come, sit down.')},
+    'guard': {'greet': ('[firm] とまれ。……よし、とおっていいぞ。', 'Halt. ...Very well, you may pass.'),
+              'alert': ('[shouting] てきしゅうだ！かまえろ！', 'We are attacked! Stand ready!')},
+    'swordsman': {'greet': ('[bright] よう！あんたも冒険者か？', 'Hey! Are you an adventurer too?'),
+                  'alert': ('[excited, shouting] いくぞ！おれにまかせろ！', 'Here we go! Leave it to me!')},
+    'mage': {'greet': ('[curious] あら、あなた……おもしろい魔力ね。', 'Oh, you... what interesting magic you have.'),
+             'alert': ('[sharp] さがって！まほうでいくわ！', 'Stand back! I will use magic!')},
+    'clerk': {'greet': ('[bright, friendly] ギルドへようこそ！ごようけんは？', 'Welcome to the guild! How may I help?')},
+    'guildmaster': {'greet': ('[gruff] ……ふん。うでに、おぼえはあるか？', '...Hm. Can you handle yourself?'),
+                    'alert': ('[roaring] ギルドをなめるなよ！', 'Do not take the guild lightly!')},
+    'goblin': {'greet': ('[excited] おお！おきゃくさんだ！ようこそ！', 'Oh! A visitor! Welcome!')},
+    'hobgoblin': {'greet': ('[proud] ここは、まものの国だ。あらそいは、ごはっとだぞ。', 'This is the monsters\' nation. Fighting is forbidden here.'),
+                  'alert': ('[shouting] くせもの！ここは、とおさん！', 'Intruder! You shall not pass!')},
+    'oni_warrior': {'greet': ('[cool] ……なにか、ようか？', '...Did you want something?'),
+                    'alert': ('[fierce] きる！', 'I will cut you down!')},
+    'oni_maiden': {'greet': ('[gentle] ようこそ、おいでくださいました。', 'You are most welcome here.')},
+    'oni_general': {'greet': ('[calm, noble] たびのものか。この国のおきてを、まもるなら、かんげいしよう。', 'A traveller? Keep this nation\'s laws and you are welcome.'),
+                    'alert': ('[cold fury] この国に、きばをむくか。……おろかな。', 'You bare your fangs at this nation? ...Fool.')},
+    'orc_worker': {'greet': ('[slow, kind] やあ。きょうも、いいしごとをしよう。', 'Hello. Let us do good work today.')},
+    'lizardfolk': {'greet': ('[formal] われらのほこりにかけて、きゃくじんをまもろう。', 'On our pride, we shall protect our guests.'),
+                   'alert': ('[shouting] やりをかまえよ！', 'Ready your spears!')},
+    'dwarf_smith': {'greet': ('[gruff, friendly] おう！いい鉄があるぜ。みていきな。', 'Oi! I have good iron. Have a look.')},
+    'dwarf_guard': {'greet': ('[stern] ここからさきは、ドワーフの王国だ。', 'Beyond here is the kingdom of the dwarves.'),
+                    'alert': ('[shouting] もんをまもれ！', 'Hold the gate!')},
+    'dwarf_king': {'greet': ('[deep, regal] よくぞまいった。……そなたの、うつわを、みせてもらおう。', 'You have come far. ...Let me see what you are made of.'),
+                   'alert': ('[thunderous] わがたみに、てをだすか！', 'You raise your hand against my people!')},
+    'orc_chief': {'charge': ('[roaring] ふみつぶせえ！', 'Trample them!'),
+                  'frenzy': ('[screaming with rage] くらえ！すべて、くらいつくせ！', 'Devour! Devour it all!'),
+                  'death': ('[dying, gasping] はらが……へった……', 'So... hungry...')},
+}
+EFFECTS = {  # name: (what it is, seconds)
+    'quest_take': ('a sheet of paper torn off a wooden notice board, a pin dropping', 1.0),
+    'quest_done': ('a small bag of coins dropped on a wooden counter, bright and satisfying', 1.2),
+    'rank_up': ('a short triumphant fantasy fanfare jingle, bells and a bright chime, game level-up', 2.5),
+    'war_drum': ('a huge tribal war drum struck three times, slow, deep, echoing across a valley', 3.0),
+    'orc_grunt': ('a big beast-man snorts and growls, boar-like, short', 1.0),
+    'shield_up': ('a heavy wooden shield slammed into the ground, a brace of iron', 0.8),
+    'shield_block': ('a sword blow clanging off a heavy iron-bound wooden shield', 0.7),
+    'shield_break': ('a shield guard smashed open by an axe, wood cracking, a pained grunt', 1.0),
+    'hex_chant': ('a sinister tribal shaman chanting low, rattling bones, dark magic gathering', 1.5),
+    'hex_strike': ('a burst of sickly green magic erupting from the ground, a sharp whoosh and crackle', 1.0),
+    'hex_mend': ('a wet bubbling dark healing spell, a low hum rising', 1.2),
+    'spell_chant': ('a bright magical charge-up, shimmering tones rising in pitch', 1.2),
+    'spell_strike': ('a magic blast hitting the ground, a bright crack and a sparkling burst', 1.0),
+    'chief_windup': ('a huge heavy iron weapon dragged back and raised, metal scraping, a deep menacing growl', 1.0),
+    'chief_cleave': ('an enormous blade swung through the air in a wide arc, a heavy whoosh and an impact', 1.0),
+    'chief_charge': ('a giant armoured beast charging, heavy thundering footsteps and a snarl', 1.2),
+    'chief_dazed': ('a huge armoured warrior crashing into a wall and groaning, stunned', 1.5),
+    'chief_roar': ('a monstrous warlord roaring in rage, a terrifying long boar-like bellow that echoes', 2.5),
+}
+
+def post(url, body):
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        return r.read()
+
+def to_ogg(mp3, path):
+    """Minecraft wants Ogg Vorbis, and one channel so the sound comes from where the speaker stands."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with tempfile.NamedTemporaryFile(suffix='.mp3') as f:
+        f.write(mp3); f.flush()
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', f.name, '-af',
+                        'silenceremove=start_periods=1:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5', '-ac', '1', '-ar', '44100',
+                        '-c:a', 'libvorbis', '-q:a', '4', path], check=True)
+
+def heard(path):
+    """What ElevenLabs' speech-to-text makes of a finished line."""
+    boundary = 'xxLINExx'
+    data = open(path, 'rb').read()
+    body = b''.join([('--%s\r\nContent-Disposition: form-data; name="model_id"\r\n\r\nscribe_v1\r\n' % boundary).encode(),
+                     ('--%s\r\nContent-Disposition: form-data; name="language_code"\r\n\r\nja\r\n' % boundary).encode(),
+                     ('--%s\r\nContent-Disposition: form-data; name="file"; filename="a.ogg"\r\nContent-Type: audio/ogg\r\n\r\n' % boundary).encode(),
+                     data, ('\r\n--%s--\r\n' % boundary).encode()])
+    req = urllib.request.Request('https://api.elevenlabs.io/v1/speech-to-text', data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        return json.load(r).get('text', '')
+
+def main():
+    force = '--force' in sys.argv
+    only = [a for a in sys.argv[1:] if not a.startswith('-')]
+    table = {}
+    for who, lines in LINES.items():
+        for moment, (text, meaning) in lines.items():
+            name = 'voice/%s/%s' % (who, moment)
+            path = OUT + 'sounds/' + name + '.ogg'
+            if force or name in only or not os.path.exists(path):
+                print('voice', name, flush=True)
+                to_ogg(post('https://api.elevenlabs.io/v1/text-to-speech/%s?output_format=mp3_44100_128' % VOICES[who],
+                            {'text': text, 'model_id': MODEL, 'language_code': 'ja', 'voice_settings': {'stability': 0.0}}), path)
+            if '--check' in sys.argv and (not only or name in only):
+                print('%-28s meant: %s\n%-28s heard: %s' % (name, text, '', heard(path)), flush=True)
+            # One subtitle per speaker, whatever the moment.
+            table[name.replace('/', '.')] = {'subtitle': 'subtitles.living_world.voice.' + who, 'sounds': ['living_world:' + name]}
+    for effect, (prompt, seconds) in EFFECTS.items():
+        name = 'sfx/' + effect
+        path = OUT + 'sounds/' + name + '.ogg'
+        if force or name in only or not os.path.exists(path):
+            print('effect', name, flush=True)
+            to_ogg(post('https://api.elevenlabs.io/v1/sound-generation', {'text': prompt, 'duration_seconds': seconds, 'prompt_influence': 0.5}), path)
+        table[name.replace('/', '.')] = {'subtitle': 'subtitles.living_world.' + name.replace('/', '.'), 'sounds': ['living_world:' + name]}
+    with open(OUT + 'sounds.json', 'w') as f:
+        json.dump(table, f, indent=2, ensure_ascii=False)
+        f.write('\n')
+    print(len(table), 'sounds')
+
+if __name__ == '__main__':
+    main()
