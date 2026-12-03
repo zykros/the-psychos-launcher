@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "psycho_decor:thatch"
+ },
+ "result": {
+  "id": "psycho_decor:thatch_slab",
+  "count": 2
+ }
+}

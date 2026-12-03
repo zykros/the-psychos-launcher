@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "end": "psycho_decor:block/log_end",
+  "side": "psycho_decor:block/log_side"
+ }
+}

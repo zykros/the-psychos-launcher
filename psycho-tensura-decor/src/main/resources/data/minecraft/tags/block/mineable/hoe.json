@@ -1,0 +1,12 @@
+{
+ "replace": false,
+ "values": [
+  "psycho_decor:thatch",
+  "psycho_decor:thatch_stairs",
+  "psycho_decor:thatch_slab",
+  "psycho_decor:tatami",
+  "psycho_decor:tatami_mat",
+  "psycho_decor:hedge",
+  "psycho_decor:flower_hedge"
+ ]
+}

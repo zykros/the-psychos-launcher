@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "psycho_decor:block/blue_roof_tiles_slab"
+  },
+  "type=top": {
+   "model": "psycho_decor:block/blue_roof_tiles_slab_top"
+  },
+  "type=double": {
+   "model": "psycho_decor:block/blue_roof_tiles"
+  }
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/cloth_red",
+  "cloth_red": "psycho_decor:block/cloth_red"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    3,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth_red"
+    },
+    "south": {
+     "texture": "#cloth_red"
+    },
+    "west": {
+     "texture": "#cloth_red"
+    },
+    "east": {
+     "texture": "#cloth_red"
+    },
+    "up": {
+     "texture": "#cloth_red"
+    },
+    "down": {
+     "texture": "#cloth_red"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    3,
+    3
+   ],
+   "to": [
+    13,
+    4,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth_red"
+    },
+    "south": {
+     "texture": "#cloth_red"
+    },
+    "west": {
+     "texture": "#cloth_red"
+    },
+    "east": {
+     "texture": "#cloth_red"
+    },
+    "up": {
+     "texture": "#cloth_red"
+    },
+    "down": {
+     "texture": "#cloth_red"
+    }
+   }
+  }
+ ]
+}

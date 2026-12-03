@@ -1,0 +1,44 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/log_side",
+  "log_end": "psycho_decor:block/log_end",
+  "log_side": "psycho_decor:block/log_side"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#log_end"
+    },
+    "south": {
+     "texture": "#log_end"
+    },
+    "west": {
+     "texture": "#log_side"
+    },
+    "east": {
+     "texture": "#log_side"
+    },
+    "up": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "down": {
+     "texture": "#log_side",
+     "rotation": 90
+    }
+   }
+  }
+ ]
+}

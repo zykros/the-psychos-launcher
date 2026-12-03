@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "minecraft:leaves"
+ },
+ "result": {
+  "id": "psycho_decor:hedge",
+  "count": 1
+ }
+}

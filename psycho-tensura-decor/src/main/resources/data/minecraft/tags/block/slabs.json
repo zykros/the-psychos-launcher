@@ -1,0 +1,14 @@
+{
+ "replace": false,
+ "values": [
+  "psycho_decor:cabin_planks_slab",
+  "psycho_decor:dark_planks_slab",
+  "psycho_decor:shingles_slab",
+  "psycho_decor:blue_roof_tiles_slab",
+  "psycho_decor:red_roof_tiles_slab",
+  "psycho_decor:thatch_slab",
+  "psycho_decor:flagstone_slab",
+  "psycho_decor:river_stone_slab",
+  "psycho_decor:stone_bricks_slab"
+ ]
+}

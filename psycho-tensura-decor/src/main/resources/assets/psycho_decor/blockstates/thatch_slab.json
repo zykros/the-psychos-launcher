@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "psycho_decor:block/thatch_slab"
+  },
+  "type=top": {
+   "model": "psycho_decor:block/thatch_slab_top"
+  },
+  "type=double": {
+   "model": "psycho_decor:block/thatch"
+  }
+ }
+}

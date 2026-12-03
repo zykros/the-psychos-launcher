@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:copper_ingot"
+ },
+ "result": {
+  "id": "psycho_decor:wind_chime",
+  "count": 2
+ }
+}

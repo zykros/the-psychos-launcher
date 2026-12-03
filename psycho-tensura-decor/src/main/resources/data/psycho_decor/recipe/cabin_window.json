@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "c:glass_blocks"
+ },
+ "result": {
+  "id": "psycho_decor:cabin_window",
+  "count": 2
+ }
+}

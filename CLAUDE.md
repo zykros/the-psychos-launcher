@@ -1,11 +1,12 @@
 # The Psychos: working notes
 
-Notes for whoever (or whichever Claude session) works on this repository next. Four separate projects live here:
+Notes for whoever (or whichever Claude session) works on this repository next. Five separate projects live here:
 
 - **The launcher** (repository root): a Windows program, written in Go.
 - **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
 - **Psycho Tensura Nether Overhaul** (`psycho-tensura-nether-overhaul/`): a second Fabric mod for 1.21.1, with its own section below.
 - **Tensura Skill Extras** (`tensura-skill-extras-mod/`): a Fabric add-on for Tensura: Reincarnated, with skills only slimes have. See its section below.
+- **Psycho Tensura Decor** (`psycho-tensura-decor/`): a Fabric mod of building and furniture blocks. See its section below.
 
 They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer Psycho Tokens jar by reading `psycho-tokens-mod/release/latest.json` on GitHub (see `psychotokens.go`).
 
@@ -192,6 +193,23 @@ Build and test (from `tensura-skill-extras-mod/`): `gradle runGametest build --n
 Not yet confirmed by the owner on their server: the skills in the real pack with its other Tensura add-ons, the skill screen and key binding by a real player's hand, a second player joining a server, and the look with their resource packs.
 
 To release: bump `mod_version`, run `./release.sh`, update the README, commit and push to `main`. The launcher does not offer this mod's updates (it only knows Psycho Tokens): give the owner the direct link, `https://github.com/zykros/the-psychos-launcher/raw/main/tensura-skill-extras-mod/release/tensura-skill-extras-X.Y.Z.jar`.
+
+## Psycho Tensura Decor (the building mod)
+
+`psycho-tensura-decor/` (mod id `psycho_decor`, package `zavi.psychodecor`), made in 1.0.0 at the owner's request ("decor builds so players can let out their creative self", with a picture of a log cabin, a rune sign and a log table from a Tensura building game). 77 blocks: walls, roofs (stairs and slabs), timbered plaster, panes, lanterns, signs, seats, planters, a fountain. See its README. Same build, test, picture and release commands as Psycho Tokens, run from its folder. **Every player needs the jar.** It does not depend on Tensura.
+
+- **A block is added in `tools/make_assets.py` and nowhere else.** That script writes every picture, model, block state, name, drop, recipe and tag, and `psycho_decor_blocks.json`, which `PsychoDecor` reads at start to register each block by its `kind` (cube, pillar, stairs, slab, wall, fence, pane, carpet, lantern, decor). Change the script and run it; never edit its output.
+- A shaped block (`furniture(...)`) is a list of boxes in sixteenths, front to the north. The same boxes are its model and what a player bumps into (`DecorBlock.shape` turns them for the other three facings). A face left alone shows the part of its picture that lies where the face is; a sign's board names its part (`BOARD`).
+- `DecorBlock` is every shaped block. What one does is its `effect` (chime, fountain, smoke, fire, slime, bench) or `seat` (the seat's height); `wall` makes it face out from the block it was put on; `solid=False` lets players walk through it.
+- Sitting is riding a `SeatEntity`: invisible, never saved, gone when its rider gets up or its block is broken.
+- The Carpenter's Bench opens the game's own stonecutter window (a `StonecutterScreenHandler` whose `canUse` asks for our block), and every recipe but the bench's own is a stonecutting recipe, so a vanilla stonecutter makes them too. Opened by a real player: not tried (a test player has no window); the recipes were checked on the server.
+- `StairsBlock.FACING` and `DecorBlock.FACING` are the same property object: ask `block instanceof StairsBlock`, not `state.contains(StairsBlock.FACING)`.
+- Art: 27 surfaces and the icon by Venice (`tools/make_art.py`, kept at 256 pixels in `tools/art/`), the rest drawn by `make_assets.py` itself (windows, shoji, runes, timbers, the slime, stripes). A drawing takes Venice about two minutes: start several `make_art.py <names>` side by side. Animated pictures (lanterns, crystal, water, fire) are one drawing brightened or slid. Sounds by ElevenLabs (`tools/make_sounds.py`): chime, slime, fountain, sit.
+- The game's block state files for stairs, fence, wall, pane and log are copied in `tools/templates/` and pointed at our models (`borrowed`).
+- The picture client builds a cabin, a yard and rows of every block, and photographs them by day, by night, inside, and a player sitting. No resource pack or shader was tried.
+- The slime statue and the look are a homage with no character's name, as in the Nether mod. Keep it that way.
+- Ideas **not built**: storage in the crate, keg and chest of drawers; tables that join up; ready-made buildings a player can place whole (the owner's "decor builds" was read as blocks to build with; ask if they meant this); more colours of roof, cloth and lantern.
+- The launcher does not offer this mod's updates. The owner gets the jar by its link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-X.Y.Z.jar`.
 
 ## The cloud environment
 

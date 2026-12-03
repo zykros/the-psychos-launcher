@@ -1,0 +1,32 @@
+{
+ "replace": false,
+ "values": [
+  "psycho_decor:blue_roof_tiles",
+  "psycho_decor:blue_roof_tiles_stairs",
+  "psycho_decor:blue_roof_tiles_slab",
+  "psycho_decor:red_roof_tiles",
+  "psycho_decor:red_roof_tiles_stairs",
+  "psycho_decor:red_roof_tiles_slab",
+  "psycho_decor:plaster",
+  "psycho_decor:timber_plaster",
+  "psycho_decor:timber_plaster_cross",
+  "psycho_decor:timber_plaster_slash",
+  "psycho_decor:timber_plaster_backslash",
+  "psycho_decor:flagstone",
+  "psycho_decor:flagstone_stairs",
+  "psycho_decor:flagstone_slab",
+  "psycho_decor:river_stone",
+  "psycho_decor:river_stone_stairs",
+  "psycho_decor:river_stone_slab",
+  "psycho_decor:river_stone_wall",
+  "psycho_decor:stone_bricks",
+  "psycho_decor:stone_bricks_stairs",
+  "psycho_decor:stone_bricks_slab",
+  "psycho_decor:stone_bricks_wall",
+  "psycho_decor:hearth",
+  "psycho_decor:crystal_lamp",
+  "psycho_decor:fountain",
+  "psycho_decor:chimney",
+  "psycho_decor:wind_chime"
+ ]
+}

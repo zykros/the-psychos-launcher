@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "minecraft:planks"
+ },
+ "result": {
+  "id": "psycho_decor:flower_box",
+  "count": 1
+ }
+}

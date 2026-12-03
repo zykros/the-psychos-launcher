@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "psycho_decor:block/cushion_red"
+  },
+  "facing=east": {
+   "model": "psycho_decor:block/cushion_red",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "psycho_decor:block/cushion_red",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "psycho_decor:block/cushion_red",
+   "y": 270
+  }
+ }
+}

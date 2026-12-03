@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "psycho_decor:block/flower_box"
+  },
+  "facing=east": {
+   "model": "psycho_decor:block/flower_box",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "psycho_decor:block/flower_box",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "psycho_decor:block/flower_box",
+   "y": 270
+  }
+ }
+}

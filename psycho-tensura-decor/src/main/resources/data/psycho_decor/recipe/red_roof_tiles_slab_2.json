@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "psycho_decor:red_roof_tiles"
+ },
+ "result": {
+  "id": "psycho_decor:red_roof_tiles_slab",
+  "count": 2
+ }
+}

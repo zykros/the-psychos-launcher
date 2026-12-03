@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/template_glass_pane_post",
+ "textures": {
+  "pane": "psycho_decor:block/cabin_window",
+  "edge": "psycho_decor:block/cabin_planks"
+ }
+}

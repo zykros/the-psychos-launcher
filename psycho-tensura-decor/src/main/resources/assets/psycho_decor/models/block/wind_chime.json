@@ -1,0 +1,236 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/brass",
+  "iron": "psycho_decor:block/iron",
+  "dark_planks": "psycho_decor:block/dark_planks",
+  "brass": "psycho_decor:block/brass",
+  "cloth_red": "psycho_decor:block/cloth_red"
+ },
+ "elements": [
+  {
+   "from": [
+    7.5,
+    14,
+    7.5
+   ],
+   "to": [
+    8.5,
+    16,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    13,
+    5
+   ],
+   "to": [
+    11,
+    14,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark_planks"
+    },
+    "south": {
+     "texture": "#dark_planks"
+    },
+    "west": {
+     "texture": "#dark_planks"
+    },
+    "east": {
+     "texture": "#dark_planks"
+    },
+    "up": {
+     "texture": "#dark_planks"
+    },
+    "down": {
+     "texture": "#dark_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    5.5,
+    5,
+    7.5
+   ],
+   "to": [
+    6.5,
+    13,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    9.5,
+    6,
+    7.5
+   ],
+   "to": [
+    10.5,
+    13,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    7.5,
+    4,
+    5.5
+   ],
+   "to": [
+    8.5,
+    13,
+    6.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    7.5,
+    7,
+    9.5
+   ],
+   "to": [
+    8.5,
+    13,
+    10.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    0,
+    7.9
+   ],
+   "to": [
+    9,
+    5,
+    8.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth_red"
+    },
+    "south": {
+     "texture": "#cloth_red"
+    },
+    "west": {
+     "texture": "#cloth_red"
+    },
+    "east": {
+     "texture": "#cloth_red"
+    },
+    "up": {
+     "texture": "#cloth_red"
+    },
+    "down": {
+     "texture": "#cloth_red"
+    }
+   }
+  }
+ ]
+}

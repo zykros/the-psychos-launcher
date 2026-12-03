@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_decor",
+  "version": "${version}",
+  "name": "Psycho Tensura Decor",
+  "description": "Building and decorating blocks for a Tensura pack, in the look of a cosy monster-nation village: log cabin walls, tiled and thatched roofs, timbered plaster, paper screens, lanterns, signs, tables, benches you can sit on, planters, a fountain and more. All made at the Carpenter's Bench. Players need it installed too.",
+  "authors": ["Zavi"],
+  "license": "All rights reserved",
+  "icon": "assets/psycho_decor/icon.png",
+  "environment": "*",
+  "entrypoints": { "main": ["zavi.psychodecor.PsychoDecor"], "client": ["zavi.psychodecor.client.PsychoDecorClient"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

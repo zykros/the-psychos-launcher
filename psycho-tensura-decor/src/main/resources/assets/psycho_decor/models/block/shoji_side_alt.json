@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/template_glass_pane_side_alt",
+ "textures": {
+  "pane": "psycho_decor:block/shoji",
+  "edge": "psycho_decor:block/dark_planks"
+ }
+}

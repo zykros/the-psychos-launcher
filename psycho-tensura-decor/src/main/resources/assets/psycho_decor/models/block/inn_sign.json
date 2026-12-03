@@ -1,0 +1,48 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/cabin_planks",
+  "rune_inn": "psycho_decor:block/rune_inn",
+  "cabin_planks": "psycho_decor:block/cabin_planks"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    4,
+    15
+   ],
+   "to": [
+    14,
+    12,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rune_inn",
+     "uv": [
+      2,
+      4,
+      14,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#cabin_planks"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  }
+ ]
+}

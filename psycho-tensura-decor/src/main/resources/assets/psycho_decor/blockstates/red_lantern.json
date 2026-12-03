@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "hanging=false": {
+   "model": "psycho_decor:block/red_lantern"
+  },
+  "hanging=true": {
+   "model": "psycho_decor:block/red_lantern_hanging"
+  }
+ }
+}

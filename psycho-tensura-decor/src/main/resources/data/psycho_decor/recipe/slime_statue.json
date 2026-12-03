@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:slime_block"
+ },
+ "result": {
+  "id": "psycho_decor:slime_statue",
+  "count": 1
+ }
+}

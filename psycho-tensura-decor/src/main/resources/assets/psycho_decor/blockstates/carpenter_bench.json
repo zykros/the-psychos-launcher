@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "psycho_decor:block/carpenter_bench"
+  },
+  "facing=east": {
+   "model": "psycho_decor:block/carpenter_bench",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "psycho_decor:block/carpenter_bench",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "psycho_decor:block/carpenter_bench",
+   "y": 270
+  }
+ }
+}

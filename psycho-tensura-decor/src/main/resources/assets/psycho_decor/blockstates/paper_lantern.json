@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "hanging=false": {
+   "model": "psycho_decor:block/paper_lantern"
+  },
+  "hanging=true": {
+   "model": "psycho_decor:block/paper_lantern_hanging"
+  }
+ }
+}

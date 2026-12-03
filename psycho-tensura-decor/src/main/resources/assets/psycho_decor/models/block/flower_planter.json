@@ -1,0 +1,76 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/keg_side",
+  "keg_side": "psycho_decor:block/keg_side",
+  "soil": "psycho_decor:block/soil",
+  "keg_top": "psycho_decor:block/keg_top",
+  "flowers": "psycho_decor:block/flowers"
+ },
+ "elements": [
+  {
+   "from": [
+    3,
+    0,
+    3
+   ],
+   "to": [
+    13,
+    8,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#keg_side"
+    },
+    "south": {
+     "texture": "#keg_side"
+    },
+    "west": {
+     "texture": "#keg_side"
+    },
+    "east": {
+     "texture": "#keg_side"
+    },
+    "up": {
+     "texture": "#soil"
+    },
+    "down": {
+     "texture": "#keg_top"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    8,
+    2
+   ],
+   "to": [
+    14,
+    15,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flowers"
+    },
+    "south": {
+     "texture": "#flowers"
+    },
+    "west": {
+     "texture": "#flowers"
+    },
+    "east": {
+     "texture": "#flowers"
+    },
+    "up": {
+     "texture": "#flowers"
+    },
+    "down": {
+     "texture": "#flowers"
+    }
+   }
+  }
+ ]
+}

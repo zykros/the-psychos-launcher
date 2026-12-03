@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "hanging=false": {
+   "model": "psycho_decor:block/crystal_lamp"
+  },
+  "hanging=true": {
+   "model": "psycho_decor:block/crystal_lamp_hanging"
+  }
+ }
+}

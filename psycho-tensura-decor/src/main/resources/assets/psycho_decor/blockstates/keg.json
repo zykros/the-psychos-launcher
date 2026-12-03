@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=x": {
+   "model": "psycho_decor:block/keg_horizontal",
+   "x": 90,
+   "y": 90
+  },
+  "axis=y": {
+   "model": "psycho_decor:block/keg"
+  },
+  "axis=z": {
+   "model": "psycho_decor:block/keg_horizontal",
+   "x": 90
+  }
+ }
+}

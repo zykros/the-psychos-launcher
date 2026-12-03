@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_decor_test",
+  "version": "1.0.0",
+  "name": "Psycho Decor tests",
+  "environment": "*",
+  "entrypoints": { "fabric-gametest": ["zavi.psychodecor.test.DecorTests"] },
+  "depends": { "psycho_decor": "*", "fabric-api": "*" }
+}

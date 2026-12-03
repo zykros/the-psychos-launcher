@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "psycho_decor:block/wind_chime"
+  },
+  "facing=east": {
+   "model": "psycho_decor:block/wind_chime",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "psycho_decor:block/wind_chime",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "psycho_decor:block/wind_chime",
+   "y": 270
+  }
+ }
+}

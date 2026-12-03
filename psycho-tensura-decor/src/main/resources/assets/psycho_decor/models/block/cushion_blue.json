@@ -1,0 +1,73 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/cloth_blue",
+  "cloth_blue": "psycho_decor:block/cloth_blue"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    3,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth_blue"
+    },
+    "south": {
+     "texture": "#cloth_blue"
+    },
+    "west": {
+     "texture": "#cloth_blue"
+    },
+    "east": {
+     "texture": "#cloth_blue"
+    },
+    "up": {
+     "texture": "#cloth_blue"
+    },
+    "down": {
+     "texture": "#cloth_blue"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    3,
+    3
+   ],
+   "to": [
+    13,
+    4,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth_blue"
+    },
+    "south": {
+     "texture": "#cloth_blue"
+    },
+    "west": {
+     "texture": "#cloth_blue"
+    },
+    "east": {
+     "texture": "#cloth_blue"
+    },
+    "up": {
+     "texture": "#cloth_blue"
+    },
+    "down": {
+     "texture": "#cloth_blue"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "psycho_decor:block/cabin_logs"
+  },
+  "axis=z": {
+   "model": "psycho_decor:block/cabin_logs_horizontal"
+  },
+  "axis=x": {
+   "model": "psycho_decor:block/cabin_logs_horizontal",
+   "y": 90
+  }
+ }
+}
