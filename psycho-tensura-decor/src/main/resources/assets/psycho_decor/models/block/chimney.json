@@ -2,7 +2,8 @@
  "parent": "minecraft:block/block",
  "textures": {
   "particle": "psycho_decor:block/stone_bricks",
-  "stone_bricks": "psycho_decor:block/stone_bricks"
+  "stone_bricks": "psycho_decor:block/stone_bricks",
+  "river_stone": "psycho_decor:block/river_stone"
  },
  "elements": [
   {
@@ -41,10 +42,10 @@
    "from": [
     2,
     14,
-    2
+    2.5
    ],
    "to": [
-    14,
+    8,
     16,
     14
    ],
@@ -66,6 +67,70 @@
     },
     "down": {
      "texture": "#stone_bricks"
+    }
+   }
+  },
+  {
+   "from": [
+    8,
+    13.6,
+    2
+   ],
+   "to": [
+    14,
+    15.6,
+    13.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#stone_bricks"
+    },
+    "south": {
+     "texture": "#stone_bricks"
+    },
+    "west": {
+     "texture": "#stone_bricks"
+    },
+    "east": {
+     "texture": "#stone_bricks"
+    },
+    "up": {
+     "texture": "#stone_bricks"
+    },
+    "down": {
+     "texture": "#stone_bricks"
+    }
+   }
+  },
+  {
+   "from": [
+    2.4,
+    5,
+    2.4
+   ],
+   "to": [
+    6,
+    8,
+    13.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#river_stone"
+    },
+    "south": {
+     "texture": "#river_stone"
+    },
+    "west": {
+     "texture": "#river_stone"
+    },
+    "east": {
+     "texture": "#river_stone"
+    },
+    "up": {
+     "texture": "#river_stone"
+    },
+    "down": {
+     "texture": "#river_stone"
     }
    }
   }

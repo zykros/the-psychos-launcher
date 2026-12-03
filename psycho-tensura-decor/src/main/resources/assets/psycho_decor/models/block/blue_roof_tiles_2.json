@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "psycho_decor:block/blue_roof_tiles_2"
+ }
+}

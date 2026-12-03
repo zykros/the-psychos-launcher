@@ -1,7 +1,18 @@
 {
  "variants": {
-  "": {
-   "model": "psycho_decor:block/stone_bricks"
-  }
+  "": [
+   {
+    "model": "psycho_decor:block/stone_bricks"
+   },
+   {
+    "model": "psycho_decor:block/stone_bricks_1"
+   },
+   {
+    "model": "psycho_decor:block/stone_bricks_2"
+   },
+   {
+    "model": "psycho_decor:block/stone_bricks_3"
+   }
+  ]
  }
 }

@@ -1,14 +1,14 @@
 # Psycho Tensura Decor
 
 A Fabric mod for Minecraft 1.21.1 with blocks to **build and furnish a village**, in the look of the cosy
-monster-nation town of a Tensura pack: log cabins, tiled and thatched roofs, timbered plaster, paper screens,
+monster-nation town of a Tensura pack, with natural, weathered surfaces: log cabins, tiled and thatched roofs, timbered plaster, paper screens,
 lanterns, signs, tables, benches you can really sit on, planters, a fountain.
 
 It adds blocks, so **every player needs the jar**, as well as the server. It needs Fabric API and nothing else;
 it works with or without Tensura.
 
-Download: `release/psycho-tensura-decor-1.0.0.jar`
-(<https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-1.0.0.jar>)
+Download: `release/psycho-tensura-decor-1.1.0.jar`
+(<https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-1.1.0.jar>)
 
 ![A cabin built with the mod](release/cabin.png)
 
@@ -69,6 +69,16 @@ Not tried: the mod in the real pack beside its 125 other mods; the Carpenter's B
 player's hand (it is the game's own stonecutter window, and the recipes behind it were checked); the look under
 shaders or a resource pack; the sounds, which nobody here can hear (they were made by ElevenLabs from written
 descriptions).
+
+## Versions
+
+- **1.1.0**: a natural look instead of a drawn one, at the owner's request. Every surface was redrawn as a real,
+  weathered material (uneven boards, mossy stone, chipped roof tiles, hand-trowelled plaster). A wall of one block
+  no longer repeats the same picture: the game picks among four versions of it by where the block stands. Timbers
+  are hand-hewn, with no edge quite straight. Tables, benches, chairs, stools and planters are built of mismatched
+  boards, logs of different thickness and uneven bushes. Nothing about how the blocks work changed, and worlds
+  built with 1.0.0 keep everything.
+- **1.0.0**: the first version.
 
 ## Where the art and sounds come from
 

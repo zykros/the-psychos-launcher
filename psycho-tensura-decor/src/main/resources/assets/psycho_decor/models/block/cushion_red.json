@@ -9,11 +9,11 @@
    "from": [
     2,
     0,
-    2
+    2.5
    ],
    "to": [
     14,
-    3,
+    2.6,
     14
    ],
    "faces": {
@@ -40,13 +40,45 @@
   {
    "from": [
     3,
-    3,
+    2.6,
     3
    ],
    "to": [
-    13,
+    13.5,
     4,
     13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth_red"
+    },
+    "south": {
+     "texture": "#cloth_red"
+    },
+    "west": {
+     "texture": "#cloth_red"
+    },
+    "east": {
+     "texture": "#cloth_red"
+    },
+    "up": {
+     "texture": "#cloth_red"
+    },
+    "down": {
+     "texture": "#cloth_red"
+    }
+   }
+  },
+  {
+   "from": [
+    4.5,
+    3.6,
+    5
+   ],
+   "to": [
+    11,
+    4.3,
+    11.5
    ],
    "faces": {
     "north": {

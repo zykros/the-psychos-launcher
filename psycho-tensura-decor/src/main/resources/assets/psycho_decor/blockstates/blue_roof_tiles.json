@@ -1,7 +1,18 @@
 {
  "variants": {
-  "": {
-   "model": "psycho_decor:block/blue_roof_tiles"
-  }
+  "": [
+   {
+    "model": "psycho_decor:block/blue_roof_tiles"
+   },
+   {
+    "model": "psycho_decor:block/blue_roof_tiles_1"
+   },
+   {
+    "model": "psycho_decor:block/blue_roof_tiles_2"
+   },
+   {
+    "model": "psycho_decor:block/blue_roof_tiles_3"
+   }
+  ]
  }
 }

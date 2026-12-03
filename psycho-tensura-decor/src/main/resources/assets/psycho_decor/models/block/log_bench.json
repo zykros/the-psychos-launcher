@@ -3,19 +3,52 @@
  "textures": {
   "particle": "psycho_decor:block/cabin_planks",
   "cabin_planks": "psycho_decor:block/cabin_planks",
-  "dark_planks": "psycho_decor:block/dark_planks"
+  "log_side": "psycho_decor:block/log_side",
+  "log_end": "psycho_decor:block/log_end"
  },
  "elements": [
   {
    "from": [
     0,
-    6,
-    4
+    6.5,
+    3.5
    ],
    "to": [
     16,
     9,
-    12
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_planks"
+    },
+    "south": {
+     "texture": "#cabin_planks"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    6,
+    8
+   ],
+   "to": [
+    15.5,
+    8.6,
+    12.5
    ],
    "faces": {
     "north": {
@@ -45,36 +78,40 @@
     5
    ],
    "to": [
-    4,
-    6,
-    11
+    4.5,
+    6.5,
+    11.5
    ],
    "faces": {
     "north": {
-     "texture": "#dark_planks"
+     "texture": "#log_side",
+     "rotation": 90
     },
     "south": {
-     "texture": "#dark_planks"
+     "texture": "#log_side",
+     "rotation": 90
     },
     "west": {
-     "texture": "#dark_planks"
+     "texture": "#log_side",
+     "rotation": 90
     },
     "east": {
-     "texture": "#dark_planks"
+     "texture": "#log_side",
+     "rotation": 90
     },
     "up": {
-     "texture": "#dark_planks"
+     "texture": "#log_end"
     },
     "down": {
-     "texture": "#dark_planks"
+     "texture": "#log_end"
     }
    }
   },
   {
    "from": [
-    12,
+    11.5,
     0,
-    5
+    4.5
    ],
    "to": [
     15,
@@ -83,22 +120,26 @@
    ],
    "faces": {
     "north": {
-     "texture": "#dark_planks"
+     "texture": "#log_side",
+     "rotation": 90
     },
     "south": {
-     "texture": "#dark_planks"
+     "texture": "#log_side",
+     "rotation": 90
     },
     "west": {
-     "texture": "#dark_planks"
+     "texture": "#log_side",
+     "rotation": 90
     },
     "east": {
-     "texture": "#dark_planks"
+     "texture": "#log_side",
+     "rotation": 90
     },
     "up": {
-     "texture": "#dark_planks"
+     "texture": "#log_end"
     },
     "down": {
-     "texture": "#dark_planks"
+     "texture": "#log_end"
     }
    }
   }

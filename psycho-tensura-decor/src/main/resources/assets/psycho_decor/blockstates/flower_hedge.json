@@ -1,7 +1,18 @@
 {
  "variants": {
-  "": {
-   "model": "psycho_decor:block/flower_hedge"
-  }
+  "": [
+   {
+    "model": "psycho_decor:block/flower_hedge"
+   },
+   {
+    "model": "psycho_decor:block/flower_hedge_1"
+   },
+   {
+    "model": "psycho_decor:block/flower_hedge_2"
+   },
+   {
+    "model": "psycho_decor:block/flower_hedge_3"
+   }
+  ]
  }
 }

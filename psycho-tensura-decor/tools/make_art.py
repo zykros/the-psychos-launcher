@@ -9,38 +9,44 @@ import base64, json, os, sys, urllib.request
 
 ART = 'tools/art/'
 MODEL = os.environ.get('VENICE_MODEL', 'gpt-image-2')
-TILE = ('A seamless tileable square game block texture, viewed flat straight on, filling the whole picture edge to edge, '
-        'in the style of a bright cosy Japanese isekai fantasy anime village: clean cel shading, flat warm colours with soft gradients, '
-        'simple bold readable shapes with soft dark outlines, hand-painted, cheerful, not gritty, not photorealistic, '
-        'even lighting, no perspective, no shadow, no text, no border, no vignette. The surface: %s')
+TILE = ('A seamless tileable square texture for a block in a video game, photographed flat straight on, filling the whole picture edge to edge. '
+        'Realistic and natural, like a high-quality realistic texture pack: real materials with fine detail, weathered, worn and hand-made, '
+        'irregular and uneven, nothing perfectly straight or evenly spaced, no two parts alike, subtle natural colour variation, muted earthy colours. '
+        'Not a cartoon, not anime, no outlines, no cel shading. Soft even daylight, no perspective, no cast shadow, no text, no border, no vignette. '
+        'The surface: %s')
 TILES = {
-    'cabin_planks': 'warm honey-brown wooden wall planks, four wide horizontal boards with soft grain lines and a few small knots',
-    'dark_planks': 'dark chocolate-brown wooden planks, four wide horizontal boards with soft grain lines',
-    'log_side': 'the wall of a log cabin: four thick round horizontal logs stacked one on another, warm brown bark with soft highlights along the top of each log and dark gaps between them',
-    'log_end': 'the cut end of one big round log filling the picture: pale tan wood with concentric tree rings and a ring of brown bark around it, the corners filled with dark brown bark',
-    'shingles': 'a roof of overlapping warm brown wooden shingles in four neat staggered rows, each shingle with a rounded lower edge',
-    'blue_roof_tiles': 'a roof of overlapping glazed deep-blue ceramic roof tiles in four neat staggered rows with rounded lower edges and soft highlights',
-    'red_roof_tiles': 'a roof of overlapping glazed vermilion-red ceramic roof tiles in four neat staggered rows with rounded lower edges and soft highlights',
-    'thatch': 'a golden straw thatched roof, layered bundles of straw hanging downward in three rows',
-    'plaster': 'a smooth cream-white plastered wall with very faint soft brush marks, almost plain',
-    'flagstone': 'a village path of flat irregular pale beige and grey paving stones fitted closely together with thin dark gaps and a little green moss',
-    'river_stone': 'a wall of rounded smooth grey river cobblestones of different sizes set in dark mortar',
-    'tatami': 'a woven tatami straw mat, fine even weave of pale yellow-green rush running in one direction',
-    'cloth_blue': 'plain indigo-blue woven cotton cloth with a subtle soft weave',
-    'cloth_red': 'plain warm crimson-red woven cotton cloth with a subtle soft weave',
-    'paper_lantern': 'the side of a glowing paper lantern: warm cream-yellow paper with thin horizontal bamboo ribs, softly lit from inside',
-    'red_lantern': 'the side of a glowing paper festival lantern: warm red paper with thin horizontal dark ribs, softly lit from inside',
-    'crystal': 'pale sky-blue magic crystal, large simple facets with bright white highlights, softly glowing',
-    'leaves': 'a dense round garden bush seen from the side: many small rounded bright green leaves in soft clumps, light green highlights, dark green between them',
-    'flowers': 'a dense round flowering garden bush: small rounded bright green leaves with many little pink and white five-petal flowers',
-    'water': 'clear shallow turquoise water seen from above with a few simple white cel-drawn ripple lines and soft lighter patches',
-    'fire': 'a hearth fire seen from the front: bright orange and yellow cartoon flames rising from the bottom edge against dark sooty brown stone',
-    'crate': 'the side of a wooden storage crate: pale wood boards inside a square frame of darker wood with one diagonal brace',
-    'keg_side': 'the side of a wooden barrel: vertical warm brown staves held by two horizontal dark iron hoops',
-    'keg_top': 'the round lid of a wooden barrel seen from above filling the picture: boards inside a round iron-banded rim, the corners dark',
-    'drawer': 'the front of a wooden chest of drawers: two wide drawers of warm reddish wood, each with a dark iron handle and iron corner fittings, in a dark wood frame',
-    'scroll_shelf': 'the front of a wooden bookshelf with two shelves full of colourful books and rolled paper scrolls',
-    'stone_bricks': 'neat pale warm-grey stone bricks in a running bond with thin darker mortar lines',
+    'cabin_planks': 'old warm brown wall planks laid horizontally, four boards of slightly different widths and tones, rough sawn grain, knots, small splits, worn edges, a few old nail heads',
+    'dark_planks': 'old dark stained oak planks laid horizontally, four boards of slightly different widths and tones, deep grain, knots, scuffs and worn paler patches',
+    'log_side': 'the wall of an old log cabin: four rough hand-hewn horizontal logs of slightly different thickness, weathered brown bark and bare patches, cracks, knots, a little moss, dark clay chinking in the uneven gaps',
+    'log_end': 'the sawn end of one big old log filling the picture: weathered tan wood with uneven tree rings, radial drying cracks, an off-centre heart, rough bark around it, the corners dark bark',
+    'shingles': 'an old roof of hand-split cedar shingles in four uneven rows, shingles of different widths and lengths, weathered grey-brown, some darker, some cracked, a little moss',
+    'blue_roof_tiles': 'an old roof of glazed slate-blue clay roof tiles in four rows, tiles slightly uneven and chipped, weathered, some darker or duller, traces of lichen',
+    'red_roof_tiles': 'an old roof of terracotta clay roof tiles in four rows, tiles slightly uneven and chipped, weathered brick-red and orange-brown, some darker, traces of lichen',
+    'thatch': 'an old thatched roof of weathered straw and reed in three ragged layers, uneven hanging ends, golden-brown with greyer and darker strands',
+    'plaster': 'an old hand-trowelled lime plaster wall, warm off-white, uneven trowel marks, faint stains, hairline cracks, slightly dirty lower down',
+    'flagstone': 'an old village path of irregular flat sandstone flags of many sizes and warm grey-beige tones, worn smooth, chipped edges, earth and moss and small weeds in the uneven gaps',
+    'river_stone': 'an old dry-laid wall of rounded river stones of many sizes, greys and browns, some mossy, rough mortar and earth between them',
+    'tatami': 'a woven rush tatami mat, fine weave of pale straw-green rush running in one direction, slightly faded and worn in places',
+    'cloth_blue': 'hand-dyed indigo cotton cloth, coarse visible weave, slightly faded and uneven in colour, a few soft creases',
+    'cloth_red': 'hand-dyed madder-red cotton cloth, coarse visible weave, slightly faded and uneven in colour, a few soft creases',
+    'paper_lantern': 'the side of a lit paper lantern: handmade cream paper with visible fibres glowing warm from inside, thin uneven horizontal bamboo ribs, a slightly brighter middle',
+    'red_lantern': 'the side of a lit red paper festival lantern: handmade red paper glowing warm from inside, thin uneven dark horizontal ribs, a slightly brighter middle',
+    'crystal': 'raw pale blue quartz crystal, uneven natural facets, internal cracks and cloudy inclusions, softly glowing from within',
+    'leaves': 'a dense clipped garden hedge seen from the side: many small natural leaves in different greens, some yellowing, twigs and dark gaps between them',
+    'flowers': 'a dense flowering garden hedge seen from the side: small natural green leaves with scattered small pink and white blossoms, unevenly spread, some buds, twigs and dark gaps',
+    'water': 'clear shallow pond water seen from above over pale stones, soft natural ripples and light caustics, blue-green',
+    'fire': 'a fireplace seen from the front: real orange and yellow flames rising unevenly from glowing logs and embers at the bottom, against soot-blackened rough stone',
+    'crate': 'the side of an old wooden shipping crate: rough pale boards of uneven width inside a frame of darker wood with one diagonal brace, nail heads, scuffs, stains',
+    'keg_side': 'the side of an old oak barrel: vertical staves of slightly different widths and tones, held by two rusty dark iron hoops with rivets, stains',
+    'keg_top': 'the round lid of an old oak barrel seen from above filling the picture: worn boards inside a round rusty iron-banded rim, a bung hole off-centre, the corners dark',
+    'drawer': 'the front of an old wooden chest of drawers: two wide drawers of worn reddish wood with visible grain, each with a hand-forged dark iron handle and iron corner plates, in a dark wood frame, scuffed',
+    'scroll_shelf': 'the front of an old wooden bookshelf with two shelves untidily filled with worn leather books of different sizes, some leaning, and rolled parchment scrolls',
+    'stone_bricks': 'an old wall of hand-cut pale limestone blocks of slightly different sizes in a running bond, chipped corners, uneven weathered mortar, faint stains',
+    'cabin_window': 'one old square cottage window filling the picture: a weathered wooden frame around four panes of old wavy dark blue-grey glass with faint reflections of sky, the glazing bars slightly uneven',
+    'shoji': 'a Japanese shoji screen panel filling the picture: handmade white paper with visible fibres behind a lattice of thin dark wooden bars in a three by three grid, a dark wooden frame at the edges, softly lit from behind',
+    'soil': 'dark damp garden soil seen from above with small clods, roots and tiny pebbles',
+    'brass': 'old tarnished hammered brass sheet, uneven warm gold with darker patina and fine scratches',
+    'iron': 'old hand-forged dark iron plate, hammer marks, slight rust at places, fine scratches',
 }
 ICON = ('The square logo of a video game mod about decorating a fantasy village, drawn in a bright cosy Japanese anime style with clean cel shading: %s. '
         'Centred, filling the picture, no text, no border.')

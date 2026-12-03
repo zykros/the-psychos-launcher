@@ -1,7 +1,18 @@
 {
  "variants": {
-  "": {
-   "model": "psycho_decor:block/tatami"
-  }
+  "": [
+   {
+    "model": "psycho_decor:block/tatami"
+   },
+   {
+    "model": "psycho_decor:block/tatami_1"
+   },
+   {
+    "model": "psycho_decor:block/tatami_2"
+   },
+   {
+    "model": "psycho_decor:block/tatami_3"
+   }
+  ]
  }
 }
