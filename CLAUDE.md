@@ -40,6 +40,7 @@ Where things are:
 | `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
 | `players.go`, `playerrestore.go`, `deaths.go`, `items.go` | Players view: actions, restore from backup, death points, give |
 | `backup.go`, `props.go`, `moreprops.go` | World backups, `server.properties` |
+| `netherreset.go` | Server view → Reset the Nether: moves the world's `DIM-1` aside and takes players out of it |
 | `discord.go` | Webhooks, one per kind of news |
 | `update.go`, `window.go` | Self-update, window lifetime |
 | `tools/make_icon.py` | Icon and Windows version details |
@@ -51,6 +52,7 @@ Things that are easy to get wrong:
 - A share and the mod list only ever include `mods`, `config`, `resourcepacks`, `shaderpacks`. Nothing else in a game folder may become readable.
 - Anything typed into the server console from user input must be validated first (player names, item ids, numbers).
 - Add a mod: Modrinth's search does not show a project its author marked "unlisted" (IceAndFire Community Edition, `iceandfire-ce`, is one), so the search box also takes a Modrinth address or exact name (`modByName`). Since 0.28.1 a search that names Ice and Fire lists it anyway (`unlistedMods`; add other well-known unlisted mods there), and a search that finds nothing is tried again without small words such as "and" (Modrinth needs every word to match, so "ice and fire" missed "Ice & Fire"). `bestVersion` prefers a full release, except one its mod left behind: when the newest beta is over 90 days newer, the beta is added (add-ons such as Tensura Compat: Ice & Fire are built against the beta line and crash on the old release).
+- Reset the Nether moves `DIM-1` to `nether-before-reset` in the server folder (never deletes it) and rewrites the saved position of players who are in the Nether to the world spawn. A player file is only rewritten if decoding and re-encoding it unchanged gives back the same bytes (`playerOutOfNether`); otherwise the player is reported instead. Tested with hand-made player files only, never ones a real modded server wrote.
 - Discord has its own view on the Server tab. Each kind of news has a switch (`WebhooksOff`) and there is one for all of Discord (`DiscordOff`); everything automatic must ask `liveHook`, never `Webhooks` directly, so a switched-off kind sends nothing while its address stays saved. Send test and Post full list are the host's own request and use the saved address.
 - Reload buttons run only commands found in the server's own `help` answer, and only their reload option (`reloadCommands`, `reloadMod`); never a command name sent by the page. The `help` answer is kept out of the console view (`hushHelp`). The `help` line format (`/graves (gui|reload)`) is written from memory of Minecraft's output and tested against the stand-in only, never a real server.
 - Mod settings only ever reads and writes files inside the server folder's `config` (`resolveConfig`). The form changes a value by replacing just its characters in the file, never by rewriting the file, so comments and layout survive; keep it that way.
@@ -83,7 +85,7 @@ The workflow runs the tests itself and will not publish if they fail.
 
 ### What has never been run for real
 
-Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried), finding and running mods' reload commands on a real server. Say so when touching these.
+Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried), finding and running mods' reload commands on a real server, Reset the Nether on a real world. Say so when touching these.
 
 ## Psycho Tokens (the mod)
 

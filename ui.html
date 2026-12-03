@@ -142,6 +142,7 @@
   .modrow .what b a:hover, .modrow .what b a:focus-visible { color: var(--lime); text-decoration: underline; text-underline-offset: 2px; }
   .modrow .what b .ext { font-weight: 400; font-size: 12px; }
   .modrow button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
+  #nr-go:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .modrow button { flex: none; padding: 6px 12px; font-size: 13px; }
   .subtabs { display: inline-flex; padding: 4px; margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
   .subtabs button { border: 0; background: none; color: var(--dim); border-radius: 999px; padding: 6px 16px; font-weight: 600; }
@@ -632,6 +633,15 @@
         as new ones are made, whether automatic or manual. Each is a zip of the world folder. <b>Restore</b> puts the world back
         to a backup; the server has to be stopped first, and the world it replaces is kept beside it as
         <b>…-before-restore</b>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Reset the Nether</h2>
+      <p class="dim small" style="margin:0 0 10px">Starts the Nether over as brand new terrain and keeps everything else: the overworld,
+        the End, mods' own dimensions, and everyone's inventories and progress. Everything built or left <b>in</b> the Nether is
+        removed with it. The server has to be stopped first.</p>
+      <div class="row"><button id="nr-go" class="danger">Reset the Nether…</button></div>
+      <div class="msg" id="nr-msg" hidden></div>
     </section>
 
     <section class="card">
@@ -1793,6 +1803,15 @@ $('srv-restart').onclick = async e => {
   refresh();
 };
 $('srv-stop').onclick = async () => { await api('server/stop', {}); refresh(); };
+$('nr-go').onclick = async e => {
+  if (state.server.status !== 'stopped') { show($('nr-msg'), 'Stop the server first, then press this again.', 'bad'); return; }
+  if (!confirm('Reset the Nether?\n\nThe whole Nether becomes new, unexplored terrain. Gone with the old one:\n• everything built there, and chests and items left there\n• graves in the Nether, with what is in them\n• Nether portals on that side (the game makes new ones when someone walks through a portal)\n\nKept: the overworld, the End, other dimensions, and every player\'s inventory. Anyone who logged out in the Nether is moved to the world spawn.\n\nThe old Nether is not deleted: it is moved to "nether-before-reset" in the server folder.')) return;
+  e.target.disabled = true;
+  try { const r = await api('server/reset-nether', {}); show($('nr-msg'), r.note, 'good'); }
+  catch (err) { show($('nr-msg'), err.message, 'bad'); }
+  e.target.disabled = false;
+  refresh();
+};
 $('bk-open').innerHTML = folderIcon;
 $('bk-open').onclick = async () => { try { await api('server/open-backups', {}); } catch (e) { show($('bk-msg'), e.message, 'bad'); } };
 $('srv-open').onclick = async () => { try { await api('server/open', {}); } catch (err) { show($('srv-msg'), err.message, 'bad'); } };
