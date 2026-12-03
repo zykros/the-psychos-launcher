@@ -76,6 +76,10 @@ public class Shot implements ClientModInitializer {
             land(client, server);
             return;
         }
+        if ("beast".equals(System.getenv("SHOT"))) {
+            beasts(client, server);
+            return;
+        }
         if ("faction".equals(System.getenv("SHOT"))) {
             switch (inWorld) {
                 case 20 -> server.execute(() -> factions(server));
@@ -149,6 +153,136 @@ public class Shot implements ClientModInitializer {
             world.spawnEntity(d);
             row.add(d);
             x += 2.2 + rank.width * 1.6;
+        }
+    }
+
+    private zavi.psychonether.CalamityEntity calamity;
+    private final java.util.List<zavi.psychonether.HellfangEntity> wolves = new java.util.ArrayList<>();
+    private final java.util.List<zavi.psychonether.ReaverEntity> reavers = new java.util.ArrayList<>();
+
+    private void from(MinecraftServer server, double east, double up, double back, float yaw, float pitch) {
+        player(server).teleport(server.getOverworld(), floor.getX() + 0.5 + east, floor.getY() + 1 + up, floor.getZ() + 0.5 + back, yaw, pitch);
+    }
+
+    private void pose(MinecraftServer server, zavi.psychonether.CalamityEntity.Move move, double up) {
+        server.execute(() -> {
+            calamity.refreshPositionAndAngles(floor.getX() + 0.5, floor.getY() + 1 + up, floor.getZ() - 13.5, 0, 0);
+            calamity.show(move);
+        });
+    }
+
+    /** SHOT=beast: the Calamity Dragon in each of its poses, with an iron golem beside it for size; then Hellfangs and Sky Reavers. */
+    private void beasts(MinecraftClient client, MinecraftServer server) {
+        var M = zavi.psychonether.CalamityEntity.Move.class;
+        switch (inWorld) {
+            case 20 -> server.execute(() -> {
+                ServerPlayerEntity player = player(server);
+                ServerWorld world = server.getOverworld();
+                world.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
+                world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+                world.setWeather(100000, 0, false, false);
+                world.setTimeOfDay(6000);
+                player.changeGameMode(GameMode.CREATIVE);
+                floor = new BlockPos(player.getBlockX(), 120, player.getBlockZ());
+                for (int x = -45; x <= 45; x++) {
+                    for (int z = -45; z <= 45; z++) {
+                        world.setBlockState(floor.add(x, 0, z), ((x + z) & 1) == 0 ? Blocks.SMOOTH_STONE.getDefaultState() : Blocks.STONE.getDefaultState());
+                    }
+                }
+                calamity = PsychoNether.CALAMITY.create(world);
+                calamity.refreshPositionAndAngles(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() - 13.5, 0, 0);
+                calamity.setAiDisabled(true);
+                calamity.setPersistent();
+                calamity.show(zavi.psychonether.CalamityEntity.Move.GROUND);
+                world.spawnEntity(calamity);
+                var golem = EntityType.IRON_GOLEM.create(world);
+                golem.refreshPositionAndAngles(floor.getX() + 10.5, floor.getY() + 1, floor.getZ() - 6.5, 0, 0);
+                golem.setAiDisabled(true);
+                world.spawnEntity(golem);
+                var acts = zavi.psychonether.HellfangEntity.Act.values();
+                for (int i = 0; i < 5; i++) {
+                    var wolf = PsychoNether.HELLFANG.create(world);
+                    wolf.refreshPositionAndAngles(floor.getX() - 5.5 + i * 3, floor.getY() + 1, floor.getZ() + 30.5, i == 4 ? 90 : 0, 0);
+                    wolf.setAiDisabled(true);
+                    wolf.setPersistent();
+                    wolf.headYaw = wolf.bodyYaw = wolf.getYaw();
+                    wolf.begin(new zavi.psychonether.HellfangEntity.Act[]{acts[0], acts[1], acts[3], acts[5], acts[0]}[i]);
+                    world.spawnEntity(wolf);
+                    wolves.add(wolf);
+                }
+                var does = zavi.psychonether.ReaverEntity.Act.values();
+                for (int i = 0; i < 3; i++) {
+                    var reaver = PsychoNether.REAVER.create(world);
+                    reaver.refreshPositionAndAngles(floor.getX() - 7.5 + i * 8, floor.getY() + 4, floor.getZ() + 27.5, i == 2 ? 70 : 0, 0);
+                    reaver.setAiDisabled(true);
+                    reaver.setPersistent();
+                    reaver.headYaw = reaver.bodyYaw = reaver.getYaw();
+                    reaver.begin(does[i == 1 ? 1 : i == 2 ? 3 : 0]);
+                    world.spawnEntity(reaver);
+                    reavers.add(reaver);
+                }
+            });
+            case 40 -> server.execute(() -> from(server, 0, 3, 16, 180f, 0f));
+            case 130 -> picture(client, "calamity-ground");
+            case 132 -> server.execute(() -> from(server, 30, 4, -13, 90f, 0f));
+            case 190 -> picture(client, "calamity-ground-side");
+            case 192 -> pose(server, zavi.psychonether.CalamityEntity.Move.ROAR, 0);
+            case 240 -> picture(client, "calamity-roar-side");
+            case 242 -> server.execute(() -> from(server, 14, 3, 14, 150f, -5f));
+            case 290 -> picture(client, "calamity-roar");
+            case 292 -> pose(server, zavi.psychonether.CalamityEntity.Move.REST, 0);
+            case 340 -> picture(client, "calamity-rest");
+            case 342 -> pose(server, zavi.psychonether.CalamityEntity.Move.GALE, 0);
+            case 390 -> picture(client, "calamity-gale");
+            case 392 -> pose(server, zavi.psychonether.CalamityEntity.Move.TAIL, 0);
+            case 440 -> picture(client, "calamity-tail");
+            case 442 -> pose(server, zavi.psychonether.CalamityEntity.Move.CIRCLE, 9);
+            case 444 -> server.execute(() -> from(server, 16, 2, 18, 150f, -22f));
+            case 500 -> picture(client, "calamity-fly");
+            case 502 -> pose(server, zavi.psychonether.CalamityEntity.Move.BREATH, 9);
+            case 550 -> picture(client, "calamity-breath");
+            case 552 -> pose(server, zavi.psychonether.CalamityEntity.Move.CRASH, 9);
+            case 600 -> picture(client, "calamity-crash");
+            case 602 -> server.execute(() -> from(server, 30, 12, -13, 90f, 10f));
+            case 650 -> picture(client, "calamity-crash-side");
+            case 652 -> pose(server, zavi.psychonether.CalamityEntity.Move.CIRCLE, 9);
+            case 700 -> picture(client, "calamity-fly-side");
+            case 702 -> server.execute(() -> from(server, 0, 1, 39, 180f, 0f));
+            case 760 -> picture(client, "wolves-and-reavers");
+            case 762 -> server.execute(() -> from(server, 2, 0.5, 35, 180f, 2f));
+            case 820 -> picture(client, "wolves");
+            case 822 -> server.execute(() -> from(server, 0, 4, 37, 180f, -3f));
+            case 880 -> picture(client, "reavers");
+            case 882 -> server.execute(() -> from(server, 12, 5, 27.5, 90f, 5f));
+            case 940 -> picture(client, "reavers-side");
+            // And awake: set on a golem that cannot be hurt, to see its fire.
+            case 942 -> server.execute(() -> {
+                ServerWorld world = server.getOverworld();
+                var golem = EntityType.IRON_GOLEM.create(world);
+                golem.refreshPositionAndAngles(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 6.5, 0, 0);
+                golem.setAiDisabled(true);
+                golem.setInvulnerable(true);
+                world.spawnEntity(golem);
+                calamity.refreshPositionAndAngles(floor.getX() + 0.5, floor.getY() + 10, floor.getZ() - 13.5, 0, 0);
+                calamity.setAiDisabled(false);
+                calamity.hunt(golem);
+                calamity.begin(zavi.psychonether.CalamityEntity.Move.CIRCLE);
+                calamity.begin(zavi.psychonether.CalamityEntity.Move.BEAM);
+                from(server, 30, 5, -3, 90f, 0f);
+            });
+            case 980 -> picture(client, "fight-beam-gathering");
+            case 1012 -> picture(client, "fight-beam");
+            case 1030 -> picture(client, "fight-beam-2");
+            case 1050 -> server.execute(() -> calamity.begin(zavi.psychonether.CalamityEntity.Move.BREATH));
+            case 1100 -> picture(client, "fight-breath");
+            case 1160 -> server.execute(() -> calamity.begin(zavi.psychonether.CalamityEntity.Move.STARFALL));
+            case 1215 -> picture(client, "fight-starfall");
+            case 1275 -> server.execute(() -> calamity.begin(zavi.psychonether.CalamityEntity.Move.CRASH));
+            case 1305 -> picture(client, "fight-crash-mark");
+            case 1345 -> picture(client, "fight-crash-landed");
+            case 1400 -> picture(client, "fight-on-foot");
+            case 1420 -> client.scheduleStop();
+            default -> { }
         }
     }
 

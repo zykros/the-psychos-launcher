@@ -44,6 +44,10 @@
     {
       "id": "psycho_nether:abyss_dragon",
       "required": false
+    },
+    {
+      "id": "psycho_nether:calamity_dragon",
+      "required": false
     }
   ]
 }

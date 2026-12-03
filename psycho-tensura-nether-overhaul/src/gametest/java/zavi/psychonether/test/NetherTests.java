@@ -18,6 +18,8 @@ import net.minecraft.world.World;
 import zavi.psychonether.Bolts;
 import zavi.psychonether.DemonAltarBlock;
 import zavi.psychonether.DemonEntity;
+import zavi.psychonether.HellfangEntity;
+import zavi.psychonether.ReaverEntity;
 import zavi.psychonether.PsychoNether;
 import zavi.psychonether.Rank;
 import zavi.psychonether.Settings;
@@ -176,6 +178,75 @@ public class NetherTests implements FabricGameTest {
         ctx.complete();
     }
 
+    // The beasts: a Hellfang pounces, steps through shadow, calls lightning and howls its pack on; a Sky Reaver spits, swoops and screams. Neither harms a demon.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void theBeastsFight(TestContext ctx) {
+        var wolf = ctx.spawnMob(PsychoNether.HELLFANG, 2, 2, 2);
+        var packmate = ctx.spawnMob(PsychoNether.HELLFANG, 1, 2, 5);
+        var reaver = ctx.spawnMob(PsychoNether.REAVER, 2, 5, 5);
+        reaver.setAiDisabled(true);
+        DemonEntity demon = spawn(ctx, Rank.LESSER, 6, 3);
+        demon.setAiDisabled(true);
+        var golem = ctx.spawnMob(EntityType.IRON_GOLEM, 6, 2, 4);
+        golem.setAiDisabled(true);
+        named(() -> {
+            check(wolf.getMaxHealth() == 60f && reaver.getMaxHealth() == 120f && reaver.hasNoGravity(), "a Hellfang has 60 health, a Sky Reaver 120 and flies");
+            check(zavi.psychonether.Bolts.spared(wolf) && zavi.psychonether.Bolts.spared(reaver) && zavi.psychonether.Bolts.spared(demon), "no flame of ours touches a beast or a demon");
+            check(!wolf.canTarget(demon) && !reaver.canTarget(demon) && !wolf.canTarget(reaver), "the beasts do not hunt demons or each other");
+        });
+        wolf.setTarget(golem);
+        Object[] steps = {HellfangEntity.Act.CROUCH, HellfangEntity.Act.HORN, HellfangEntity.Act.STEP, HellfangEntity.Act.HOWL, ReaverEntity.Act.VOLLEY, ReaverEntity.Act.SWOOP, ReaverEntity.Act.SCREECH};
+        int[] at = {-1, 0};
+        float[] before = {0};
+        ctx.forEachRemainingTick(() -> named(() -> {
+            wolf.setTarget(golem);
+            reaver.hunt(golem);
+            golem.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(6.5, 2, 4.5)));
+            boolean idle = at[0] < 0 || (steps[at[0]] instanceof HellfangEntity.Act ? wolf.act() == HellfangEntity.Act.NONE : reaver.act() == ReaverEntity.Act.GLIDE);
+            if (at[0] >= 0 && !idle) {
+                at[1]++;
+                if (steps[at[0]] instanceof HellfangEntity.Act) {
+                    wolf.tickForTest();
+                } else {
+                    reaver.tickForTest();
+                }
+                return;
+            }
+            if (at[0] >= 0) {
+                Object done = steps[at[0]];
+                if (done == HellfangEntity.Act.HOWL) {
+                    check(packmate.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.STRENGTH) && packmate.getTarget() == golem, "a howl should set the pack on its prey, stronger");
+                } else if (done != HellfangEntity.Act.STEP) {
+                    check(golem.getHealth() < before[0], "a " + (done instanceof HellfangEntity.Act ? "Hellfang's " : "Sky Reaver's ") + done + " should have hurt its prey (" + golem.getHealth() + " of " + before[0] + ")");
+                } else {
+                    check(wolf.distanceTo(golem) < 5, "a shadow step should bring the Hellfang out beside its prey, not leave it " + wolf.distanceTo(golem) + " away");
+                }
+            }
+            if (++at[0] >= steps.length) {
+                check(demon.getHealth() >= demon.getMaxHealth(), "nothing a beast does should hurt a demon");
+                wolf.discard();
+                packmate.discard();
+                reaver.discard();
+                golem.discard();
+                demon.discard();
+                ctx.complete();
+                return;
+            }
+            golem.setHealth(golem.getMaxHealth());
+            before[0] = golem.getHealth();
+            at[1] = 0;
+            wolf.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(1.5, 2, 2.5)));
+            wolf.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+            reaver.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(1.5, 3, 5.5)));
+            reaver.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+            if (steps[at[0]] instanceof HellfangEntity.Act act) {
+                wolf.begin(act);
+            } else {
+                reaver.begin((ReaverEntity.Act) steps[at[0]]);
+            }
+        }));
+    }
+
     // The seven colours' own skills, each run from start to finish against a stand-in victim.
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 800)
     public void theColoursOwnSkillsHurt(TestContext ctx) {
@@ -317,6 +388,7 @@ public class NetherTests implements FabricGameTest {
                 check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/sfx/" + effect + ".ogg") != null && listed.contains("\"sfx." + effect + "\""), effect + " has no sound file");
             }
             check(voices == 71, "71 voice lines, not " + voices);
+            check(zavi.psychonether.Sounds.EFFECTS.size() == 28, "28 sounds of skills and beasts, not " + zavi.psychonether.Sounds.EFFECTS.size());
             for (var who : zavi.psychonether.Sounds.PEOPLE.entrySet()) {
                 for (String moment : who.getValue()) {
                     check(zavi.psychonether.Sounds.person(who.getKey(), moment) != null
@@ -580,7 +652,7 @@ public class NetherTests implements FabricGameTest {
                     && Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 0, true).isOf(PsychoNether.AURA_MOSS) && Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 0, false).isOf(PsychoNether.ABYSS_STONE) && !Worldgen.Cover.ground(Worldgen.AURA_HOLLOWS, 99, false).isOf(PsychoNether.DEMONITE_ORE)
                     && Worldgen.Cover.ground(Worldgen.ABYSSAL_WASTES, 50, true).isOf(PsychoNether.EMBER_STONE)
                     && Worldgen.Cover.ground(net.minecraft.world.biome.BiomeKeys.NETHER_WASTES, 0, true) == null, "each of our biomes has its own ground, and the game's own are left alone");
-            for (String building : new String[]{"demon_tower", "abyssal_sanctum", "infernal_capital", "dragon_roost", "waystation"}) {
+            for (String building : new String[]{"demon_tower", "abyssal_sanctum", "infernal_capital", "dragon_roost", "waystation", "calamity_lair"}) {
                 check(structures.get(PsychoNether.id(building)) != null, building + " should be in the game");
             }
             ServerWorld nether = server.getWorld(World.NETHER);

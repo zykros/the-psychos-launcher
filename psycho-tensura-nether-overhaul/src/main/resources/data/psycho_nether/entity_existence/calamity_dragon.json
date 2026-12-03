@@ -1,0 +1,17 @@
+{
+  "type": "psycho_nether:calamity_dragon",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:demon_lord_haki",
+    "tensura:thought_acceleration",
+    "tensura:gravity_flight",
+    "tensura:ultraspeed_regeneration",
+    "tensura:flame_attack_nullification"
+  ],
+  "max_aura": 2400000,
+  "max_magicule": 9600000,
+  "min_aura": 2400000,
+  "min_magicule": 9600000,
+  "spiritualHealth": 12000
+}

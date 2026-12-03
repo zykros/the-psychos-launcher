@@ -55,6 +55,56 @@ The strongest thing in the Nether, stronger than its lord: 1,000 health and 3,00
 
 ![the Abyss Dragon over its roost](release/dragon-preview.png)
 
+## The beasts (1.15.0)
+
+Three new creatures, each made after a picture the owner sent. ![the Calamity Dragon standing, roaring, flying and breathing; Hellfangs; Sky Reavers](release/beasts.png)
+
+### The Calamity Dragon
+
+A black dragon the size of a house, veined with blue light, with a white mane and pale blue wings. It sleeps in its **lair**: a wide bowl of black rock under a dome of open air, burning blue in places, ringed by eight claws of obsidian, with three treasure chests. Lairs are the rarest thing in the mod (about one every 1,100 blocks; `/locate structure psycho_nether:calamity_lair`).
+
+It is the strongest thing in the mod by a long way:
+
+| | Health | Damage |
+| --- | --- | --- |
+| The End's dragon | 200 | 10 |
+| Abyss Dragon | 1,000 | 24 |
+| **Calamity Dragon** | 1,024, and every blow against it counts for half (a quarter beside Tensura): about 2,000 to 4,000 | 40, and more for its big attacks |
+
+No single blow, however strong, takes more than 6% of its health, so nothing kills it in one hit. Like the demons it also grows with the Tensura power of whoever fights it, cannot be poisoned, withered, slowed or weakened, and mends when left alone.
+
+It fights on the ground and in the air by turns, and each attack shows itself before it lands:
+
+- **Roar**: when it wakes, and again at two thirds and one third of its health. Everyone near is slowed and weakened for five seconds and those close are thrown back. After each it comes on harder; in the last third it is faster and hits a quarter harder.
+- **Bite**: a lunge at whatever is in front of its jaws.
+- **Tail sweep**: a blue ring on the ground shows its reach, then the tail goes all the way round. Jump and it passes under you.
+- **Wing gale**: it beats its wings and drives everyone in front of it back, then breathes after them.
+- **Blue flame**: a stream of blue fire, from the air or the ground. Where it lands the ground burns blue for a few seconds (light and heat only: no blocks are set alight).
+- **Crash**: a wide blue circle appears on the ground, and nearly two seconds later the dragon drops onto it. It lands there and fights on foot.
+- **Starfall**: blue fire falls like stars; each marks where it will land a second and a half before.
+- **Beam** (once it is below two thirds health): a thin line shows where it is aiming while it gathers, the line holds still for half a second, then the beam fires and swings slowly after you. It cannot turn as fast as you can run.
+
+It turns slowly on the ground, so it can be got behind (where the tail is). It passes through rock as it flies, because the Nether is too cramped for something this size to fly otherwise, and it breaks no blocks. It drops Primordial Sigils, Nether Stars, netherite, demonite, Demon Cores, diamond blocks and horns.
+
+### The Hellfang
+
+A great horned wolf, slate blue with a white mane and bound forelegs, that hunts in packs of two to four all over the Nether. 60 health; its bite slows you.
+
+- **Pounce**: it drops onto its forelegs for a moment, then leaps. Being hit knocks you back and slows you badly.
+- **Shadow step**: it sinks into smoke and comes out behind you.
+- **Thunder horn**: its horn crackles, a ring marks where you were standing, and lightning falls there. Keep moving.
+- **Howl**: every Hellfang near is faster and stronger for ten seconds and goes for the same prey.
+
+### The Sky Reaver
+
+A winged beast as big as a Wither, with a shark's jaws and white burning eyes, gliding through the Nether's open caverns. They are common: more so than ghasts. 120 health.
+
+- **Volley**: three bolts of blue flame, one after another.
+- **Swoop**: it draws back with a scream, then goes straight through where you stood, rolling over as it does.
+- **Screech**: a ring of force round it that hurts, slows and throws back whoever is close.
+
+None of the three harms a demon, and the demons do not harm them.
+
 ## The demons
 
 From weakest to strongest (left to right in the picture). The lesser ranks are masked jesters; the great demons look human.
@@ -108,6 +158,8 @@ The lord of the Nether has none of these seven: it keeps its own eight.
 Every Primordial and the lord stop holding back at two thirds and at one third of their health: they cannot be hurt for two seconds and throw everyone back.
 
 ## Voices and sounds (1.1.0)
+
+**Since 1.15.0 the voices are acted, not read.** Every line (the demons', the Abyss Dragon's, the citizens' and the guards') was recorded again at the voice's most expressive setting, with stronger directions: the cold ones are now icy and contemptuous rather than flat, the commanders shout, the tricksters laugh. Only the calm voice that announces the demonite achievements was left as it was, since it is meant to be even. The three beasts have ten sounds of their own (roars, howls, the beam, wings, calls).
 
 The demons speak, in Japanese. Each has a line when it first sees a player, and calls out the name of a skill as it uses it: Black Flame, Black Lightning, Shadow Motion, Abyss Cannon, Hellflare. The lord also speaks when it stops holding back and when it falls. There are 64 lines in 19 voices (the dragon has two, the capital's people five). The great demons always speak, and what they said is shown above the hotbar with its meaning; the lesser ones speak only now and then. Subtitles (in the game's accessibility settings) show every line in English. The skills have their own sounds too (8 of them). Voices are on the game's **Voice/Speech** volume slider.
 

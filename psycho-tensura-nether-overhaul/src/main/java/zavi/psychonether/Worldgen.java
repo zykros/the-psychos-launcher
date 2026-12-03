@@ -54,7 +54,7 @@ public final class Worldgen {
     public static final RegistryKey<Biome> FALLEN_BONEYARD = RegistryKey.of(RegistryKeys.BIOME, PsychoNether.id("fallen_boneyard"));
 
     public static StructureType<Coded> STRUCTURE;
-    public static StructurePieceType TOWER, SANCTUM, CAPITAL, ROOST, WAYSTATION, CASTLE;
+    public static StructurePieceType TOWER, SANCTUM, CAPITAL, ROOST, WAYSTATION, CASTLE, LAIR;
 
     private Worldgen() {}
 
@@ -67,6 +67,7 @@ public final class Worldgen {
         SANCTUM = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("sanctum"), (StructurePieceType.Simple) Sanctum::new);
         CAPITAL = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("capital"), (StructurePieceType.Simple) Capital::new);
         ROOST = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("roost"), (StructurePieceType.Simple) Roost::new);
+        LAIR = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("lair"), (StructurePieceType.Simple) Lair::new);
         WAYSTATION = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("waystation"), (StructurePieceType.Simple) Waystation::new);
         CASTLE = Registry.register(Registries.STRUCTURE_PIECE, PsychoNether.id("castle"), (StructurePieceType.Simple) Castle::new);
         Registry.register(Registries.FEATURE, PsychoNether.id("floating_island"), new Island());
@@ -84,6 +85,9 @@ public final class Worldgen {
         BiomeModifications.addSpawn(elsewhere, SpawnGroup.MONSTER, PsychoNether.type(Rank.LESSER), 6, 1, 2);
         BiomeModifications.addSpawn(elsewhere, SpawnGroup.MONSTER, PsychoNether.type(Rank.SHADE), 3, 1, 1);
         BiomeModifications.addSpawn(elsewhere, SpawnGroup.MONSTER, PsychoNether.type(Rank.GREATER), 1, 1, 1);
+        // The beasts are everywhere in the Nether, our own three biomes included: packs of Hellfangs on the ground, Sky Reavers in the air.
+        BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.HELLFANG, 9, 2, 4);
+        BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.REAVER, 14, 1, 1);
         BiomeModifications.addFeature(elsewhere, GenerationStep.Feature.UNDERGROUND_DECORATION,
                 RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("aura_crystals_rare")));
         // Floating islands hang in the open caverns of every Nether biome.
@@ -339,6 +343,7 @@ public final class Worldgen {
                 case "sanctum" -> new Sanctum(x, floor, z);
                 case "capital" -> new Capital(x, floor, z);
                 case "roost" -> new Roost(x, floor, z, Roost.tallFor(room));
+                case "lair" -> new Lair(x, floor, z);
                 case "waystation" -> new Waystation(x, floor, z);
                 default -> new Tower(x, floor, z, Tower.floorsFor(room));
             })));
@@ -1072,6 +1077,87 @@ public final class Worldgen {
                 if (dragon != null) {
                     dragon.refreshPositionAndAngles(cx + 0.5, cy + tall + 8, cz + 0.5, 0, 0);
                     dragon.initialize(world, world.getLocalDifficulty(above), SpawnReason.STRUCTURE, null);
+                    world.spawnEntityAndPassengers(dragon);
+                }
+            }
+        }
+    }
+
+    /**
+     * The Calamity Dragon's lair: a wide bowl of black rock under a dome of
+     * open air it hollows out for itself, burning blue in places, ringed by
+     * eight great claws of obsidian that lean in over it, with the dragon
+     * asleep in the middle on its hoard.
+     */
+    public static class Lair extends Built {
+        public static final int WIDE = 19, TALL = 25;
+
+        Lair(int cx, int cy, int cz) {
+            super(LAIR, cx, cy, cz, new BlockBox(cx - WIDE, cy - 7, cz - WIDE, cx + WIDE, cy + TALL, cz + WIDE));
+        }
+
+        public Lair(NbtCompound nbt) {
+            super(LAIR, nbt);
+        }
+
+        /** How high the bowl's floor is, so far from the middle: sunk three in the middle, with a raised lip round it. */
+        static int floorAt(double d) {
+            return d < 14 ? (int) Math.round(-3 + 3 * (d / 14) * (d / 14)) : (int) Math.round(2 - Math.abs(d - 15.5) * 1.3);
+        }
+
+        @Override
+        public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator, Random random, BlockBox box, ChunkPos chunkPos, BlockPos pivot) {
+            for (int dx = -WIDE; dx <= WIDE; dx++) {
+                for (int dz = -WIDE; dz <= WIDE; dz++) {
+                    double d = Math.sqrt(dx * dx + dz * dz);
+                    if (d > 18) {
+                        continue;
+                    }
+                    int x = cx + dx, z = cz + dz, floor = floorAt(d);
+                    for (int y = -7; y <= TALL; y++) {
+                        if (y <= floor) {
+                            int h = hash(x, y, z) % 20;
+                            boolean top = y == floor && d < 13;
+                            net.minecraft.block.Block block = h < 8 ? Blocks.BLACKSTONE : h < 12 ? Blocks.BASALT : h < 16 ? PsychoNether.ABYSS_STONE : h < 18 ? Blocks.CRYING_OBSIDIAN : top ? Blocks.SOUL_SOIL : Blocks.OBSIDIAN;
+                            set(world, box, x, cy + y, z, block.getDefaultState());
+                        } else if (y == floor + 1 && d < 13 && d > 5 && hash(x, floor, z) % 20 >= 18) {
+                            set(world, box, x, cy + y, z, Blocks.SOUL_FIRE.getDefaultState());   // blue fire, here and there, on the soul soil
+                        } else if (d * d + y * y * 0.5 < 17.5 * 17.5) {
+                            set(world, box, x, cy + y, z, Blocks.AIR.getDefaultState());   // the dome of air over it
+                        }
+                    }
+                }
+            }
+            // Eight claws of obsidian round the lip, leaning in.
+            for (int i = 0; i < 8; i++) {
+                double a = i * Math.PI / 4 + Math.PI / 8;
+                int tall = 9 + hash(cx + i, cy, cz) % 6;
+                for (int h = 0; h <= tall; h++) {
+                    double lean = (double) h / tall, r = 15.5 - lean * lean * 5;
+                    int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r), y = cy + 2 + h;
+                    BlockState stone = (h == tall ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).getDefaultState();
+                    set(world, box, x, y, z, stone);
+                    if (lean < 0.6) {
+                        set(world, box, x + 1, y, z, stone);
+                        set(world, box, x, y, z + 1, stone);
+                        set(world, box, x + 1, y, z + 1, stone);
+                    }
+                }
+            }
+            // Its hoard, and the bones of what came before.
+            for (int i = 0; i < 3; i++) {
+                double a = i * Math.PI * 2 / 3 + 0.5;
+                int x = cx + (int) Math.round(Math.cos(a) * 9), z = cz + (int) Math.round(Math.sin(a) * 9);
+                chest(world, box, random, x, cy + floorAt(9) + 1, z, "chests/sanctum_treasure");
+                set(world, box, x + 1, cy + floorAt(9) + 1, z, Blocks.GOLD_BLOCK.getDefaultState());
+                set(world, box, x, cy + floorAt(9) + 1, z + 1, Blocks.BONE_BLOCK.getDefaultState());
+            }
+            BlockPos middle = new BlockPos(cx, cy - 2, cz);
+            if (box.contains(middle)) {
+                CalamityEntity dragon = PsychoNether.CALAMITY.create(world.toServerWorld());
+                if (dragon != null) {
+                    dragon.refreshPositionAndAngles(cx + 0.5, cy - 2, cz + 0.5, 0, 0);
+                    dragon.initialize(world, world.getLocalDifficulty(middle), SpawnReason.STRUCTURE, null);
                     world.spawnEntityAndPassengers(dragon);
                 }
             }

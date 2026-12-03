@@ -177,6 +177,96 @@ final class NetherPlacing {
             return "a roost should have one dragon over it, not " + dragons.size();
         }
         dragons.get(0).discard();
+        // The Calamity Dragon's lair, with the dragon asleep in it; then every one of its moves, on a stand-in, beside a demon it must not touch.
+        BlockPos lair = null;
+        for (int n = 0; n < 12 && lair == null; n++) {
+            int x = 1000 + n * 200, z = 5600;
+            if (run(server, source, "place structure psycho_nether:calamity_lair " + x + " 64 " + z, why) == 1) {
+                lair = new BlockPos((x >> 4 << 4) + 8, 0, (z >> 4 << 4) + 8);
+            }
+        }
+        if (lair == null) {
+            return "could not raise the Calamity Dragon's lair (" + why[0] + ")";
+        }
+        Box den = new Box(lair.getX() - 20, 0, lair.getZ() - 20, lair.getX() + 20, 256, lair.getZ() + 20);
+        var calamities = nether.getEntitiesByClass(zavi.psychonether.CalamityEntity.class, den, d -> true);
+        if (calamities.size() != 1) {
+            return "the lair should hold one Calamity Dragon, not " + calamities.size();
+        }
+        var calamity = calamities.get(0);
+        if (calamity.move() != zavi.psychonether.CalamityEntity.Move.REST || !calamity.landed()) {
+            return "the Calamity Dragon should be asleep in its lair until somebody comes";
+        }
+        int bed = calamity.getBlockY(), hoard = 0;
+        for (BlockPos p : BlockPos.iterate(lair.getX() - 12, bed - 2, lair.getZ() - 12, lair.getX() + 12, bed + 6, lair.getZ() + 12)) {
+            hoard += nether.getBlockEntity(p) instanceof ChestBlockEntity ? 1 : 0;
+        }
+        if (hoard != 3 || !nether.getBlockState(calamity.getBlockPos().up(8)).isAir() || !nether.getBlockState(calamity.getBlockPos().add(10, 6, 0)).isAir()) {
+            return "the lair should have three chests (" + hoard + ") and a dome of open air over the dragon";
+        }
+        var ender = net.minecraft.entity.boss.dragon.EnderDragonEntity.createEnderDragonAttributes().build();
+        if (calamity.getMaxHealth() * zavi.psychonether.CalamityEntity.tough() < 8 * ender.getValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH)
+                || zavi.psychonether.CalamityEntity.DAMAGE < 3 * 10) {
+            return "the Calamity Dragon should be many times the End's dragon";
+        }
+        float whole = calamity.getHealth();
+        calamity.damage(nether.getDamageSources().magic(), 100000f);
+        if (Math.abs(whole - calamity.getHealth() - calamity.getMaxHealth() * zavi.psychonether.CalamityEntity.HIT_CAP) > 0.01) {
+            return "no one blow should take more than a set share of the Calamity Dragon's health, but a huge one took " + (whole - calamity.getHealth());
+        }
+        calamity.setHealth(calamity.getMaxHealth());
+        DemonEntity bystander = PsychoNether.type(Rank.LESSER).create(nether);
+        bystander.refreshPositionAndAngles(lair.getX() + 7.5, bed, lair.getZ() + 1.5, 0, 0);
+        bystander.setAiDisabled(true);
+        nether.spawnEntity(bystander);
+        for (var move : new zavi.psychonether.CalamityEntity.Move[]{zavi.psychonether.CalamityEntity.Move.BITE, zavi.psychonether.CalamityEntity.Move.TAIL, zavi.psychonether.CalamityEntity.Move.GALE,
+                zavi.psychonether.CalamityEntity.Move.BREATH, zavi.psychonether.CalamityEntity.Move.CRASH, zavi.psychonether.CalamityEntity.Move.STARFALL, zavi.psychonether.CalamityEntity.Move.BEAM}) {
+            var victim = net.minecraft.entity.EntityType.IRON_GOLEM.create(nether);
+            victim.refreshPositionAndAngles(lair.getX() + 7.5, bed, lair.getZ() + 0.5, 0, 0);
+            victim.setAiDisabled(true);
+            nether.spawnEntity(victim);
+            boolean air = move == zavi.psychonether.CalamityEntity.Move.CRASH || move == zavi.psychonether.CalamityEntity.Move.STARFALL || move == zavi.psychonether.CalamityEntity.Move.BEAM;
+            calamity.refreshPositionAndAngles(lair.getX() + 0.5 - (air ? 6 : 0), bed + (air ? 9 : 0), lair.getZ() + 0.5, -90f, 0f);
+            calamity.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+            calamity.hunt(victim);
+            calamity.begin(air ? zavi.psychonether.CalamityEntity.Move.CIRCLE : zavi.psychonether.CalamityEntity.Move.GROUND);
+            calamity.begin(move);
+            float before = victim.getHealth();
+            for (int t = 0; t < 220 && victim.getHealth() >= before; t++) {
+                calamity.tickForTest();
+                if (move == zavi.psychonether.CalamityEntity.Move.BREATH) {
+                    zavi.psychonether.Bolts.tick(server);
+                }
+            }
+            boolean hurt = victim.getHealth() < before;
+            victim.discard();
+            if (!hurt) {
+                calamity.discard();
+                bystander.discard();
+                return "the Calamity Dragon's " + move + " should have hurt what it was set on";
+            }
+            if (calamity.getHealth() < calamity.getMaxHealth() * 0.99f) {
+                return "the Calamity Dragon should not be hurt by its own " + move;
+            }
+        }
+        boolean spared = bystander.getHealth() >= bystander.getMaxHealth();
+        // Hurt past a third of its health it roars and comes on harder; past two thirds, harder still.
+        calamity.hunt(bystander);   // (something for it to be awake for; a demon is never its prey, so it must fall asleep again)
+        calamity.setHealth(calamity.getMaxHealth() * 0.6f);
+        calamity.tickForTest();
+        boolean second = calamity.phase() == 2 && calamity.move() == zavi.psychonether.CalamityEntity.Move.ROAR;
+        calamity.setHealth(calamity.getMaxHealth() * 0.2f);
+        calamity.tickForTest();
+        boolean third = calamity.phase() == 3;
+        calamity.discard();
+        bystander.discard();
+        zavi.psychonether.Bolts.clear(server);
+        if (!spared) {
+            return "nothing the Calamity Dragon does should hurt a demon";
+        }
+        if (!second || !third) {
+            return "the Calamity Dragon should roar into a second phase and a third as it is hurt (" + second + ", " + third + ")";
+        }
         // A waystation: its two guards, its two shopkeepers and its quest board.
         BlockPos station = null;
         for (int n = 0; n < 12 && station == null; n++) {

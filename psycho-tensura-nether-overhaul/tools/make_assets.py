@@ -261,6 +261,189 @@ def dragon_hide():
 
 dragon_hide()
 
+# ---- the beasts (1.15.0): the Calamity Dragon, the Hellfang and the Sky Reaver. None is a person's shape, so all three are painted here. ----
+def faces(u, v, w, h, d):
+    """Where each side of a model's box lies on its picture (in the model's own units)."""
+    return {'top': (u + d, v, w, d), 'bottom': (u + d + w, v, w, d), 'right': (u, v + d, d, h), 'front': (u + d, v + d, w, h),
+            'left': (u + d + w, v + d, d, h), 'back': (u + d + w + d, v + d, w, h)}
+
+class Hide:
+    """A beast's picture and the picture of what glows on it, painted side by side."""
+    def __init__(self, w, h, k, seed):
+        self.k, self.rnd = k, random.Random(seed)
+        self.img = Image.new('RGBA', (w * k, h * k), (0, 0, 0, 0)); self.lit = Image.new('RGBA', (w * k, h * k), (0, 0, 0, 255))
+    def fur(self, box, colour, spread=0.14, streak=0.0, glow=0.0):
+        x0, y0, w, h = box; k = self.k
+        for x in range(int(x0 * k), int((x0 + w) * k)):
+            run = 1.0 + (self.rnd.random() - 0.5) * streak
+            for y in range(int(y0 * k), int((y0 + h) * k)):
+                c = shade(colour, run * (1 - spread / 2 + self.rnd.random() * spread))[:3]
+                self.img.putpixel((x, y), c + (255,))
+                if glow:
+                    self.lit.putpixel((x, y), shade(c, glow)[:3] + (255,))
+    def cells(self, box, dark, line, size=9, glow=0.0, thin=1.3):
+        """Scales like cracked stone: dark plates with a net of light between them."""
+        x0, y0, w, h = box; k = self.k
+        X0, Y0, X1, Y1 = int(x0 * k), int(y0 * k), int((x0 + w) * k), int((y0 + h) * k)
+        pts = {}
+        def pt(gx, gy):
+            if (gx, gy) not in pts:
+                r = random.Random(hash((gx, gy, 77)))
+                pts[(gx, gy)] = ((gx + 0.15 + r.random() * 0.7) * size, (gy + 0.15 + r.random() * 0.7) * size, 0.75 + r.random() * 0.5)
+            return pts[(gx, gy)]
+        for y in range(Y0, Y1):
+            for x in range(X0, X1):
+                gx, gy = x // size, y // size
+                best = second = 1e9; tone = 1.0
+                for ax in (gx - 1, gx, gx + 1):
+                    for ay in (gy - 1, gy, gy + 1):
+                        px, py, t = pt(ax, ay)
+                        dd = ((px - x) ** 2 + (py - y) ** 2) ** 0.5
+                        if dd < best:
+                            second, best, tone = best, dd, t
+                        elif dd < second:
+                            second = dd
+                edge = second - best
+                if edge < thin:
+                    c = line
+                    if glow:
+                        self.lit.putpixel((x, y), shade(line, glow)[:3] + (255,))
+                else:
+                    c = shade(dark, tone * (0.8 if edge < thin * 2 else 1.0) * (0.92 + self.rnd.random() * 0.16))
+                self.img.putpixel((x, y), tuple(c[:3]) + (255,))
+    def px(self, box, colour, glow=0.0):
+        x0, y0, w, h = box; k = self.k
+        ImageDraw.Draw(self.img).rectangle([int(x0 * k), int(y0 * k), int((x0 + w) * k) - 1, int((y0 + h) * k) - 1], fill=tuple(colour) + (255,))
+        if glow:
+            ImageDraw.Draw(self.lit).rectangle([int(x0 * k), int(y0 * k), int((x0 + w) * k) - 1, int((y0 + h) * k) - 1], fill=shade(colour, glow)[:3] + (255,))
+    def teeth(self, box, down=True):
+        """A row of fangs along the top or the bottom edge of a side."""
+        x0, y0, w, h = box; k = self.k; d = ImageDraw.Draw(self.img)
+        n = max(2, int(w * k // 6))
+        for i in range(n):
+            xa = x0 * k + i * (w * k) / n; xb = xa + (w * k) / n; mid = (xa + xb) / 2; tall = min(h * k * 0.6, 7)
+            if down:
+                d.polygon([(xa + 1, y0 * k), (xb - 1, y0 * k), (mid, y0 * k + tall)], fill=(240, 244, 250, 255))
+            else:
+                d.polygon([(xa + 1, (y0 + h) * k - 1), (xb - 1, (y0 + h) * k - 1), (mid, (y0 + h) * k - 1 - tall)], fill=(240, 244, 250, 255))
+    def membrane(self, top, bottom, colour, bone, fingers):
+        """A wing's skin, seen from above and from below: finger bones fanning across it and a ragged trailing edge."""
+        k = self.k
+        for (x0, y0, w, h) in (top, bottom):
+            self.fur((x0, y0, w, h), colour, 0.12, 0.25)
+            d = ImageDraw.Draw(self.img)
+            for f in fingers:
+                d.line([(x0 * k, y0 * k + 2), ((x0 + w * f[0]) * k, (y0 + h * f[1]) * k)], fill=tuple(bone) + (255,), width=max(2, k))
+            n = max(3, int(w // 5))
+            for i in range(n):   # bites out of the trailing edge
+                cx = (x0 + (i + 0.5) * w / n) * k; r = w * k / n * 0.46
+                d.ellipse([cx - r, (y0 + h) * k - r * 0.9, cx + r, (y0 + h) * k + r * 0.9], fill=(0, 0, 0, 0))
+    def save(self, name):
+        save(self.img, A + 'textures/entity/%s.png' % name); save(self.lit, A + 'textures/entity/%s_glow.png' % name)
+
+def calamity_hide():
+    """Black plates netted with blue light, a paler belly, white mane, pale blue wings: after the picture the owner sent."""
+    H = Hide(256, 256, 2, 'calamity')
+    dark, line, belly, belly_line = (14, 17, 40), (58, 92, 186), (58, 84, 160), (120, 160, 235)
+    H.cells((0, 0, 256, 150), dark, line, 13, 0.55, 0.8)
+    H.cells(faces(0, 0, 14, 12, 28)['bottom'], belly, belly_line, 9, 0.3)
+    H.cells(faces(0, 40, 16, 14, 12)['bottom'], belly, belly_line, 9, 0.3)
+    for n, (u, v, w) in enumerate(((0, 106, 8), (48, 106, 6), (92, 106, 4), (132, 106, 3))):
+        H.cells(faces(u, v, w, w, 14)['bottom'], belly, belly_line, 9, 0.3)
+    H.cells(faces(0, 66, 8, 8, 10)['bottom'], belly, belly_line, 9, 0.3)
+    H.cells(faces(40, 66, 7, 7, 10)['bottom'], belly, belly_line, 9, 0.3)
+    H.fur((50, 86, 14, 15), (236, 240, 250), 0.1, 0.35)          # the mane
+    H.fur((66, 86, 12, 10), (10, 13, 32), 0.2)                   # spines
+    for i in range(22):                                          # horns: dark at the root, pale at the tip
+        t = i / 21.0
+        H.px((148 + i, 66, 1, 11), tuple(int(a + (b - a) * t) for a, b in zip((24, 28, 56), (205, 220, 248))))
+    head, snout, jaw = faces(80, 66, 9, 7, 8), faces(116, 66, 6, 4, 8), faces(0, 86, 6, 2, 15)
+    for side, x in ((head['right'], head['right'][0] + 5), (head['left'], head['left'][0] + 1)):
+        H.px((x - 0.5, side[1] + 1.5, 3, 2), (10, 12, 28))
+        H.px((x, side[1] + 2, 2, 1), (215, 245, 255), 1.0)        # eyes
+    H.px(jaw['top'], (40, 120, 255), 0.9)                        # the fire in its throat
+    H.px(snout['bottom'], (40, 120, 255), 0.9)
+    for side in (snout['right'], snout['left']):
+        H.teeth((side[0], side[1] + side[3] - 1.5, side[2], 1.5), down=False)
+    for side in (jaw['right'], jaw['left']):
+        H.teeth((side[0], side[1], side[2], 2), down=True)
+    wing, bone = (118, 150, 222), (16, 20, 48)
+    H.fur((0, 150, 256, 106), bone, 0.2)                         # arms of the wings, and the edges of their skin
+    inner, outer = faces(0, 160, 22, 1, 24), faces(0, 190, 30, 1, 26)
+    H.membrane(inner['top'], inner['bottom'], wing, bone, ((0.5, 1.0), (1.0, 0.75)))
+    H.membrane(outer['top'], outer['bottom'], wing, bone, ((0.35, 1.0), (0.75, 1.0), (1.0, 0.6)))
+    H.save('calamity_dragon')
+
+def hellfang_hide():
+    """Slate-blue fur, a white mane and muzzle, yellow eyes, one golden horn, green bindings on its legs."""
+    H = Hide(128, 64, 4, 'hellfang')
+    slate, white, navy = (64, 68, 110), (238, 240, 248), (40, 44, 86)
+    H.fur((0, 0, 128, 64), slate, 0.16, 0.12)
+    H.fur(faces(0, 0, 8, 8, 16)['bottom'], (150, 154, 185), 0.12, 0.3)
+    H.fur((48, 0, 42, 21), white, 0.08, 0.1)                      # the mane
+    head = faces(0, 24, 7, 7, 6)
+    H.fur(head['top'], navy, 0.14, 0.2)
+    for name in ('right', 'left', 'front'):
+        x0, y0, w, h = head[name]
+        H.fur((x0, y0, w, 3), navy, 0.14, 0.2); H.fur((x0, y0 + 3, w, h - 3), white, 0.08, 0.2)
+    fx, fy = head['front'][0], head['front'][1]
+    for ex in (fx + 1, fx + 5):
+        H.px((ex, fy + 2, 1, 1), (255, 214, 40), 1.0); H.px((ex + 0.35, fy + 2.2, 0.3, 0.7), (10, 10, 10))
+    H.fur((26, 24, 16, 7), (226, 229, 240), 0.08)                 # muzzle
+    nose = faces(26, 24, 4, 3, 4)['front']
+    H.px((nose[0] + 1, nose[1], 2, 1), (20, 20, 30))
+    for side in (faces(26, 24, 4, 3, 4)['right'], faces(26, 24, 4, 3, 4)['left']):
+        H.teeth((side[0], side[1] + 2, side[2], 1), down=False)
+    H.fur((44, 24, 6, 4), navy, 0.14)                             # ears
+    for i in range(6):                                            # horn: banded gold
+        H.px((52, 24 + i, 4, 1), (222, 180, 78) if i % 2 == 0 else (176, 132, 50), 0.35)
+    wrap = faces(72, 24, 3, 4, 3)
+    H.fur((72, 24, 12, 7), (122, 160, 98), 0.1)                   # the bindings
+    for name in ('right', 'left', 'front', 'back'):
+        x0, y0, w, h = wrap[name]
+        for band in (1, 2):
+            H.px((x0, y0 + band - 0.1, w, 0.2), (84, 116, 66))
+        H.fur((x0, y0 + 3, w, 1), (232, 234, 242), 0.08)          # paws
+    H.fur(wrap['bottom'], (232, 234, 242), 0.08)
+    H.fur((30, 40, 16, 8), white, 0.08, 0.3)                      # the tip of the tail
+    H.fur((50, 40, 16, 5), (226, 229, 240), 0.08)                 # jaw
+    H.px(faces(50, 40, 4, 1, 4)['top'], (150, 40, 50))
+    H.save('hellfang')
+
+def reaver_hide():
+    """Deep navy above and pale below, like a shark; white burning eyes with a trail behind them; teal wings."""
+    H = Hide(128, 128, 4, 'reaver')
+    navy, pale, line = (26, 36, 92), (150, 176, 218), (44, 62, 132)
+    H.cells((0, 0, 128, 80), navy, line, 14)
+    body = faces(0, 0, 10, 8, 22)
+    H.fur(body['bottom'], pale, 0.1, 0.2)
+    for name in ('right', 'left'):
+        x0, y0, w, h = body[name]
+        H.fur((x0, y0 + h - 2.5, w, 2.5), pale, 0.1, 0.2)
+    head, jaw = faces(0, 30, 11, 7, 9), faces(40, 30, 10, 2, 8)
+    for name, front in (('right', True), ('left', False)):
+        x0, y0, w, h = head[name]
+        ex = x0 + w - 4 if front else x0 + 1
+        H.px((x0, y0 + 2.2, w, 0.6), (120, 200, 255), 0.6)        # the trail its eye leaves
+        H.px((ex, y0 + 1.5, 3, 2), (240, 250, 255), 1.0)          # the eye
+        H.teeth((x0, y0 + h - 1.5, w, 1.5), down=False)
+    H.teeth((head['front'][0], head['front'][1] + 5.5, 11, 1.5), down=False)
+    H.fur((40, 30, 36, 10), pale, 0.1)
+    H.px(jaw['top'], (120, 24, 40))
+    for name in ('right', 'left', 'front'):
+        x0, y0, w, h = jaw[name]
+        H.teeth((x0, y0, w, 2), down=True)
+    H.fur((60, 48, 36, 7), (36, 96, 140), 0.12)                   # the fluke
+    H.fur((0, 64, 18, 13), (16, 22, 60), 0.15)                    # the back fin
+    teal, bone = (44, 112, 156), (14, 20, 54)
+    H.fur((0, 80, 128, 48), bone, 0.2)
+    inner, outer = faces(0, 80, 20, 1, 14), faces(0, 96, 16, 1, 12)
+    H.membrane(inner['top'], inner['bottom'], teal, bone, ((0.5, 1.0), (1.0, 0.8)))
+    H.membrane(outer['top'], outer['bottom'], teal, bone, ((0.4, 1.0), (0.85, 1.0)))
+    H.save('sky_reaver')
+
+calamity_hide(); hellfang_hide(); reaver_hide()
+
 # ---- items: each a drawing on a flat background, cut out and brought down to 64 pixels ----
 def cut_out(name, size=64):
     im = Image.open(ART + name + '.png').convert('RGB')
@@ -437,7 +620,7 @@ for name, icon, frame, title, text, after in ACHIEVE:
 for tag, kind in (('swords', 'sword'), ('pickaxes', 'pickaxe'), ('axes', 'axe'), ('shovels', 'shovel'), ('hoes', 'hoe'),
                   ('head_armor', 'helmet'), ('chest_armor', 'chestplate'), ('leg_armor', 'leggings'), ('foot_armor', 'boots')):
     put(R + 'data/minecraft/tags/item/%s.json' % tag, {'replace': False, 'values': [NS + ':demonite_' + kind]})
-for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon']:
+for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon', 'calamity_dragon', 'hellfang', 'sky_reaver']:
     put(A + 'models/item/%s_spawn_egg.json' % rid, {'parent': 'minecraft:item/template_spawn_egg'})
 put(A + 'models/block/aura_crystal.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/aura_crystal'}})
 put(A + 'models/block/demon_altar.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
@@ -467,7 +650,10 @@ lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.
         'block.psycho_nether.ember_stone': 'Ember Stone', 'block.psycho_nether.grave_soil': 'Grave Soil', 'block.psycho_nether.spirit_crystal': 'Spirit Crystal',
         'block.psycho_nether.abyss_grass': 'Abyss Grass',
              'entity.psycho_nether.citizen': 'Citizen of the Capital', 'item.psycho_nether.citizen_spawn_egg': 'Citizen Spawn Egg',
-             'entity.psycho_nether.abyss_dragon': 'Abyss Dragon', 'item.psycho_nether.abyss_dragon_spawn_egg': 'Abyss Dragon Spawn Egg'})
+             'entity.psycho_nether.abyss_dragon': 'Abyss Dragon', 'item.psycho_nether.abyss_dragon_spawn_egg': 'Abyss Dragon Spawn Egg',
+             'entity.psycho_nether.calamity_dragon': 'Calamity Dragon', 'item.psycho_nether.calamity_dragon_spawn_egg': 'Calamity Dragon Spawn Egg',
+             'entity.psycho_nether.hellfang': 'Hellfang', 'item.psycho_nether.hellfang_spawn_egg': 'Hellfang Spawn Egg',
+             'entity.psycho_nether.sky_reaver': 'Sky Reaver', 'item.psycho_nether.sky_reaver_spawn_egg': 'Sky Reaver Spawn Egg'})
 for rid, title in RANKS:
     lang['entity.psycho_nether.' + rid] = title
     lang['item.psycho_nether.%s_spawn_egg' % rid] = title + ' Spawn Egg'
@@ -521,6 +707,10 @@ for rid, _ in RANKS[6:13]:   # each of the seven colours: its sigil, and treasur
     drops[rid] = [(1, [entry(NS + ':primordial_sigil')]), (1, [entry('minecraft:netherite_ingot', 1, 2)]), (1, [entry('minecraft:diamond', 3, 8)]), (1, [entry(C, 0, 1)]), (1, [entry(H, 4, 8)])]
 drops['abyss_dragon'] = [(1, [entry(NS + ':primordial_sigil', 1, 2)]), (1, [entry('minecraft:nether_star', 1, 2)]), (1, [entry('minecraft:netherite_ingot', 4, 8)]),
                          (1, [entry(C, 2, 4)]), (1, [entry('minecraft:diamond_block', 2, 5)]), (1, [entry(H, 8, 16)])]
+drops['calamity_dragon'] = [(1, [entry(NS + ':primordial_sigil', 2, 3)]), (1, [entry('minecraft:nether_star', 3, 5)]), (1, [entry('minecraft:netherite_ingot', 8, 16)]),
+                            (1, [entry(NS + ':demonite', 6, 12)]), (1, [entry(C, 4, 8)]), (1, [entry('minecraft:diamond_block', 6, 10)]), (1, [entry(H, 16, 32)])]
+drops['hellfang'] = [(1, [entry('minecraft:bone', 1, 3)]), (1, [entry('minecraft:leather', 0, 2)]), (1, [entry(H, 0, 1)])]
+drops['sky_reaver'] = [(1, [entry('minecraft:phantom_membrane', 1, 3)]), (1, [entry(H, 1, 2)]), (1, [entry('minecraft:prismarine_crystals', 0, 3)])]
 for rid, pools in drops.items():
     put(D + 'loot_table/entities/%s.json' % rid, table('minecraft:entity', *pools))
 put(D + 'loot_table/blocks/aura_crystal.json', table('minecraft:block', (1, [entry(NS + ':aura_crystal')])))
@@ -569,11 +759,15 @@ for rid, total, has in (('primordial_violet', 600000, 'SMH'), ('primordial_verda
                         ('primordial_pearl', 900000, 'FLH'), ('primordial_onyx', 1000000, 'FSC'), ('primordial_crimson', 1200000, 'FLSGC')):
     EP[rid] = (total * 4 // 5, total // 5, 3500, DARK + [SKILL[c] for c in has])
 EP['abyss_dragon'] = (2400000, 600000, 6000, DARK + ['tensura:black_flame', 'tensura:gravity_flight', 'tensura:ultraspeed_regeneration', 'tensura:flame_attack_nullification'])
+EP['calamity_dragon'] = (9600000, 2400000, 12000, DARK + ['tensura:gravity_flight', 'tensura:ultraspeed_regeneration', 'tensura:flame_attack_nullification'])
+EP['hellfang'] = (24000, 6000, 300, [])
+EP['sky_reaver'] = (96000, 24000, 900, ['tensura:gravity_flight'])
 for rid, (magicule, aura, spirit, skills) in EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
 every = [{'id': NS + ':' + rid, 'required': False} for rid, _ in RANKS]
-bosses = every[4:] + [{'id': NS + ':abyss_dragon', 'required': False}]
+bosses = every[4:] + [{'id': NS + ':abyss_dragon', 'required': False}, {'id': NS + ':calamity_dragon', 'required': False}]
+every = every + [{'id': NS + ':hellfang', 'required': False}, {'id': NS + ':sky_reaver', 'required': False}]
 for tag, who in (('daemons', every), ('monster', every), ('hostile_monster', every), ('no_fear', bosses), ('no_charm', bosses),
                  ('no_mind_control', bosses), ('no_possession', bosses), ('no_forced_warp', bosses)):
     put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': who})
@@ -674,7 +868,9 @@ put(R + 'data/minecraft/tags/worldgen/biome/is_nether.json', {'replace': False, 
 
 for kind, name, step, spacing, separation, salt in (('tower', 'demon_tower', 'surface_structures', 20, 9, 77012301), ('sanctum', 'abyssal_sanctum', 'underground_decoration', 30, 12, 77012302),
                                                     ('capital', 'infernal_capital', 'surface_structures', 32, 14, 77012303), ('roost', 'dragon_roost', 'surface_structures', 40, 18, 77012304),
-                                                    ('waystation', 'waystation', 'surface_structures', 14, 6, 77012305)) + tuple(
+                                                    ('waystation', 'waystation', 'surface_structures', 14, 6, 77012305),
+                                                    # The Calamity Dragon's lair: rarer than anything else here, about one every 1,100 blocks.
+                                                    ('lair', 'calamity_lair', 'surface_structures', 72, 30, 77012320)) + tuple(
         # A castle for each of the seven colours, each rarer than a tower: about one of each colour every 900 blocks or so.
         ('castle_' + c, 'castle_' + c, 'surface_structures', 56, 24, 77012310 + i)
         for i, c in enumerate(('violet', 'verdant', 'azure', 'amber', 'pearl', 'onyx', 'crimson'))):

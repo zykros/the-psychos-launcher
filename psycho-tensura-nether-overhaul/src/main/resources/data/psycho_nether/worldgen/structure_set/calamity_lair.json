@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "psycho_nether:calamity_lair",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 72,
+    "separation": 30,
+    "salt": 77012320
+  }
+}

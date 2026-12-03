@@ -605,6 +605,66 @@
       "psycho_nether:sfx/rush"
     ]
   },
+  "sfx.calamity_roar": {
+    "subtitle": "subtitles.psycho_nether.sfx.calamity_roar",
+    "sounds": [
+      "psycho_nether:sfx/calamity_roar"
+    ]
+  },
+  "sfx.calamity_breath": {
+    "subtitle": "subtitles.psycho_nether.sfx.calamity_breath",
+    "sounds": [
+      "psycho_nether:sfx/calamity_breath"
+    ]
+  },
+  "sfx.calamity_gale": {
+    "subtitle": "subtitles.psycho_nether.sfx.calamity_gale",
+    "sounds": [
+      "psycho_nether:sfx/calamity_gale"
+    ]
+  },
+  "sfx.calamity_charge": {
+    "subtitle": "subtitles.psycho_nether.sfx.calamity_charge",
+    "sounds": [
+      "psycho_nether:sfx/calamity_charge"
+    ]
+  },
+  "sfx.calamity_beam": {
+    "subtitle": "subtitles.psycho_nether.sfx.calamity_beam",
+    "sounds": [
+      "psycho_nether:sfx/calamity_beam"
+    ]
+  },
+  "sfx.hellfang_howl": {
+    "subtitle": "subtitles.psycho_nether.sfx.hellfang_howl",
+    "sounds": [
+      "psycho_nether:sfx/hellfang_howl"
+    ]
+  },
+  "sfx.hellfang_growl": {
+    "subtitle": "subtitles.psycho_nether.sfx.hellfang_growl",
+    "sounds": [
+      "psycho_nether:sfx/hellfang_growl"
+    ]
+  },
+  "sfx.reaver_call": {
+    "subtitle": "subtitles.psycho_nether.sfx.reaver_call",
+    "sounds": [
+      "psycho_nether:sfx/reaver_call"
+    ]
+  },
+  "sfx.reaver_screech": {
+    "subtitle": "subtitles.psycho_nether.sfx.reaver_screech",
+    "sounds": [
+      "psycho_nether:sfx/reaver_screech"
+    ]
+  },
+  "sfx.reaver_spit": {
+    "subtitle": "subtitles.psycho_nether.sfx.reaver_spit",
+    "sounds": [
+      "psycho_nether:sfx/reaver_spit"
+    ]
+  },
   "sfx.summon": {
     "subtitle": "subtitles.psycho_nether.sfx.summon",
     "sounds": [

@@ -1,0 +1,11 @@
+{
+  "type": "psycho_nether:sky_reaver",
+  "abilities": [
+    "tensura:gravity_flight"
+  ],
+  "max_aura": 24000,
+  "max_magicule": 96000,
+  "min_aura": 24000,
+  "min_magicule": 96000,
+  "spiritualHealth": 900
+}

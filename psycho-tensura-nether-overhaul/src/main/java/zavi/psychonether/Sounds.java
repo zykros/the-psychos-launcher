@@ -34,7 +34,9 @@ public final class Sounds {
             Map.entry(Rank.ARCH, List.of("arrive", "flame", "lightning", "shadow", "summon")),
             Map.entry(Rank.PRIMORDIAL, List.of("arrive", "flame", "lightning", "shadow", "slam", "summon", "cannon", "hellfire", "phase2", "phase3", "death")));
     public static final List<String> EFFECTS = List.of("flame_cast", "flame_hit", "lightning", "cannon_charge", "cannon_fire", "hellfire", "slam", "summon", "dragon_roar", "quest_take", "quest_done",
-            "siphon", "miasma", "frost", "meteor", "wheel", "void", "rush");
+            "siphon", "miasma", "frost", "meteor", "wheel", "void", "rush",
+            "calamity_roar", "calamity_breath", "calamity_gale", "calamity_charge", "calamity_beam",
+            "hellfang_howl", "hellfang_growl", "reaver_call", "reaver_screech", "reaver_spit");
     /** The people of the capital: who says what. */
     public static final Map<String, List<String>> PEOPLE = Map.of("citizen_smith", List.of("greet"), "citizen_merchant", List.of("greet"),
             "citizen_alchemist", List.of("greet"), "guard", List.of("alert", "greet"),

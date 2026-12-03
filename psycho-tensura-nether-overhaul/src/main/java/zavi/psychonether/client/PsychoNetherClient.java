@@ -19,6 +19,9 @@ import zavi.psychonether.Rank;
 public class PsychoNetherClient implements ClientModInitializer {
     public static final EntityModelLayer LAYER = new EntityModelLayer(PsychoNether.id("demon"), "main");
     public static final EntityModelLayer CITIZEN = new EntityModelLayer(PsychoNether.id("citizen"), "main");
+    public static final EntityModelLayer CALAMITY = new EntityModelLayer(PsychoNether.id("calamity_dragon"), "main");
+    public static final EntityModelLayer HELLFANG = new EntityModelLayer(PsychoNether.id("hellfang"), "main");
+    public static final EntityModelLayer REAVER = new EntityModelLayer(PsychoNether.id("sky_reaver"), "main");
     public static final EntityModelLayer DRAGON = new EntityModelLayer(PsychoNether.id("abyss_dragon"), "main");
 
     @Override
@@ -52,6 +55,12 @@ public class PsychoNetherClient implements ClientModInitializer {
                 matrices.scale(1.08f, 1.08f, 1.08f);
             }
         });
+        EntityModelLayerRegistry.registerModelLayer(CALAMITY, CalamityModel::data);
+        EntityModelLayerRegistry.registerModelLayer(HELLFANG, HellfangModel::data);
+        EntityModelLayerRegistry.registerModelLayer(REAVER, ReaverModel::data);
+        beast(PsychoNether.CALAMITY, "calamity_dragon", CALAMITY, CalamityModel::new, 5.5f, 5f);
+        beast(PsychoNether.HELLFANG, "hellfang", HELLFANG, HellfangModel::new, 1.7f, 0.9f);
+        beast(PsychoNether.REAVER, "sky_reaver", REAVER, ReaverModel::new, 2.2f, 1.6f);
         EntityModelLayerRegistry.registerModelLayer(DRAGON, DragonModel::data);
         EntityRendererRegistry.register(PsychoNether.DRAGON, ctx -> new MobEntityRenderer<zavi.psychonether.DragonEntity, DragonModel>(ctx, new DragonModel(ctx.getPart(DRAGON)), 2.5f) {
             private final Identifier skin = PsychoNether.id("textures/entity/abyss_dragon.png");
@@ -65,6 +74,36 @@ public class PsychoNetherClient implements ClientModInitializer {
             protected void scale(zavi.psychonether.DragonEntity dragon, MatrixStack matrices, float tickDelta) {
                 matrices.scale(2.6f, 2.6f, 2.6f);
             }
+        });
+    }
+
+    /** A beast that is one picture, drawn at a size, with the parts of it that glow in the dark. */
+    private static <T extends net.minecraft.entity.mob.MobEntity, M extends net.minecraft.client.render.entity.model.EntityModel<T>> void beast(
+            net.minecraft.entity.EntityType<T> type, String name, EntityModelLayer layer, java.util.function.Function<net.minecraft.client.model.ModelPart, M> model, float scale, float shadow) {
+        Identifier skin = PsychoNether.id("textures/entity/" + name + ".png");
+        RenderLayer glow = RenderLayer.getEyes(PsychoNether.id("textures/entity/" + name + "_glow.png"));
+        EntityRendererRegistry.register(type, ctx -> {
+            MobEntityRenderer<T, M> renderer = new MobEntityRenderer<>(ctx, model.apply(ctx.getPart(layer)), shadow) {
+                @Override
+                public Identifier getTexture(T entity) {
+                    return skin;
+                }
+
+                @Override
+                protected void scale(T entity, MatrixStack matrices, float tickDelta) {
+                    matrices.scale(scale, scale, scale);
+                }
+
+                {
+                    addFeature(new EyesFeatureRenderer<T, M>(this) {
+                        @Override
+                        public RenderLayer getEyesTexture() {
+                            return glow;
+                        }
+                    });
+                }
+            };
+            return renderer;
         });
     }
 

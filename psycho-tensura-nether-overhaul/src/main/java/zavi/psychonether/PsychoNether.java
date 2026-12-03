@@ -48,6 +48,9 @@ public class PsychoNether implements ModInitializer {
 
     public static EntityType<CitizenEntity> CITIZEN;
     public static EntityType<DragonEntity> DRAGON;
+    public static EntityType<CalamityEntity> CALAMITY;
+    public static EntityType<HellfangEntity> HELLFANG;
+    public static EntityType<ReaverEntity> REAVER;
     public static EntityType<GuardEntity> GUARD;
     public static Block QUEST_BOARD, PLASTER, DEMONITE_ORE, AURA_MOSS, EMBER_STONE, GRAVE_SOIL, SPIRIT_CRYSTAL, ABYSS_GRASS;
     public static Block DEMON_ALTAR, AURA_CRYSTAL, ABYSS_STONE, ABYSS_BRICKS, ABYSS_TILES, DEMON_LANTERN, SOULBLOOM, EMBERTHORN;
@@ -87,6 +90,17 @@ public class PsychoNether implements ModInitializer {
         DRAGON = Registry.register(Registries.ENTITY_TYPE, id("abyss_dragon"), EntityType.Builder.<DragonEntity>create(DragonEntity::new, SpawnGroup.MONSTER)
                 .dimensions(5.0f, 3.0f).makeFireImmune().maxTrackingRange(12).build());
         FabricDefaultAttributeRegistry.register(DRAGON, DragonEntity.attributes());
+        CALAMITY = Registry.register(Registries.ENTITY_TYPE, id("calamity_dragon"), EntityType.Builder.<CalamityEntity>create(CalamityEntity::new, SpawnGroup.MONSTER)
+                .dimensions(9.0f, 7.0f).makeFireImmune().maxTrackingRange(16).build());
+        FabricDefaultAttributeRegistry.register(CALAMITY, CalamityEntity.attributes());
+        HELLFANG = Registry.register(Registries.ENTITY_TYPE, id("hellfang"), EntityType.Builder.<HellfangEntity>create(HellfangEntity::new, SpawnGroup.MONSTER)
+                .dimensions(1.5f, 1.7f).makeFireImmune().maxTrackingRange(10).build());
+        FabricDefaultAttributeRegistry.register(HELLFANG, HellfangEntity.attributes());
+        SpawnRestriction.register(HELLFANG, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, HellfangEntity::canSpawn);
+        REAVER = Registry.register(Registries.ENTITY_TYPE, id("sky_reaver"), EntityType.Builder.<ReaverEntity>create(ReaverEntity::new, SpawnGroup.MONSTER)
+                .dimensions(3.2f, 2.2f).makeFireImmune().maxTrackingRange(12).build());
+        FabricDefaultAttributeRegistry.register(REAVER, ReaverEntity.attributes());
+        SpawnRestriction.register(REAVER, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ReaverEntity::canSpawn);
 
         GUARD = Registry.register(Registries.ENTITY_TYPE, id("guard"), EntityType.Builder.<GuardEntity>create(GuardEntity::new, SpawnGroup.MISC)
                 .dimensions(0.7f, 2.1f).makeFireImmune().maxTrackingRange(10).build());
@@ -142,6 +156,9 @@ public class PsychoNether implements ModInitializer {
         item("citizen_spawn_egg", new SpawnEggItem(CITIZEN, 0x3a8a4a, 0x7a3fb0, new Item.Settings()));
         item("guard_spawn_egg", new SpawnEggItem(GUARD, 0x4a7a3a, 0x50506a, new Item.Settings()));
         item("abyss_dragon_spawn_egg", new SpawnEggItem(DRAGON, 0x2a0810, 0xb040ff, new Item.Settings()));
+        item("calamity_dragon_spawn_egg", new SpawnEggItem(CALAMITY, 0x10142c, 0x6aa8ff, new Item.Settings()));
+        item("hellfang_spawn_egg", new SpawnEggItem(HELLFANG, 0x3e4269, 0xf0f2f8, new Item.Settings()));
+        item("sky_reaver_spawn_egg", new SpawnEggItem(REAVER, 0x1c2a5a, 0x7fd8ff, new Item.Settings()));
 
         Registry.register(Registries.ITEM_GROUP, id("all"), FabricItemGroup.builder().icon(() -> new ItemStack(DEMON_CORE))
                 .displayName(Text.translatable("itemGroup.psycho_nether")).entries((context, entries) -> {
@@ -161,6 +178,9 @@ public class PsychoNether implements ModInitializer {
                     entries.add(Registries.ITEM.get(id("citizen_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("guard_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("abyss_dragon_spawn_egg")));
+                    entries.add(Registries.ITEM.get(id("calamity_dragon_spawn_egg")));
+                    entries.add(Registries.ITEM.get(id("hellfang_spawn_egg")));
+                    entries.add(Registries.ITEM.get(id("sky_reaver_spawn_egg")));
                 }).build());
 
         Worldgen.register();

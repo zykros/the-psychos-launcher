@@ -1,0 +1,9 @@
+{
+  "type": "psycho_nether:hellfang",
+  "abilities": [],
+  "max_aura": 6000,
+  "max_magicule": 24000,
+  "min_aura": 6000,
+  "min_magicule": 24000,
+  "spiritualHealth": 300
+}

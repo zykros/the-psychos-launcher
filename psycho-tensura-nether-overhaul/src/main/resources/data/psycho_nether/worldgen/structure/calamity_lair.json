@@ -1,0 +1,8 @@
+{
+  "type": "psycho_nether:coded",
+  "kind": "lair",
+  "biomes": "#psycho_nether:has_structure/calamity_lair",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}
