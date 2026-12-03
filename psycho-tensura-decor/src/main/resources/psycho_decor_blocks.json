@@ -205,16 +205,6 @@
    "material": "plant"
   },
   {
-   "name": "shoji",
-   "kind": "pane",
-   "material": "paper"
-  },
-  {
-   "name": "cabin_window",
-   "kind": "pane",
-   "material": "glass"
-  },
-  {
    "name": "hedge",
    "kind": "cube",
    "material": "plant"
@@ -223,6 +213,18 @@
    "name": "flower_hedge",
    "kind": "cube",
    "material": "plant"
+  },
+  {
+   "name": "cabin_window",
+   "kind": "decor",
+   "material": "glass",
+   "opens": "swing"
+  },
+  {
+   "name": "shoji",
+   "kind": "decor",
+   "material": "paper",
+   "opens": "slide"
   },
   {
    "name": "crate",
@@ -424,6 +426,86 @@
   }
  ],
  "shapes": {
+  "cabin_window": [
+   [
+    0,
+    0,
+    7,
+    16,
+    16,
+    9
+   ]
+  ],
+  "cabin_window_open": [
+   [
+    0,
+    14,
+    7,
+    16,
+    16,
+    9
+   ],
+   [
+    0,
+    0,
+    7,
+    16,
+    2,
+    9
+   ],
+   [
+    0,
+    2,
+    7,
+    2,
+    14,
+    9
+   ],
+   [
+    14,
+    2,
+    7,
+    16,
+    14,
+    9
+   ],
+   [
+    2,
+    2,
+    1,
+    2.7,
+    14,
+    7.2
+   ],
+   [
+    13.3,
+    2,
+    1,
+    14,
+    14,
+    7.2
+   ]
+  ],
+  "shoji": [
+   [
+    0,
+    0,
+    7.5,
+    16,
+    16,
+    8.5
+   ]
+  ],
+  "shoji_open": [
+   [
+    13,
+    0,
+    8.6,
+    29,
+    16,
+    9.6
+   ]
+  ],
   "tansu": [
    [
     0,

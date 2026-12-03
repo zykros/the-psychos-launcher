@@ -21,6 +21,12 @@
       "psycho_decor:fountain2"
     ]
   },
+  "slide": {
+    "subtitle": "subtitles.psycho_decor.slide",
+    "sounds": [
+      "psycho_decor:slide1"
+    ]
+  },
   "sit": {
     "subtitle": "subtitles.psycho_decor.sit",
     "sounds": [

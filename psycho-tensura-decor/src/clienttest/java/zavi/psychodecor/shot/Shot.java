@@ -21,7 +21,9 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.GameRules;
+import net.minecraft.block.enums.DoorHinge;
 import zavi.psychodecor.DecorBlock;
+import zavi.psychodecor.OpeningBlock;
 import zavi.psychodecor.PsychoDecor;
 
 /**
@@ -58,7 +60,9 @@ public class Shot implements ClientModInitializer {
             case 20 -> server.execute(() -> setUp(server));
             case 40 -> server.execute(() -> look(server, 2, 3, 15, 172f, 2f));
             case 140 -> picture(client, "cabin-day");
-            case 145 -> server.execute(() -> look(server, 9, 2.2, 9, 135f, 8f));
+            case 145 -> server.execute(() -> look(server, 0.5, 1.6, 8, 180f, -4f));
+            case 172 -> picture(client, "windows");
+            case 175 -> server.execute(() -> look(server, 9, 2.2, 9, 135f, 8f));
             case 200 -> picture(client, "yard-right");
             case 205 -> server.execute(() -> look(server, -9, 2.2, 9, 225f, 8f));
             case 260 -> picture(client, "yard-left");
@@ -159,10 +163,11 @@ public class Shot implements ClientModInitializer {
         // The door, with its curtain, and two windows with flower boxes.
         set(0, 1, 4, Blocks.AIR.getDefaultState()); set(0, 2, 4, facing("noren", Direction.SOUTH));
         for (int x : new int[] {-3, -2, 2, 3}) {
-            set(x, 2, 4, b("cabin_window").with(net.minecraft.block.PaneBlock.EAST, true).with(net.minecraft.block.PaneBlock.WEST, true));
+            set(x, 2, 4, facing("cabin_window", Direction.SOUTH).with(OpeningBlock.OPEN, x == 2 || x == 3));
             set(x, 2, 5, facing("flower_box", Direction.SOUTH));
-            set(x, 3, -4, b("shoji").with(net.minecraft.block.PaneBlock.EAST, true).with(net.minecraft.block.PaneBlock.WEST, true));
-            set(x, 2, -4, b("shoji").with(net.minecraft.block.PaneBlock.EAST, true).with(net.minecraft.block.PaneBlock.WEST, true));
+            for (int y = 2; y <= 3; y++) {   // paper screens in the back wall: the right-hand pair slid open, each its own way
+                set(x, y, -4, facing("shoji", Direction.SOUTH).with(OpeningBlock.OPEN, x > 0).with(OpeningBlock.HINGE, x == 2 ? DoorHinge.RIGHT : DoorHinge.LEFT));
+            }
         }
         set(1, 3, 5, facing("inn_sign", Direction.SOUTH));
         // The roof: tiles rising from the front and the back to a ridge, gables of timbered plaster.

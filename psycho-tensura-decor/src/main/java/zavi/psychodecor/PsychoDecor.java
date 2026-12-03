@@ -54,6 +54,7 @@ public class PsychoDecor implements ModInitializer {
     public static final SoundEvent SLIME = sound("slime");
     public static final SoundEvent FOUNTAIN = sound("fountain");
     public static final SoundEvent SIT = sound("sit");
+    public static final SoundEvent SLIDE = sound("slide");
 
     public static EntityType<SeatEntity> SEAT;
 
@@ -108,12 +109,12 @@ public class PsychoDecor implements ModInitializer {
     }
 
     /** What one line of the list says about a block. */
-    public record Spec(String name, String kind, String material, int light, String base, double seat, boolean wall, boolean solid, String effect) {
+    public record Spec(String name, String kind, String material, int light, String base, double seat, boolean wall, boolean solid, String effect, String opens) {
         static Spec of(JsonObject o) {
             return new Spec(o.get("name").getAsString(), o.get("kind").getAsString(), o.get("material").getAsString(),
                     o.has("light") ? o.get("light").getAsInt() : 0, o.has("base") ? o.get("base").getAsString() : null,
                     o.has("seat") ? o.get("seat").getAsDouble() : -1, o.has("wall") && o.get("wall").getAsBoolean(),
-                    !o.has("solid") || o.get("solid").getAsBoolean(), o.has("effect") ? o.get("effect").getAsString() : "");
+                    !o.has("solid") || o.get("solid").getAsBoolean(), o.has("effect") ? o.get("effect").getAsString() : "", o.has("opens") ? o.get("opens").getAsString() : "");
         }
     }
 
@@ -148,7 +149,7 @@ public class PsychoDecor implements ModInitializer {
             case "pane" -> new Pane(s.nonOpaque());
             case "carpet" -> new CarpetBlock(s);
             case "lantern" -> new DecorLantern(spec, s.nonOpaque());
-            case "decor" -> new DecorBlock(spec, spec.solid() ? s.nonOpaque() : s.nonOpaque().noCollision());
+            case "decor" -> spec.opens().isEmpty() ? new DecorBlock(spec, spec.solid() ? s.nonOpaque() : s.nonOpaque().noCollision()) : new OpeningBlock(spec, s.nonOpaque());
             default -> throw new IllegalArgumentException(spec.name() + ": unknown kind " + spec.kind());
         };
     }

@@ -35,6 +35,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.GameMode;
 import zavi.psychodecor.DecorBlock;
+import zavi.psychodecor.OpeningBlock;
 import zavi.psychodecor.PsychoDecor;
 import zavi.psychodecor.SeatEntity;
 
@@ -103,7 +104,7 @@ public class DecorTests implements FabricGameTest {
             }
         }
         JsonObject sounds = json("/assets/psycho_decor/sounds.json");
-        check(sounds.size() == 4, "sounds.json has " + sounds.size() + " sounds");
+        check(sounds.size() == 5, "sounds.json has " + sounds.size() + " sounds");
         for (Map.Entry<String, JsonElement> s : sounds.entrySet()) {
             check(Registries.SOUND_EVENT.containsId(PsychoDecor.id(s.getKey())), "sound " + s.getKey() + " is not registered");
             for (JsonElement f : s.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
@@ -195,6 +196,45 @@ public class DecorTests implements FabricGameTest {
         check(drops.size() == 1 && drops.get(0).isOf(PsychoDecor.block("chair").asItem()), "a chair drops " + drops);
         check(((DecorBlock) PsychoDecor.block("stool")).spec.seat() == 8, "a stool is not a seat");
         check(((DecorBlock) PsychoDecor.block("log_table")).spec.seat() < 0, "a table is a seat");
+        ctx.complete();
+    }
+
+    // A screen two blocks high slides open as one door and can then be walked through; a window opens and keeps its frame.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void screensAndWindowsOpen(TestContext ctx) {
+        OpeningBlock shoji = (OpeningBlock) PsychoDecor.block("shoji"), window = (OpeningBlock) PsychoDecor.block("cabin_window");
+        BlockPos low = new BlockPos(2, 2, 2), high = low.up(), other = new BlockPos(4, 2, 2);
+        ctx.setBlockState(low, shoji.getDefaultState());
+        ctx.setBlockState(high, shoji.getDefaultState());
+        ctx.setBlockState(other, shoji.getDefaultState());
+        Box shut = ctx.getBlockState(low).getCollisionShape(ctx.getWorld(), BlockPos.ORIGIN).getBoundingBox();
+        check(shut.getLengthX() == 1 && shut.getLengthZ() < 0.1, "a shut screen does not close its block: " + shut);
+        shoji.toggle(ctx.getWorld(), ctx.getAbsolutePos(high));
+        check(ctx.getBlockState(low).get(OpeningBlock.OPEN) && ctx.getBlockState(high).get(OpeningBlock.OPEN), "the two halves of a tall screen did not open together");
+        check(!ctx.getBlockState(other).get(OpeningBlock.OPEN), "a screen that was not touched opened");
+        Box right = ctx.getBlockState(low).getCollisionShape(ctx.getWorld(), BlockPos.ORIGIN).getBoundingBox();
+        check(right.getLengthX() < 0.2 && right.maxX == 1, "a screen slid to the right is still in the way: " + right);
+        Box left = ctx.getBlockState(low).with(OpeningBlock.HINGE, net.minecraft.block.enums.DoorHinge.LEFT).getCollisionShape(ctx.getWorld(), BlockPos.ORIGIN).getBoundingBox();
+        check(left.getLengthX() < 0.2 && left.minX == 0, "a screen slid to the left is still in the way: " + left);
+        Box east = ctx.getBlockState(low).with(DecorBlock.FACING, Direction.EAST).getCollisionShape(ctx.getWorld(), BlockPos.ORIGIN).getBoundingBox();
+        check(east.getLengthZ() < 0.2 && east.maxZ == 1, "a screen facing east does not slide along its own wall: " + east);
+        shoji.toggle(ctx.getWorld(), ctx.getAbsolutePos(low));
+        check(!ctx.getBlockState(low).get(OpeningBlock.OPEN) && !ctx.getBlockState(high).get(OpeningBlock.OPEN), "the screen did not shut again");
+
+        BlockPos pane = new BlockPos(2, 2, 5);
+        ctx.setBlockState(pane, window.getDefaultState());
+        window.toggle(ctx.getWorld(), ctx.getAbsolutePos(pane));
+        check(ctx.getBlockState(pane).get(OpeningBlock.OPEN), "the window did not open");
+        Box frame = ctx.getBlockState(pane).getOutlineShape(ctx.getWorld(), BlockPos.ORIGIN).getBoundingBox();
+        check(frame.getLengthX() == 1 && frame.getLengthY() == 1 && frame.minZ < 0.1, "an open window lost its frame or its casements: " + frame);
+        // Clear glass in the picture itself: the panes are see-through, the frame is not.
+        try {
+            java.awt.image.BufferedImage glass = javax.imageio.ImageIO.read(PsychoDecor.class.getResourceAsStream("/assets/psycho_decor/textures/block/cabin_window.png"));
+            check((glass.getRGB(20, 20) >>> 24) < 230, "the window's glass is not see-through");
+            check((glass.getRGB(2, 30) >>> 24) == 255 && (glass.getRGB(30, 2) >>> 24) == 255, "the window's frame is see-through");
+        } catch (java.io.IOException e) {
+            throw new GameTestException("cannot read the window's picture: " + e);
+        }
         ctx.complete();
     }
 }

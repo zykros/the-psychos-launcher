@@ -82,6 +82,20 @@ def evened(im):
 
 EVEN = ('plaster', 'cloth_blue', 'cloth_red', 'tatami', 'soil', 'brass', 'iron', 'leaves', 'flowers', 'thatch', 'flagstone', 'river_stone', 'stone_bricks', 'cabin_planks', 'dark_planks')
 T = {name: (evened(tile(name)) if name in EVEN else tile(name)) for name in DRAWN}
+def glazed(im):
+    """The window drawing with its four panes made into glass you can see through: the frame and glazing bars stay solid,
+    the dark glass turns clear, and the pale reflections on it stay as a sheen."""
+    out = im.copy()
+    px = out.load()
+    for y in range(S):
+        for x in range(S):
+            r, g, b, _ = px[x, y]
+            lum = (r * 3 + g * 6 + b) // 10
+            inside = 8 < x < 56 and 8 < y < 56
+            if inside and (lum < 135 or b > r + 6):
+                px[x, y] = (r, g, b, max(70, min(215, 60 + (lum - 55) * 3 // 2)))
+    return out
+T['cabin_window'] = glazed(T['cabin_window'])
 for name, im in T.items():
     save(im, name)
 
@@ -335,14 +349,6 @@ def family(name, material, made_of, count=1, stairs=True, wall=False, fence=Fals
         model(n + '_inventory', 'minecraft:block/fence_inventory', {'texture': name})
         borrowed(n, 'oak_fence'); item(n, n + '_inventory'); tag('fences', n); tag('wooden_fences', n)
 
-def pane(name, material, made_of, count, edge):
-    block(name, 'pane', material, made_of, count)
-    look = {'pane': name, 'edge': edge}
-    for part in ('post', 'side', 'side_alt', 'noside', 'noside_alt'):
-        model('%s_%s' % (name, part), 'minecraft:block/template_glass_pane_' + part, look)
-    borrowed(name, 'glass_pane')
-    item(name, flat_texture=name)
-
 DIRS = ('north', 'south', 'west', 'east', 'up', 'down')
 
 def boxes(name, parts, particle):
@@ -426,12 +432,44 @@ block('tatami_mat', 'carpet', 'plant', HAY, 12)
 RECIPES.append(('tatami_mat', {'item': NS + ':tatami'}, 3))
 model('tatami_mat', 'minecraft:block/carpet', {'wool': 'tatami'})
 state('tatami_mat', {'variants': {'': {'model': NS + ':block/tatami_mat'}}}); item('tatami_mat')
-pane('shoji', 'paper', {'item': 'minecraft:paper'}, 2, 'dark_planks')
-NAMES['block.%s.shoji' % NS] = 'Shoji Screen'
-pane('cabin_window', 'glass', {'tag': 'c:glass_blocks'}, 2, 'cabin_planks')
-RECIPES.append(('cabin_window', {'item': 'minecraft:glass'}, 2))
 cube('hedge', 'plant', LEAVES, texture='leaves')
 cube('flower_hedge', 'plant', LEAVES, texture='flowers', title='Flowering Hedge')
+
+# Windows and screens that open. Each is a thin panel across the middle of its block, facing the way it was put down.
+def opening(name, material, made_of, count, closed, opened, opens, particle, title=None):
+    """`opens` is 'swing' (the same open model whichever side) or 'slide' (the panel slides to the side it is hinged on: the
+    open model is drawn sliding to the right, and mirrored for the left)."""
+    block(name, 'decor', material, made_of, count, title=title, opens=opens)
+    boxes(name, closed, particle); boxes(name + '_open', opened, particle)
+    SHAPES[name] = [list(p[:6]) for p in closed]; SHAPES[name + '_open'] = [list(p[:6]) for p in opened]
+    variants = {}
+    if opens == 'slide':
+        boxes(name + '_open_left', [(16 - p[3], p[1], p[2], 16 - p[0], p[4], p[5]) + tuple(p[6:]) for p in opened], particle)
+    for d, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
+        turn = {'y': y} if y else {}
+        variants['facing=%s,open=false' % d] = dict(model=NS + ':block/' + name, **turn)
+        if opens == 'slide':
+            variants['facing=%s,hinge=right,open=true' % d] = dict(model=NS + ':block/' + name + '_open', **turn)
+            variants['facing=%s,hinge=left,open=true' % d] = dict(model=NS + ':block/' + name + '_open_left', **turn)
+        else:
+            variants['facing=%s,open=true' % d] = dict(model=NS + ':block/' + name + '_open', **turn)
+    state(name, {'variants': variants})
+    item(name, flat_texture=name)
+
+WHOLE = [0, 0, 16, 16]
+W = 'cabin_window'
+# Shut, a window is one sheet. Open, its frame stays and its two halves stand out from it like casements swung wide.
+opening(W, 'glass', {'tag': 'c:glass_blocks'}, 2,
+        [(0, 0, 7, 16, 16, 9, {'north': W, 'south': W, 'all': 'cabin_planks'})],
+        [(0, 14, 7, 16, 16, 9, {'north': W, 'south': W, 'all': 'cabin_planks'}), (0, 0, 7, 16, 2, 9, {'north': W, 'south': W, 'all': 'cabin_planks'}),
+         (0, 2, 7, 2, 14, 9, {'north': W, 'south': W, 'all': 'cabin_planks'}), (14, 2, 7, 16, 14, 9, {'north': W, 'south': W, 'all': 'cabin_planks'}),
+         (2, 2, 1, 2.7, 14, 7.2, {'west': (W, 0, [2, 2, 8.2, 14]), 'east': (W, 0, [8.2, 2, 2, 14]), 'all': 'cabin_planks'}),
+         (13.3, 2, 1, 14, 14, 7.2, {'east': (W, 0, [8.2, 2, 14, 14]), 'west': (W, 0, [14, 2, 8.2, 14]), 'all': 'cabin_planks'})],
+        'swing', 'cabin_planks')
+RECIPES.append((W, {'item': 'minecraft:glass'}, 2))
+# A shoji slides aside into the block next to it, just behind where that block's own screen would be.
+SH = {'north': ('shoji', 0, WHOLE), 'south': ('shoji', 0, WHOLE), 'all': 'dark_planks'}
+opening('shoji', 'paper', {'item': 'minecraft:paper'}, 2, [(0, 0, 7.5, 16, 16, 8.5, SH)], [(13, 0, 8.6, 29, 16, 9.6, SH)], 'slide', 'dark_planks', title='Shoji Screen')
 
 # Whole blocks with a front.
 def fronted(name, material, made_of, front, rest, top=None, title=None, **more):
@@ -555,7 +593,7 @@ for name, blocks in TAGS.items():
         put(MC + 'tags/item/%s.json' % name, {'replace': False, 'values': blocks})
 NAMES['itemGroup.' + NS] = 'Psycho Tensura Decor'
 NAMES['container.%s.carpenter_bench' % NS] = "Carpenter's Bench"
-for sound, words in (('chime', 'Wind chime rings'), ('slime', 'Slime statue squishes'), ('fountain', 'Fountain trickles'), ('sit', 'Someone sits down')):
+for sound, words in (('slide', 'Screen slides'), ('chime', 'Wind chime rings'), ('slime', 'Slime statue squishes'), ('fountain', 'Fountain trickles'), ('sit', 'Someone sits down')):
     NAMES['subtitles.%s.%s' % (NS, sound)] = words
 put(A + 'lang/en_us.json', NAMES)
 put(R + 'psycho_decor_blocks.json', {'blocks': BLOCKS, 'shapes': SHAPES})

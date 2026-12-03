@@ -13,6 +13,7 @@ SOUNDS = {  # event: [(file, seconds, what to make)]
               ('slime2', 1, 'A cute jelly wobble, one short soft squelchy boing, cartoon')],
     'fountain': [('fountain1', 4, 'A small stone garden fountain: a thin stream of water trickling steadily into a shallow basin, gentle, close, no other sound'),
                  ('fountain2', 4, 'Water trickling and bubbling softly in a small stone garden fountain, gentle, close, no other sound')],
+    'slide': [('slide1', 1, 'A light wooden Japanese sliding paper door sliding along its wooden track once, a soft dry wooden rumble ending in a gentle knock')],
     'sit': [('sit1', 1, 'Someone sitting down on a wooden bench: one soft cloth rustle and a quiet wooden creak')],
 }
 

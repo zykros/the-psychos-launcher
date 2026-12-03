@@ -1,0 +1,54 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/dark_planks",
+  "shoji": "psycho_decor:block/shoji",
+  "dark_planks": "psycho_decor:block/dark_planks"
+ },
+ "elements": [
+  {
+   "from": [
+    13,
+    0,
+    8.6
+   ],
+   "to": [
+    29,
+    16,
+    9.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shoji",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#shoji",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#dark_planks"
+    },
+    "east": {
+     "texture": "#dark_planks"
+    },
+    "up": {
+     "texture": "#dark_planks"
+    },
+    "down": {
+     "texture": "#dark_planks"
+    }
+   }
+  }
+ ]
+}

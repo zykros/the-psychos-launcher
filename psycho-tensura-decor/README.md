@@ -7,8 +7,8 @@ lanterns, signs, tables, benches you can really sit on, planters, a fountain.
 It adds blocks, so **every player needs the jar**, as well as the server. It needs Fabric API and nothing else;
 it works with or without Tensura.
 
-Download: `release/psycho-tensura-decor-1.1.0.jar`
-(<https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-1.1.0.jar>)
+Download: `release/psycho-tensura-decor-1.2.0.jar`
+(<https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-1.2.0.jar>)
 
 ![A cabin built with the mod](release/cabin.png)
 
@@ -47,6 +47,10 @@ Download: `release/psycho-tensura-decor-1.1.0.jar`
 
 ## What some of them do
 
+- **Cabin window:** right-click to swing it open or shut. The glass is real glass: you can see through it.
+- **Shoji screen:** right-click to slide it aside and walk through; click again to shut it. It slides towards the
+  side of the block you pointed at when you put it down. Screens (or windows) stacked on top of each other open
+  and shut together, so two screens make one sliding door.
 - **Bench, stump stool, chair, floor cushions:** right-click to sit. Sneak to get up. One player a seat.
 - **Paper lantern, festival lantern, crystal lamp:** stand on a block or hang under one, like the game's own
   lantern, and give full light. They glow with a slow flicker.
@@ -62,7 +66,7 @@ Download: `release/psycho-tensura-decor-1.1.0.jar`
 
 Tried here, on a test server and in a real game client run off-screen: every block is registered with its item,
 name, drop, model and pictures; every block can be made; shapes turn with the block; sitting (one to a seat, and
-the seat goes when the bench is broken); lights; a cabin and yard built of the blocks and photographed by day,
+the seat goes when the bench is broken); windows and screens opening, a tall screen as one door; lights; a cabin and yard built of the blocks and photographed by day,
 by night and from inside.
 
 Not tried: the mod in the real pack beside its 125 other mods; the Carpenter's Bench window opened by a real
@@ -71,6 +75,11 @@ shaders or a resource pack; the sounds, which nobody here can hear (they were ma
 descriptions).
 
 ## Versions
+
+- **1.2.0**: windows open, shoji screens slide, and window glass is see-through, at the owner's request. Windows and
+  screens are no longer panes that join round corners: each is a flat panel facing the way you put it down.
+  **Windows and screens already placed in a world may end up facing north and shut**; break and replace any that
+  now sit sideways in their wall.
 
 - **1.1.0**: a natural look instead of a drawn one, at the owner's request. Every surface was redrawn as a real,
   weathered material (uneven boards, mossy stone, chipped roof tiles, hand-trowelled plaster). A wall of one block
