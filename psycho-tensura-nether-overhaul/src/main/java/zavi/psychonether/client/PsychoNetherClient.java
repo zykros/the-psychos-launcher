@@ -23,6 +23,7 @@ public class PsychoNetherClient implements ClientModInitializer {
     public static final EntityModelLayer HELLFANG = new EntityModelLayer(PsychoNether.id("hellfang"), "main");
     public static final EntityModelLayer TYRANT = new EntityModelLayer(PsychoNether.id("inferno_tyrant"), "main");
     public static final EntityModelLayer OOZE = new EntityModelLayer(PsychoNether.id("abyss_ooze"), "main");
+    public static final EntityModelLayer JESTER = new EntityModelLayer(PsychoNether.id("moon_jester"), "main");
     public static final EntityModelLayer REAVER = new EntityModelLayer(PsychoNether.id("sky_reaver"), "main");
     public static final EntityModelLayer DRAGON = new EntityModelLayer(PsychoNether.id("abyss_dragon"), "main");
 
@@ -66,6 +67,8 @@ public class PsychoNetherClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(TYRANT, TyrantModel::data);
         EntityModelLayerRegistry.registerModelLayer(OOZE, OozeModel::data);
         beast(PsychoNether.TYRANT, "inferno_tyrant", TYRANT, TyrantModel::new, 3.6f, 1.4f);
+        EntityModelLayerRegistry.registerModelLayer(JESTER, JesterModel::data);
+        beast(PsychoNether.JESTER, "moon_jester", JESTER, JesterModel::new, 1.8f, 0.8f);
         beast(PsychoNether.OOZE, "abyss_ooze", OOZE, OozeModel::new, 1.15f, 0.7f);
         EntityModelLayerRegistry.registerModelLayer(DRAGON, DragonModel::data);
         EntityRendererRegistry.register(PsychoNether.DRAGON, ctx -> new MobEntityRenderer<zavi.psychonether.DragonEntity, DragonModel>(ctx, new DragonModel(ctx.getPart(DRAGON)), 2.5f) {

@@ -76,6 +76,10 @@ public class Shot implements ClientModInitializer {
             land(client, server);
             return;
         }
+        if ("jester".equals(System.getenv("SHOT"))) {
+            jesters(client, server);
+            return;
+        }
         if ("new".equals(System.getenv("SHOT"))) {
             newcomers(client, server);
             return;
@@ -176,6 +180,53 @@ public class Shot implements ClientModInitializer {
     }
 
     /** SHOT=beast: the Calamity Dragon in each of its poses, with an iron golem beside it for size; then Hellfangs and Sky Reavers. */
+    // ---- SHOT=jester: the Moonmask Jester's two forms, front and side-on, and some of their moves ----
+    private void jesters(MinecraftClient client, MinecraftServer server) {
+        switch (inWorld) {
+            case 20 -> server.execute(() -> {
+                ServerPlayerEntity player = player(server);
+                ServerWorld world = server.getOverworld();
+                world.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
+                world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
+                world.setWeather(100000, 0, false, false);
+                world.setTimeOfDay(6000);
+                player.changeGameMode(GameMode.CREATIVE);
+                floor = new BlockPos(player.getBlockX(), 140, player.getBlockZ());
+                for (int x = -30; x <= 30; x++) {
+                    for (int z = -30; z <= 30; z++) {
+                        world.setBlockState(floor.add(x, 0, z), ((x + z) & 1) == 0 ? Blocks.SMOOTH_STONE.getDefaultState() : Blocks.STONE.getDefaultState());
+                    }
+                }
+                var A = zavi.psychonether.JesterEntity.Act.class;
+                var acts = new zavi.psychonether.JesterEntity.Act[]{zavi.psychonether.JesterEntity.Act.NONE, zavi.psychonether.JesterEntity.Act.NONE, zavi.psychonether.JesterEntity.Act.GRASP,
+                        zavi.psychonether.JesterEntity.Act.NONE, zavi.psychonether.JesterEntity.Act.NONE, zavi.psychonether.JesterEntity.Act.GUARD};
+                for (int i = 0; i < 6; i++) {
+                    var jester = PsychoNether.JESTER.create(world);
+                    jester.refreshPositionAndAngles(floor.getX() + 0.5 - 15 + i * 6, floor.getY() + 1, floor.getZ() - 5.5, i % 3 == 1 ? 90 : 0, 0);
+                    jester.setForm(i < 3 ? zavi.psychonether.JesterEntity.Form.PHANTOM : zavi.psychonether.JesterEntity.Form.ARMED);
+                    jester.setAiDisabled(true);
+                    jester.setPersistent();
+                    jester.headYaw = jester.bodyYaw = jester.getYaw();
+                    jester.show(acts[i]);
+                    world.spawnEntity(jester);
+                }
+            });
+            case 40 -> server.execute(() -> from(server, 0, 0, 9, 180f, -8f));
+            case 130 -> picture(client, "jester-wide");
+            case 132 -> server.execute(() -> from(server, -12, 0, 1, 180f, -12f));
+            case 170 -> picture(client, "jester-phantom");
+            case 172 -> server.execute(() -> from(server, 6, 0, 1, 180f, -12f));
+            case 210 -> picture(client, "jester-armed");
+            case 212 -> server.execute(() -> {
+                server.getOverworld().setTimeOfDay(18000);
+                from(server, -6, 0, 5, 180f, -10f);
+            });
+            case 270 -> picture(client, "jester-night");
+            case 290 -> client.scheduleStop();
+            default -> { }
+        }
+    }
+
     // ---- SHOT=new: the Inferno Tyrant in three poses (front, side-on, casting) and the three kinds of ooze ----
     private void newcomers(MinecraftClient client, MinecraftServer server) {
         switch (inWorld) {

@@ -63,7 +63,7 @@ public final class Bolts {
     /** Whom no flame of ours ever touches: demons, the dragons and beasts of the Nether, and the people of the capital. */
     public static boolean spared(LivingEntity e) {
         return e instanceof DemonEntity || e instanceof DragonEntity || e instanceof CalamityEntity || e instanceof CitizenEntity
-                || e instanceof HellfangEntity || e instanceof ReaverEntity || e instanceof TyrantEntity || e instanceof OozeEntity;
+                || e instanceof HellfangEntity || e instanceof ReaverEntity || e instanceof TyrantEntity || e instanceof OozeEntity || e instanceof JesterEntity;
     }
 
     /** A bolt of blue flame. No sound of its own: whoever breathes it makes the noise. */

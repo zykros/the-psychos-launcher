@@ -19,6 +19,7 @@ import zavi.psychonether.Bolts;
 import zavi.psychonether.DemonAltarBlock;
 import zavi.psychonether.DemonEntity;
 import zavi.psychonether.HellfangEntity;
+import zavi.psychonether.JesterEntity;
 import zavi.psychonether.OozeEntity;
 import zavi.psychonether.TyrantEntity;
 import zavi.psychonether.ReaverEntity;
@@ -240,6 +241,70 @@ public class NetherTests implements FabricGameTest {
             golem.extinguish();
             before[0] = golem.getHealth();
             tyrant.begin(steps[at[0]]);
+        }));
+    }
+
+    // The Moonmask Jester: the Phantom's orbs, hands and storm reach its prey from afar and it blinks away; the Armed's axe, hammer, sword and tail land, and its shield holds.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    public void theJesterLaughs(TestContext ctx) {
+        JesterEntity jester = ctx.spawnMob(PsychoNether.JESTER, 1, 2, 1);
+        jester.setAiDisabled(true);
+        DemonEntity demon = spawn(ctx, Rank.LESSER, 4, 3);
+        demon.setAiDisabled(true);
+        var golem = ctx.spawnMob(EntityType.IRON_GOLEM, 6, 2, 5);
+        golem.setAiDisabled(true);
+        named(() -> {
+            check(jester.getMaxHealth() == 400f && Bolts.spared(jester) && !jester.canTarget(demon), "a Jester has 400 health and is one of ours");
+            jester.setForm(JesterEntity.Form.ARMED);
+            check(jester.getName().getString().equals("Moonmask Jester, the Armed"), "each form has its name, not " + jester.getName().getString());
+            check(jester.see(true, new Settings.Factors(2, 2)) && jester.grownHealth() == 2, "it should grow with the strongest player near");
+            for (int i = 0; i < 30; i++) {
+                jester.see(false, new Settings.Factors(1, 1));
+            }
+            float had = jester.getHealth();
+            jester.show(JesterEntity.Act.GUARD);
+            jester.damage(ctx.getWorld().getDamageSources().indirectMagic(golem, golem), 50f);
+            check(Math.abs(had - jester.getHealth() - 10f) < 0.01f, "behind its shield a blow of 50 should cost it 10, not " + (had - jester.getHealth()));
+            jester.show(JesterEntity.Act.NONE);
+            jester.setHealth(jester.getMaxHealth());
+        });
+        JesterEntity.Act[] steps = {JesterEntity.Act.ORBS, JesterEntity.Act.GRASP, JesterEntity.Act.STORM, JesterEntity.Act.BLINK,
+                JesterEntity.Act.CLEAVE, JesterEntity.Act.SMASH, JesterEntity.Act.THROW, JesterEntity.Act.TAIL};
+        int[] at = {-1, 0};
+        float[] before = {0};
+        ctx.forEachRemainingTick(() -> named(() -> {
+            if (at[0] >= steps.length) {
+                return;
+            }
+            jester.setTarget(golem);
+            if (at[0] >= 0 && (jester.act() != JesterEntity.Act.NONE || at[1]++ < 20)) {
+                jester.tickForTest();   // and a second more, for what it threw to land
+                return;
+            }
+            if (at[0] >= 0) {
+                if (steps[at[0]] == JesterEntity.Act.BLINK) {
+                    check(jester.distanceTo(golem) > 10, "it should have blinked well away, not be " + jester.distanceTo(golem) + " off");
+                } else {
+                    check(golem.getHealth() < before[0], "the Jester's " + steps[at[0]] + " should have hurt its prey (" + golem.getHealth() + " of " + before[0] + ")");
+                }
+            }
+            if (++at[0] >= steps.length) {
+                check(demon.getHealth() >= demon.getMaxHealth(), "nothing the Jester does should hurt a demon");
+                jester.discard();
+                golem.discard();
+                demon.discard();
+                ctx.complete();
+                return;
+            }
+            at[1] = 0;
+            boolean close = at[0] >= 4;
+            jester.setForm(close ? JesterEntity.Form.ARMED : JesterEntity.Form.PHANTOM);
+            jester.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(close ? 3.5 : 1.5, 2, close ? 2.5 : 1.5)));
+            golem.setPosition(ctx.getAbsolute(new net.minecraft.util.math.Vec3d(6.5, 2, close ? 4.5 : 5.5)));
+            golem.setVelocity(0, 0, 0);
+            golem.setHealth(golem.getMaxHealth());
+            before[0] = golem.getHealth();
+            jester.begin(steps[at[0]]);
         }));
     }
 
@@ -517,7 +582,7 @@ public class NetherTests implements FabricGameTest {
                 check(PsychoNether.class.getResource("/assets/psycho_nether/sounds/sfx/" + effect + ".ogg") != null && listed.contains("\"sfx." + effect + "\""), effect + " has no sound file");
             }
             check(voices == 71, "71 voice lines, not " + voices);
-            check(zavi.psychonether.Sounds.EFFECTS.size() == 34, "34 sounds of skills and beasts, not " + zavi.psychonether.Sounds.EFFECTS.size());
+            check(zavi.psychonether.Sounds.EFFECTS.size() == 37, "37 sounds of skills and beasts, not " + zavi.psychonether.Sounds.EFFECTS.size());
             for (var who : zavi.psychonether.Sounds.PEOPLE.entrySet()) {
                 for (String moment : who.getValue()) {
                     check(zavi.psychonether.Sounds.person(who.getKey(), moment) != null

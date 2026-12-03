@@ -134,6 +134,31 @@ Its fire is light and damage only: it never sets a block alight. It speaks five 
 
 **Tensura**: it has 1,500,000 EP for Tensura to pay out on the kill, and it grows with the strongest player within 64 blocks, like the demons (taking less damage and hitting harder).
 
+## The Moonmask Jester (1.18.0)
+
+A roaming **mini boss**: a lean demon over three blocks tall in black spiked armour, behind a white smiling mask with a crescent moon on its brow, with **six more arms on its back**. It turns up now and then anywhere in the Nether, alone. 400 health, heavy armour, hard to knock back, cannot be burnt, a purple boss bar, a spawn egg. It whispers when it is near, greets you with a villain's laugh, and laughs and taunts you in Japanese through the fight (six lines).
+
+It comes in two forms, half and half:
+
+**The Phantom** (six long glowing ghostly arms) fights **from far off** (up to 44 blocks) and never comes close:
+
+- **Dark Orbs**: five orbs thrown one after another at where you are. They weaken you.
+- **Ghost Hands**: three rings appear under you; hands burst out of each most of a second later and hold you fast (heavy slowness). It does not need to see you for this one.
+- **Orb Storm**: two fans of nine orbs. Get behind something.
+- **Blink**: get within seven blocks and it laughs and is suddenly 14 to 20 blocks away.
+
+**The Armed** (six armoured arms with an axe, a hammer, a sword and a shield, and a spiked tail) comes to you:
+
+- **Cleave**: the axe drawn back for half a second, then swept across everything in front of it.
+- **Hammer**: a ring on the ground where it will fall; out of the ring in under a second, or be thrown in the air.
+- **Thrown Sword**: fast and straight, up to 40 blocks. This is its long reach.
+- **Tail Sweep**: it crouches (a ring shows the reach), then its tail goes all the way round and throws you back.
+- **Shield**: for two seconds it takes a fifth of the damage.
+
+It drops a Demon Core, Demon Horns, diamonds, ender pearls and a little demonite.
+
+**Tensura**: 800,000 EP paid on the kill, and it grows with the strongest player within 64 blocks (takes less, hits harder), like the demons.
+
 ## The Abyss Oozes (1.17.0)
 
 Hunched figures of dark running sludge with slanted yellow-green eyes, each standing out of its own puddle. They are the **commonest thing in the Nether** now, wandering in groups of two to five, in three kinds:

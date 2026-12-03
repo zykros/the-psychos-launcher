@@ -52,6 +52,10 @@
     {
       "id": "psycho_nether:inferno_tyrant",
       "required": false
+    },
+    {
+      "id": "psycho_nether:moon_jester",
+      "required": false
     }
   ]
 }

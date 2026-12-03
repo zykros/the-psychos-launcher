@@ -72,6 +72,10 @@
     {
       "id": "psycho_nether:abyss_ooze",
       "required": false
+    },
+    {
+      "id": "psycho_nether:moon_jester",
+      "required": false
     }
   ]
 }

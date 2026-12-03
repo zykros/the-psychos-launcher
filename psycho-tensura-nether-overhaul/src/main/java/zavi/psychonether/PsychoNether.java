@@ -52,6 +52,7 @@ public class PsychoNether implements ModInitializer {
     public static EntityType<HellfangEntity> HELLFANG;
     public static EntityType<TyrantEntity> TYRANT;
     public static EntityType<OozeEntity> OOZE;
+    public static EntityType<JesterEntity> JESTER;
     public static EntityType<ReaverEntity> REAVER;
     public static EntityType<GuardEntity> GUARD;
     public static Block QUEST_BOARD, PLASTER, DEMONITE_ORE, AURA_MOSS, EMBER_STONE, GRAVE_SOIL, SPIRIT_CRYSTAL, ABYSS_GRASS;
@@ -103,6 +104,10 @@ public class PsychoNether implements ModInitializer {
                 .dimensions(1.1f, 1.9f).makeFireImmune().maxTrackingRange(8).build());
         FabricDefaultAttributeRegistry.register(OOZE, OozeEntity.attributes());
         SpawnRestriction.register(OOZE, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, OozeEntity::canSpawn);
+        JESTER = Registry.register(Registries.ENTITY_TYPE, id("moon_jester"), EntityType.Builder.<JesterEntity>create(JesterEntity::new, SpawnGroup.MONSTER)
+                .dimensions(1.1f, 3.6f).eyeHeight(3.2f).makeFireImmune().maxTrackingRange(12).build());
+        FabricDefaultAttributeRegistry.register(JESTER, JesterEntity.attributes());
+        SpawnRestriction.register(JESTER, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, JesterEntity::canSpawn);
         HELLFANG = Registry.register(Registries.ENTITY_TYPE, id("hellfang"), EntityType.Builder.<HellfangEntity>create(HellfangEntity::new, SpawnGroup.MONSTER)
                 .dimensions(1.5f, 1.7f).makeFireImmune().maxTrackingRange(10).build());
         FabricDefaultAttributeRegistry.register(HELLFANG, HellfangEntity.attributes());
@@ -170,6 +175,7 @@ public class PsychoNether implements ModInitializer {
         item("hellfang_spawn_egg", new SpawnEggItem(HELLFANG, 0x3e4269, 0xf0f2f8, new Item.Settings()));
         item("sky_reaver_spawn_egg", new SpawnEggItem(REAVER, 0x1c2a5a, 0x7fd8ff, new Item.Settings()));
         item("inferno_tyrant_spawn_egg", new SpawnEggItem(TYRANT, 0x5a3418, 0xff5a1e, new Item.Settings()));
+        item("moon_jester_spawn_egg", new SpawnEggItem(JESTER, 0x17161c, 0xb04cff, new Item.Settings()));
         item("abyss_ooze_spawn_egg", new SpawnEggItem(OOZE, 0x2a2834, 0xd8e86a, new Item.Settings()));
 
         Registry.register(Registries.ITEM_GROUP, id("all"), FabricItemGroup.builder().icon(() -> new ItemStack(DEMON_CORE))
@@ -195,6 +201,7 @@ public class PsychoNether implements ModInitializer {
                     entries.add(Registries.ITEM.get(id("sky_reaver_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("inferno_tyrant_spawn_egg")));
                     entries.add(Registries.ITEM.get(id("abyss_ooze_spawn_egg")));
+                    entries.add(Registries.ITEM.get(id("moon_jester_spawn_egg")));
                 }).build());
 
         Worldgen.register();

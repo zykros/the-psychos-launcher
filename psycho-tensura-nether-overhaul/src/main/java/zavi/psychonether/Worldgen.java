@@ -91,6 +91,7 @@ public final class Worldgen {
         // Oozes are the commonest thing in the Nether; an Inferno Tyrant is a rare meeting (its own spawn rule turns three in four away).
         BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.OOZE, 40, 2, 5);
         BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.TYRANT, 2, 1, 1);
+        BiomeModifications.addSpawn(BiomeSelectors.foundInTheNether(), SpawnGroup.MONSTER, PsychoNether.JESTER, 2, 1, 1);   // a wandering mini boss, now and then
         BiomeModifications.addFeature(elsewhere, GenerationStep.Feature.UNDERGROUND_DECORATION,
                 RegistryKey.of(RegistryKeys.PLACED_FEATURE, PsychoNether.id("aura_crystals_rare")));
         // Floating islands hang in the open caverns of every Nether biome.

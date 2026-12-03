@@ -147,6 +147,7 @@ LOOK = {
     'primordial_onyx':    ((40, 30, 50),    (0, 50, 0.6, 0.8), False),
     'primordial_crimson': ((40, 30, 50),    (30, 60, 0.5, 0.85), False),
     'inferno_tyrant':     ((24, 20, 24),    (25, 60, 0.5, 0.85), False),
+    'moon_jester':        ((24, 20, 24),    (35, 55, 0.3, 0.7), False),    # the moon on its mask
 }
 
 def glows(c, rule):
@@ -530,7 +531,48 @@ def ooze_hide():
             H.px((x0 + ex + i * 0.25, yy, 0.25, 0.75), c, 1.0)
     H.save('abyss_ooze')
 
-calamity_hide(); hellfang_hide(); reaver_hide(); tyrant_extras(); ooze_hide()
+def jester_extras():
+    """The Moonmask Jester's six arms, both sets, its weapons and its tail, painted into the free right-hand side of its picture.
+    The ghostly arms glow whole."""
+    path = A + 'textures/entity/moon_jester'
+    img, lit = Image.open(path + '.png').convert('RGBA'), Image.open(path + '_glow.png').convert('RGBA')
+    rnd = random.Random('jester')
+    px0 = img.load()
+    for y in range(64 * K):
+        for x in range(64 * K):
+            r, g, b, a_ = px0[x, y]
+            if a_ and g > r + 35 and g > b + 35:
+                px0[x, y] = (24, 22, 28, 255)
+    def block(x, y, w, h, a, b, glow=False, spread=0.14, edge=None):
+        for py in range(y * K, (y + h) * K):
+            for px in range(x * K, (x + w) * K):
+                f = (py - y * K) / max(1, h * K - 1)
+                c = shade(tuple(int(p + (q - p) * f) for p, q in zip(a, b)), 1 + (rnd.random() - 0.5) * spread)[:3] + (255,)
+                if edge and (px - x * K) % (2 * K) == 0:
+                    c = edge + (255,)
+                img.putpixel((px, py), c)
+                if glow:
+                    lit.putpixel((px, py), c)
+    violet, pink, pale = (150, 60, 235), (236, 90, 220), (250, 190, 255)
+    art = Image.open(ART + 'moon_jester_front.png').convert('RGB'); W, Hh = art.size   # the mask itself, square on, for its face
+    mask = art.crop((int(0.378 * W), int(0.128 * Hh), int(0.632 * W), int(0.288 * Hh))).resize((8 * K, 8 * K), Image.LANCZOS)
+    img.paste(mask, (8 * K, 8 * K))
+    for y in range(8 * K, 16 * K):
+        for x in range(8 * K, 16 * K):
+            lit.putpixel((x, y), (0, 0, 0, 0))
+    block(64, 8, 8, 10, violet, pink, True); block(72, 8, 8, 10, pink, violet, True); block(80, 8, 10, 6, pink, pale, True)   # ghostly arm, forearm, claw
+    steel, dark, edge = (62, 60, 72), (22, 20, 28), (120, 118, 134)
+    block(64, 24, 8, 10, (120, 62, 44), dark)                    # an armoured arm: skin at the shoulder, plate below
+    block(72, 24, 8, 10, dark, steel); block(80, 24, 8, 4, dark, dark)
+    block(96, 0, 4, 13, (40, 36, 44), (26, 22, 30))              # handles
+    block(100, 0, 14, 7, edge, steel)                            # the axe's blade
+    block(64, 40, 22, 11, steel, (96, 70, 92), edge=(40, 38, 48))  # the hammer's head, banded
+    block(96, 16, 6, 15, (170, 172, 190), (90, 92, 110)); block(104, 16, 12, 2, dark, dark)   # the sword
+    block(88, 40, 16, 11, steel, (70, 50, 80), edge=(34, 32, 40))  # the shield
+    block(64, 52, 18, 9, dark, steel); block(82, 52, 18, 9, steel, dark); block(100, 52, 16, 5, dark, edge)   # the tail and its barb
+    save(img, path + '.png'); save(lit, path + '_glow.png')
+
+calamity_hide(); hellfang_hide(); reaver_hide(); tyrant_extras(); ooze_hide(); jester_extras()
 
 # ---- items: each a drawing on a flat background, cut out and brought down to 64 pixels ----
 def cut_out(name, size=64):
@@ -708,7 +750,7 @@ for name, icon, frame, title, text, after in ACHIEVE:
 for tag, kind in (('swords', 'sword'), ('pickaxes', 'pickaxe'), ('axes', 'axe'), ('shovels', 'shovel'), ('hoes', 'hoe'),
                   ('head_armor', 'helmet'), ('chest_armor', 'chestplate'), ('leg_armor', 'leggings'), ('foot_armor', 'boots')):
     put(R + 'data/minecraft/tags/item/%s.json' % tag, {'replace': False, 'values': [NS + ':demonite_' + kind]})
-for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon', 'calamity_dragon', 'hellfang', 'sky_reaver', 'inferno_tyrant', 'abyss_ooze']:
+for rid in [r for r, _ in RANKS] + ['citizen', 'guard', 'abyss_dragon', 'calamity_dragon', 'hellfang', 'sky_reaver', 'inferno_tyrant', 'abyss_ooze', 'moon_jester']:
     put(A + 'models/item/%s_spawn_egg.json' % rid, {'parent': 'minecraft:item/template_spawn_egg'})
 put(A + 'models/block/aura_crystal.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/aura_crystal'}})
 put(A + 'models/block/demon_altar.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
@@ -745,7 +787,9 @@ lang.update({'entity.psycho_nether.guard': 'Capital Guard', 'item.psycho_nether.
              'entity.psycho_nether.inferno_tyrant': 'Inferno Tyrant', 'item.psycho_nether.inferno_tyrant_spawn_egg': 'Inferno Tyrant Spawn Egg',
              'entity.psycho_nether.abyss_ooze': 'Abyss Ooze', 'item.psycho_nether.abyss_ooze_spawn_egg': 'Abyss Ooze Spawn Egg',
              'entity.psycho_nether.abyss_ooze.darting': 'Darting Ooze', 'entity.psycho_nether.abyss_ooze.common': 'Abyss Ooze',
-             'entity.psycho_nether.abyss_ooze.hulking': 'Hulking Ooze'})
+             'entity.psycho_nether.abyss_ooze.hulking': 'Hulking Ooze',
+             'entity.psycho_nether.moon_jester': 'Moonmask Jester', 'item.psycho_nether.moon_jester_spawn_egg': 'Moonmask Jester Spawn Egg',
+             'entity.psycho_nether.moon_jester.phantom': 'Moonmask Jester, the Phantom', 'entity.psycho_nether.moon_jester.armed': 'Moonmask Jester, the Armed'})
 for rid, title in RANKS:
     lang['entity.psycho_nether.' + rid] = title
     lang['item.psycho_nether.%s_spawn_egg' % rid] = title + ' Spawn Egg'
@@ -801,6 +845,8 @@ drops['abyss_dragon'] = [(1, [entry(NS + ':primordial_sigil', 1, 2)]), (1, [entr
                          (1, [entry(C, 2, 4)]), (1, [entry('minecraft:diamond_block', 2, 5)]), (1, [entry(H, 8, 16)])]
 drops['inferno_tyrant'] = [(1, [entry(C, 1, 2)]), (1, [entry(H, 6, 10)]), (1, [entry('minecraft:blaze_rod', 4, 8)]), (1, [entry('minecraft:magma_cream', 3, 6)]),
                            (1, [entry('minecraft:netherite_scrap', 2, 4)]), (1, [entry(NS + ':demonite', 1, 2)])]
+drops['moon_jester'] = [(1, [entry(C)]), (1, [entry(H, 4, 8)]), (1, [entry('minecraft:diamond', 2, 5)]), (1, [entry('minecraft:ender_pearl', 2, 4)]),
+                        (1, [entry(NS + ':demonite', 1, 2)])]
 drops['abyss_ooze'] = [(1, [entry('minecraft:slime_ball', 0, 2)]), (1, [entry(H, chance=0.15)])]
 drops['calamity_dragon'] = [(1, [entry(NS + ':primordial_sigil', 2, 3)]), (1, [entry('minecraft:nether_star', 3, 5)]), (1, [entry('minecraft:netherite_ingot', 8, 16)]),
                             (1, [entry(NS + ':demonite', 6, 12)]), (1, [entry(C, 4, 8)]), (1, [entry('minecraft:diamond_block', 6, 10)]), (1, [entry(H, 16, 32)])]
@@ -859,12 +905,13 @@ EP['hellfang'] = (24000, 6000, 300, [])
 EP['sky_reaver'] = (96000, 24000, 900, ['tensura:gravity_flight'])
 EP['inferno_tyrant'] = (1200000, 300000, 5000, DARK + ['tensura:flame_attack_nullification'])
 EP['abyss_ooze'] = (16000, 4000, 200, [])
+EP['moon_jester'] = (640000, 160000, 3000, DARK)
 for rid, (magicule, aura, spirit, skills) in EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
 every = [{'id': NS + ':' + rid, 'required': False} for rid, _ in RANKS]
-bosses = every[4:] + [{'id': NS + ':' + b, 'required': False} for b in ('abyss_dragon', 'calamity_dragon', 'inferno_tyrant')]
-every = every + [{'id': NS + ':' + b, 'required': False} for b in ('hellfang', 'sky_reaver', 'inferno_tyrant', 'abyss_ooze')]
+bosses = every[4:] + [{'id': NS + ':' + b, 'required': False} for b in ('abyss_dragon', 'calamity_dragon', 'inferno_tyrant', 'moon_jester')]
+every = every + [{'id': NS + ':' + b, 'required': False} for b in ('hellfang', 'sky_reaver', 'inferno_tyrant', 'abyss_ooze', 'moon_jester')]
 for tag, who in (('daemons', every), ('monster', every), ('hostile_monster', every), ('no_fear', bosses), ('no_charm', bosses),
                  ('no_mind_control', bosses), ('no_possession', bosses), ('no_forced_warp', bosses)):
     put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': who})

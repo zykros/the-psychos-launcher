@@ -1,0 +1,14 @@
+{
+  "type": "psycho_nether:moon_jester",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:magic_resistance",
+    "tensura:demon_lord_haki",
+    "tensura:thought_acceleration"
+  ],
+  "max_aura": 160000,
+  "max_magicule": 640000,
+  "min_aura": 160000,
+  "min_magicule": 640000,
+  "spiritualHealth": 3000
+}
