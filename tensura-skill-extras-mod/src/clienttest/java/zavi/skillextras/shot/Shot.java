@@ -61,13 +61,21 @@ public class Shot implements ClientModInitializer {
             }
             return;
         }
+        inWorld++;
+        if ("races".equals(System.getenv("SHOT"))) {
+            races(client);
+            return;
+        }
         if (client.screen != null) {
             client.setScreen(null);
         }
-        inWorld++;
         MinecraftServer server = client.getSingleplayerServer();
         if ("tensura".equals(System.getenv("SHOT"))) {
             tensura(client, server);
+            return;
+        }
+        if ("armor".equals(System.getenv("SHOT"))) {
+            armor(client, server);
             return;
         }
         switch (inWorld) {
@@ -91,6 +99,59 @@ public class Shot implements ClientModInitializer {
             case 625 -> picture(client, "8-released");
             case 635 -> client.stop();
             default -> {}
+        }
+    }
+
+    /**
+     * SHOT=races, with Tensura and a world the player has never been in: Tensura shows a new player its
+     * race selection screen, and this photographs it as it is, then stepped back to the last race in its list.
+     */
+    private void races(Minecraft client) {
+        client.options.hideGui = false;
+        switch (inWorld) {
+            case 120 -> picture(client, "races-1");
+            case 130, 140 -> {
+                // The screen shows one race at a time; the arrow at its top left steps back: to "Random", then to the last race.
+                if (client.screen != null) {
+                    double scale = client.getWindow().getGuiScale();
+                    client.screen.mouseClicked(335 / scale, 157 / scale, 0);
+                    client.screen.mouseReleased(335 / scale, 157 / scale, 0);
+                }
+            }
+            case 170 -> picture(client, "races-2-last-in-the-list");
+            case 180 -> client.stop();
+            default -> { }
+        }
+    }
+
+    /**
+     * SHOT=armor, with Tensura: the player becomes a Living Armor and is worn by a cow (the wearing itself,
+     * as answering yes starts it; only the asking needs a second player). The real server then runs it:
+     * the view moves into the wearer, magicules drain, a skill is learnt and used. The game's sneak key is
+     * then pressed, which is how an armour steps out. See TensuraShot.
+     */
+    private void armor(Minecraft client, MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        final int on = 160;
+        if (inWorld > 100 && inWorld <= on + 420 && inWorld % 40 == 0) {
+            server.execute(() -> TensuraShot.armorReport(player, watched, "t" + inWorld));
+        }
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 60 -> server.execute(() -> {
+                user.discard();
+                user = null;
+                player.setGameMode(GameType.SURVIVAL);
+                player.teleportTo(server.overworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0f, 10f);
+                TensuraShot.becomeArmor(player);
+            });
+            case on -> server.execute(() -> TensuraShot.wear(player, watched));
+            case on + 100 -> picture(client, "armor-1-from-inside");
+            case on + 240 -> client.options.keyShift.setDown(true);
+            case on + 250 -> client.options.keyShift.setDown(false);
+            case on + 300 -> picture(client, "armor-2-stepped-out");
+            case on + 430 -> client.stop();
+            default -> { }
         }
     }
 

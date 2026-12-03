@@ -35,7 +35,11 @@ public final class TensuraHook {
         AURA_PRESSURE = SkillRegistry.SKILLS.register(SkillExtras.id("aura_pressure"), AuraPressureSkill::new);
         ServerTickEvents.END_SERVER_TICK.register(SlimeOnly::tick);
         ServerTickEvents.END_SERVER_TICK.register(TensuraHook::regenerate);
-        SkillExtras.LOG.info("Tensura Skill Extras: Energy Regeneration and Aura Pressure are registered, for slimes only.");
+        zavi.skillextras.tensura.armor.ArmorRaces.init();
+        zavi.skillextras.tensura.armor.ArmorSkills.init();
+        ServerTickEvents.END_SERVER_TICK.register(zavi.skillextras.tensura.armor.ArmorSkills::tick);
+        ServerTickEvents.END_SERVER_TICK.register(zavi.skillextras.tensura.armor.ArmorEnergy::tick);
+        SkillExtras.LOG.info("Tensura Skill Extras: Energy Regeneration and Aura Pressure are registered, for slimes only, and the Living Armor race with its five evolutions.");
     }
 
     private static boolean broken;

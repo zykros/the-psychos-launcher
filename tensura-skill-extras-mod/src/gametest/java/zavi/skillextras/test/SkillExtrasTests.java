@@ -83,13 +83,14 @@ public class SkillExtrasTests implements FabricGameTest {
         odd = tidy(odd);
         check(odd.pressureStartRadius == 1 && odd.pressureMaxRadius == 64 && odd.pressureGrowSeconds == 0.5 && odd.auraRegenPercent == 0,
                 "hand-edited nonsense is brought back within limits");
-        check(odd.configVersion == 2, "and the file is marked as the current version");
+        check(odd.configVersion == 3, "and the file is marked as the current version");
         // A file written by 1.0.0 (no version in it): the old, faster pace gives way to the new one; other choices are kept.
         Config old = read("{\"pressureGrowSeconds\": 10.0, \"pressureStopSeconds\": 8.0, \"pressureMaxRadius\": 20.0, \"auraRegenBonus\": 1.0}");
         check(old.pressureGrowSeconds == 30.0 && old.pressureStopSeconds == 15.0, "a 1.0.0 file gets the slower pace: " + old.pressureGrowSeconds + ", " + old.pressureStopSeconds);
         check(old.pressureMaxRadius == 20.0, "and keeps what else was set: " + old.pressureMaxRadius);
         // A file from this version keeps the pace its owner chose.
         Config mine = read("{\"configVersion\": 2, \"pressureGrowSeconds\": 12.0}");
+        check(mine.livingArmor.wearerArmor == 6 && mine.fortressArmor.savesWearersLife && mine.aegis.needWornMinutes == 30, "and gets the Living Armor's numbers, which it did not have");
         check(mine.pressureGrowSeconds == 12.0, "a current file keeps its own pace: " + mine.pressureGrowSeconds);
         ctx.succeed();
     }
@@ -231,6 +232,168 @@ public class SkillExtrasTests implements FabricGameTest {
             check(pictures(ctx).size() == 2, "it can be shown again");
             AuraVisual.hide(user.getUUID());
             check(pictures(ctx).isEmpty(), "and hidden at once");
+            ctx.succeed();
+        });
+    }
+
+    // ---- the Living Armor's wearing (ArmorLink), without Tensura: a zombie or a second player wears it ----
+
+    private static ServerPlayer person(GameTestHelper ctx, String name, int id, int x, int z) {
+        ServerPlayer p = FakePlayer.get(ctx.getLevel(), new com.mojang.authlib.GameProfile(new java.util.UUID(0, 0xa700 + id), name));
+        Vec3 at = Vec3.atBottomCenterOf(ctx.absolutePos(new BlockPos(x, 2, z)));
+        p.setPos(at.x, at.y, at.z);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        zavi.skillextras.ArmorLink.unequip(p.getUUID(), zavi.skillextras.ArmorLink.End.LEFT);
+        zavi.skillextras.ArmorLink.takeOff(p);
+        p.setHealth(p.getMaxHealth());
+        // In the world like a real player, or the game cannot move its view to somebody else.
+        if (ctx.getLevel().getEntity(p.getUUID()) == null) {
+            ctx.getLevel().addFreshEntity(p);
+        }
+        return p;
+    }
+
+    /** Puts the armour on for a test: free of the magicule cost the real game charges a Living Armor (these are not ones). */
+    private static boolean wear(ServerPlayer armor, LivingEntity wearer, String form) {
+        if (!zavi.skillextras.ArmorLink.equip(armor, wearer, form(form))) {
+            return false;
+        }
+        zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID()).free = true;
+        return true;
+    }
+
+    private static zavi.skillextras.ArmorLink.Form form(String id) {
+        return zavi.skillextras.ArmorLink.Form.of(id, new Config().armorForms().get(id));
+    }
+
+    /** Worn, the armour rides unseen inside its wearer, who gets the form's good and bad; taken off, all of it is undone. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void armorIsWornAndTakenOff(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer armor = person(ctx, "Plate", 1, 3, 3);
+        Zombie wearer = still(ctx, EntityType.ZOMBIE, 4, 4);
+        double armour = wearer.getAttributeValue(Attributes.ARMOR), health = wearer.getMaxHealth(), speed = speed(wearer);
+        double resist = wearer.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        check(wear(armor, wearer, "guardian_armor"), "the armour can be put on");
+        check(zavi.skillextras.ArmorLink.worn(armor.getUUID()) && zavi.skillextras.ArmorLink.linkOfWearer(wearer.getUUID()) != null, "both ends know of it");
+        check(armor.isSpectator() && armor.getCamera() == wearer, "the armour rides inside, seeing through its wearer");
+        check(wearer.getAttributeValue(Attributes.ARMOR) == armour + 10, "wearer has 10 more armour: " + wearer.getAttributeValue(Attributes.ARMOR));
+        check(wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 4, "and 4 toughness");
+        check(wearer.getMaxHealth() == health + 8, "and 8 more health: " + wearer.getMaxHealth());
+        check(Math.abs(wearer.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) - (resist + 0.2)) < 1e-9, "and is harder to knock back");
+        check(Math.abs(speed(wearer) - speed * 0.9) < 1e-9, "but is a tenth slower: " + speed(wearer) + " of " + speed);
+        check(!zavi.skillextras.ArmorLink.equip(person(ctx, "Second", 2, 5, 5), wearer, form("living_armor")), "nobody wears two armours");
+        check(!zavi.skillextras.ArmorLink.equip(armor, still(ctx, EntityType.ZOMBIE, 6, 6), form("living_armor")), "and an armour is worn by one at a time");
+
+        ctx.runAfterDelay(10, () -> {
+            check(zavi.skillextras.ArmorLink.worn(armor.getUUID()), "still worn ten ticks on");
+            check(wearer.getAttributeValue(Attributes.ARMOR) == armour + 10, "with the same armour (not added twice): " + wearer.getAttributeValue(Attributes.ARMOR));
+            check(zavi.skillextras.ArmorLink.takeOff(wearer), "the wearer can take it off");
+            check(wearer.getAttributeValue(Attributes.ARMOR) == armour && wearer.getMaxHealth() == health && speed(wearer) == speed
+                    && wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 0, "taken off, the wearer is as before");
+            check(!armor.isSpectator() && armor.getCamera() == armor, "and the armour is itself again, in the mode it was in");
+            check(armor.getTags().stream().noneMatch(t -> t.startsWith("tensura_skill_extras_worn_")), "with no note left on it");
+            check(armor.distanceTo(wearer) < 0.01, "standing where its wearer stands");
+            check(!zavi.skillextras.ArmorLink.takeOff(wearer), "there is nothing more to take off");
+            ctx.succeed();
+        });
+    }
+
+    /** The armour takes its share of each hit for its wearer, breaks before it dies of it, and must then rest. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void armorSharesBlowsAndBreaks(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer armor = person(ctx, "Dented", 3, 3, 3);
+        Zombie wearer = still(ctx, EntityType.ZOMBIE, 4, 4);
+        check(wear(armor, wearer, "fortress_armor"), "put on");
+        float before = wearer.getHealth(), mine = armor.getHealth();
+        wearer.invulnerableTime = 0;
+        wearer.hurt(ctx.getLevel().damageSources().magic(), 8f);
+        float lost = before - wearer.getHealth(), taken = mine - armor.getHealth();
+        check(taken > 0, "the armour took some of the blow: " + taken);
+        check(Math.abs(lost - taken) < 1e-3 && Math.abs(lost + taken - 8f) < 1e-3, "half each of a blow of 8 for a Fortress: wearer " + lost + ", armour " + taken);
+
+        ctx.runAfterDelay(12, () -> {
+            armor.setHealth(6f);
+            float had = wearer.getHealth();
+            wearer.invulnerableTime = 0;
+            wearer.hurt(ctx.getLevel().damageSources().magic(), 10f);
+            check(!zavi.skillextras.ArmorLink.worn(armor.getUUID()), "beaten down to two hearts, the armour breaks and falls off");
+            check(armor.isAlive() && armor.getHealth() >= 1f && armor.getHealth() <= 4f, "alive, with what little it had left: " + armor.getHealth());
+            check(Math.abs(had - wearer.getHealth() - 5f) < 1e-3, "having still taken its half of that blow: wearer lost " + (had - wearer.getHealth()));
+            check(zavi.skillextras.ArmorLink.resting(armor), "and it must rest");
+            check(!wear(armor, wearer, "fortress_armor"), "so it cannot be worn again yet");
+            check(wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 0, "and the wearer has lost what it gave");
+            ctx.succeed();
+        });
+    }
+
+    /** A Fortress takes the blow that would have killed its wearer; a plain Living Armor does not. A Berserker's wearer is healed by the harm they do. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void armorSavesAndFeeds(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer fortress = person(ctx, "Wall", 4, 2, 2);
+        Zombie saved = still(ctx, EntityType.ZOMBIE, 2, 3);
+        check(wear(fortress, saved, "fortress_armor"), "fortress on");
+        saved.hurt(ctx.getLevel().damageSources().magic(), 10000f);
+        check(saved.isAlive() && saved.getHealth() > 0, "the wearer of a Fortress survives a killing blow: " + saved.getHealth());
+        check(!zavi.skillextras.ArmorLink.worn(fortress.getUUID()) && zavi.skillextras.ArmorLink.resting(fortress), "which breaks the armour");
+        check(fortress.isAlive(), "but does not kill it");
+
+        ServerPlayer plain = person(ctx, "Tin", 5, 5, 2);
+        Zombie doomed = still(ctx, EntityType.ZOMBIE, 5, 3);
+        check(wear(plain, doomed, "living_armor"), "plain armour on");
+        doomed.hurt(ctx.getLevel().damageSources().magic(), 10000f);
+        check(!doomed.isAlive(), "a plain Living Armor does not save its wearer");
+
+        ServerPlayer rage = person(ctx, "Rage", 6, 2, 6);
+        Zombie biter = still(ctx, EntityType.ZOMBIE, 3, 6);
+        Pig bitten = still(ctx, EntityType.PIG, 4, 6);
+        double health = biter.getMaxHealth();
+        check(wear(rage, biter, "berserker_armor"), "berserker on");
+        check(biter.getMaxHealth() == health - 8, "a Berserker takes 8 of its wearer's health: " + biter.getMaxHealth());
+        check(biter.getHealth() <= biter.getMaxHealth(), "and their health comes down with it");
+        biter.setHealth(4f);
+        bitten.hurt(ctx.getLevel().damageSources().mobAttack(biter), 6f);
+        check(Math.abs(biter.getHealth() - 4.6f) < 1e-3, "and heals them by a tenth of the harm they do: " + biter.getHealth());
+        ctx.runAfterDelay(3, () -> {
+            check(!zavi.skillextras.ArmorLink.worn(plain.getUUID()), "an armour whose wearer died is no longer worn");
+            check(!plain.isSpectator(), "and is itself again");
+            zavi.skillextras.ArmorLink.takeOff(biter);
+            ctx.succeed();
+        });
+    }
+
+    /** A player is only ever worn on by saying yes: asking, refusing, accepting, and an asking that runs out. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void armorMustBeAccepted(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer armor = person(ctx, "Asker", 7, 3, 3);
+        ServerPlayer asked = person(ctx, "Asked", 8, 4, 4);
+        ServerPlayer far = person(ctx, "Faraway", 9, 4, 4);
+        far.setPos(far.getX() + 40, far.getY(), far.getZ());
+        check(!zavi.skillextras.ArmorLink.answer(asked, true), "nobody has asked yet");
+        check("tensura_skill_extras.armor.too_far".equals(zavi.skillextras.ArmorLink.request(armor, far, form("living_armor"))), "too far away to ask");
+        check("tensura_skill_extras.armor.cannot".equals(zavi.skillextras.ArmorLink.request(armor, armor, form("living_armor"))), "it cannot wear itself");
+
+        check(zavi.skillextras.ArmorLink.request(armor, asked, form("living_armor")) == null, "the asking goes out");
+        check(!zavi.skillextras.ArmorLink.worn(armor.getUUID()), "asking alone puts nothing on");
+        check(zavi.skillextras.ArmorLink.answer(asked, false) && !zavi.skillextras.ArmorLink.worn(armor.getUUID()), "no means no");
+        check(!zavi.skillextras.ArmorLink.answer(asked, true), "and a yes afterwards answers nothing");
+
+        check(zavi.skillextras.ArmorLink.request(armor, asked, form("living_armor")) == null, "asked again");
+        check(zavi.skillextras.ArmorLink.answer(asked, true), "yes");
+        check(zavi.skillextras.ArmorLink.worn(armor.getUUID()) && zavi.skillextras.ArmorLink.linkOfWearer(asked.getUUID()) != null, "and it is worn");
+        check(asked.getAttributeValue(Attributes.ARMOR) == 6, "the player wearing it has its armour: " + asked.getAttributeValue(Attributes.ARMOR));
+        check(zavi.skillextras.ArmorLink.unequip(armor.getUUID(), zavi.skillextras.ArmorLink.End.LEFT), "the armour can step out by itself");
+        check(asked.getAttributeValue(Attributes.ARMOR) == 0 && !armor.isSpectator(), "and both are as before");
+
+        Config.get().armorRequestSeconds = 5;
+        check(zavi.skillextras.ArmorLink.request(armor, asked, form("living_armor")) == null, "asked a third time");
+        Config.get().armorRequestSeconds = 30;
+        ctx.runAfterDelay(125, () -> {
+            check(!zavi.skillextras.ArmorLink.answer(asked, true), "an asking that has run out cannot be accepted");
+            check(!zavi.skillextras.ArmorLink.worn(armor.getUUID()), "so nothing is worn");
             ctx.succeed();
         });
     }

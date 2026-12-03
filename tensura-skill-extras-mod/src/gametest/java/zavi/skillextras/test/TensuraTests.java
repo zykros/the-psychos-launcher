@@ -39,4 +39,39 @@ public class TensuraTests implements FabricGameTest {
             TensuraChecks.auraPressure(ctx);
         }
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tensura")
+    public void armorRaceAndTree(GameTestHelper ctx) {
+        if (!missing(ctx)) {
+            TensuraChecks.armorRaceAndTree(ctx);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tensura")
+    public void armorEnergy(GameTestHelper ctx) {
+        if (!missing(ctx)) {
+            TensuraChecks.armorEnergy(ctx);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tensura")
+    public void armorAbility(GameTestHelper ctx) {
+        if (!missing(ctx)) {
+            TensuraChecks.armorAbility(ctx);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tensura")
+    public void armorSkillsLearnt(GameTestHelper ctx) {
+        if (!missing(ctx)) {
+            TensuraChecks.armorSkillsLearnt(ctx);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tensura")
+    public void armorSkillsUsed(GameTestHelper ctx) {
+        if (!missing(ctx)) {
+            TensuraChecks.armorSkillsUsed(ctx);
+        }
+    }
 }

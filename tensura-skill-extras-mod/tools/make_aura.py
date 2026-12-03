@@ -147,6 +147,36 @@ def icons(frame):
     mod.save(os.path.join(ASSETS, "icon.png"))
 
 
+def armor_icons():
+    """The five Living Armor skills: a steel breastplate on dark blue, each with its own sign in its own colour."""
+    signs = {
+        "reinforce": ((255, 205, 80), ["..#..", ".###.", "#####", ".###.", "..#.."]),      # a rivet: more plate
+        "mend": ((110, 230, 120), ["..#..", "..#..", "#####", "..#..", "..#.."]),          # a cross: healing
+        "overdrive": ((255, 120, 70), ["...#.", "..##.", ".####", "..##.", ".#..."]),       # a bolt: speed
+        "soul_bond": ((120, 200, 255), [".#.#.", "#####", "#####", ".###.", "..#.."]),     # a heart: shared aura
+        "aegis": ((200, 130, 255), ["#####", "#...#", "#...#", ".#.#.", "..#.."]),         # a shield: blows turned
+    }
+    for name, (colour, sign) in signs.items():
+        icon = Image.new("RGBA", (32, 32), (14, 18, 40, 255))
+        px = icon.load()
+        for y in range(32):
+            for x in range(32):
+                dx = abs(x - 15.5)
+                plate = 6 <= y <= 26 and dx < (11.5 if y < 12 else 11.5 - (y - 12) * 0.55)
+                neck = y < 9 and dx < 3.5
+                if plate and not neck:
+                    shade = 150 + int(60 * (1 - y / 32)) - int(dx * 4)
+                    px[x, y] = (shade, shade + 8, shade + 22, 255)
+        for row, line in enumerate(sign):
+            for col, mark in enumerate(line):
+                if mark == "#":
+                    for oy in range(2):
+                        for ox in range(2):
+                            px[11 + col * 2 + ox, 12 + row * 2 + oy] = colour + (255,)
+        frame_edge(icon, (150, 170, 200, 255))
+        icon.save(os.path.join(ASSETS, "textures", "skill", "intrinsic", "armor_" + name + ".png"))
+
+
 def frame_edge(image, colour):
     px = image.load()
     for i in range(32):
@@ -157,4 +187,5 @@ if __name__ == "__main__":
     frames = flame()
     ring()
     icons(frames[0])
+    armor_icons()
     print("pictures written")
