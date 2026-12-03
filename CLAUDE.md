@@ -8,7 +8,7 @@ Notes for whoever (or whichever Claude session) works on this repository next. F
 - **Tensura Skill Extras** (`tensura-skill-extras-mod/`): a Fabric add-on for Tensura: Reincarnated, with skills only slimes have. See its section below.
 - **Psycho Tensura Decor** (`psycho-tensura-decor/`): a Fabric mod of building and furniture blocks. See its section below.
 
-They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer Psycho Tokens jar by reading `psycho-tokens-mod/release/latest.json` on GitHub (see `psychotokens.go`).
+They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer jar of each of the four mods that the pack already has, by reading each one's `release/latest.json` on GitHub (the `ownMods` table in `psychotokens.go`; since launcher 0.32.0, before that only Psycho Tokens). A new mod of the owner's needs a row in that table. A mod the pack does not have yet is not offered: it is first added by its direct link.
 
 The owner is Zavi (GitHub `zykros`). They are not a programmer: explain things in plain words, say what was and was not tested, and give download links.
 
@@ -35,7 +35,7 @@ Where things are:
 | `ui.html` | The whole interface |
 | `sync.go`, `pack.go`, `host.go` | Pack manifest, sharing, syncing |
 | `mods.go`, `modcheck.go`, `modlog.go` | Update/add/remove/restore mods; compatibility check; Discord mod list |
-| `psychotokens.go` | Offers new Psycho Tokens versions in the Share tab's update check |
+| `psychotokens.go` | Offers new versions of the owner's own four mods in the Share tab's update check |
 | `modconfig.go` | Server tab → Mod settings: lists the server's `config` files by mod, edits them as a form or as text |
 | `modreload.go` | Mod settings → Reload: finds the running server's `<command> reload` commands from its answer to `help`, and runs them |
 | `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
@@ -174,7 +174,7 @@ Warping to players was removed in 1.3.0 at the owner's request (it annoyed playe
 - The Demon Tower and Abyssal Sanctum are built block by block in code (`Worldgen.Tower`, `Worldgen.Sanctum`, one structure type `psycho_nether:coded`), so there are no structure files to edit. The test raises both with `/place` in the test server's real Nether and checks the stair, ladder, spawners, chests, altar and bosses.
 - The three biomes are added with Fabric's `NetherBiomes`. A picture run found all three within a few hundred blocks of the Nether's origin. **Never run with Tensura, TerraBlender (which Tensura requires and which also places Nether biomes), Amplified Nether or any other mod**: whether the biomes still appear beside them is unknown, and the owner has been told.
 - In a biome file, the game's features keep the order the game's own biomes list them in, and ours come after in the fixed order `ORDER` in `make_assets.py`; a different order in two biomes makes the game refuse to start a world.
-- The launcher does not offer this mod's updates yet (`psychotokens.go` knows only Psycho Tokens); its `release/latest.json` is written ready for that. Until then the owner gets the jar by its link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-nether-overhaul/release/psycho-tensura-nether-overhaul-X.Y.Z.jar`.
+- The launcher offers this mod's updates since 0.32.0 (Share → Check for updates), once the pack has the mod. The direct link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-nether-overhaul/release/psycho-tensura-nether-overhaul-X.Y.Z.jar`.
 
 ## Tensura Skill Extras (the add-on)
 
@@ -197,7 +197,7 @@ Build and test (from `tensura-skill-extras-mod/`): `gradle runGametest build --n
 
 Not yet confirmed by the owner on their server: the skills in the real pack with its other Tensura add-ons, the skill screen and key binding by a real player's hand, a second player joining a server, and the look with their resource packs.
 
-To release: bump `mod_version`, run `./release.sh`, update the README, commit and push to `main`. The launcher does not offer this mod's updates (it only knows Psycho Tokens): give the owner the direct link, `https://github.com/zykros/the-psychos-launcher/raw/main/tensura-skill-extras-mod/release/tensura-skill-extras-X.Y.Z.jar`.
+To release: bump `mod_version`, run `./release.sh`, update the README, commit and push to `main`. The launcher offers this mod's updates since 0.32.0 (Share → Check for updates), once the pack has it. The direct link: `https://github.com/zykros/the-psychos-launcher/raw/main/tensura-skill-extras-mod/release/tensura-skill-extras-X.Y.Z.jar`.
 
 ## Psycho Tensura Decor (the building mod)
 
@@ -216,7 +216,7 @@ To release: bump `mod_version`, run `./release.sh`, update the README, commit an
 - The picture client builds a cabin, a yard and rows of every block, and photographs them by day, by night, inside, and a player sitting. No resource pack or shader was tried.
 - The slime statue and the look are a homage with no character's name, as in the Nether mod. Keep it that way.
 - Ideas **not built**: storage in the crate, keg and chest of drawers; tables that join up; ready-made buildings a player can place whole (the owner's "decor builds" was read as blocks to build with; ask if they meant this); more colours of roof, cloth and lantern.
-- The launcher does not offer this mod's updates. The owner gets the jar by its link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-X.Y.Z.jar`.
+- The launcher offers this mod's updates since 0.32.0 (Share → Check for updates), once the pack has it. The direct link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-X.Y.Z.jar`.
 
 ## The cloud environment
 

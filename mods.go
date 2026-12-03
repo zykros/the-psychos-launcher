@@ -182,13 +182,11 @@ func (a *App) modUpdates() ([]ModUpdate, error) {
 		}
 		out = append(out, up)
 	}
-	pt, err := psychoTokensUpdate(c)
+	own, err := ownModUpdates(c)
 	if err != nil {
 		return nil, err
 	}
-	if pt != nil {
-		out = append(out, *pt)
-	}
+	out = append(out, own...)
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].File) < strings.ToLower(out[j].File) })
 	a.mu.Lock()
 	a.modUpdateCache = out
@@ -199,7 +197,7 @@ func (a *App) modUpdates() ([]ModUpdate, error) {
 // downloadMod fetches a mod jar into the pack's mods folder, keeping it only
 // if it matches the hash published for it.
 func downloadMod(gameDir, name, src, wantSHA512 string) error {
-	if !(modSourceOK(src) || psychoTokensSourceOK(src)) || !modFileRe.MatchString(name) {
+	if !(modSourceOK(src) || ownModSourceOK(src)) || !modFileRe.MatchString(name) {
 		return fmt.Errorf("%s is not something this can safely download", name)
 	}
 	dir := filepath.Join(gameDir, "mods")
