@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "minecraft:terracotta"
+ },
+ "result": {
+  "id": "psycho_decor:blue_roof_tiles_stairs",
+  "count": 1
+ }
+}

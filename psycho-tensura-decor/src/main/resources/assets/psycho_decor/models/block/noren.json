@@ -1,0 +1,138 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/cloth_blue",
+  "dark_planks": "psycho_decor:block/dark_planks",
+  "noren": "psycho_decor:block/noren"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    14,
+    7.5
+   ],
+   "to": [
+    16,
+    15,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark_planks"
+    },
+    "south": {
+     "texture": "#dark_planks"
+    },
+    "west": {
+     "texture": "#dark_planks"
+    },
+    "east": {
+     "texture": "#dark_planks"
+    },
+    "up": {
+     "texture": "#dark_planks"
+    },
+    "down": {
+     "texture": "#dark_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    5,
+    7.9
+   ],
+   "to": [
+    5.2,
+    14,
+    8.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#noren"
+    },
+    "south": {
+     "texture": "#noren"
+    },
+    "west": {
+     "texture": "#noren"
+    },
+    "east": {
+     "texture": "#noren"
+    },
+    "up": {
+     "texture": "#noren"
+    },
+    "down": {
+     "texture": "#noren"
+    }
+   }
+  },
+  {
+   "from": [
+    5.6,
+    5,
+    7.9
+   ],
+   "to": [
+    10.4,
+    14,
+    8.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#noren"
+    },
+    "south": {
+     "texture": "#noren"
+    },
+    "west": {
+     "texture": "#noren"
+    },
+    "east": {
+     "texture": "#noren"
+    },
+    "up": {
+     "texture": "#noren"
+    },
+    "down": {
+     "texture": "#noren"
+    }
+   }
+  },
+  {
+   "from": [
+    10.8,
+    5,
+    7.9
+   ],
+   "to": [
+    15.5,
+    14,
+    8.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#noren"
+    },
+    "south": {
+     "texture": "#noren"
+    },
+    "west": {
+     "texture": "#noren"
+    },
+    "east": {
+     "texture": "#noren"
+    },
+    "up": {
+     "texture": "#noren"
+    },
+    "down": {
+     "texture": "#noren"
+    }
+   }
+  }
+ ]
+}

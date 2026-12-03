@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "minecraft:stone_crafting_materials"
+ },
+ "result": {
+  "id": "psycho_decor:stone_bricks",
+  "count": 1
+ }
+}

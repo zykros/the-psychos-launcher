@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "psycho_decor:block/plaster"
+   },
+   {
+    "model": "psycho_decor:block/plaster_1"
+   },
+   {
+    "model": "psycho_decor:block/plaster_2"
+   },
+   {
+    "model": "psycho_decor:block/plaster_3"
+   }
+  ]
+ }
+}

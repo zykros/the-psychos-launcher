@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/fence_post",
+ "textures": {
+  "texture": "psycho_decor:block/cabin_planks"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "minecraft:planks"
+ },
+ "result": {
+  "id": "psycho_decor:shingles",
+  "count": 1
+ }
+}

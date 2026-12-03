@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": [
+  {
+   "item": "minecraft:clay"
+  },
+  {
+   "item": "minecraft:calcite"
+  },
+  {
+   "item": "minecraft:white_terracotta"
+  }
+ ],
+ "result": {
+  "id": "psycho_decor:timber_plaster_slash",
+  "count": 1
+ }
+}

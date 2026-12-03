@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "psycho_decor:block/shingles"
+   },
+   {
+    "model": "psycho_decor:block/shingles_1"
+   },
+   {
+    "model": "psycho_decor:block/shingles_2"
+   },
+   {
+    "model": "psycho_decor:block/shingles_3"
+   }
+  ]
+ }
+}

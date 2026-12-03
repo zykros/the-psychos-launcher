@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "psycho_decor:river_stone"
+ },
+ "result": {
+  "id": "psycho_decor:river_stone_stairs",
+  "count": 1
+ }
+}

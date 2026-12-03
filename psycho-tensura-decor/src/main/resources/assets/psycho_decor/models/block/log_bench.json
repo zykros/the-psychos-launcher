@@ -1,0 +1,147 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/cabin_planks",
+  "cabin_planks": "psycho_decor:block/cabin_planks",
+  "log_side": "psycho_decor:block/log_side",
+  "log_end": "psycho_decor:block/log_end"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    6.5,
+    3.5
+   ],
+   "to": [
+    16,
+    9,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_planks"
+    },
+    "south": {
+     "texture": "#cabin_planks"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    6,
+    8
+   ],
+   "to": [
+    15.5,
+    8.6,
+    12.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_planks"
+    },
+    "south": {
+     "texture": "#cabin_planks"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    0,
+    5
+   ],
+   "to": [
+    4.5,
+    6.5,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "south": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "west": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "east": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "up": {
+     "texture": "#log_end"
+    },
+    "down": {
+     "texture": "#log_end"
+    }
+   }
+  },
+  {
+   "from": [
+    11.5,
+    0,
+    4.5
+   ],
+   "to": [
+    15,
+    6,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "south": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "west": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "east": {
+     "texture": "#log_side",
+     "rotation": 90
+    },
+    "up": {
+     "texture": "#log_end"
+    },
+    "down": {
+     "texture": "#log_end"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "psycho_decor:block/noren"
+  },
+  "facing=east": {
+   "model": "psycho_decor:block/noren",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "psycho_decor:block/noren",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "psycho_decor:block/noren",
+   "y": 270
+  }
+ }
+}

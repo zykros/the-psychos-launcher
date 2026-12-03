@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "psycho_decor:block/thatch"
+   },
+   {
+    "model": "psycho_decor:block/thatch_1"
+   },
+   {
+    "model": "psycho_decor:block/thatch_2"
+   },
+   {
+    "model": "psycho_decor:block/thatch_3"
+   }
+  ]
+ }
+}

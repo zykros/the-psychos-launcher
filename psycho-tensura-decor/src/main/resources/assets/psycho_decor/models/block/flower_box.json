@@ -1,0 +1,203 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/cabin_planks",
+  "cabin_planks": "psycho_decor:block/cabin_planks",
+  "soil": "psycho_decor:block/soil",
+  "flowers": "psycho_decor:block/flowers"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    1,
+    11
+   ],
+   "to": [
+    15,
+    6,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_planks"
+    },
+    "south": {
+     "texture": "#cabin_planks"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#soil"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    1.5,
+    6,
+    11.5
+   ],
+   "to": [
+    8,
+    10,
+    15.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flowers"
+    },
+    "south": {
+     "texture": "#flowers"
+    },
+    "west": {
+     "texture": "#flowers"
+    },
+    "east": {
+     "texture": "#flowers"
+    },
+    "up": {
+     "texture": "#flowers"
+    },
+    "down": {
+     "texture": "#flowers"
+    }
+   }
+  },
+  {
+   "from": [
+    8,
+    6,
+    12
+   ],
+   "to": [
+    14.5,
+    9,
+    15.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flowers"
+    },
+    "south": {
+     "texture": "#flowers"
+    },
+    "west": {
+     "texture": "#flowers"
+    },
+    "east": {
+     "texture": "#flowers"
+    },
+    "up": {
+     "texture": "#flowers"
+    },
+    "down": {
+     "texture": "#flowers"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    10,
+    12.5
+   ],
+   "to": [
+    7,
+    11.5,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flowers"
+    },
+    "south": {
+     "texture": "#flowers"
+    },
+    "west": {
+     "texture": "#flowers"
+    },
+    "east": {
+     "texture": "#flowers"
+    },
+    "up": {
+     "texture": "#flowers"
+    },
+    "down": {
+     "texture": "#flowers"
+    }
+   }
+  },
+  {
+   "from": [
+    10,
+    9,
+    12.5
+   ],
+   "to": [
+    13,
+    10.5,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flowers"
+    },
+    "south": {
+     "texture": "#flowers"
+    },
+    "west": {
+     "texture": "#flowers"
+    },
+    "east": {
+     "texture": "#flowers"
+    },
+    "up": {
+     "texture": "#flowers"
+    },
+    "down": {
+     "texture": "#flowers"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    4,
+    10.6
+   ],
+   "to": [
+    3,
+    6.8,
+    11.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flowers"
+    },
+    "south": {
+     "texture": "#flowers"
+    },
+    "west": {
+     "texture": "#flowers"
+    },
+    "east": {
+     "texture": "#flowers"
+    },
+    "up": {
+     "texture": "#flowers"
+    },
+    "down": {
+     "texture": "#flowers"
+    }
+   }
+  }
+ ]
+}

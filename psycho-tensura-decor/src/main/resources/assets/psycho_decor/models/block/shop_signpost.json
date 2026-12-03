@@ -1,0 +1,248 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/dark_planks",
+  "dark_planks": "psycho_decor:block/dark_planks",
+  "rune_shop": "psycho_decor:block/rune_shop",
+  "cabin_planks": "psycho_decor:block/cabin_planks",
+  "iron": "psycho_decor:block/iron"
+ },
+ "elements": [
+  {
+   "from": [
+    13,
+    0,
+    7
+   ],
+   "to": [
+    15,
+    16,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark_planks"
+    },
+    "south": {
+     "texture": "#dark_planks"
+    },
+    "west": {
+     "texture": "#dark_planks"
+    },
+    "east": {
+     "texture": "#dark_planks"
+    },
+    "up": {
+     "texture": "#dark_planks"
+    },
+    "down": {
+     "texture": "#dark_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    12.4,
+    0,
+    6.5
+   ],
+   "to": [
+    15.5,
+    2.5,
+    9.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark_planks"
+    },
+    "south": {
+     "texture": "#dark_planks"
+    },
+    "west": {
+     "texture": "#dark_planks"
+    },
+    "east": {
+     "texture": "#dark_planks"
+    },
+    "up": {
+     "texture": "#dark_planks"
+    },
+    "down": {
+     "texture": "#dark_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    12.7,
+    7,
+    6.8
+   ],
+   "to": [
+    15.2,
+    8.5,
+    9.3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark_planks"
+    },
+    "south": {
+     "texture": "#dark_planks"
+    },
+    "west": {
+     "texture": "#dark_planks"
+    },
+    "east": {
+     "texture": "#dark_planks"
+    },
+    "up": {
+     "texture": "#dark_planks"
+    },
+    "down": {
+     "texture": "#dark_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    -0.5,
+    13.5,
+    7.5
+   ],
+   "to": [
+    13,
+    15,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark_planks"
+    },
+    "south": {
+     "texture": "#dark_planks"
+    },
+    "west": {
+     "texture": "#dark_planks"
+    },
+    "east": {
+     "texture": "#dark_planks"
+    },
+    "up": {
+     "texture": "#dark_planks"
+    },
+    "down": {
+     "texture": "#dark_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    5,
+    7.5
+   ],
+   "to": [
+    12.5,
+    13,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rune_shop",
+     "uv": [
+      2,
+      4,
+      14,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#rune_shop",
+     "uv": [
+      2,
+      4,
+      14,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    13,
+    7.75
+   ],
+   "to": [
+    3,
+    13.5,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    10,
+    13,
+    7.75
+   ],
+   "to": [
+    11,
+    13.5,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  }
+ ]
+}

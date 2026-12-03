@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:hay_block"
+ },
+ "result": {
+  "id": "psycho_decor:thatch_stairs",
+  "count": 4
+ }
+}

@@ -1146,6 +1146,13 @@ func (a *App) uiHandler(token string) http.Handler {
 		return nil, err
 	})
 	api("server/restore", func(b map[string]any) (any, error) { return nil, a.restoreBackup(str(b, "name")) })
+	api("server/reset-nether", func(map[string]any) (any, error) {
+		note, err := a.resetNether()
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"note": note}, nil
+	})
 	api("server/backup-every", func(b map[string]any) (any, error) {
 		every, _ := b["minutes"].(float64)
 		a.mu.Lock()

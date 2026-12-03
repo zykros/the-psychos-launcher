@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "psycho_decor:block/dark_planks"
+   },
+   {
+    "model": "psycho_decor:block/dark_planks_1"
+   },
+   {
+    "model": "psycho_decor:block/dark_planks_2"
+   },
+   {
+    "model": "psycho_decor:block/dark_planks_3"
+   }
+  ]
+ }
+}

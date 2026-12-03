@@ -1,0 +1,226 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/cabin_planks",
+  "cabin_window": "psycho_decor:block/cabin_window",
+  "cabin_planks": "psycho_decor:block/cabin_planks"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    14,
+    7
+   ],
+   "to": [
+    16,
+    16,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_window"
+    },
+    "south": {
+     "texture": "#cabin_window"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    7
+   ],
+   "to": [
+    16,
+    2,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_window"
+    },
+    "south": {
+     "texture": "#cabin_window"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    2,
+    7
+   ],
+   "to": [
+    2,
+    14,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_window"
+    },
+    "south": {
+     "texture": "#cabin_window"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    2,
+    7
+   ],
+   "to": [
+    16,
+    14,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_window"
+    },
+    "south": {
+     "texture": "#cabin_window"
+    },
+    "west": {
+     "texture": "#cabin_planks"
+    },
+    "east": {
+     "texture": "#cabin_planks"
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    2,
+    1
+   ],
+   "to": [
+    2.7,
+    14,
+    7.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_planks"
+    },
+    "south": {
+     "texture": "#cabin_planks"
+    },
+    "west": {
+     "texture": "#cabin_window",
+     "uv": [
+      2,
+      2,
+      8.2,
+      14
+     ]
+    },
+    "east": {
+     "texture": "#cabin_window",
+     "uv": [
+      8.2,
+      2,
+      2,
+      14
+     ]
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  },
+  {
+   "from": [
+    13.3,
+    2,
+    1
+   ],
+   "to": [
+    14,
+    14,
+    7.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cabin_planks"
+    },
+    "south": {
+     "texture": "#cabin_planks"
+    },
+    "west": {
+     "texture": "#cabin_window",
+     "uv": [
+      14,
+      2,
+      8.2,
+      14
+     ]
+    },
+    "east": {
+     "texture": "#cabin_window",
+     "uv": [
+      8.2,
+      2,
+      14,
+      14
+     ]
+    },
+    "up": {
+     "texture": "#cabin_planks"
+    },
+    "down": {
+     "texture": "#cabin_planks"
+    }
+   }
+  }
+ ]
+}

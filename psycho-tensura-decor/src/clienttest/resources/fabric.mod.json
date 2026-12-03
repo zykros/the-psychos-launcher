@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_decor_shot",
+  "version": "1.0.0",
+  "name": "Psycho Decor pictures",
+  "description": "Not shipped. Starts a game and saves pictures of the decor.",
+  "environment": "client",
+  "entrypoints": { "client": ["zavi.psychodecor.shot.Shot"] },
+  "depends": { "psycho_decor": "*" }
+}

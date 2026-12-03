@@ -1,0 +1,204 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/keg_side",
+  "keg_side": "psycho_decor:block/keg_side",
+  "soil": "psycho_decor:block/soil",
+  "keg_top": "psycho_decor:block/keg_top",
+  "leaves": "psycho_decor:block/leaves"
+ },
+ "elements": [
+  {
+   "from": [
+    3,
+    0,
+    3
+   ],
+   "to": [
+    13,
+    8,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#keg_side"
+    },
+    "south": {
+     "texture": "#keg_side"
+    },
+    "west": {
+     "texture": "#keg_side"
+    },
+    "east": {
+     "texture": "#keg_side"
+    },
+    "up": {
+     "texture": "#soil"
+    },
+    "down": {
+     "texture": "#keg_top"
+    }
+   }
+  },
+  {
+   "from": [
+    2.5,
+    8,
+    2
+   ],
+   "to": [
+    13.5,
+    13.5,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leaves"
+    },
+    "south": {
+     "texture": "#leaves"
+    },
+    "west": {
+     "texture": "#leaves"
+    },
+    "east": {
+     "texture": "#leaves"
+    },
+    "up": {
+     "texture": "#leaves"
+    },
+    "down": {
+     "texture": "#leaves"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    13.5,
+    4.5
+   ],
+   "to": [
+    11,
+    15.8,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leaves"
+    },
+    "south": {
+     "texture": "#leaves"
+    },
+    "west": {
+     "texture": "#leaves"
+    },
+    "east": {
+     "texture": "#leaves"
+    },
+    "up": {
+     "texture": "#leaves"
+    },
+    "down": {
+     "texture": "#leaves"
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    9.5,
+    6
+   ],
+   "to": [
+    2.5,
+    12.5,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leaves"
+    },
+    "south": {
+     "texture": "#leaves"
+    },
+    "west": {
+     "texture": "#leaves"
+    },
+    "east": {
+     "texture": "#leaves"
+    },
+    "up": {
+     "texture": "#leaves"
+    },
+    "down": {
+     "texture": "#leaves"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    9,
+    13
+   ],
+   "to": [
+    12.5,
+    12,
+    14.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leaves"
+    },
+    "south": {
+     "texture": "#leaves"
+    },
+    "west": {
+     "texture": "#leaves"
+    },
+    "east": {
+     "texture": "#leaves"
+    },
+    "up": {
+     "texture": "#leaves"
+    },
+    "down": {
+     "texture": "#leaves"
+    }
+   }
+  },
+  {
+   "from": [
+    13.5,
+    10,
+    4
+   ],
+   "to": [
+    15,
+    13,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leaves"
+    },
+    "south": {
+     "texture": "#leaves"
+    },
+    "west": {
+     "texture": "#leaves"
+    },
+    "east": {
+     "texture": "#leaves"
+    },
+    "up": {
+     "texture": "#leaves"
+    },
+    "down": {
+     "texture": "#leaves"
+    }
+   }
+  }
+ ]
+}

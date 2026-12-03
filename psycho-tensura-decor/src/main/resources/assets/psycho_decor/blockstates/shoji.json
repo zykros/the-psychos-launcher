@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "facing=north,open=false": {
+   "model": "psycho_decor:block/shoji"
+  },
+  "facing=north,hinge=right,open=true": {
+   "model": "psycho_decor:block/shoji_open"
+  },
+  "facing=north,hinge=left,open=true": {
+   "model": "psycho_decor:block/shoji_open_left"
+  },
+  "facing=east,open=false": {
+   "model": "psycho_decor:block/shoji",
+   "y": 90
+  },
+  "facing=east,hinge=right,open=true": {
+   "model": "psycho_decor:block/shoji_open",
+   "y": 90
+  },
+  "facing=east,hinge=left,open=true": {
+   "model": "psycho_decor:block/shoji_open_left",
+   "y": 90
+  },
+  "facing=south,open=false": {
+   "model": "psycho_decor:block/shoji",
+   "y": 180
+  },
+  "facing=south,hinge=right,open=true": {
+   "model": "psycho_decor:block/shoji_open",
+   "y": 180
+  },
+  "facing=south,hinge=left,open=true": {
+   "model": "psycho_decor:block/shoji_open_left",
+   "y": 180
+  },
+  "facing=west,open=false": {
+   "model": "psycho_decor:block/shoji",
+   "y": 270
+  },
+  "facing=west,hinge=right,open=true": {
+   "model": "psycho_decor:block/shoji_open",
+   "y": 270
+  },
+  "facing=west,hinge=left,open=true": {
+   "model": "psycho_decor:block/shoji_open_left",
+   "y": 270
+  }
+ }
+}

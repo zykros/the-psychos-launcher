@@ -1,0 +1,36 @@
+{
+  "chime": {
+    "subtitle": "subtitles.psycho_decor.chime",
+    "sounds": [
+      "psycho_decor:chime1",
+      "psycho_decor:chime2",
+      "psycho_decor:chime3"
+    ]
+  },
+  "slime": {
+    "subtitle": "subtitles.psycho_decor.slime",
+    "sounds": [
+      "psycho_decor:slime1",
+      "psycho_decor:slime2"
+    ]
+  },
+  "fountain": {
+    "subtitle": "subtitles.psycho_decor.fountain",
+    "sounds": [
+      "psycho_decor:fountain1",
+      "psycho_decor:fountain2"
+    ]
+  },
+  "slide": {
+    "subtitle": "subtitles.psycho_decor.slide",
+    "sounds": [
+      "psycho_decor:slide1"
+    ]
+  },
+  "sit": {
+    "subtitle": "subtitles.psycho_decor.sit",
+    "sounds": [
+      "psycho_decor:sit1"
+    ]
+  }
+}

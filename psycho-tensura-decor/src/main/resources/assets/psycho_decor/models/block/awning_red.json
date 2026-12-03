@@ -1,0 +1,83 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "psycho_decor:block/awning_red",
+  "awning_red": "psycho_decor:block/awning_red"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    11,
+    -1
+   ],
+   "to": [
+    16,
+    12,
+    17
+   ],
+   "faces": {
+    "north": {
+     "texture": "#awning_red"
+    },
+    "south": {
+     "texture": "#awning_red"
+    },
+    "west": {
+     "texture": "#awning_red"
+    },
+    "east": {
+     "texture": "#awning_red"
+    },
+    "up": {
+     "texture": "#awning_red"
+    },
+    "down": {
+     "texture": "#awning_red"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     11.5,
+     8
+    ],
+    "axis": "x",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "from": [
+    0,
+    5.5,
+    0
+   ],
+   "to": [
+    16,
+    8,
+    0.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#awning_red"
+    },
+    "south": {
+     "texture": "#awning_red"
+    },
+    "west": {
+     "texture": "#awning_red"
+    },
+    "east": {
+     "texture": "#awning_red"
+    },
+    "up": {
+     "texture": "#awning_red"
+    },
+    "down": {
+     "texture": "#awning_red"
+    }
+   }
+  }
+ ]
+}

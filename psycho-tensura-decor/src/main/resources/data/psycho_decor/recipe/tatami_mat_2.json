@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "psycho_decor:tatami"
+ },
+ "result": {
+  "id": "psycho_decor:tatami_mat",
+  "count": 3
+ }
+}

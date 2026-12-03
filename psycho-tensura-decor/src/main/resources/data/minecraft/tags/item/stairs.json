@@ -1,0 +1,14 @@
+{
+ "replace": false,
+ "values": [
+  "psycho_decor:cabin_planks_stairs",
+  "psycho_decor:dark_planks_stairs",
+  "psycho_decor:shingles_stairs",
+  "psycho_decor:blue_roof_tiles_stairs",
+  "psycho_decor:red_roof_tiles_stairs",
+  "psycho_decor:thatch_stairs",
+  "psycho_decor:flagstone_stairs",
+  "psycho_decor:river_stone_stairs",
+  "psycho_decor:stone_bricks_stairs"
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:glowstone"
+ },
+ "result": {
+  "id": "psycho_decor:crystal_lamp",
+  "count": 1
+ }
+}

@@ -1,11 +1,12 @@
 # The Psychos: working notes
 
-Notes for whoever (or whichever Claude session) works on this repository next. Four separate projects live here:
+Notes for whoever (or whichever Claude session) works on this repository next. Five separate projects live here:
 
 - **The launcher** (repository root): a Windows program, written in Go.
 - **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
 - **Psycho Tensura Nether Overhaul** (`psycho-tensura-nether-overhaul/`): a second Fabric mod for 1.21.1, with its own section below.
 - **Tensura Skill Extras** (`tensura-skill-extras-mod/`): a Fabric add-on for Tensura: Reincarnated, with skills only slimes have. See its section below.
+- **Psycho Tensura Decor** (`psycho-tensura-decor/`): a Fabric mod of building and furniture blocks. See its section below.
 
 They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer Psycho Tokens jar by reading `psycho-tokens-mod/release/latest.json` on GitHub (see `psychotokens.go`).
 
@@ -40,6 +41,7 @@ Where things are:
 | `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
 | `players.go`, `playerrestore.go`, `deaths.go`, `items.go` | Players view: actions, restore from backup, death points, give |
 | `backup.go`, `props.go`, `moreprops.go` | World backups, `server.properties` |
+| `netherreset.go` | Server view → Reset the Nether: moves the world's `DIM-1` aside and takes players out of it |
 | `discord.go` | Webhooks, one per kind of news |
 | `update.go`, `window.go` | Self-update, window lifetime |
 | `tools/make_icon.py` | Icon and Windows version details |
@@ -51,6 +53,7 @@ Things that are easy to get wrong:
 - A share and the mod list only ever include `mods`, `config`, `resourcepacks`, `shaderpacks`. Nothing else in a game folder may become readable.
 - Anything typed into the server console from user input must be validated first (player names, item ids, numbers).
 - Add a mod: Modrinth's search does not show a project its author marked "unlisted" (IceAndFire Community Edition, `iceandfire-ce`, is one), so the search box also takes a Modrinth address or exact name (`modByName`). Since 0.28.1 a search that names Ice and Fire lists it anyway (`unlistedMods`; add other well-known unlisted mods there), and a search that finds nothing is tried again without small words such as "and" (Modrinth needs every word to match, so "ice and fire" missed "Ice & Fire"). `bestVersion` prefers a full release, except one its mod left behind: when the newest beta is over 90 days newer, the beta is added (add-ons such as Tensura Compat: Ice & Fire are built against the beta line and crash on the old release).
+- Reset the Nether moves `DIM-1` to `nether-before-reset` in the server folder (never deletes it) and rewrites the saved position of players who are in the Nether to the world spawn. A player file is only rewritten if decoding and re-encoding it unchanged gives back the same bytes (`playerOutOfNether`); otherwise the player is reported instead. Tested with hand-made player files only, never ones a real modded server wrote.
 - Discord has its own view on the Server tab. Each kind of news has a switch (`WebhooksOff`) and there is one for all of Discord (`DiscordOff`); everything automatic must ask `liveHook`, never `Webhooks` directly, so a switched-off kind sends nothing while its address stays saved. Send test and Post full list are the host's own request and use the saved address.
 - Reload buttons run only commands found in the server's own `help` answer, and only their reload option (`reloadCommands`, `reloadMod`); never a command name sent by the page. The `help` answer is kept out of the console view (`hushHelp`). The `help` line format (`/graves (gui|reload)`) is written from memory of Minecraft's output and tested against the stand-in only, never a real server.
 - Mod settings only ever reads and writes files inside the server folder's `config` (`resolveConfig`). The form changes a value by replacing just its characters in the file, never by rewriting the file, so comments and layout survive; keep it that way.
@@ -83,7 +86,7 @@ The workflow runs the tests itself and will not publish if they fail.
 
 ### What has never been run for real
 
-Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried), finding and running mods' reload commands on a real server. Say so when touching these.
+Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried), finding and running mods' reload commands on a real server, Reset the Nether on a real world. Say so when touching these.
 
 ## Psycho Tokens (the mod)
 
@@ -191,6 +194,25 @@ Build and test (from `tensura-skill-extras-mod/`): `gradle runGametest build --n
 Not yet confirmed by the owner on their server: the skills in the real pack with its other Tensura add-ons, the skill screen and key binding by a real player's hand, a second player joining a server, and the look with their resource packs.
 
 To release: bump `mod_version`, run `./release.sh`, update the README, commit and push to `main`. The launcher does not offer this mod's updates (it only knows Psycho Tokens): give the owner the direct link, `https://github.com/zykros/the-psychos-launcher/raw/main/tensura-skill-extras-mod/release/tensura-skill-extras-X.Y.Z.jar`.
+
+## Psycho Tensura Decor (the building mod)
+
+`psycho-tensura-decor/` (mod id `psycho_decor`, package `zavi.psychodecor`), made in 1.0.0 at the owner's request ("decor builds so players can let out their creative self", with a picture of a log cabin, a rune sign and a log table from a Tensura building game). 77 blocks: walls, roofs (stairs and slabs), timbered plaster, panes, lanterns, signs, seats, planters, a fountain. See its README. Same build, test, picture and release commands as Psycho Tokens, run from its folder. **Every player needs the jar.** It does not depend on Tensura.
+
+- **A block is added in `tools/make_assets.py` and nowhere else.** That script writes every picture, model, block state, name, drop, recipe and tag, and `psycho_decor_blocks.json`, which `PsychoDecor` reads at start to register each block by its `kind` (cube, pillar, stairs, slab, wall, fence, carpet, lantern, decor). Change the script and run it; never edit its output.
+- A shaped block (`furniture(...)`) is a list of boxes in sixteenths, front to the north. The same boxes are its model and what a player bumps into (`DecorBlock.shape` turns them for the other three facings). A face left alone shows the part of its picture that lies where the face is; a sign's board names its part (`BOARD`).
+- `DecorBlock` is every shaped block. What one does is its `effect` (chime, fountain, smoke, fire, slime, bench) or `seat` (the seat's height); `wall` makes it face out from the block it was put on; `solid=False` lets players walk through it.
+- Sitting is riding a `SeatEntity`: invisible, never saved, gone when its rider gets up or its block is broken.
+- The Carpenter's Bench opens the game's own stonecutter window (a `StonecutterScreenHandler` whose `canUse` asks for our block), and every recipe but the bench's own is a stonecutting recipe, so a vanilla stonecutter makes them too. Opened by a real player: not tried (a test player has no window); the recipes were checked on the server.
+- `StairsBlock.FACING` and `DecorBlock.FACING` are the same property object: ask `block instanceof StairsBlock`, not `state.contains(StairsBlock.FACING)`.
+- Art: 27 surfaces and the icon by Venice (`tools/make_art.py`, kept at 256 pixels in `tools/art/`), the rest drawn by `make_assets.py` itself (windows, shoji, runes, timbers, the slime, stripes). A drawing takes Venice about two minutes: start several `make_art.py <names>` side by side. Animated pictures (lanterns, crystal, water, fire) are one drawing brightened or slid. Sounds by ElevenLabs (`tools/make_sounds.py`): chime, slime, fountain, sit, slide.
+- 1.1.0 (the owner, on seeing 1.0.0: "looks very basic, can it be more natural? not too perfect, or symmetrical. make it more realistic than anime"): every surface redrawn as a real weathered material (`TILE` in `make_art.py` now says realistic, irregular, no outlines; the window, shoji, soil, brass and iron are drawings too, 32 in all). **Do not go back to the cel-shaded look.** Three things keep it from looking stamped: `slid` (a wall block has four pictures, the drawing slid sideways, and the block state lists all four so the game picks by position; slid and not mirrored, because a mirror makes the very symmetry the owner disliked); `evened` (takes the slow light-to-dark drift out of a drawing, which showed as a band across every block); and furniture built of unequal parts (boards of different length and thickness, log legs of different girth, a stump with roots, bushes of several boxes). A model box can only be turned by 22.5 degrees, so unevenness is done by offsets, not tilts. Stairs and slabs show the unslid picture only.
+- 1.2.0 (the owner asked "are windows interactive", and said yes to all three offers): `OpeningBlock` (a `DecorBlock` with `open` and `hinge`; `opens` in the list is `swing` or `slide`). The cabin window and the shoji are **no longer panes**: each is a thin panel across the middle of its block, facing as placed (`opening(...)` in `make_assets.py`: a shut model and an open one). A window keeps its frame and stands its two halves out; a shoji's open model is the same panel drawn 13 sixteenths over into the next block (mirrored for the left hinge), and what is left in its own block is a sliver, so it can be walked through. Panels of one kind stacked and facing alike toggle together (`toggle`). The window's glass is made see-through by `glazed` (dark pixels inside the frame get a low alpha) and the block is in the translucent render layer (`PsychoDecorClient`). Windows placed before 1.2.0 lose their pane connections and load facing north. Opened by a real player's click: not tried (the test calls `toggle`); seen open in the picture client.
+- The game's block state files for stairs, fence, wall and log are copied in `tools/templates/` and pointed at our models (`borrowed`).
+- The picture client builds a cabin, a yard and rows of every block, and photographs them by day, by night, inside, and a player sitting. No resource pack or shader was tried.
+- The slime statue and the look are a homage with no character's name, as in the Nether mod. Keep it that way.
+- Ideas **not built**: storage in the crate, keg and chest of drawers; tables that join up; ready-made buildings a player can place whole (the owner's "decor builds" was read as blocks to build with; ask if they meant this); more colours of roof, cloth and lantern.
+- The launcher does not offer this mod's updates. The owner gets the jar by its link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-decor/release/psycho-tensura-decor-X.Y.Z.jar`.
 
 ## The cloud environment
 

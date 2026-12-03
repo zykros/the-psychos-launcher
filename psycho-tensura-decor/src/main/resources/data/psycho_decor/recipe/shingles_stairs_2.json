@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "psycho_decor:shingles"
+ },
+ "result": {
+  "id": "psycho_decor:shingles_stairs",
+  "count": 1
+ }
+}

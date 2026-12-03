@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "psycho_decor:plaster"
+ },
+ "result": {
+  "id": "psycho_decor:timber_plaster_cross",
+  "count": 1
+ }
+}
