@@ -404,33 +404,34 @@ def hellfang_hide():
     """Slate-blue fur, a white mane and muzzle, yellow eyes, one golden horn, green bindings on its legs."""
     H = Hide(128, 64, 8)
     fur, mane, side, front = swatch('hellfang_fur'), swatch('hellfang_mane'), keyed('hellfang_side'), keyed('hellfang_front')
-    mane = mane.point(lambda v: max(0, 255 - int((255 - v) * 2.6)))   # deeper shadows between the locks, or the mane is one white block
+    mane = mane.point(lambda v: max(0, 255 - int((255 - v) * 1.5)))   # a little more shadow between the locks
     H.skin((0, 0, 128, 64), fur, 14)
-    H.skin(faces(0, 0, 8, 8, 16)['bottom'], fur, 14, 1.5)
-    for white in ((48, 0, 42, 21), (100, 12, 18, 8), (92, 0, 16, 10), (108, 0, 8, 6), (30, 40, 16, 8), (26, 24, 16, 7), (50, 40, 16, 5)):
-        H.skin(white, mane, 12)                                   # mane, ruff, tufts, cheeks, tail's tip, muzzle, jaw
-    head, snout, jaw = faces(0, 24, 7, 7, 6), faces(26, 24, 4, 3, 4), faces(50, 40, 4, 1, 4)
-    H.skin((0, 24, 26, 13), fur, 14, 0.62)                        # the dark crown of the head, and the ears
-    H.skin((44, 24, 6, 4), fur, 14, 0.62)
-    H.profile(side, (0.05, 0.30, 0.75, 0.813), (-10, 0), (-4, 3), ((head, -6, -4), (snout, -10, -1), (jaw, -10, 2)))
-    H.art(head['front'], front, (0.20, 0.30, 0.80, 0.895))
+    for box in ((0, 0, 8, 9, 8), (32, 0, 7, 7, 9)):               # paler under the belly
+        H.skin(faces(*box)['bottom'], fur, 14, 1.5)
+    for white in ((64, 0, 28, 14), (92, 0, 16, 10), (108, 0, 8, 6), (92, 10, 18, 8), (110, 6, 18, 9), (28, 34, 18, 9), (32, 18, 16, 7), (58, 18, 16, 5)):
+        H.skin(white, mane, 12)                                   # collar, locks, cheeks, ruff, neck, tail's tip, muzzle, jaw
+    head, snout, jaw = faces(0, 18, 8, 7, 8), faces(32, 18, 4, 3, 4), faces(58, 18, 4, 1, 4)
+    H.skin((0, 18, 32, 15), fur, 14, 0.62)                        # the dark crown of the head, and the ears
+    H.skin((48, 18, 6, 5), fur, 14, 0.62)
+    H.profile(side, (0.05, 0.30, 0.80, 0.813), (-12, 0), (-4, 3), ((head, -8, -4), (snout, -12, -1), (jaw, -12, 2)))
+    H.art(head['front'], front, (0.18, 0.30, 0.82, 0.895))
     H.art(snout['front'], front, (0.38, 0.60, 0.62, 0.80))
     H.art(jaw['front'], front, (0.38, 0.84, 0.62, 0.92))
     H.art(head['top'], front, (0.22, 0.10, 0.78, 0.40))
     H.art(snout['top'], front, (0.40, 0.44, 0.60, 0.66))
     H.px(jaw['top'], (150, 40, 50))
     for i in range(6):                                            # horn: banded gold
-        H.px((52, 24 + i, 4, 1), (222, 180, 78) if i % 2 == 0 else (176, 132, 50), 0.35)
-    wrap = faces(72, 24, 3, 4, 3)
-    H.px((72, 24, 12, 7), (122, 160, 98))                         # the bindings
-    for name in ('right', 'left', 'front', 'back'):
+        H.px((54, 18 + i, 4, 1), (222, 180, 78) if i % 2 == 0 else (176, 132, 50), 0.35)
+    wrap = faces(86, 18, 3, 6, 3)
+    for name in ('right', 'left', 'front', 'back'):               # the bindings round its shins, and white paws
         x0, y0, w, h = wrap[name]
-        for band in (0, 1, 2):
+        H.px((x0, y0 + 1, w, 3), (122, 160, 98))
+        for band in (1, 2, 3):
             H.px((x0, y0 + band + 0.75, w, 0.25), (84, 116, 66))
             H.px((x0, y0 + band, w, 0.12), (150, 186, 124))
-        H.skin((x0, y0 + 3, w, 1), mane, 12)                      # paws
+        H.skin((x0, y0 + 4.5, w, 1.5), mane, 12)
     H.skin(wrap['bottom'], mane, 12)
-    H.fade((92, 12, 8, 2), (60, 60, 70), (20, 20, 26), down=True) # claws
+    H.fade((116, 0, 8, 2), (60, 60, 70), (20, 20, 26), down=True) # claws
     for part in (head['right'], head['left'], head['front']):
         H.shine(part, yellow_light)
     H.save('hellfang')

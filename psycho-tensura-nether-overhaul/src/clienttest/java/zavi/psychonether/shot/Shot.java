@@ -202,7 +202,7 @@ public class Shot implements ClientModInitializer {
                 var acts = zavi.psychonether.HellfangEntity.Act.values();
                 for (int i = 0; i < 5; i++) {
                     var wolf = PsychoNether.HELLFANG.create(world);
-                    wolf.refreshPositionAndAngles(floor.getX() - 9.5 + i * 4.5, floor.getY() + 1, floor.getZ() + 30.5, i == 4 ? 0 : 90, 0);
+                    wolf.refreshPositionAndAngles(floor.getX() - 7.5 + i * 3.75, floor.getY() + 1, floor.getZ() + 30.5, i == 4 ? 0 : 90, 0);
                     wolf.setAiDisabled(true);
                     wolf.setPersistent();
                     wolf.headYaw = wolf.bodyYaw = wolf.getYaw();
@@ -253,7 +253,7 @@ public class Shot implements ClientModInitializer {
             case 760 -> picture(client, "wolves-and-reavers");
             case 762 -> server.execute(() -> from(server, 0, 0.6, 38, 180f, 2f));
             case 820 -> picture(client, "wolves");
-            case 822 -> server.execute(() -> from(server, 6.5, 0.3, 34.2, 210f, 0f));
+            case 822 -> server.execute(() -> from(server, 5.5, 0.3, 34.2, 207f, 0f));
             case 850 -> picture(client, "wolf-close");
             case 852 -> server.execute(() -> from(server, 0, 5, 40, 180f, -3f));
             case 880 -> picture(client, "reavers");

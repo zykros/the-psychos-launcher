@@ -59,7 +59,7 @@ public class PsychoNetherClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(HELLFANG, HellfangModel::data);
         EntityModelLayerRegistry.registerModelLayer(REAVER, ReaverModel::data);
         beast(PsychoNether.CALAMITY, "calamity_dragon", CALAMITY, CalamityModel::new, 5.5f, 5f);
-        beast(PsychoNether.HELLFANG, "hellfang", HELLFANG, HellfangModel::new, 1.7f, 0.9f);
+        beast(PsychoNether.HELLFANG, "hellfang", HELLFANG, HellfangModel::new, 1.55f, 0.9f);
         beast(PsychoNether.REAVER, "sky_reaver", REAVER, ReaverModel::new, 2.2f, 1.6f);
         EntityModelLayerRegistry.registerModelLayer(DRAGON, DragonModel::data);
         EntityRendererRegistry.register(PsychoNether.DRAGON, ctx -> new MobEntityRenderer<zavi.psychonether.DragonEntity, DragonModel>(ctx, new DragonModel(ctx.getPart(DRAGON)), 2.5f) {
