@@ -5,6 +5,12 @@
       "living_world:voice/merchant/greet"
     ]
   },
+  "voice.merchant.flee": {
+    "subtitle": "subtitles.living_world.voice.merchant",
+    "sounds": [
+      "living_world:voice/merchant/flee"
+    ]
+  },
   "voice.farmer.greet": {
     "subtitle": "subtitles.living_world.voice.farmer",
     "sounds": [
@@ -27,6 +33,12 @@
     "subtitle": "subtitles.living_world.voice.guard",
     "sounds": [
       "living_world:voice/guard/alert"
+    ]
+  },
+  "voice.guard.war": {
+    "subtitle": "subtitles.living_world.voice.guard",
+    "sounds": [
+      "living_world:voice/guard/war"
     ]
   },
   "voice.swordsman.greet": {
@@ -77,6 +89,12 @@
       "living_world:voice/goblin/greet"
     ]
   },
+  "voice.goblin.flee": {
+    "subtitle": "subtitles.living_world.voice.goblin",
+    "sounds": [
+      "living_world:voice/goblin/flee"
+    ]
+  },
   "voice.hobgoblin.greet": {
     "subtitle": "subtitles.living_world.voice.hobgoblin",
     "sounds": [
@@ -87,6 +105,12 @@
     "subtitle": "subtitles.living_world.voice.hobgoblin",
     "sounds": [
       "living_world:voice/hobgoblin/alert"
+    ]
+  },
+  "voice.hobgoblin.war": {
+    "subtitle": "subtitles.living_world.voice.hobgoblin",
+    "sounds": [
+      "living_world:voice/hobgoblin/war"
     ]
   },
   "voice.oni_warrior.greet": {
@@ -143,6 +167,12 @@
       "living_world:voice/dwarf_smith/greet"
     ]
   },
+  "voice.dwarf_smith.flee": {
+    "subtitle": "subtitles.living_world.voice.dwarf_smith",
+    "sounds": [
+      "living_world:voice/dwarf_smith/flee"
+    ]
+  },
   "voice.dwarf_guard.greet": {
     "subtitle": "subtitles.living_world.voice.dwarf_guard",
     "sounds": [
@@ -153,6 +183,12 @@
     "subtitle": "subtitles.living_world.voice.dwarf_guard",
     "sounds": [
       "living_world:voice/dwarf_guard/alert"
+    ]
+  },
+  "voice.dwarf_guard.war": {
+    "subtitle": "subtitles.living_world.voice.dwarf_guard",
+    "sounds": [
+      "living_world:voice/dwarf_guard/war"
     ]
   },
   "voice.dwarf_king.greet": {
@@ -179,10 +215,22 @@
       "living_world:voice/vale_knight/alert"
     ]
   },
+  "voice.vale_knight.war": {
+    "subtitle": "subtitles.living_world.voice.vale_knight",
+    "sounds": [
+      "living_world:voice/vale_knight/war"
+    ]
+  },
   "voice.vale_noble.greet": {
     "subtitle": "subtitles.living_world.voice.vale_noble",
     "sounds": [
       "living_world:voice/vale_noble/greet"
+    ]
+  },
+  "voice.vale_noble.flee": {
+    "subtitle": "subtitles.living_world.voice.vale_noble",
+    "sounds": [
+      "living_world:voice/vale_noble/flee"
     ]
   },
   "voice.vale_king.greet": {
@@ -209,10 +257,22 @@
       "living_world:voice/paladin/alert"
     ]
   },
+  "voice.paladin.war": {
+    "subtitle": "subtitles.living_world.voice.paladin",
+    "sounds": [
+      "living_world:voice/paladin/war"
+    ]
+  },
   "voice.priestess.greet": {
     "subtitle": "subtitles.living_world.voice.priestess",
     "sounds": [
       "living_world:voice/priestess/greet"
+    ]
+  },
+  "voice.priestess.flee": {
+    "subtitle": "subtitles.living_world.voice.priestess",
+    "sounds": [
+      "living_world:voice/priestess/flee"
     ]
   },
   "voice.pontiff.greet": {
@@ -239,6 +299,12 @@
       "living_world:voice/elf_warden/alert"
     ]
   },
+  "voice.elf_warden.war": {
+    "subtitle": "subtitles.living_world.voice.elf_warden",
+    "sounds": [
+      "living_world:voice/elf_warden/war"
+    ]
+  },
   "voice.elf_mage.greet": {
     "subtitle": "subtitles.living_world.voice.elf_mage",
     "sounds": [
@@ -255,6 +321,12 @@
     "subtitle": "subtitles.living_world.voice.elf_lady",
     "sounds": [
       "living_world:voice/elf_lady/greet"
+    ]
+  },
+  "voice.elf_lady.flee": {
+    "subtitle": "subtitles.living_world.voice.elf_lady",
+    "sounds": [
+      "living_world:voice/elf_lady/flee"
     ]
   },
   "voice.elf_emperor.greet": {
@@ -281,6 +353,12 @@
       "living_world:voice/beast_warrior/alert"
     ]
   },
+  "voice.beast_warrior.war": {
+    "subtitle": "subtitles.living_world.voice.beast_warrior",
+    "sounds": [
+      "living_world:voice/beast_warrior/war"
+    ]
+  },
   "voice.beast_hunter.greet": {
     "subtitle": "subtitles.living_world.voice.beast_hunter",
     "sounds": [
@@ -297,6 +375,12 @@
     "subtitle": "subtitles.living_world.voice.beast_trader",
     "sounds": [
       "living_world:voice/beast_trader/greet"
+    ]
+  },
+  "voice.beast_trader.flee": {
+    "subtitle": "subtitles.living_world.voice.beast_trader",
+    "sounds": [
+      "living_world:voice/beast_trader/flee"
     ]
   },
   "voice.beast_king.greet": {
@@ -435,6 +519,24 @@
     "subtitle": "subtitles.living_world.sfx.chief_roar",
     "sounds": [
       "living_world:sfx/chief_roar"
+    ]
+  },
+  "sfx.war_horn": {
+    "subtitle": "subtitles.living_world.sfx.war_horn",
+    "sounds": [
+      "living_world:sfx/war_horn"
+    ]
+  },
+  "sfx.siege_cheer": {
+    "subtitle": "subtitles.living_world.sfx.siege_cheer",
+    "sounds": [
+      "living_world:sfx/siege_cheer"
+    ]
+  },
+  "sfx.siege_fall": {
+    "subtitle": "subtitles.living_world.sfx.siege_fall",
+    "sounds": [
+      "living_world:sfx/siege_fall"
     ]
   }
 }

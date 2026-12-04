@@ -6,6 +6,13 @@
     "living_world:bridge_planks",
     "living_world:bridge_rail",
     "living_world:road_post",
-    "living_world:waylamp"
+    "living_world:waylamp",
+    "living_world:standard_federation",
+    "living_world:standard_ironhold",
+    "living_world:standard_brightmoor",
+    "living_world:standard_valemont",
+    "living_world:standard_solenne",
+    "living_world:standard_evergrove",
+    "living_world:standard_fangmarch"
   ]
 }

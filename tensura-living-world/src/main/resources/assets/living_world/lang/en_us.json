@@ -35,6 +35,9 @@
   "subtitles.living_world.sfx.chief_charge": "Chief charges",
   "subtitles.living_world.sfx.chief_dazed": "Chief reels",
   "subtitles.living_world.sfx.chief_roar": "Chief roars",
+  "subtitles.living_world.sfx.war_horn": "War horn sounds",
+  "subtitles.living_world.sfx.siege_cheer": "Soldiers cheer",
+  "subtitles.living_world.sfx.siege_fall": "A gate falls",
   "subtitles.living_world.voice.merchant": "Merchant speaks",
   "subtitles.living_world.voice.farmer": "Farmer speaks",
   "subtitles.living_world.voice.innkeeper": "Innkeeper speaks",
@@ -75,5 +78,12 @@
   "block.living_world.bridge_rail": "Bridge Rail",
   "block.living_world.road_post": "Road Post",
   "block.living_world.waylamp": "Waylamp",
-  "block.living_world.milestone": "Milestone"
+  "block.living_world.milestone": "Milestone",
+  "block.living_world.standard_federation": "Standard of the Stormwood Federation",
+  "block.living_world.standard_ironhold": "Standard of Ironhold",
+  "block.living_world.standard_brightmoor": "Standard of Brightmoor",
+  "block.living_world.standard_valemont": "Standard of Valemont",
+  "block.living_world.standard_solenne": "Standard of Solenne",
+  "block.living_world.standard_evergrove": "Standard of the Evergrove",
+  "block.living_world.standard_fangmarch": "Standard of Fangmarch"
 }

@@ -128,6 +128,33 @@ EFFECTS = {  # name: (what it is, seconds)
     'chief_roar': ('a monstrous warlord roaring in rage, a terrifying long boar-like bellow that echoes', 2.5),
 }
 
+# 1.3.0: what soldiers shout in a battle of the war, and what those driven from a fallen place say on the road.
+for _who, _line in {
+    'guard': ('[shouting, brave] ひるむな！まえへ！', 'Do not falter! Forward!'),
+    'hobgoblin': ('[fierce shout] もりの ために！たたかえ！', 'For the forest! Fight!'),
+    'dwarf_guard': ('[gruff roar] おのを かまえろ！おしかえせ！', 'Axes up! Push them back!'),
+    'vale_knight': ('[proud, shouting] おうの なに かけて！とつげき！', "In the king's name! Charge!"),
+    'paladin': ('[zealous shout] ひかりは われらと ともに！', 'The light is with us!'),
+    'elf_warden': ('[cold, sharp] ゆみを ひけ。ひとりも とおすな。', 'Draw your bows. Let none pass.'),
+    'beast_warrior': ('[roaring] ちからを みせろ！かみくだけ！', 'Show your strength! Tear them apart!'),
+}.items():
+    LINES[_who]['war'] = _line
+for _who, _line in {
+    'merchant': ('[weary, shaken] なにもかも うしなった…たべものを わけて くれないか。', 'I have lost everything... could you spare some food?'),
+    'goblin': ('[frightened, small voice] こわかった…いえが もえちゃった…', 'It was so scary... our house burned down...'),
+    'dwarf_smith': ('[bitter, gruff] わしの かじばが…やつらに とられた。', 'My forge... they took it.'),
+    'vale_noble': ('[shaken, proud] この わたしが、あるいて にげる とは…', 'That I should have to flee on foot...'),
+    'priestess': ('[gentle, sad] どうか、この ひとたちに パンを。', 'Please, bread for these people.'),
+    'elf_lady': ('[quiet grief] もりが…もえて いました。', 'The forest... it was burning.'),
+    'beast_trader': ('[tired, flat] いくさに まけた。それだけだ。はらが へった。', 'We lost. That is all. I am hungry.'),
+}.items():
+    LINES[_who]['flee'] = _line
+EFFECTS.update({
+    'war_horn': ('a deep war horn blown twice across a valley, long, ominous, echoing', 3.5),
+    'siege_cheer': ('a crowd of soldiers cheering in victory on a castle wall, swords beaten on shields', 3.0),
+    'siege_fall': ('a great wooden castle gate crashing down, one heavy bell toll, distant shouting', 3.5),
+})
+
 def post(url, body):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=180) as r:

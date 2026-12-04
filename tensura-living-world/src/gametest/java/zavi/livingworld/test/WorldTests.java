@@ -22,7 +22,9 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import zavi.livingworld.Caster;
 import zavi.livingworld.Faction;
+import zavi.livingworld.War;
 import zavi.livingworld.FolkEntity;
 import zavi.livingworld.Guild;
 import zavi.livingworld.LivingWorld;
@@ -492,6 +494,11 @@ public class WorldTests implements FabricGameTest {
             check(Roads.of(state, state.places.get(net.minecraft.util.math.ChunkPos.toLong(tx >> 4, 60008 >> 4))).size() == 1, "this run has a road of its own");
             state.places.values().forEach(pl -> pl.searched = true);
             // Nobody near: a caravan gets there in its own time, and both ends are the richer for it.
+            // (The test world is kept between runs, and a nation's wealth stops at 100: make room, or run after run fills it up.)
+            for (Faction f : new Faction[]{Faction.BRIGHTMOOR, Faction.VALEMONT}) {
+                state.grow(f, 0, -100);
+                state.grow(f, 0, 50);
+            }
             int gold = state.wealth(Faction.BRIGHTMOOR) + state.wealth(Faction.VALEMONT);
             Travel.Party c = Travel.start(state, r, Travel.Kind.CARAVAN, false);
             c.quiet = 1 << 20;
@@ -526,7 +533,7 @@ public class WorldTests implements FabricGameTest {
             Travel.Party doomed = Travel.start(state, r, Travel.Kind.CARAVAN, false);
             Travel.lost(world, state, r, doomed, drum);
             check(doomed.done && state.wealth(Faction.BRIGHTMOOR) == gold - 2 && state.camp(drum).strength == strength + 1 && state.news.get(state.news.size() - 1).contains("lost on the road"),
-                    "a lost caravan is felt");
+                    "a lost caravan is felt: done " + doomed.done + ", gold " + gold + " to " + state.wealth(Faction.BRIGHTMOOR) + ", camp " + strength + " to " + state.camp(drum).strength + ", news: " + state.news.get(state.news.size() - 1));
             state.camps.remove(drum.asLong());
             // The world remembers who is on the road.
             Travel.Party kept = Travel.start(state, r, Travel.Kind.PILGRIMS, true);
@@ -584,6 +591,285 @@ public class WorldTests implements FabricGameTest {
                 state.roads.remove(lane);
                 ctx.complete();
             }));
+        });
+    }
+
+    // War, with nobody watching: two nations fall out, an army marches by two roads, lays siege, the place falls and is taken back,
+    // its people flee and are taken in, a truce is made, and the world remembers all of it.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void warIsFoughtFarAway(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            MinecraftServer server = world.getServer();
+            WorldState s = WorldState.readForTest(new NbtCompound(), server.getRegistryManager());   // a world of this test's own
+            Faction v = Faction.VALEMONT, f = Faction.FEDERATION, b = Faction.BRIGHTMOOR;
+            Roads.Place citadel = Roads.know(s, Roads.kind("citadel"), 300008, 8, true), town = Roads.know(s, Roads.kind("town"), 300008, 608, true),
+                    capital = Roads.know(s, Roads.kind("capital"), 300608, 608, true);
+            Roads.Road one = Roads.join(s, citadel, town), two = Roads.join(s, town, capital);
+            check(citadel.holds() == v && capital.holds() == f && citadel.garrison == 18 && town.garrison == 10, "a place is held by the nation that built it, with its full garrison");
+            check(!War.atWar(s, v, f) && War.route(s, v, f) != null, "peace, to begin with");
+            // Old hatred festers; at -70 it is war.
+            net.minecraft.util.math.random.Random dice = net.minecraft.util.math.random.Random.create(7);
+            s.shift(v, f, -69 - s.relation(v, f));
+            War.day(server, s, dice);
+            check(!War.atWar(s, v, f) || s.relation(v, f) < -69, "at -69 there is no war yet (unless the day's quarrel tipped it)");
+            s.shift(v, f, -70 - s.relation(v, f));
+            War.day(server, s, dice);
+            War.Conflict war = War.conflict(s, v, f);
+            check(war != null && s.relation(v, f) <= -75 && s.news.stream().anyMatch(n -> n.startsWith("War!")), "at -70 the two are at war, and the news says so");
+            check(!War.atWar(s, v, b) && !War.atWar(s, f, f), "nobody else is at war");
+            // The way to the enemy: out of the citadel, through the town, to the capital.
+            War.Route route = War.route(s, v, f);
+            check(route != null && route.from == citadel && route.to == capital && route.legs.size() == 2 && route.legs.get(0) >> 1 == one.id && route.legs.get(1) >> 1 == two.id,
+                    "an army's way is by road, through whatever lies between");
+            check(War.route(s, f, v).to == citadel && War.route(s, b, Faction.SOLENNE) == null, "the other side's way is the same roads backwards; no enemy on the roads, no way");
+            for (Travel.Party p : new java.util.ArrayList<>(s.parties)) {   // (whatever the first day already raised)
+                Travel.end(world, s, p);
+            }
+            s.sieges.clear();
+            int might = s.strength(v);
+            Travel.Party army = War.march(world, s, v, f, route, 12);
+            army.quiet = 1 << 20;
+            check(army.kind == Travel.Kind.ARMY && army.nation == v && army.foe == f && army.host == 12 && army.route.length == 1 && s.strength(v) == might - 2,
+                    "an army is its nation's, costs it something to raise, and knows its road");
+            int seconds = 0, first = one.length(), second = two.length();
+            boolean changed = false;
+            while (!army.done && seconds < 4000) {
+                Travel.second(world, s, army);
+                changed |= army.road == two.id;
+                seconds++;
+            }
+            check(army.done && changed && seconds > (first + second) / 4 && seconds < first + second, "the army marched down both roads in a fitting time, not " + seconds + " s for " + (first + second) + " blocks");
+            War.Siege siege = War.siege(s, capital);
+            check(siege != null && siege.attacker == v && siege.host == 12 && s.news.get(s.news.size() - 1).contains("laid siege"), "at the end of its road it lays siege to the place it came for");
+            check(War.besiege(world, s, capital, v, 3) == siege && siege.host == 15, "a second army joins the first");
+            // Nobody watching: the dice thin both sides, and the stronger side in numbers wins in the end.
+            siege.host = 40;
+            capital.garrison = 3;
+            for (int i = 0; i < 240 * 30 && s.sieges.contains(siege); i++) {
+                War.second(world, s, siege);
+            }
+            check(!s.sieges.contains(siege) && capital.holds() == v && capital.holder == v && capital.garrison >= 4 && capital.posts == 4 && war.aWins + war.bWins == 1,
+                    "a garrison that is spent loses its place to the besieger, who garrisons it");
+            check(s.news.stream().anyMatch(n -> n.contains("has fallen to the Kingdom of Valemont")), "and the news of it goes round");
+            // Its people take the road to whoever will have them: here, Brightmoor's town.
+            Travel.Party fled = s.parties.stream().filter(p -> p.kind == Travel.Kind.REFUGEES).findFirst().orElse(null);
+            check(fled != null && fled.nation == f && fled.road == two.id && Travel.bound(s, fled).startsWith("a town of Brightmoor"), "the people of a fallen place flee down the road away from the victor");
+            fled.quiet = 1 << 20;
+            int friends = s.relation(f, b);
+            for (int i = 0; i < 2000 && !fled.done; i++) {
+                Travel.second(world, s, fled);
+            }
+            check(fled.done && s.relation(f, b) == friends + 2 && s.news.get(s.news.size() - 1).contains("taken in"), "refugees who arrive are taken in, and it is remembered between the two nations");
+            // Caravans out of an occupied place are the occupier's.
+            check(Roads.holderB(s, two) == v && Travel.start(s, two, Travel.Kind.CARAVAN, true).nation == v, "what leaves a taken place is its holder's");
+            // It is all kept with the world.
+            War.besiege(world, s, citadel, f, 9);
+            WorldState back = Placing.roundTrip(s, server);
+            Roads.Place again = back.places.get(capital.key());
+            check(War.atWar(back, v, f) && again.holder == v && again.garrison == capital.garrison && again.posts == 4 && back.sieges.size() == 1 && back.sieges.get(0).host == 9
+                    && back.sieges.get(0).attacker == f, "wars, sieges and who holds what are kept with the world");
+            // The besieged hold: an army that is spent goes no further.
+            War.Siege weak = War.siege(s, citadel);
+            weak.host = 1;
+            for (int i = 0; i < 240 * 30 && s.sieges.contains(weak); i++) {
+                War.second(world, s, weak);
+            }
+            check(citadel.holder == null && citadel.posts == 4 && s.news.stream().anyMatch(n -> n.contains("is broken")), "a garrison that outlasts the besiegers keeps its place");
+            // The federation takes its capital back: it is its own again.
+            War.Siege freeing = War.besiege(world, s, capital, f, 40);
+            capital.garrison = 1;
+            for (int i = 0; i < 240 * 30 && s.sieges.contains(freeing); i++) {
+                War.second(world, s, freeing);
+            }
+            check(capital.holder == null && capital.holds() == f && s.news.stream().anyMatch(n -> n.contains("has taken the Stormwood capital back")), "a place taken back is its own nation's again");
+            // Weariness: after the set number of days, a truce; what is held stays held.
+            capital.holder = v;
+            War.besiege(world, s, citadel, f, 5);
+            war.since = -1 - LivingWorld.settings().warDays;
+            War.day(server, s, dice);
+            check(!War.atWar(s, v, f) && s.sieges.isEmpty() && s.relation(v, f) == -40 && capital.holder == v && s.news.get(s.news.size() - 1).contains("truce")
+                    && s.news.get(s.news.size() - 1).contains("keeps the Stormwood capital"), "a weary war ends in a truce: the armies go home and what was taken stays taken");
+            ctx.complete();
+        });
+    }
+
+    // War, before a player's eyes: soldiers of the two sides at a gate, a player taking a side, the place changing hands with its
+    // standard, its guards and its lord; and refugees on the road who are glad of bread.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void warIsFoughtAtTheGate(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            MinecraftServer server = world.getServer();
+            WorldState state = WorldState.of(server);
+            Faction v = Faction.VALEMONT, b = Faction.BRIGHTMOOR;
+            BlockPos gate = ctx.getAbsolutePos(new BlockPos(5, 2, 1));
+            Roads.Place town = Roads.know(state, Roads.kind("town"), gate.getX(), gate.getZ() - Worldgen.half("town") - 1, true);
+            check(town.gateZ() == gate.getZ(), "the town's south gate is on this test's ground");
+            int relation = state.relation(v, b);
+            ServerPlayerEntity p = someone(ctx, "sellsword", 2, 6);
+            int withTown = state.standing(p, b), withArmy = state.standing(p, v);
+            War.declare(server, state, v, b);
+            try {
+                // Its own standard goes up by the gate (looked at on open ground far off: a test's own plot has a roof over it).
+                WorldState far = WorldState.readForTest(new NbtCompound(), server.getRegistryManager());
+                Roads.Place flagged = Roads.know(far, Roads.kind("town"), 200008 + world.getRandom().nextInt(20000) * 512, 90008, true);
+                world.getChunk((flagged.x - 4) >> 4, (flagged.gateZ() + 2) >> 4);
+                BlockPos pole = new BlockPos(flagged.x - 4, world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, flagged.x - 4, flagged.gateZ() + 2), flagged.gateZ() + 2);
+                check(War.standard(world, flagged) && world.getBlockState(pole).isOf(LivingWorld.STANDARDS[b.ordinal()]), "a place flies its holder's standard outside its south gate");
+                flagged.holder = v;
+                check(War.standard(world, flagged) && world.getBlockState(pole).isOf(LivingWorld.STANDARDS[v.ordinal()]) && world.getBlockState(pole.up()).isAir(), "a victor's standard replaces the old one");
+                flagged.holder = null;
+                world.setBlockState(pole, Blocks.OAK_PLANKS.getDefaultState());
+                check(!War.standard(world, flagged) && world.getBlockState(pole).isOf(Blocks.OAK_PLANKS), "what somebody built where the standard would stand is left alone");
+                // A guard and the head of the place, as the town was built with them.
+                FolkEntity guard = FolkEntity.make(world, FolkEntity.Look.HUMAN_GUARD, FolkEntity.Job.GUARD, b), lord = FolkEntity.make(world, FolkEntity.Look.GUILDMASTER, FolkEntity.Job.LEADER, b);
+                BlockPos post = ctx.getAbsolutePos(new BlockPos(6, 2, 1)), throne = ctx.getAbsolutePos(new BlockPos(7, 2, 1));
+                guard.refreshPositionAndAngles(post, 0, 0);
+                guard.settle(post, post, post);
+                lord.refreshPositionAndAngles(throne, 0, 0);
+                lord.settle(throne, throne, throne);
+                world.spawnEntity(guard);
+                world.spawnEntity(lord);
+                check(!War.muster(guard, state) && guard.faction() == b && !War.muster(lord, state) && lord.isAlive(), "in its own nation's hands a place keeps its guards and its lord");
+                // The army arrives.
+                War.Siege siege = War.besiege(world, state, town, v, 3);
+                town.garrison = 2;
+                siege.pinned = true;
+                siege.stand = 3;
+                War.second(world, state, siege);
+                check(siege.shown && siege.attackers.size() == 2 && siege.defenders.size() == 2, "at a watched siege soldiers of both sides stand at the gate: " + siege.attackers.size() + " and " + siege.defenders.size());
+                FolkEntity attacker = (FolkEntity) world.getEntity(siege.attackers.get(0)), defender = (FolkEntity) world.getEntity(siege.defenders.get(0)),
+                        other = (FolkEntity) world.getEntity(siege.defenders.get(1));
+                check(attacker != null && attacker.faction() == v && attacker.underArms() && attacker.look() == FolkEntity.Look.VALE_KNIGHT && attacker.getCommandTags().contains(Travel.TAG)
+                        && Travel.live(attacker.getUuid()), "the attackers are the besieger's soldiers, under arms");
+                check(defender != null && defender.faction() == b && defender.underArms() && defender.look() == FolkEntity.Look.HUMAN_GUARD, "the defenders are the holder's");
+                War.second(world, state, siege);
+                check(attacker.getTarget() instanceof FolkEntity t1 && t1.faction() == b && defender.getTarget() instanceof FolkEntity t2 && t2.faction() == v, "the two sides go for one another");
+                check(War.muster(guard, state) == false && guard.faction() == b, "nothing changes inside while the fight is on");
+                // A sellsword takes the army's side: each of the garrison he cuts down is one fewer, and both nations mark it.
+                defender.damage(world.getDamageSources().playerAttack(p), 100000f);
+                check(!defender.isAlive() && town.garrison == 1 && siege.defenders.size() == 1 && siege.forAttack.containsKey(p.getUuid()), "a defender's death is one off the garrison");
+                check(state.standing(p, b) == withTown - 5 && state.standing(p, v) == withArmy + 2, "striking down a soldier in a battle costs standing with his nation and earns a little with its enemy: "
+                        + (state.standing(p, b) - withTown) + ", " + (state.standing(p, v) - withArmy));
+                other.damage(world.getDamageSources().playerAttack(p), 100000f);
+                War.second(world, state, siege);
+                check(!state.sieges.contains(siege) && town.holder == v && attacker.isRemoved() && !Travel.live(attacker.getUuid()), "with its garrison gone the town is the army's, and the battle is over");
+                check(state.standing(p, v) >= withArmy + 14 && !p.getInventory().isEmpty(), "whoever fought for the victor is thanked and paid");
+                // Inside, the guard is the victor's now, and the lord is gone into exile.
+                check(!War.muster(guard, state) && guard.faction() == v && guard.look() == FolkEntity.Look.VALE_KNIGHT && guard.isAlive(), "the guards of a taken place are replaced by the victor's");
+                check(War.muster(lord, state) && lord.isRemoved() && town.exiled == FolkEntity.Look.GUILDMASTER.ordinal() + 1, "its lord goes into exile");
+                // Fresh guards are posted at the gate when somebody is there to see it.
+                War.restore(world, state, town);
+                long posted = world.getEntitiesByClass(FolkEntity.class, new net.minecraft.util.math.Box(gate).expand(6, 14, 6), e -> e.job() == FolkEntity.Job.GUARD && e.faction() == v && !e.underArms()).size();   // (the plot's roof counts as ground here)
+                check(posted == 4 && town.posts == 0 && town.exiled != 0, "the gate is manned again by four of the holder's guards (the one inside and three new), not " + posted);
+                // Taken back: the old standard, the old guards, and the lord home again.
+                town.holder = null;
+                War.restore(world, state, town);
+                FolkEntity home = world.getEntitiesByClass(FolkEntity.class, new net.minecraft.util.math.Box(throne).expand(2), e -> e.job() == FolkEntity.Job.LEADER).stream().findFirst().orElse(null);
+                check(home != null && home.look() == FolkEntity.Look.GUILDMASTER && home.faction() == b && town.exiled == 0, "when a place is its own again its lord comes home");
+                check(!War.muster(guard, state) && guard.faction() == b && guard.look() == FolkEntity.Look.HUMAN_GUARD, "and its guards are its own again");
+                // Refugees on a few blocks of road: bread is taken once, with thanks.
+                BlockPos from = ctx.getAbsolutePos(new BlockPos(1, 2, 3)), to = ctx.getAbsolutePos(new BlockPos(1, 2, 7));
+                Roads.Road lane = new Roads.Road(9500 + world.getRandom().nextInt(100000), Roads.kind("town"), from.getX(), from.getZ(), Roads.kind("hold"), to.getX(), to.getZ());
+                state.roads.add(lane);
+                Travel.Party fled = Travel.start(state, lane, Travel.Kind.REFUGEES, false, b);
+                fled.pinned = true;
+                fled.quiet = 1 << 20;
+                Travel.show(world, state, fled);
+                FolkEntity refugee = (FolkEntity) world.getEntity(fled.lead);
+                check(fled.bodies.size() == 5 && refugee != null && !refugee.job().fights(), "refugees are four townsfolk and a beast with what they could carry, not " + fled.bodies.size());
+                int before = state.standing(p, b);
+                check(War.fed(refugee, p, state) && state.standing(p, b) == before, "with empty hands they only tell their story");
+                p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.BREAD, 3));
+                check(War.fed(refugee, p, state) && state.standing(p, b) == before + 3 && p.getMainHandStack().getCount() == 2, "bread given to refugees is taken and remembered");
+                check(War.fed(refugee, p, state) && state.standing(p, b) == before + 3 && p.getMainHandStack().getCount() == 2, "but only once a band");
+                check(!War.fed(guard, p, state), "nobody else is a refugee");
+                Travel.end(world, state, fled);
+                state.roads.remove(lane);
+                home.discard();
+                guard.discard();
+                world.getEntitiesByClass(FolkEntity.class, new net.minecraft.util.math.Box(gate).expand(8, 14, 8), e -> e.job() == FolkEntity.Job.GUARD).forEach(net.minecraft.entity.Entity::discard);
+            } finally {
+                // (this test shares the server's world with the others: leave it at peace)
+                state.sieges.removeIf(x -> x.place == town.key());
+                state.wars.removeIf(w -> w.between(v, b));
+                state.shift(v, b, relation - state.relation(v, b));
+                state.places.remove(town.key());
+            }
+            ctx.complete();
+        });
+    }
+
+    // War and Tensura: a spell is paid for in magicules (the land's first, then the caster's, never the last of them), healers give
+    // them back, soldiers know their nation's skills and a captain is several soldiers' worth.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void warDrawsOnTensura(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            String fake = FakeTensura.class.getName();
+            FolkEntity mage = FolkEntity.make(world, FolkEntity.Look.ELF_MAGE, FolkEntity.Job.SOLDIER, Faction.EVERGROVE);
+            mage.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(1, 2, 1)), 0, 0);
+            world.spawnEntity(mage);
+            LivingEntity pig = ctx.spawnMob(EntityType.PIG, 1, 2, 7);
+            check(Tensura.spend(mage, 300) && Tensura.draw(mage, 300) && !Tensura.restore(mage, 1) && !Tensura.learn(mage, "magic_resistance") && Tensura.train(mage, Faction.EVERGROVE, true) == 0,
+                    "without Tensura a spell costs nothing, and there is nothing to restore or to learn");
+            Tensura.pretend(fake, fake + "$Energy", fake + "$Area", fake + "$Skills");
+            try {
+                FakeTensura.POWER.put(mage.getUuid(), new double[]{1000, 500, 1000, 2000});
+                FakeTensura.land = 400;
+                check(Tensura.magicule(mage) == 1000 && Tensura.aura(mage) == 500 && Tensura.maxMagicule(mage) == 1000 && Tensura.maxAura(mage) == 2000, "magicules and aura are read through Tensura's names");
+                check(Tensura.draw(mage, 300) && FakeTensura.land == 100 && Tensura.magicule(mage) == 1000, "a spell is paid for by the land where it has the magicules");
+                check(Tensura.draw(mage, 300) && FakeTensura.land == 100 && Tensura.magicule(mage) == 700, "and by the caster where the land is spent");
+                check(Tensura.draw(mage, 300) && Tensura.draw(mage, 300) && Tensura.magicule(mage) == 100 && !Tensura.draw(mage, 300) && !Tensura.spend(mage, 100) && Tensura.magicule(mage) == 100,
+                        "nobody is taken to their last magicule (Tensura puts them to sleep): they just cannot cast");
+                // A sorcerer run dry does not cast; with magicules again, she does.
+                for (int i = 0; i < 80; i++) {
+                    mage.caster.tick(mage, pig, e -> false, 7f);
+                }
+                check(!mage.caster.winding() && mage.caster.aim() == null, "a caster with no magicules left casts nothing");
+                check(Tensura.restore(mage, 0.5) && Tensura.magicule(mage) == 600 && Tensura.aura(mage) == 1500, "rest gives back a share of the greatest magicules and aura");
+                check(Tensura.restore(mage, 1) && Tensura.magicule(mage) == 1000 && Tensura.aura(mage) == 2000 && !Tensura.restore(mage, 1), "never more than the greatest (too much aura drives its owner mad)");
+                boolean cast = false;
+                for (int i = 0; i < 80 && !cast; i++) {
+                    mage.caster.tick(mage, pig, e -> false, 7f);
+                    cast = mage.caster.winding();
+                }
+                check(cast && Tensura.magicule(mage) == 1000 - Caster.COST, "with magicules to spend she casts, and it costs her " + Caster.COST);
+                // Training, and a captain.
+                check(Tensura.train(mage, Faction.EVERGROVE, false) == 3 && Tensura.knows(mage, "chant_annulment") && Tensura.knows(mage, "mana_manipulation") && !Tensura.knows(mage, "body_armor"),
+                        "a soldier knows its nation's skills, and not another's");
+                check(Tensura.train(mage, Faction.EVERGROVE, true) == 6 && Tensura.knows(mage, "coercion"), "the head of a nation has a lord's wards besides");
+                for (Faction nation : Faction.NATIONS) {
+                    check(Tensura.train(pig, nation, false) >= 2, "every nation trains its soldiers in something");
+                }
+                check(Tensura.empower(mage, 4) && Tensura.maxMagicule(mage) == 4000 && Tensura.magicule(mage) == 4000 && Tensura.maxAura(mage) == 8000 && Tensura.ep(fake, mage) == 12000,
+                        "a captain is four soldiers' worth in magicules and aura, and so in EP");
+                check(FakeTensura.dirtied > 0, "Tensura is told when somebody's energy is changed");
+                // What the skills are worth in a fight.
+                var ATTACK = net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE;
+                var ARMOUR = net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR;
+                FolkEntity dwarf = FolkEntity.make(world, FolkEntity.Look.DWARF_GUARD, FolkEntity.Job.SOLDIER, Faction.IRONHOLD);
+                dwarf.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(3, 2, 3)), 0, 0);
+                world.spawnEntity(dwarf);
+                double attack = dwarf.getAttributeValue(ATTACK), armour = dwarf.getAttributeValue(ARMOUR);
+                FakeTensura.POWER.put(dwarf.getUuid(), new double[]{4000, 2000, 4000, 2000});
+                dwarf.train();
+                check((dwarf.gifts() & FolkEntity.STRONG) != 0 && (dwarf.gifts() & FolkEntity.ARMOURED) != 0 && (dwarf.gifts() & FolkEntity.REGEN) == 0, "a dwarf comes out of training strong and armoured");
+                check(dwarf.getAttributeValue(ATTACK) == attack + 2 && dwarf.getAttributeValue(ARMOUR) == armour + 5, "strength hits harder and body armour takes less");
+                check(Tensura.maxMagicule(dwarf) == 4000 && Tensura.magicule(dwarf) == 4000, "training does not cost a soldier its magicules");
+                check(dwarf.tryAttack(pig) | true && Tensura.aura(dwarf) == 1850 && dwarf.getAttributeValue(ATTACK) == attack + 2, "a blow with aura behind it costs 150 aura, and the strength is lent for that blow only");
+                dwarf.tryAttack(pig);
+                check(Tensura.aura(dwarf) == 1850, "not every blow is such a blow");
+                FakeTensura.POWER.put(mage.getUuid(), new double[]{4000, 2000, 4000, 2000});
+                mage.train();
+                check(mage.caster.thrift == 0.5 && mage.caster.quick == 20, "an elf's mana manipulation halves the price of her spells and chant annulment hastens them");
+                dwarf.discard();
+            } finally {
+                Tensura.pretend(null, null, null, null);
+            }
+            mage.discard();
+            ctx.complete();
         });
     }
 

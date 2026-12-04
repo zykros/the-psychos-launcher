@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "living_world:folk",
+      "required": false
+    },
+    {
+      "id": "living_world:soldier",
+      "required": false
+    },
+    {
+      "id": "living_world:leader",
+      "required": false
+    }
+  ]
+}

@@ -50,6 +50,9 @@ public class WorldState extends PersistentState {
     public final Map<Long, Roads.Place> places = new java.util.LinkedHashMap<>();
     public final List<Roads.Road> roads = new ArrayList<>();
     public final List<Travel.Party> parties = new ArrayList<>();
+    /** Who is at war with whom, and which places have an army before them (see War). */
+    public final List<War.Conflict> wars = new ArrayList<>();
+    public final List<War.Siege> sieges = new ArrayList<>();
     /** Which roads cross each chunk (worked out from the roads, not kept). */
     final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<List<Roads.Road>> roadChunks = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     int lastId;
@@ -284,6 +287,7 @@ public class WorldState extends PersistentState {
             }
         }
         Guild.day(this, random);
+        War.day(server, this, random);
         if (random.nextDouble() < settings.worldEventChance) {
             event(server, random);
         }
@@ -376,6 +380,7 @@ public class WorldState extends PersistentState {
         Guild.read(s, nbt.getCompound("guild"));
         Roads.read(s, nbt.getCompound("roads"));
         Travel.read(s, nbt.getList("travellers", Travel.listType()));
+        War.read(s, nbt.getCompound("war"));
         return s;
     }
 
@@ -409,6 +414,7 @@ public class WorldState extends PersistentState {
         nbt.put("guild", Guild.write(this));
         nbt.put("roads", Roads.write(this));
         nbt.put("travellers", Travel.write(this));
+        nbt.put("war", War.write(this));
         return nbt;
     }
 }

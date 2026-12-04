@@ -42,6 +42,18 @@ public class Settings {
     public int mostTravellers = 12;
     /** Each minute, the chance that a caravan or pilgrims on a road passing a war camp are waylaid (a tenth of it on other roads). */
     public double ambushChance = 0.1;
+    /** Whether nations go to war: armies on the roads, sieges, places changing hands, refugees. */
+    public boolean wars = true;
+    /** Two nations whose standing with one another sinks to this go to war (-100 to -40). */
+    public int warBelow = -70;
+    /** Each game day, the chance that two nations already hostile to one another fall out further. Raise it for more wars; 0 leaves it to chance events. */
+    public double warTension = 0.15;
+    /** Game days before two nations at war are weary enough to make a truce. */
+    public int warDays = 12;
+    /** Game days an army will sit before a place it cannot take, before it goes home. */
+    public int siegeDays = 3;
+    /** Whether a place whose garrison is beaten is taken by the victor. Off: it is plundered and left to its own nation. */
+    public boolean placesChangeHands = true;
     /** Below this standing, a nation's shopkeepers will not serve. */
     public int noTradeBelow = -15;
     /** Guild points needed for each rank after F: E, D, C, B, A, Special A, S, Special S. */
@@ -82,6 +94,10 @@ public class Settings {
             s.roadsPerPlace = Math.max(0, Math.min(6, s.roadsPerPlace));
             s.mostTravellers = Math.max(0, Math.min(64, s.mostTravellers));
             s.ambushChance = Math.max(0, Math.min(1, s.ambushChance));
+            s.warBelow = Math.max(-100, Math.min(-40, s.warBelow));
+            s.warTension = Math.max(0, Math.min(1, s.warTension));
+            s.warDays = Math.max(1, Math.min(200, s.warDays));
+            s.siegeDays = Math.max(1, Math.min(50, s.siegeDays));
             Files.createDirectories(p.getParent());
             Files.writeString(p, GSON.toJson(s), StandardCharsets.UTF_8);
             return s;

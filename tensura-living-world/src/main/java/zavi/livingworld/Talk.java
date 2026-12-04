@@ -41,8 +41,37 @@ final class Talk {
                     case CARAVAN -> pick(who, "We are bound for " + bound + ". I sell on the road too, if you have coin.", "Goods for " + bound + ". Seen any raiders on the way?");
                     case PATROL -> pick(who, "Road patrol. Home is " + bound + ".", "Keep to the road and you will be safe enough. We are riding back to " + bound + ".");
                     case PILGRIMS -> pick(who, "We walk to " + bound + ", to pray. Walk with us a while.", "The light guides our feet to " + bound + ".");
+                    case ARMY -> pick(who, "We march on " + bound + (party.foe == null ? "." : ", against the " + party.foe.title + ".") + " Stand aside.",
+                            "The " + f.title + " is at war. March with us or keep out of the way.", "No talk on the march. Ask the captain.");
+                    case REFUGEES -> pick(who, "We are going to " + bound + ", if they will have us.", "They took everything. Have you any food to spare?");
                     default -> pick(who, "There is work at " + bound + ", they say. We mean to get there first.", "On our way to " + bound + ". The road is the dull part.");
                 };
+            }
+        }
+        if (who.underArms()) {   // one of an army, or of a garrison at the gate
+            return pick(who, "Not now! Can you not see the enemy?", "Fight beside us or get behind the wall!", "For the " + f.title + "!");
+        }
+        if (who.journey() == 0) {
+            Roads.Place home = War.placeOf(state, who.getBlockPos());
+            if (home != null) {
+                War.Siege siege = War.siege(state, home);
+                if (siege != null) {
+                    return who.job().fights() ? "The " + siege.attacker.title + " is at the south gate, " + siege.host + " of them. We are " + home.garrison + ". Will you stand with us?"
+                            : pick(who, "The enemy is at the south gate! What will become of us?", "They say the " + siege.attacker.title + " takes no prisoners...", "Stay inside the walls!");
+                }
+                if (home.holder != null) {
+                    return f == home.holder ? pick(who, "This place belongs to the " + f.title + " now. Behave, and you will have no trouble.", "Taken by force of arms, and held by it.")
+                            : pick(who, "We live under the banner of the " + home.holder.title + " now. Keep your voice down.", "Our lord fled when the gate fell. One day he will come back.",
+                            "The new guards take what they like. Who is there to complain to?");
+                }
+            }
+        }
+        for (War.Conflict war : state.wars) {   // a nation at war talks of little else
+            if ((war.a == f || war.b == f) && who.getRandom().nextInt(3) == 0) {
+                Faction enemy = war.a == f ? war.b : war.a;
+                return who.job().fights() ? "We are at war with the " + enemy.title + ", " + (state.day - war.since) + " days now. If you can fight, there will be work for you at the gates."
+                        : pick(who, "War with the " + enemy.title + "... my brother marched with the army.", "Prices have doubled since the war with the " + enemy.title + " began.",
+                        "They say the " + enemy.title + " will be at our gate before the month is out.");
             }
         }
         // One time in three, news that is really true: where the nearest war camp is, or how the nations are getting on.

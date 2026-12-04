@@ -119,7 +119,7 @@ public class FolkEntity extends MerchantEntity {
 
     public enum Job {
         SMITH("Smith"), MERCHANT("Merchant"), INNKEEPER("Innkeeper"), FARMER("Farmer"), GUARD("Guard"), ADVENTURER("Adventurer"), CLERK("Guild Clerk"),
-        HEALER("Healer"), LEADER(""), VILLAGER("");
+        HEALER("Healer"), LEADER(""), VILLAGER(""), CAPTAIN("Captain"), SOLDIER("Soldier");
 
         public final String title;
 
@@ -128,7 +128,7 @@ public class FolkEntity extends MerchantEntity {
         }
 
         public boolean fights() {
-            return this == GUARD || this == ADVENTURER || this == LEADER;
+            return this == GUARD || this == ADVENTURER || this == LEADER || this == CAPTAIN || this == SOLDIER;
         }
 
         public boolean sells() {
@@ -165,6 +165,15 @@ public class FolkEntity extends MerchantEntity {
     /** On the road: the party it travels with (0: none; see Travel), and whether it leads it. */
     private int journey;
     private boolean leads;
+    /** Under arms in a war: one of an army on the march, or of either side at a siege (see War). Such a soldier fights the enemy's soldiers. */
+    private boolean host;
+    /** A guard posted by a nation that took the place in war (so that it is the one sent home if the place is taken back). */
+    boolean occupier;
+    /** Whether it has been through its nation's training in Tensura's skills yet, and which of those skills it came out with (see train). */
+    private boolean trained;
+    private int gifts, lastArt = -200;
+    public static final int REGEN = 1, STRONG = 2, HARDENED = 4, ARMOURED = 8, JAMS = 16, QUICK = 32, THRIFTY = 64, WARY = 128;
+    private static final String[] GIFT = {"self_regeneration", "strength", "strengthen_body", "body_armor", "magic_jamming", "chant_annulment", "mana_manipulation", "danger_sense"};
     public final Caster caster = new Caster();
 
     public FolkEntity(EntityType<? extends FolkEntity> type, World world) {
@@ -239,6 +248,100 @@ public class FolkEntity extends MerchantEntity {
         return journey;
     }
 
+    /** Puts it under arms in a war. */
+    public void enlist() {
+        host = true;
+    }
+
+    public boolean underArms() {
+        return host;
+    }
+
+    /**
+     * Beside Tensura those under arms know their nation's skills (see Tensura.TRAINING), and a captain is four soldiers' worth of
+     * magicules and aura. Tensura itself does nothing with a skill a creature merely knows, so what each one means in a fight is
+     * done here: strength hits harder, a strengthened or armoured body takes less, self-regeneration heals in the fight, danger sense
+     * turns a tenth of every blow, and a sorcerer's chant annulment and mana manipulation make her spells quicker and cheaper.
+     */
+    public void train() {
+        trained = true;
+        if (!soldier() || !Tensura.powers()) {
+            return;
+        }
+        Tensura.train(this, faction, getType() == LivingWorld.LEADER);
+        if (job() == Job.CAPTAIN) {
+            Tensura.empower(this, 4);
+        }
+        gifts = 0;
+        for (int i = 0; i < GIFT.length; i++) {
+            gifts |= Tensura.knows(this, GIFT[i]) ? 1 << i : 0;
+        }
+        gifted();
+    }
+
+    public int gifts() {
+        return gifts;
+    }
+
+    private void bonus(net.minecraft.registry.entry.RegistryEntry<net.minecraft.entity.attribute.EntityAttribute> attribute, String name, double by) {
+        net.minecraft.entity.attribute.EntityAttributeInstance a = getAttributeInstance(attribute);
+        net.minecraft.util.Identifier id = LivingWorld.id(name);
+        if (a != null) {
+            a.removeModifier(id);
+            if (by != 0) {
+                a.addPersistentModifier(new net.minecraft.entity.attribute.EntityAttributeModifier(id, by, net.minecraft.entity.attribute.EntityAttributeModifier.Operation.ADD_VALUE));
+            }
+        }
+    }
+
+    /** Puts what its skills are worth onto it. */
+    private void gifted() {
+        bonus(EntityAttributes.GENERIC_ATTACK_DAMAGE, "tensura_strength", (gifts & STRONG) != 0 ? 2 : 0);
+        bonus(EntityAttributes.GENERIC_ARMOR, "tensura_body", ((gifts & HARDENED) != 0 ? 3 : 0) + ((gifts & ARMOURED) != 0 ? 5 : 0));
+        bonus(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, "tensura_body", (gifts & (HARDENED | ARMOURED)) != 0 ? 0.2 : 0);
+        caster.thrift = (gifts & THRIFTY) != 0 ? 0.5 : 1;
+        caster.quick = (gifts & QUICK) != 0 ? 20 : 0;
+    }
+
+    /** A soldier with aura to spend puts it into a blow now and then, as Tensura's fighters do with their arts: 150 aura for half as much again. */
+    @Override
+    public boolean tryAttack(net.minecraft.entity.Entity target) {
+        boolean art = soldier() && age - lastArt >= 100 && target instanceof LivingEntity && Tensura.exert(this, 150);
+        if (art) {
+            lastArt = age;
+            bonus(EntityAttributes.GENERIC_ATTACK_DAMAGE, "tensura_art", getAttributeBaseValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 0.5);
+        }
+        try {
+            boolean hit = super.tryAttack(target);
+            if (art && hit && getWorld() instanceof ServerWorld sw) {
+                sw.spawnParticles(ParticleTypes.CRIT, target.getX(), target.getBodyY(0.6), target.getZ(), 14, 0.3, 0.4, 0.3, 0.3);
+                sw.spawnParticles(ParticleTypes.ENCHANTED_HIT, target.getX(), target.getBodyY(0.6), target.getZ(), 8, 0.3, 0.4, 0.3, 0.2);
+            }
+            return hit;
+        } finally {
+            if (art) {
+                bonus(EntityAttributes.GENERIC_ATTACK_DAMAGE, "tensura_art", 0);
+            }
+        }
+    }
+
+    /** A guard of a place that has changed hands is replaced by one of the new holder's. */
+    void replacedBy(Faction holder) {
+        Look look = Travel.SWORD[holder.ordinal()];
+        if (look == null) {
+            return;
+        }
+        faction = holder;
+        dataTracker.set(LOOK, look.ordinal());
+        setCustomName(Text.literal(look.names[random.nextInt(look.names.length)] + ", " + job().title));
+        setTarget(null);
+        trained = false;   // another nation's man, with another nation's training
+    }
+
+    BlockPos post() {
+        return work != null ? work : getBlockPos();
+    }
+
     /** On the road: the leader follows the road, the others follow the leader. */
     class Journey extends Goal {
         private int wait;
@@ -290,7 +393,16 @@ public class FolkEntity extends MerchantEntity {
         return e instanceof FolkEntity || KEPT.contains(Registries.ENTITY_TYPE.getId(e.getType()).toString()) || LivingWorld.settings().guardsSpare.contains(Registries.ENTITY_TYPE.getId(e.getType()).toString());
     }
 
+    /** A soldier of a nation at war with this one's, where at least one of the two is in the field for that war. Townsfolk are nobody's enemy. */
+    boolean foe(LivingEntity e) {
+        return e instanceof FolkEntity f && f.faction != faction && (host || f.host) && soldier() && f.soldier() && f.isAlive() && getServer() != null
+                && War.atWar(WorldState.of(getServer()), faction, f.faction);
+    }
+
     boolean enemy(LivingEntity e) {
+        if (foe(e)) {
+            return true;
+        }
         if (spared(e) || e instanceof CreeperEntity) {
             return false;
         }
@@ -409,11 +521,11 @@ public class FolkEntity extends MerchantEntity {
 
     // ---- meeting a player ----
 
-    private void say(PlayerEntity to, String line) {
+    void say(PlayerEntity to, String line) {
         to.sendMessage(Text.literal("<" + getName().getString() + "> ").formatted(Formatting.YELLOW).append(Text.literal(line).formatted(Formatting.WHITE)), false);
     }
 
-    private void voice(String moment) {
+    void voice(String moment) {
         SoundEvent line = Sounds.voice(look().voice, moment);
         if (line != null && age - lastWord > 300) {
             lastWord = age;
@@ -430,6 +542,9 @@ public class FolkEntity extends MerchantEntity {
             WorldState state = WorldState.of(p.getServer());
             int rep = state.standing(p, faction);
             Settings settings = LivingWorld.settings();
+            if (War.fed(this, p, state)) {
+                return ActionResult.success(getWorld().isClient);
+            }
             if (job() == Job.CLERK) {
                 voice("greet");
                 if (Guild.where(p).joined) {
@@ -671,8 +786,8 @@ public class FolkEntity extends MerchantEntity {
             }
             return false;
         }
-        boolean hurt = super.damage(source, amount);
-        if (hurt && by != null && age - lastStruck > 20) {
+        boolean hurt = super.damage(source, (gifts & WARY) != 0 ? amount * 0.9f : amount);
+        if (hurt && by != null && age - lastStruck > 20 && !host) {   // (what striking a soldier in a battle costs is War's to say)
             lastStruck = age;
             WorldState.of(by.getServer()).esteem(by, faction, -6, "you struck " + getName().getString());
         }
@@ -681,7 +796,7 @@ public class FolkEntity extends MerchantEntity {
 
     @Override
     public void onDeath(DamageSource source) {
-        if (source.getAttacker() instanceof ServerPlayerEntity p && !p.isCreative() && getWorld() instanceof ServerWorld sw) {
+        if (source.getAttacker() instanceof ServerPlayerEntity p && !p.isCreative() && getWorld() instanceof ServerWorld sw && !host) {
             // A killing is only held against someone if somebody of that nation was there to see it.
             boolean seen = !sw.getEntitiesByClass(FolkEntity.class, getBoundingBox().expand(20), f -> f != this && f.isAlive() && f.faction == faction && (f.canSee(p) || f.squaredDistanceTo(this) < 64)).isEmpty();
             if (seen) {
@@ -702,10 +817,20 @@ public class FolkEntity extends MerchantEntity {
                 }
             }
         }
+        if (!trained && age > 5) {
+            train();
+        }
+        if ((gifts & REGEN) != 0 && age % 40 == 20 && getHealth() < getMaxHealth()) {
+            heal(1f);   // Tensura's self-regeneration: wounds close even in the thick of it
+        }
+        if (look().casts() && age % 20 == 0) {
+            // A paladin's magic jamming makes an enemy sorcerer near him pay double for every spell.
+            caster.jammed = Tensura.powers() && !getWorld().getEntitiesByClass(FolkEntity.class, getBoundingBox().expand(10, 4, 10), f -> (f.gifts & JAMS) != 0 && f.foe(this)).isEmpty();
+        }
         LivingEntity target = getTarget();
         boolean now = target != null && target.isAlive();
         if (now && !fighting) {
-            voice("alert");
+            voice(host ? "war" : "alert");
             // A guard does not fight alone: everyone under arms nearby is called to the same enemy.
             for (FolkEntity f : getWorld().getEntitiesByClass(FolkEntity.class, getBoundingBox().expand(24, 8, 24), f -> f != this && f.soldier() && f.getTarget() == null && f.faction == faction)) {
                 if (!f.beyondMe(target)) {
@@ -714,18 +839,24 @@ public class FolkEntity extends MerchantEntity {
             }
         }
         fighting = now;
-        if (journey != 0 && age % 100 == 50 && !Travel.LIVE.contains(getUuid())) {
-            discard();   // its party is gone (see Travel)
+        if ((journey != 0 || host) && age % 100 == 50 && !Travel.LIVE.contains(getUuid())) {
+            discard();   // its party, or its battle, is gone (see Travel and War)
             return;
         }
-        if (now && (target instanceof FolkEntity || spared(target) && !(target instanceof PlayerEntity))) {
+        if (journey == 0 && !host && (age + getId()) % 200 == 0 && getServer() != null && War.muster(this, WorldState.of(getServer()))) {
+            return;   // gone into exile
+        }
+        if (now && !foe(target) && (target instanceof FolkEntity || spared(target) && !(target instanceof PlayerEntity))) {
             setTarget(null);   // a quarrel between neighbours ends there
         }
         if (look().casts()) {
-            caster.tick(this, target, e -> e instanceof FolkEntity || e instanceof PlayerEntity p && !outlaw(p), 7f);
+            caster.tick(this, target, e -> e instanceof FolkEntity && !foe(e) || e instanceof PlayerEntity p && !outlaw(p), 7f);
         }
         if (age % 40 == 0 && getHealth() < getMaxHealth() && !now) {
             heal(soldier() ? 2f : 1f);
+        }
+        if (age % 100 == 0 && !now && soldier()) {
+            Tensura.restore(this, 0.05);   // at rest, magicules and aura gather again
         }
         if (job() == Job.HEALER && age % 60 == 0 && getWorld() instanceof ServerWorld sw) {
             // The healer tends whoever nearby is hurt: her own people, and anyone her nation has come to trust.
@@ -733,6 +864,13 @@ public class FolkEntity extends MerchantEntity {
                     && (e instanceof FolkEntity f && f.faction == faction || e instanceof ServerPlayerEntity p && WorldState.of(p.getServer()).standing(p, faction) >= 15))) {
                 e.heal(4f);
                 sw.spawnParticles(ParticleTypes.HEART, e.getX(), e.getBodyY(1.0), e.getZ(), 3, 0.3, 0.2, 0.3, 0);
+            }
+            // And, beside Tensura, gives back a little of the magicules and aura of those her nation trusts.
+            for (ServerPlayerEntity p : sw.getEntitiesByClass(ServerPlayerEntity.class, getBoundingBox().expand(8), p -> p.isAlive() && !p.isSpectator()
+                    && WorldState.of(p.getServer()).standing(p, faction) >= 15)) {
+                if (Tensura.restore(p, 0.04)) {
+                    sw.spawnParticles(ParticleTypes.ENCHANT, p.getX(), p.getBodyY(0.8), p.getZ(), 6, 0.3, 0.4, 0.3, 0.2);
+                }
             }
         }
     }
@@ -757,6 +895,10 @@ public class FolkEntity extends MerchantEntity {
         nbt.putInt("Restock", restock);
         nbt.putInt("Journey", journey);
         nbt.putBoolean("Leads", leads);
+        nbt.putBoolean("Host", host);
+        nbt.putBoolean("Occupier", occupier);
+        nbt.putBoolean("Trained", trained);
+        nbt.putInt("Gifts", gifts);
         for (Object[] spot : new Object[][]{{"Home", home}, {"Work", work}, {"Meet", meet}}) {
             if (spot[1] != null) {
                 nbt.putLong((String) spot[0], ((BlockPos) spot[1]).asLong());
@@ -775,6 +917,12 @@ public class FolkEntity extends MerchantEntity {
         restock = nbt.getInt("Restock");
         journey = nbt.getInt("Journey");
         leads = nbt.getBoolean("Leads");
+        host = nbt.getBoolean("Host");
+        occupier = nbt.getBoolean("Occupier");
+        trained = nbt.getBoolean("Trained");
+        gifts = nbt.getInt("Gifts");
+        caster.thrift = (gifts & THRIFTY) != 0 ? 0.5 : 1;
+        caster.quick = (gifts & QUICK) != 0 ? 20 : 0;
         home = nbt.contains("Home") ? BlockPos.fromLong(nbt.getLong("Home")) : null;
         work = nbt.contains("Work") ? BlockPos.fromLong(nbt.getLong("Work")) : null;
         meet = nbt.contains("Meet") ? BlockPos.fromLong(nbt.getLong("Meet")) : null;

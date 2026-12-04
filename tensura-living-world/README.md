@@ -4,7 +4,7 @@ A Fabric mod for Minecraft 1.21.1 that puts nations, towns, people, a guild and 
 
 **Every player needs this jar** (it adds creatures, blocks and an item).
 
-This is **milestone 3** (version 1.2.0: roads, and the people who travel them) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
+This is **milestone 4** (version 1.3.0: war that is fought, with Tensura's magicules, aura and skills behind it) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
 
 ## What Tensura already has, and what this adds
 
@@ -96,6 +96,33 @@ They travel **whether or not anyone is watching**: a party nobody is near is jus
 
 **Danger.** A road that passes within 300 blocks of a living war camp of the Horde is dangerous: each minute a caravan or pilgrims on it have a one in ten chance of being waylaid (one in a hundred on other roads). If nobody is near, half the time the party is simply lost: the nation is poorer, the camp is stronger, and the news says which camp is blamed. **If you are near, the raiders really come** (or beasts: Tensura's giant ants or spiders where it is installed). Kill some of them and, if the party's leader lives, that nation thanks you (+5 standing), pays you in coin, and the guild adds 2 points if you are a member. **Breaking the war camp makes the road safe.**
 
+## War (new in 1.3.0)
+
+![An army on the road, a siege at a citadel's gate, the fight, and the victor's standard by the gate](release/war.png)
+
+**How a war starts.** Nations already hostile to one another fall out a little further now and then (`warTension`). When two nations' standing with one another sinks to -70 (`warBelow`), they are at war, and the news says so. It ends in a truce after 12 game days (`warDays`), or sooner if one side is spent. An operator can start or stop one: `/guild war declare <nation> <nation>` and `/guild war end <nation> <nation>`. Anybody can type `/guild war` to read who is at war, who holds what, and what is under siege.
+
+**Armies.** Each day of a war either side may muster an army at a place it holds and march it **along the roads** (up to four roads on) to the nearest place its enemy holds. It is a real party on the road, like a caravan: go near and you meet a captain and soldiers on the march. Two nations with no road between them fight in the field instead, and you only hear of it.
+
+**Sieges.** An army that arrives lays siege. Each place has a garrison (10 to 18). While nobody is near, a few fall on each side every few minutes, and the army gives up after 3 days (`siegeDays`). **If you go there, it is fought in front of you**: up to five attackers and four defenders at a time before the south gate, with more stepping up as they fall. You can take a side. Kill attackers and, if the siege is lifted, the defending nation thanks you (+10 standing, coin, two of Tensura's full potions, your magicules and aura made whole, 3 guild points). Kill defenders and the attacker thanks you when the place falls. Each kill also costs you a little standing with the nation you are killing.
+
+**Places change hands** (`placesChangeHands`). When the garrison is gone the place falls: its guards become the victor's, its lord goes into exile, the victor's **standard** is planted by the gate (seven new blocks, one a nation, which you can also craft from wool and a stick), its shops still serve, and travellers from it now count as the victor's. If the place is retaken, the lord comes home.
+
+**Refugees.** When a place falls, a band of its townsfolk takes the road away from the victor. Give one of them food and their nation remembers it (+3 standing, once a band).
+
+### What the war takes from Tensura
+
+Beside Tensura, soldiers are not just people with swords:
+
+- **EP.** Every soldier has the EP Tensura gives it from this mod's files (6,000; a head of a nation 250,000). An army's captain is four soldiers' worth: 24,000 EP, 16,000 magicules, 8,000 aura. `/guild war` gives each army's strength in EP.
+- **Skills.** Each nation trains its soldiers in Tensura's own skills, which Tensura then lists as theirs: the Federation self-regeneration and strengthen body; Ironhold strength and body armor; Brightmoor magic sense and danger sense; Valemont strength and strengthen body; Solenne magic sense and magic jamming; the Evergrove magic sense, chant annulment and mana manipulation; Fangmarch strength, self-regeneration and danger sense. Heads of nations also know coercion and thought acceleration. **Tensura itself does nothing with a skill a creature merely knows** (I checked: a soldier's attack and armour did not change), so this mod gives each one its meaning in a fight: strength +2 damage; strengthen body +3 armour and body armor +5; self-regeneration heals in the fight; danger sense turns a tenth of every blow; a paladin's magic jamming makes enemy sorcerers near him pay double; an elf's mana manipulation halves the price of her spells and chant annulment makes them come sooner.
+- **Magicules.** A sorcerer's spell costs 300 magicules, taken first from the land's magicules (Tensura's own, per area) and then from her own. One who has run dry stops casting until she has rested. Nobody is ever taken to their last magicule.
+- **Aura.** A soldier puts 150 aura behind a blow every five seconds or so, for half as much damage again. At rest, magicules and aura come back.
+- **Healers** of a nation that trusts you now also give back a little of your magicules and aura.
+- Our people are in Tensura's `human_like` list, so Tensura counts their deaths as it does other people's.
+
+Without Tensura the war is fought all the same, with none of the above.
+
 ## The people
 
 Thirty-two kinds (fourteen new in 1.1.0: Valemont's knight, noble and king; Solenne's paladin, priestess and pontiff; Evergrove's warden, mage, lady and emperor; Fangmarch's warrior, hunter, trader and king), each with its own look (drawn by Venice, wrapped onto the game's own body shape), its own name, and a few words of spoken Japanese (ElevenLabs stock voices) when greeted.
@@ -156,17 +183,35 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 | `roadLamps` | true | whether roads have waylamps |
 | `mostTravellers` | 12 | the most parties on all roads at once (0: none) |
 | `ambushChance` | 0.1 | each minute, the chance a caravan near a war camp is waylaid |
+| `wars` | true | whether nations go to war at all |
+| `warBelow` | -70 | two nations whose standing with one another sinks to this go to war |
+| `warTension` | 0.15 | each day, the chance that two hostile nations fall out further (0: wars only from chance events) |
+| `warDays` | 12 | days before a war ends in a truce |
+| `siegeDays` | 3 | days before an army nobody is watching gives up a siege |
+| `placesChangeHands` | true | whether a place whose garrison is gone is taken (off: the army just goes home) |
 | `guardsSpare` | Tensura's peaceful folk | creatures guards never attack |
 
 ## What was tested, and what was not
 
-**Tested on a test server (11 automatic tests, all passing).** New in 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
+**Tested on a test server (14 automatic tests, all passing).** New in 1.3.0: a war is declared at the set standing and ends in a truce; an army finds its way along the roads to the nearest enemy place, marches unseen and lays siege; an unwatched siege wears both sides down and can be given up; a place that falls changes holder, garrison and guards, exiles its lord, gets the victor's standard, and sends refugees down a road away from the victor; a retaken place gets its lord back; all of it survives a restart, and a save from before 1.3.0 loads. At the gate: the soldiers really stand there and fight one another, deaths count, a player who helps is thanked and paid. With a stand-in for Tensura: spells are paid from the land and then the caster, nobody is drained to nothing, a dry sorcerer does not cast, rest restores, training teaches each nation's skills without costing magicules, each skill does what the list above says, a blow with aura costs 150. From 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
 
-**Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: **all 62 items, 27 creatures, EP and races**. That check runs on every server start and writes one line to the log beginning `Tensura check:`. Also seen there: Tensura gives our people EP from the mod's files (as read back: a townsperson 800, a soldier 6,000, a head of a nation 250,000, the Horde's raiders 2,700 to 22,000); Tensura's goblins, dwarves, unicorn, pegasus, cattledeer and hover lizards took their places in the capital, Ironhold, Evergrove and the den; **a Fangmarch caravan led a Tensura cattledeer on its lead, and five of Tensura's giant ants came at it.**
+**Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: **all 62 items, 27 creatures, EP, races, magicules, aura and skills**. For 1.3.0, also beside the real Tensura: every nation's soldiers really learnt their skills (read back from Tensura's own list), kept their 4,000 magicules and 2,000 aura, a captain had 24,000 EP, a sorcerer's magicules were really spent, drawn from the land and restored, the skills changed attack and armour as listed, and Tensura counted our people as human-like. I also learnt there that Tensura gives every creature all of its resistance skills by itself, and that learning a skill costs the learner magicules (the mod puts those back). That check runs on every server start and writes one line to the log beginning `Tensura check:`. Also seen there: Tensura gives our people EP from the mod's files (as read back: a townsperson 800, a soldier 6,000, a head of a nation 250,000, the Horde's raiders 2,700 to 22,000); Tensura's goblins, dwarves, unicorn, pegasus, cattledeer and hover lizards took their places in the capital, Ironhold, Evergrove and the den; **a Fangmarch caravan led a Tensura cattledeer on its lead, and five of Tensura's giant ants came at it.**
 
 **Seen in a real game, in pictures** (an ordinary new world, no other mods): the game placed all nine kinds of place. For 1.2.0: standing by a citadel, the world noticed it, surveyed for 14 seconds and laid three roads (to a capital 333 blocks off, a town 416 and Ironhold 626); the signposts by the gate, the cobbles by the wall, the trodden road across fields and through birch forest, a bridge with joined rails and a lamp over a bay, a caravan of Valemont walking the road (in two runs it moved 11 and 3 blocks in 5 seconds), and raiders running at it. When I followed the road to the capital, the capital was surveyed in its turn and built two more roads.
 
-**Not seen or not tried:**
+**Seen in pictures for 1.3.0:** an army of Brightmoor on a road through a forest; fourteen of them before Valemont's citadel with its defenders in the gate; the citadel fallen and held by Brightmoor with its standard by the gate. The refugees set out (the log counted five on the road) but my camera was pointed the wrong way, so there is no picture of them.
+
+**Not seen or not tried (1.3.0):**
+
+- **A war from start to finish in a real world.** Each step is tested; a whole war over many game days, with its pace, was never watched. How often wars break out, how long sieges last and who wins are my guesses. Too much war or too little: tell me, or change `warTension` and `warDays`.
+- **A real player in a siege.** The fight was photographed, not fought. Whether five against four feels like a battle, and whether the rewards are too much, is yours to say.
+- **A real war beside the real Tensura.** Soldiers were stood up beside it and measured; a siege was not fought there. In particular the aura blow and self-regeneration were not watched in a real fight beside it.
+- **What else Tensura does with `human_like`.** I know it counts such deaths; if it does something unwanted with our townsfolk, say so and I will take them out.
+- The banners on a taken citadel's walls keep the old nation's colour; only the standard by the gate is the victor's.
+- In the siege picture a stray raider chief from a nearby war camp walked into the battle. That is the world being lively, but it shows a camp close to a place can meddle in a siege.
+- **The new voices and horns by ear.** The 14 new lines were read back by a machine and matched.
+
+**Not seen or not tried (earlier versions):**
 
 - Anything **moving**: people going about their day, guards and raiders fighting, the chief's cleave and charge. The rules are tested; whether a fight feels fair is yours to say.
 - **A real player** trading, using a notice board, or being judged. The tests use a stand-in player.
@@ -187,16 +232,15 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 
 ## Roadmap: what the design asks for that is not built yet
 
-In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers.)
+In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war.)
 
-1. **War that is fought**: armies that march, sieges, towns that change hands, refugees. Today nations only move in standing and in the news, and only the Horde holds ground.
-2. **Legendary characters**: rare, persistent, one of each in a world. Under our own names unless you say otherwise.
-3. **Monster ecology**: territories for Tensura's own monsters with a leader whose death changes the territory, and evolution over time.
-4. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
-5. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
-6. **Training and unarmed combat** tied to Tensura's skills.
-7. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
-8. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
+1. **Legendary characters**: rare, persistent, one of each in a world. Under our own names unless you say otherwise.
+2. **Monster ecology**: territories for Tensura's own monsters with a leader whose death changes the territory, and evolution over time.
+3. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
+4. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
+5. **Training and unarmed combat** tied to Tensura's skills.
+6. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
+7. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
 
 Also offered, not built: **each nation's buildings in blocks of its own** (the places are still built of the game's blocks; the roads are the first thing made of ours). Caravans that can be robbed, and escort work for the guild, belong to the economy and guild items above.
 

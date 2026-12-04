@@ -283,11 +283,32 @@ for name in ('road_post', 'waylamp', 'milestone'):
 for name in ROADS:
     put(A + 'models/item/%s.json' % name, {'parent': '%s:block/%s' % (NS, 'bridge_rail_inventory' if name == 'bridge_rail' else name)})
     put(D + 'loot_table/blocks/%s.json' % name, table('minecraft:block', (1, [entry(NS + ':' + name)])))
-put(R + 'data/minecraft/tags/block/mineable/axe.json', {'replace': False, 'values': [NS + ':' + b for b in ('guild_board', 'war_drum', 'bridge_planks', 'bridge_rail', 'road_post', 'waylamp')]})
+put(R + 'data/minecraft/tags/block/mineable/axe.json', {'replace': False, 'values': [NS + ':' + b for b in ('guild_board', 'war_drum', 'bridge_planks', 'bridge_rail', 'road_post', 'waylamp') + tuple('standard_' + n for n in ('federation', 'ironhold', 'brightmoor', 'valemont', 'solenne', 'evergrove', 'fangmarch'))]})
 put(R + 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + ':' + b for b in ('cobbled_road', 'flagstone_road', 'milestone')]})
 put(R + 'data/minecraft/tags/block/mineable/shovel.json', {'replace': False, 'values': [NS + ':trodden_road']})
 put(R + 'data/minecraft/tags/block/wooden_fences.json', {'replace': False, 'values': [NS + ':bridge_rail']})
 put(R + 'data/minecraft/tags/item/wooden_fences.json', {'replace': False, 'values': [NS + ':bridge_rail']})
+
+# ---- the nations' standards (1.3.0): each cloth is a Venice drawing; a pole two blocks tall with the cloth hung from a crossbar ----
+STANDARDS = {'federation': 'Standard of the Stormwood Federation', 'ironhold': 'Standard of Ironhold', 'brightmoor': 'Standard of Brightmoor', 'valemont': 'Standard of Valemont',
+             'solenne': 'Standard of Solenne', 'evergrove': 'Standard of the Evergrove', 'fangmarch': 'Standard of Fangmarch'}
+WOOL = {'federation': 'light_blue', 'ironhold': 'orange', 'brightmoor': 'lime', 'valemont': 'yellow', 'solenne': 'white', 'evergrove': 'cyan', 'fangmarch': 'red'}
+for nation in STANDARDS:
+    name = 'standard_' + nation
+    save(tile(name, 128), A + 'textures/block/%s.png' % name)
+    cloth = {'texture': '#cloth', 'uv': [1, 0, 15, 16]}
+    put(A + 'models/block/%s.json' % name, {'parent': 'minecraft:block/block', 'textures': {'particle': NS + ':block/' + name, 'cloth': NS + ':block/' + name, 'wood': NS + ':block/road_post'},
+        'elements': [box(7, 0, 8, 9, 32, 10, 'wood', 'wood'), box(1, 29, 7.5, 15, 30, 8.5, 'wood', 'wood'),
+                     {'from': [1, 11, 7.6], 'to': [15, 29, 8.0], 'faces': {'north': dict(cloth), 'south': dict(cloth)}}],
+        'display': {'gui': {'rotation': [0, 180, 0], 'translation': [0, -3.5, 0], 'scale': [0.5, 0.5, 0.5]},
+                    'ground': {'translation': [0, 2, 0], 'scale': [0.3, 0.3, 0.3]}, 'fixed': {'translation': [0, -3, 0], 'scale': [0.5, 0.5, 0.5]},
+                    'thirdperson_righthand': {'rotation': [0, 180, 0], 'translation': [0, 0, 1], 'scale': [0.4, 0.4, 0.4]},
+                    'firstperson_righthand': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [0.4, 0.4, 0.4]}}})
+    put(A + 'blockstates/%s.json' % name, {'variants': {'': {'model': '%s:block/%s' % (NS, name)}}})
+    put(A + 'models/item/%s.json' % name, {'parent': '%s:block/%s' % (NS, name)})
+    put(D + 'loot_table/blocks/%s.json' % name, table('minecraft:block', (1, [entry(NS + ':' + name)])))
+    put(D + 'recipe/%s.json' % name, {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [{'item': NS + ':road_post'}, {'item': 'minecraft:%s_wool' % WOOL[nation]}],
+                                      'result': {'id': NS + ':' + name, 'count': 1}})
 
 def shapeless(name, count, *things):
     put(D + 'recipe/%s.json' % name, {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [{'item': t} for t in things],
@@ -313,7 +334,8 @@ put(D + 'recipe/guild_board.json', {'type': 'minecraft:crafting_shaped', 'catego
 SUB = {'quest_take': 'A notice is taken', 'quest_done': 'A job is paid', 'rank_up': 'A rank is earned', 'war_drum': 'War drum beats', 'orc_grunt': 'Orc grunts',
        'shield_up': 'Shield raised', 'shield_block': 'Blow turned aside', 'shield_break': 'Guard broken', 'hex_chant': 'Shaman chants', 'hex_strike': 'Hex strikes',
        'hex_mend': 'Shaman mends', 'spell_chant': 'Mage chants', 'spell_strike': 'Spell strikes', 'chief_windup': 'Chief draws back', 'chief_cleave': 'Chief cleaves',
-       'chief_charge': 'Chief charges', 'chief_dazed': 'Chief reels', 'chief_roar': 'Chief roars'}   # Sounds.EFFECTS
+       'chief_charge': 'Chief charges', 'chief_dazed': 'Chief reels', 'chief_roar': 'Chief roars',
+       'war_horn': 'War horn sounds', 'siege_cheer': 'Soldiers cheer', 'siege_fall': 'A gate falls'}   # Sounds.EFFECTS
 VOICES = {'merchant': 'Merchant', 'farmer': 'Farmer', 'innkeeper': 'Innkeeper', 'guard': 'Guard', 'swordsman': 'Swordsman', 'mage': 'Mage', 'clerk': 'Guild clerk',
           'guildmaster': 'Guild master', 'goblin': 'Goblin', 'hobgoblin': 'Hobgoblin', 'oni_warrior': 'Warrior', 'oni_maiden': 'Maiden', 'oni_general': 'Lord commander',
           'orc_worker': 'Orc', 'lizardfolk': 'Lizardman', 'dwarf_smith': 'Dwarf', 'dwarf_guard': 'Dwarf guard', 'dwarf_king': 'Dwarf king', 'orc_chief': 'Horde chief',
@@ -331,6 +353,8 @@ for v, text in VOICES.items():
     lang['subtitles.living_world.voice.' + v] = text + ' speaks'
 for name, title in ROADS.items():
     lang['block.living_world.' + name] = title
+for nation, title in STANDARDS.items():
+    lang['block.living_world.standard_' + nation] = title
 put(A + 'lang/en_us.json', lang)
 
 # ---- drops and chests (vanilla things only: a loot file that names a missing mod's item is thrown away whole;
@@ -373,6 +397,9 @@ for rid, (magicule, aura, spirit, skills) in PEOPLE_EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
 orcs = [{'id': NS + ':' + rid, 'required': False} for rid in EP]
+# The people of the towns and the soldiers of the armies are people in Tensura's eyes: it counts them, as it counts its own
+# knights and villagers, when it reckons the souls somebody has taken (its "human_like" tag, read in its DeathHandler).
+put(R + 'data/tensura/tags/entity_type/human_like.json', {'replace': False, 'values': [{'id': NS + ':' + e, 'required': False} for e in ('folk', 'soldier', 'leader')]})
 for tag in ('monster', 'hostile_monster'):
     put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': orcs})
 
