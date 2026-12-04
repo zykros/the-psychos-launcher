@@ -26,6 +26,10 @@ vec3 lightScene(vec3 albedo, vec3 n, vec2 lm, vec3 playerPos, int mat, float emi
 
     // The sky's own light: bluish, a little stronger from above, each side of a block its own shade.
     float side = 0.80 + 0.20 * n.y - 0.07 * abs(n.z) + 0.02 * abs(n.x);
+#ifdef SOFT
+    // A creature's underside is clearly darker than its back, so its shape reads.
+    if (mat == MAT_ENTITY) side = 0.66 + 0.34 * n.y - 0.05 * abs(n.z);
+#endif
 #if defined NETHER || defined END
     vec3 sky = ambientCol * side;
 #else

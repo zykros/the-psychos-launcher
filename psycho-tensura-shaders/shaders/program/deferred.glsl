@@ -33,7 +33,8 @@ void main() {
     if (depth >= 1.0) {
         col = skyAll(dir, jitter, true);
     } else if (mat == MAT_PRELIT) {
-        col = albedo;
+        // A beam is light: it is laid over the haze behind it, so it is never darker than the sky.
+        col = albedo + skyAll(dir, jitter, false) * 0.75;
     } else {
         vec4 g = texture(colortex1, uv);
         vec3 n = decodeNormal(g.xy);
@@ -88,6 +89,36 @@ void main() {
         if (matThere == MAT_PRELIT) ink = vec3(0.0);
         ink = ink * ink * 0.35 * (ambientCol + lightCol * 0.35 + 0.05);
         col = mix(col, ink, edge * OUTLINE_STRENGTH);
+    }
+#endif
+#endif
+
+#ifdef SOFT
+#ifdef CREATURE_EDGES
+    // With no ink lines a creature the colour of the sky melts into it: a thin soft
+    // shadow round creatures only gives them their shape back.
+    {
+        vec2 px = max(viewHeight / 1080.0, 1.0) / vec2(viewWidth, viewHeight);
+        float dl = texture(depthtex0, uv - vec2(px.x, 0.0)).r;
+        float dr = texture(depthtex0, uv + vec2(px.x, 0.0)).r;
+        float du = texture(depthtex0, uv + vec2(0.0, px.y)).r;
+        float dd = texture(depthtex0, uv - vec2(0.0, px.y)).r;
+        float nearest = min(min(min(dl, dr), min(du, dd)), depth);
+        if (nearest < 1.0) {
+            vec2 at = uv;
+            if (nearest == dl) at = uv - vec2(px.x, 0.0);
+            else if (nearest == dr) at = uv + vec2(px.x, 0.0);
+            else if (nearest == du) at = uv + vec2(0.0, px.y);
+            else if (nearest == dd) at = uv - vec2(0.0, px.y);
+            if (int(texture(colortex2, at).a * 255.0 + 0.5) == MAT_ENTITY) {
+                float z = near * far / (far - nearest * (far - near));
+                float lap = max(abs(dl + dr - 2.0 * depth), abs(du + dd - 2.0 * depth));
+                float edge = smoothstep(0.035, 0.11, edgeOf(lap, z)) * (1.0 - smoothstep(40.0, 110.0, z));
+                vec3 ink = toLinear(texture(colortex0, at).rgb);
+                ink = ink * 0.30 * (ambientCol + lightCol * 0.35 + 0.05);
+                col = mix(col, ink, edge * 0.55);
+            }
+        }
     }
 #endif
 #endif
