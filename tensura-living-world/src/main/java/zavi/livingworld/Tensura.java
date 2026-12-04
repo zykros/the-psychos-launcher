@@ -536,7 +536,9 @@ public final class Tensura {
             "iron_spear", "beast_horn", "beast_horn_spear", "blade_tiger_steak", "blade_tiger_tail", "cattledeer_steak", "cattledeer_beef", "bucket_of_cattledeer_milk",
             "monster_leather_c", "monster_leather_chestplate_b", "monster_saddle", "giant_bat_wing",
             // The master smith's forge (1.4.0)
-            "adamantite_ingot", "hihiirokane_ingot", "pure_magisteel_katana", "adamantite_katana", "hihiirokane_katana", "adamantite_chestplate"};
+            "adamantite_ingot", "hihiirokane_ingot", "pure_magisteel_katana", "adamantite_katana", "hihiirokane_katana", "adamantite_chestplate",
+            // What the wild creatures leave (1.8.0)
+            "high_quality_magic_crystal", "monster_leather_b", "sticky_thread", "earth_elemental_shard"};
     static final String[] CREATURES = {"armorsaurus", "black_spider", "blade_tiger", "charybdis", "direwolf", "dwarf", "evil_centipede", "giant_ant", "giant_bat", "goblin",
             "greater_daemon", "horned_rabbit", "hound_dog", "knight_spider", "lesser_daemon", "lizardman", "metal_slime", "orc", "orc_disaster", "orc_lord", "pegasus", "slime",
             "tempest_serpent", "unicorn", "winged_cat", "cattledeer", "hover_lizard"};

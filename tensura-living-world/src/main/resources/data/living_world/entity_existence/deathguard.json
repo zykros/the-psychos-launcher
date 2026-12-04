@@ -1,0 +1,13 @@
+{
+  "type": "living_world:deathguard",
+  "abilities": [
+    "tensura:body_armor",
+    "tensura:strengthen_body",
+    "tensura:coercion"
+  ],
+  "max_aura": 22000,
+  "max_magicule": 18000,
+  "min_aura": 22000,
+  "min_magicule": 18000,
+  "spiritualHealth": 700
+}

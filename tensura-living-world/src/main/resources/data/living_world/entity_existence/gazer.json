@@ -1,0 +1,12 @@
+{
+  "type": "living_world:gazer",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:paralysis"
+  ],
+  "max_aura": 5000,
+  "max_magicule": 17000,
+  "min_aura": 5000,
+  "min_magicule": 17000,
+  "spiritualHealth": 400
+}

@@ -25,7 +25,7 @@ GBUFFERS = {
     'gbuffers_block': 'GB_BLOCK',
     'gbuffers_beaconbeam': 'GB_BEAM',
     'gbuffers_entities': 'GB_ENTITY',
-    'gbuffers_entities_translucent': 'GB_TRANSLUCENT',
+    'gbuffers_entities_translucent': 'GB_ENTITY_CLEAR',
     'gbuffers_block_translucent': 'GB_TRANSLUCENT',
     'gbuffers_armor_glint': 'GB_GLINT',
     'gbuffers_spidereyes': 'GB_EYES',

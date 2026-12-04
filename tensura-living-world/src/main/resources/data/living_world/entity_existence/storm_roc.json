@@ -1,0 +1,12 @@
+{
+  "type": "living_world:storm_roc",
+  "abilities": [
+    "tensura:lightning_manipulation",
+    "tensura:wind_manipulation"
+  ],
+  "max_aura": 50000,
+  "max_magicule": 70000,
+  "min_aura": 50000,
+  "min_magicule": 70000,
+  "spiritualHealth": 1500
+}

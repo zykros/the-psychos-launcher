@@ -40,15 +40,31 @@ public final class Sounds {
         for (VillainEntity.Who w : VillainEntity.Who.values()) {
             all.put(w.voice(), VillainEntity.MOMENTS);
         }
+        for (WildEntity.Kind k : WildEntity.Kind.values()) {   // the wild creatures of 1.8.0 that have words
+            if (k.voice) {
+                all.put("wild_" + k.id, List.of("alert", "skill", "death"));
+            }
+        }
         return Map.copyOf(all);
     }
 
-    public static final List<String> EFFECTS = List.of("quest_take", "quest_done", "rank_up", "war_drum", "orc_grunt", "shield_up", "shield_block", "shield_break",
+    public static final List<String> EFFECTS = effects(List.of("quest_take", "quest_done", "rank_up", "war_drum", "orc_grunt", "shield_up", "shield_block", "shield_break",
             "hex_chant", "hex_strike", "hex_mend", "spell_chant", "spell_strike", "chief_windup", "chief_cleave", "chief_charge", "chief_dazed", "chief_roar",
             "war_horn", "siege_cheer", "siege_fall", "saint_flash", "saint_parry", "hero_radiance", "sovereign_orb", "sovereign_blink", "legend_boon",
             "labyrinth_descend", "labyrinth_return", "labyrinth_cleared",
             // The villains' great skills (1.7.0), one each.
-            "ult_mirror", "ult_warlord", "ult_tyrant", "ult_falcon", "ult_puppeteer", "ult_chimera", "ult_count", "ult_marshal", "ult_emperor", "ult_admiral", "ult_progenitor", "ult_prophet");
+            "ult_mirror", "ult_warlord", "ult_tyrant", "ult_falcon", "ult_puppeteer", "ult_chimera", "ult_count", "ult_marshal", "ult_emperor", "ult_admiral", "ult_progenitor", "ult_prophet"));
+
+    /** Every wild creature of 1.8.0 has four sounds of its own. */
+    private static List<String> effects(List<String> named) {
+        List<String> all = new java.util.ArrayList<>(named);
+        for (WildEntity.Kind k : WildEntity.Kind.values()) {
+            for (String moment : List.of("idle", "hurt", "death", "skill")) {
+                all.add("wild_" + k.id + "_" + moment);
+            }
+        }
+        return List.copyOf(all);
+    }
 
     private static final Map<String, SoundEvent> ALL = new HashMap<>();
 

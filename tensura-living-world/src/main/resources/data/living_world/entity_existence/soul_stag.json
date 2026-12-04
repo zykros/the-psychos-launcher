@@ -1,0 +1,13 @@
+{
+  "type": "living_world:soul_stag",
+  "abilities": [
+    "tensura:drain",
+    "tensura:shadow_motion",
+    "tensura:magic_sense"
+  ],
+  "max_aura": 35000,
+  "max_magicule": 55000,
+  "min_aura": 35000,
+  "min_magicule": 55000,
+  "spiritualHealth": 1800
+}

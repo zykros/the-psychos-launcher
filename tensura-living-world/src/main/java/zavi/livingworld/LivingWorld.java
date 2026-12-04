@@ -96,6 +96,13 @@ public class LivingWorld implements ModInitializer {
         VILLAIN = Registry.register(Registries.ENTITY_TYPE, id("villain"), EntityType.Builder.<VillainEntity>create(VillainEntity::new, SpawnGroup.MONSTER)
                 .dimensions(0.75f, 2.4f).maxTrackingRange(10).build());
         FabricDefaultAttributeRegistry.register(VILLAIN, VillainEntity.attributes());
+        for (WildEntity.Kind k : WildEntity.Kind.values()) {   // the wild creatures (1.8.0): a type each, so each has its own size, spawning and EP
+            EntityType<WildEntity> type = Registry.register(Registries.ENTITY_TYPE, id(k.id), EntityType.Builder.<WildEntity>create(WildEntity::new, SpawnGroup.MONSTER)
+                    .dimensions(k.width, k.height).maxTrackingRange(k.tier == 2 ? 12 : 8).build());
+            FabricDefaultAttributeRegistry.register(type, k.attributes());
+            WildEntity.bind(k, type);
+            SpawnRestriction.register(type, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, WildEntity::canSpawn);
+        }
         SpawnRestriction.register(GRUNT, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, HostileEntity::canSpawnInDark);
         SpawnRestriction.register(BRUTE, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, HostileEntity::canSpawnInDark);
 
@@ -134,6 +141,9 @@ public class LivingWorld implements ModInitializer {
             EntityType<? extends net.minecraft.entity.mob.MobEntity> type = (EntityType<? extends net.minecraft.entity.mob.MobEntity>) types[i];
             item(eggs[i] + "_spawn_egg", new SpawnEggItem(type, colours[i][0], colours[i][1], new Item.Settings()));
         }
+        for (WildEntity.Kind k : WildEntity.Kind.values()) {
+            item(k.id + "_spawn_egg", new SpawnEggItem(WildEntity.TYPES.get(k), k.night ? 0x1c1a26 : 0x3a4a30, k.colour, new Item.Settings()));
+        }
         Registry.register(Registries.ITEM_GROUP, id("all"), FabricItemGroup.builder().icon(() -> new ItemStack(GUILD_TAG))
                 .displayName(Text.translatable("itemGroup.living_world")).entries((context, entries) -> {
                     entries.add(GUILD_TAG);
@@ -149,6 +159,9 @@ public class LivingWorld implements ModInitializer {
                     }
                     for (String egg : eggs) {
                         entries.add(Registries.ITEM.get(id(egg + "_spawn_egg")));
+                    }
+                    for (WildEntity.Kind k : WildEntity.Kind.values()) {
+                        entries.add(Registries.ITEM.get(id(k.id + "_spawn_egg")));
                     }
                 }).build());
 
@@ -182,7 +195,42 @@ public class LivingWorld implements ModInitializer {
             BiomeModifications.addSpawn(wild, SpawnGroup.MONSTER, GRUNT, settings.roamingRaiderWeight, 2, 4);
             BiomeModifications.addSpawn(wild, SpawnGroup.MONSTER, BRUTE, Math.max(1, settings.roamingRaiderWeight / 3), 1, 1);
         }
+        if (settings.wildCreatures > 0) {   // where each wild creature lives (WildEntity.canSpawn has the rest: darkness, distance, towns)
+            wild(WildEntity.Kind.WISP, 12, 1, 3, "");
+            wild(WildEntity.Kind.BONE_HOUND, 10, 2, 4, "plains", "forest", "taiga", "snowy", "savanna", "meadow");
+            wild(WildEntity.Kind.THORNLING, 10, 2, 3, "forest", "jungle", "swamp", "grove", "meadow");
+            wild(WildEntity.Kind.HEX_CROW, 8, 1, 3, "forest", "taiga", "plains", "windswept", "badlands");
+            wild(WildEntity.Kind.GLOOM_MAW, 8, 1, 2, "");
+            wild(WildEntity.Kind.CRAWLER, 4, 1, 1, "jungle", "badlands", "savanna", "desert");
+            wild(WildEntity.Kind.MASK_WIDOW, 4, 1, 1, "dark_forest", "old_growth", "taiga", "jungle");
+            wild(WildEntity.Kind.GAZER, 3, 1, 1, "swamp", "dark_forest", "badlands", "peaks", "windswept");
+            wild(WildEntity.Kind.MIRE_LANTERN, 8, 1, 1, "swamp");
+            wild(WildEntity.Kind.STITCHED_BRUTE, 3, 1, 1, "plains", "taiga", "snowy", "forest");
+            wild(WildEntity.Kind.DEATHGUARD, 3, 1, 1, "plains", "badlands", "savanna", "desert", "snowy_plains");
+            wild(WildEntity.Kind.HOLLOW_MAGUS, 2, 1, 1, "dark_forest", "swamp", "snowy", "badlands", "ice_spikes");
+            wild(WildEntity.Kind.SOUL_STAG, 2, 1, 1, "forest", "taiga", "grove", "meadow");
+            wild(WildEntity.Kind.STORM_ROC, 2, 1, 1, "peaks", "windswept", "plateau", "slopes", "meadow");
+            wild(WildEntity.Kind.RIME_DRAKE, 2, 1, 1, "snowy", "frozen", "ice_spikes", "grove");
+            wild(WildEntity.Kind.DUNE_DEVOURER, 2, 1, 1, "desert", "badlands");
+            wild(WildEntity.Kind.SORROW_COLOSSUS, 1, 1, 1, "plains", "desert", "savanna", "snowy_plains");
+        }
         LOG.info("Tensura: Living World ready ({}; settings in {})", Tensura.present() ? "Tensura found" : "Tensura is not on this server", Settings.path());
+    }
+
+    /** Lets a wild creature appear in the Overworld's biomes whose names have one of these words in them ("" is all of them, oceans and rivers apart). */
+    private static void wild(WildEntity.Kind kind, int weight, int least, int most, String... words) {
+        BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld().and(c -> {
+            String path = c.getBiomeKey().getValue().getPath();
+            if (path.contains("ocean") || path.contains("river") || path.contains("mushroom") || path.contains("deep_dark")) {
+                return false;
+            }
+            for (String word : words) {
+                if (path.contains(word)) {
+                    return true;
+                }
+            }
+            return false;
+        }), SpawnGroup.MONSTER, WildEntity.TYPES.get(kind), weight, least, most);
     }
 
     private static Block block(String name, Block block) {

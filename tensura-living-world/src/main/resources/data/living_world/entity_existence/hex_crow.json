@@ -1,0 +1,11 @@
+{
+  "type": "living_world:hex_crow",
+  "abilities": [
+    "tensura:sense_soundwave"
+  ],
+  "max_aura": 400,
+  "max_magicule": 800,
+  "min_aura": 400,
+  "min_magicule": 800,
+  "spiritualHealth": 50
+}

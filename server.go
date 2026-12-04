@@ -524,7 +524,14 @@ func (a *App) reattachServer() bool {
 }
 
 // "Steve issued server command: /give Steve minecraft:diamond 64"
+// (That line is written by Paper and Spigot servers only.)
 var issuedCommandRe = regexp.MustCompile(`^([A-Za-z0-9_]{1,16}) issued server command: (.+)$`)
+
+// "[Steve: Set own game mode to Creative Mode]"
+// A vanilla, Fabric or Forge server does not log what an operator typed,
+// only what the command did, in this form (while the logAdminCommands
+// game rule is on, as it is unless someone turned it off).
+var commandResultRe = regexp.MustCompile(`^\[([A-Za-z0-9_]{1,16}): (.+)\]$`)
 
 var listReplyRe = regexp.MustCompile(`^There are \d+ of a max(?: of)? \d+ players online: ?(.*)$`)
 
@@ -606,8 +613,14 @@ func (a *App) followServer(k *keeperClient, after int, ready bool) {
 					}
 				}
 				if m := consoleLineRe.FindStringSubmatch(line); m != nil {
-					if c := issuedCommandRe.FindStringSubmatch(m[1]); c != nil {
+					msg := formatCodeRe.ReplaceAllString(m[1], "")
+					if c := issuedCommandRe.FindStringSubmatch(msg); c != nil {
 						a.logCommand(c[1], c[2])
+					} else if c := commandResultRe.FindStringSubmatch(msg); c != nil && s.onlineNames()[c[1]] {
+						// Only a player who is online: the console's own
+						// results ("[Server: ...]") and a mod's bracketed
+						// log lines are not somebody's command.
+						a.logCommandResult(c[1], c[2])
 					}
 				}
 				if strings.Contains(line, "Saved the game") {

@@ -33,6 +33,9 @@ void main() {
     if (depth >= 1.0) {
         col = skyAll(dir, jitter, true);
     } else if (mat == MAT_PRELIT) {
+        // Something that lit itself (a see-through creature, a particle drawn early): as it is.
+        col = albedo;
+    } else if (mat == MAT_BEAM) {
         // A beam is light: it is laid over the haze behind it, so it is never darker than the sky.
         col = albedo + skyAll(dir, jitter, false) * 0.75;
     } else {
@@ -73,7 +76,7 @@ void main() {
         vec4 there = texture(colortex2, at);
         int matThere = int(there.a * 255.0 + 0.5);
 #ifdef OUTLINE_CREASES
-        if (depth < 1.0 && mat != MAT_PRELIT && mat != MAT_PLANT && mat != MAT_LEAVES) {
+        if (depth < 1.0 && mat != MAT_PRELIT && mat != MAT_BEAM && mat != MAT_PLANT && mat != MAT_LEAVES) {
             vec3 n0 = decodeNormal(texture(colortex1, uv).xy);
             vec3 n1 = decodeNormal(texture(colortex1, uv + vec2(px.x, 0.0)).xy);
             vec3 n2 = decodeNormal(texture(colortex1, uv + vec2(0.0, px.y)).xy);
@@ -83,10 +86,10 @@ void main() {
 #endif
         // Leaves and grass would turn to scribble: go lightly on them.
         if (matThere == MAT_PLANT || matThere == MAT_LEAVES) edge *= 0.30;
-        if (matThere == MAT_PRELIT) edge = 0.0;
+        if (matThere == MAT_PRELIT || matThere == MAT_BEAM) edge = 0.0;
         edge *= 1.0 - smoothstep(48.0, 150.0, z);
         vec3 ink = toLinear(texture(colortex0, at).rgb);
-        if (matThere == MAT_PRELIT) ink = vec3(0.0);
+        if (matThere == MAT_PRELIT || matThere == MAT_BEAM) ink = vec3(0.0);
         ink = ink * ink * 0.35 * (ambientCol + lightCol * 0.35 + 0.05);
         col = mix(col, ink, edge * OUTLINE_STRENGTH);
     }

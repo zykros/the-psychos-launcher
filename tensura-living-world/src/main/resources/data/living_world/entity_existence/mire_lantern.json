@@ -1,0 +1,12 @@
+{
+  "type": "living_world:mire_lantern",
+  "abilities": [
+    "tensura:sense_heat_source",
+    "tensura:self_regeneration"
+  ],
+  "max_aura": 6000,
+  "max_magicule": 9000,
+  "min_aura": 6000,
+  "min_magicule": 9000,
+  "spiritualHealth": 300
+}

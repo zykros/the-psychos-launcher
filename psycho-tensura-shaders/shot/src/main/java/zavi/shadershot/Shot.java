@@ -8,26 +8,26 @@ import java.util.List;
 import com.mojang.datafixers.util.Pair;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.resource.DataConfiguration;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /**
  * Not shipped. Opens the world "shot" (making it the first time) and then obeys
@@ -59,28 +59,28 @@ public class Shot implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
-    private void tick(MinecraftClient client) {
+    private void tick(Minecraft client) {
         client.options.pauseOnLostFocus = false;
-        client.options.hudHidden = !hud;
-        if (client.world == null || client.player == null || client.getServer() == null) {
-            if (!opened && client.currentScreen instanceof TitleScreen) {
+        client.options.hideGui = !hud;
+        if (client.level == null || client.player == null || client.getSingleplayerServer() == null) {
+            if (!opened && client.screen instanceof TitleScreen) {
                 opened = true;
                 open(client);
             }
             return;
         }
-        if (client.currentScreen != null) {
+        if (client.screen != null) {
             client.setScreen(null);
         }
         if (++inWorld < 40) {
             return;
         }
-        MinecraftServer server = client.getServer();
+        MinecraftServer server = client.getSingleplayerServer();
         if (inWorld == 40) {
             server.execute(() -> {
-                ServerWorld world = server.getOverworld();
-                world.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
-                world.getGameRules().get(GameRules.DO_WEATHER_CYCLE).set(false, server);
+                ServerLevel world = server.overworld();
+                world.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+                world.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
             });
         }
         try {
@@ -111,13 +111,13 @@ public class Shot implements ClientModInitializer {
             switch (part[0]) {
                 case "wait" -> wait = Integer.parseInt(rest);
                 case "shot" -> {
-                    ScreenshotRecorder.saveScreenshot(client.runDirectory, rest + ".png", client.getFramebuffer(), message -> {});
+                    Screenshot.grab(client.gameDirectory, rest + ".png", client.getMainRenderTarget(), message -> {});
                     wait = 2;
                 }
-                case "fov" -> client.options.getFov().setValue(Integer.parseInt(rest));
+                case "fov" -> client.options.fov().set(Integer.parseInt(rest));
                 case "cmd" -> server.execute(() -> {
-                    ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
-                    server.getCommandManager().executeWithPrefix(player.getCommandSource().withLevel(4).withSilent(), rest);
+                    ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+                    server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4).withSuppressedOutput(), rest);
                 });
                 case "top" -> {
                     String[] a = rest.split(" ");
@@ -138,7 +138,7 @@ public class Shot implements ClientModInitializer {
                     server.execute(() -> floor(server, Integer.parseInt(a[0]), Integer.parseInt(a[1]), Double.parseDouble(a[2]),
                             Float.parseFloat(a[3]), Float.parseFloat(a[4])));
                 }
-                case "stop" -> client.scheduleStop();
+                case "stop" -> client.stop();
                 default -> System.out.println("[shot] not understood: " + text);
             }
             if (line == script.size()) {
@@ -147,36 +147,36 @@ public class Shot implements ClientModInitializer {
         }
     }
 
-    private void open(MinecraftClient client) {
-        if (client.getLevelStorage().levelExists("shot")) {
-            client.createIntegratedServerLoader().start("shot", () -> {});
+    private void open(Minecraft client) {
+        if (client.getLevelSource().levelExists("shot")) {
+            client.createWorldOpenFlows().openWorld("shot", () -> {});
             return;
         }
         long seed = Long.parseLong(System.getenv().getOrDefault("SHOT_SEED", "7701"));
-        LevelInfo info = new LevelInfo("shot", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), DataConfiguration.SAFE_MODE);
-        client.createIntegratedServerLoader().createAndStart("shot", info, new GeneratorOptions(seed, true, false),
-                WorldPresets::createDemoOptions, client.currentScreen);
+        LevelSettings info = new LevelSettings("shot", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+        client.createWorldOpenFlows().createFreshLevel("shot", info, new WorldOptions(seed, true, false),
+                WorldPresets::createNormalWorldDimensions, client.screen);
     }
 
     private void top(MinecraftServer server, int x, int z, double up, float yaw, float pitch) {
-        ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
-        ServerWorld world = server.getOverworld();
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        ServerLevel world = server.overworld();
         world.getChunk(x >> 4, z >> 4);
-        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING, x, z);
+        int y = world.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         player.getAbilities().flying = true;
-        player.sendAbilitiesUpdate();
-        player.teleport(world, x + 0.5, y + up, z + 0.5, yaw, pitch);
+        player.onUpdateAbilities();
+        player.teleportTo(world, x + 0.5, y + up, z + 0.5, yaw, pitch);
         System.out.println("[shot] at " + x + " " + (y + up) + " " + z);
     }
 
     /** In the world the player is in (the Nether, say): the highest open floor under y 110 at that spot. */
     private void floor(MinecraftServer server, int x, int z, double up, float yaw, float pitch) {
-        ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
-        ServerWorld world = player.getServerWorld();
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        ServerLevel world = player.serverLevel();
         world.getChunk(x >> 4, z >> 4);
-        BlockPos.Mutable at = new BlockPos.Mutable(x, 110, z);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, 110, z);
         int open = 0;
-        while (at.getY() > world.getBottomY() + 2) {
+        while (at.getY() > world.getMinBuildHeight() + 2) {
             boolean air = world.getBlockState(at).isAir();
             if (!air && open >= 4) {
                 break;
@@ -185,16 +185,16 @@ public class Shot implements ClientModInitializer {
             at.move(0, -1, 0);
         }
         player.getAbilities().flying = true;
-        player.sendAbilitiesUpdate();
-        player.teleport(world, x + 0.5, at.getY() + 1 + up, z + 0.5, yaw, pitch);
+        player.onUpdateAbilities();
+        player.teleportTo(world, x + 0.5, at.getY() + 1 + up, z + 0.5, yaw, pitch);
         System.out.println("[shot] at " + x + " " + (at.getY() + 1 + up) + " " + z);
     }
 
     private void biome(MinecraftServer server, String id, double up, float yaw, float pitch) {
-        ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
-        ServerWorld world = server.getOverworld();
-        RegistryKey<Biome> key = RegistryKey.of(RegistryKeys.BIOME, Identifier.of(id));
-        Pair<BlockPos, RegistryEntry<Biome>> found = world.locateBiome(entry -> entry.matchesKey(key), player.getBlockPos(), 6400, 32, 64);
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        ServerLevel world = server.overworld();
+        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id));
+        Pair<BlockPos, Holder<Biome>> found = world.findClosestBiome3d(entry -> entry.is(key), player.blockPosition(), 6400, 32, 64);
         if (found == null) {
             System.out.println("[shot] no " + id + " found");
             return;

@@ -1,0 +1,12 @@
+{
+  "type": "living_world:mask_widow",
+  "abilities": [
+    "tensura:sticky_steel_thread",
+    "tensura:paralysis"
+  ],
+  "max_aura": 7000,
+  "max_magicule": 11000,
+  "min_aura": 7000,
+  "min_magicule": 11000,
+  "spiritualHealth": 350
+}

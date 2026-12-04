@@ -576,6 +576,13 @@ func (a *App) logCommand(who, command string) {
 	a.toDiscord(gameEvent{Kind: "commands", Text: "**" + who + "** used `" + command + "`"})
 }
 
+// logCommandResult notes what an operator's command did, which is all a
+// Fabric server says about it.
+func (a *App) logCommandResult(who, result string) {
+	result = strings.ReplaceAll(result, "`", "'")
+	a.toDiscord(gameEvent{Kind: "commands", Text: "**" + who + "** used a command: `" + result + "`"})
+}
+
 // relayFor returns the queue for one kind of news; each Discord channel
 // has its own, so a burst in one does not hold up another.
 func (a *App) relayFor(kind string) *discordRelay {

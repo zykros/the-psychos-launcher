@@ -36,12 +36,35 @@ final class SelfTest {
 
     private static final java.util.List<Ecology.Territory> PACKS = new java.util.ArrayList<>();
     private static final LivingEntity[] SOUL = new LivingEntity[2];
+    private static final List<WildEntity> WILD = new ArrayList<>();
 
     private static void tick(MinecraftServer server) {
         ticks++;
         ServerWorld world = server.getOverworld();
         BlockPos at = world.getSpawnPos().up(3);
         try {
+            if (ticks == 22) {   // the wild creatures of 1.8.0: one of each, to see what Tensura makes of them
+                for (WildEntity.Kind k : WildEntity.Kind.values()) {
+                    WildEntity e = WildEntity.TYPES.get(k).create(world);
+                    e.setAiDisabled(true);
+                    e.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+                    world.spawnEntity(e);
+                    WILD.add(e);
+                }
+            }
+            if (ticks == 50) {
+                for (WildEntity e : WILD) {
+                    WildEntity.Kind k = e.kind();
+                    double before = Tensura.magicule(e);
+                    boolean paid = Tensura.spend(e, k.cost());
+                    LivingWorld.LOG.info("[selftest] wild {}: EP {}, health {}, attack {}, armour {}, soul {}; knows {} of its {} skills; a skill costs {} of its {} magicules: {} (now {})",
+                            k.id, Tensura.ep(e), e.getMaxHealth(), e.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE),
+                            e.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR), Tensura.soulHealth(e),
+                            Tensura.known(e).stream().filter(n -> java.util.Arrays.stream(k.knows).anyMatch(n::contains)).count(), k.knows.length, k.cost(), before, paid, Tensura.magicule(e));
+                    e.discard();
+                }
+                WILD.clear();
+            }
             if (ticks == 25) {   // the packs of 1.5.0: an ancient one of each kind, in the flesh
                 for (Ecology.Kind k : Ecology.Kind.values()) {
                     Ecology.Territory t = new Ecology.Territory();
