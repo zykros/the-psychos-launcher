@@ -208,7 +208,7 @@ def skin(name, out=None, tint=None):
     for y in range(40 * K):
         for x in range(64 * K):
             c = px[x, y]
-            if c[3] and abs(c[0] - bg[0]) + abs(c[1] - bg[1]) + abs(c[2] - bg[2]) < 150:
+            if c[3] and (abs(c[0] - bg[0]) + abs(c[1] - bg[1]) + abs(c[2] - bg[2]) < 150 or (c[1] < 40 and c[0] > 80 and c[2] > 50 and c[0] - c[1] > 70)):   # (or the same pink in shadow)
                 px[x, y] = shade(hair, 1 + (rnd.random() - 0.5) * 0.1)[:3] + (255,)
     if tint:
         r, g, b, a = img.split()

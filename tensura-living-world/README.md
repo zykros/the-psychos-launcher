@@ -38,13 +38,15 @@ The nations have standings with one another that **move by themselves**: each ga
 
 ## The places
 
-All are rare and far apart, never in water, and only on ground level enough to build on.
+All are rare and far apart, never in water, and only on ground level enough to build on. In the one ordinary world they were looked for in, the nearest of each from the world's start was: the capital 540 blocks away, Ironhold 1,270, a war camp 610, a wayside camp 460, and **a town 3,100**. Towns want a broad level plain with no water, which is rarer than I expected; if they prove too hard to find, say so and I will loosen it.
 
-- **The Stormwood capital** (about one every 1,300 blocks, in forest). White plaster walls and dark tile roofs under cherry trees; four gates under red beams; a watchtower at each corner; a square with a slime statue; a council hall with the lord commander on a dais; a warriors' hall and training yard; a smithy; a house of study; a row of three shops; an eating house; an inn; a guest house; a public bath; goblin houses; orc fields. 25 people, plus three of Tensura's goblins.
-- **A town of Brightmoor** (about one every 1,000 blocks, on plains). Stone walls and corner towers, timbered houses with brick roofs, a market square with a well and three stalls, a three-floor keep, an inn with beds upstairs, a smithy, fields, and **the Adventurers' Guild hall** with its counter, notice boards and guild master. 26 people.
-- **Ironhold** (about one every 1,150 blocks, on mountains and hills). On the surface only a dark gatehouse with fires on its corners. Inside, a broad stair goes 24 blocks down to a sealed hall 45 wide and 44 long: pillars, lamps, a river of molten light under glass down each side, three forges, a market under copper awnings, eight homes cut into the walls, a mine working with ore still in the rock, and the king on a dais of gold. 17 people, plus three of Tensura's dwarves.
-- **A war camp of the Horde** (about one every 450 blocks, never near a town). A ring of sharpened logs with one way in, hide tents, fires, trophies, the chief's tent with the camp's loot, and the **war drum** in the middle.
-- **A wayside camp** (about one every 320 blocks). A fire and two tents. Who is there differs: a merchant and guard, a party of adventurers, or people who have left somewhere in a hurry.
+![The places](release/places.png)
+
+- **The Stormwood capital** (in forest). White plaster walls and dark tile roofs under cherry trees; four gates under red beams; a watchtower at each corner; a square with a slime statue; a council hall with the lord commander on a dais; a warriors' hall and training yard; a smithy; a house of study; a row of three shops; an eating house; an inn; a guest house; a public bath; goblin houses; orc fields. 25 people, plus three of Tensura's goblins.
+- **A town of Brightmoor** (on plains). Stone walls and corner towers, timbered houses with brick roofs, a market square with a well and three stalls, a three-floor keep, an inn with beds upstairs, a smithy, fields, and **the Adventurers' Guild hall** with its counter, notice boards and guild master. 26 people.
+- **Ironhold** (on mountains and hills). On the surface only a dark gatehouse with fires on its corners. Inside, a broad stair goes 24 blocks down to a sealed hall 45 wide and 44 long: pillars, lamps, a river of molten light under glass down each side, three forges, a market under copper awnings, eight homes cut into the walls, a mine working with ore still in the rock, and the king on a dais of gold. 17 people, plus three of Tensura's dwarves.
+- **A war camp of the Horde** (in open country: plains, savanna, badlands, taiga and the like; never near a town, and never within 400 blocks of the world's start). A ring of sharpened logs with one way in, hide tents, fires, trophies, the chief's tent with the camp's loot, and the **war drum** in the middle.
+- **A wayside camp** (in open country). A fire and two tents. Who is there differs: a merchant and guard, a party of adventurers, or people who have left somewhere in a hurry.
 
 Monsters do not appear by themselves inside a town's walls.
 
@@ -105,7 +107,19 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 
 **Tested on a test server (8 automatic tests, all passing):** every kind of person and raider exists with its picture, voice and files; EP and race are read through Tensura's names (against a stand-in with the same names); standing moves, echoes to friends and enemies, and survives a restart; guild work is taken, done, paid, and rank stops without proof; the brute's shield; a camp falling with its chief and ending with its drum; all five places raised and their people, boards, chests, fields and the hold's stair counted.
 
-SEEN_AND_NOT
+**Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: all 23 items, 25 creatures, EP and races. That check runs on every server start and writes one line to the log beginning `Tensura check:`; if a Tensura update ever renames something, that line says what is missing.
+
+**Seen in a real game, in pictures** (an ordinary new world, no other mods): the game itself placed all five kinds of place; the capital from above, its gate, square, council hall, shops, training yard and goblin houses; a town from above, its gate, square, keep, smithy and the guild hall inside; Ironhold's gate, stair, hall, forges and king; a war camp with its raiders, tents and drum; a wayside camp; every kind of person and raider in a line.
+
+**Not seen or not tried:**
+
+- Anything **moving**: people going about their day, guards and raiders fighting, the chief's cleave and charge. The rules are tested; whether a fight feels fair is yours to say.
+- **A real player** trading, using a notice board, or being judged. The tests use a stand-in player.
+- **World generation beside Tensura** (which changes the Overworld's biomes through TerraBlender) **or the rest of the pack.** The places are tied to the game's own biomes; in a biome another mod adds, they will not appear. Whether they still turn up often enough in your world is unknown.
+- The picture run counted 23 of a town's 26 people and 14 of Ironhold's 17. The tests count all of them, so I believe the rest were in parts of the place the game had not loaded yet, but I did not prove it.
+- Ordinary trees grow on the capital's lawns, and a place on a slope is cut into the hillside on one side. Both are how the game beds a building into its ground.
+- **The voices by ear.** Every line was read back by a machine and matched; I cannot hear how they sound.
+- Shaders and resource packs.
 
 ## Roadmap: what the design asks for that is not built yet
 
