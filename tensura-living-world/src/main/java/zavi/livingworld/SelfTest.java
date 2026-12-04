@@ -34,11 +34,122 @@ final class SelfTest {
         ServerTickEvents.END_SERVER_TICK.register(SelfTest::tick);
     }
 
+    private static final java.util.List<Ecology.Territory> PACKS = new java.util.ArrayList<>();
+    private static final LivingEntity[] SOUL = new LivingEntity[2];
+
     private static void tick(MinecraftServer server) {
         ticks++;
         ServerWorld world = server.getOverworld();
         BlockPos at = world.getSpawnPos().up(3);
         try {
+            if (ticks == 25) {   // the packs of 1.5.0: an ancient one of each kind, in the flesh
+                for (Ecology.Kind k : Ecology.Kind.values()) {
+                    Ecology.Territory t = new Ecology.Territory();
+                    t.x = at.getX();
+                    t.y = at.getY();
+                    t.z = at.getZ();
+                    t.kind = k;
+                    t.stage = 2;
+                    t.pack = 1;
+                    t.name = "Test";
+                    t.built = true;
+                    Ecology.appear(world, WorldState.of(server), t);
+                    PACKS.add(t);
+                }
+            }
+            if (ticks == 60) {
+                for (Ecology.Territory t : PACKS) {
+                    Ecology.tickForTest(world, WorldState.of(server), t);
+                }
+            }
+            if (ticks == 70) {
+                for (Ecology.Territory t : PACKS) {
+                    StringBuilder who = new StringBuilder();
+                    for (java.util.UUID id : Ecology.living(t)) {
+                        if (world.getEntity(id) instanceof net.minecraft.entity.mob.MobEntity m) {
+                            who.append(id.equals(t.leaderBody) ? " LEADER " : " member ").append(Registries.ENTITY_TYPE.getId(m.getType())).append(" EP ").append(Tensura.ep(m))
+                                    .append(" health ").append(m.getHealth()).append(" of ").append(m.getMaxHealth()).append(" attack ")
+                                    .append(m.getAttributes().hasAttribute(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) ? m.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) : -1)
+                                    .append(" scale ").append(m.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_SCALE)).append(m.isAlive() ? ";" : " (dead);");
+                        } else {
+                            who.append(" (one is gone);");
+                        }
+                    }
+                    LivingWorld.LOG.info("[selftest] an ancient {}:{}", t.kind.title, who);
+                    Ecology.vanish(world, t);
+                }
+            }
+            // The Labyrinth of 1.6.0, built in this world (the test server has no dimensions of its own): what it is made of and who is in it.
+            int[] lab = {1, 35, 10, 100};
+            if (ticks == 28 || ticks == 75) {
+                for (int f : lab) {
+                    Labyrinth.Spec spec = Labyrinth.floor(f);
+                    for (int cx = (spec.ox() >> 4) - 1; cx <= (spec.ox() + spec.size() >> 4) + 1; cx++) {
+                        for (int cz = (spec.oz() >> 4) - 1; cz <= (spec.oz() + spec.size() >> 4) + 1; cz++) {
+                            world.setChunkForced(cx, cz, ticks == 28);
+                        }
+                    }
+                }
+            }
+            if (ticks == 40) {
+                Labyrinth.pretend(world.getRegistryKey());
+                for (int f : lab) {
+                    Labyrinth.build(world, WorldState.of(server).labyrinth, Labyrinth.floor(f));
+                }
+            }
+            if (ticks == 62) {
+                for (int f : lab) {
+                    Labyrinth.Spec spec = Labyrinth.floor(f);
+                    Labyrinth.temper(world, spec.box());
+                    java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+                    StringBuilder wardens = new StringBuilder();
+                    java.util.List<net.minecraft.entity.mob.MobEntity> all = world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, spec.box(), e -> e.getCommandTags().contains("lw_floor"));
+                    for (net.minecraft.entity.mob.MobEntity m : all) {
+                        String id = Registries.ENTITY_TYPE.getId(m.getType()).toString();
+                        if (m.getCommandTags().contains("lw_warden")) {
+                            wardens.append(' ').append(id).append(" \"").append(m.getName().getString()).append("\" EP ").append(Tensura.ep(m)).append(" health ").append(m.getHealth()).append(" of ").append(m.getMaxHealth()).append(';');
+                        } else {
+                            kinds.merge(id, 1, Integer::sum);
+                        }
+                    }
+                    double ep = 0;
+                    net.minecraft.entity.mob.MobEntity one = null;
+                    for (net.minecraft.entity.mob.MobEntity m : all) {
+                        if (!m.getCommandTags().contains("lw_warden")) {
+                            one = m;
+                            ep = Math.max(ep, Tensura.ep(m));
+                        }
+                    }
+                    LivingWorld.LOG.info("[selftest] labyrinth floor {}: walls of {}, light {}; creatures {}; strongest EP {}{}; wardens:{}", f, Labyrinth.stone(spec.depth())[0].getBlock(),
+                            world.getBlockState(new net.minecraft.util.math.BlockPos(spec.ox(), 64, spec.oz())).getBlock(), kinds, ep, one == null ? "" : ", one has health " + one.getHealth() + " of " + one.getMaxHealth(), wardens);
+                    all.forEach(Entity::discard);
+                }
+                Labyrinth.pretend(null);
+                // A villain's blow on a soul, by Tensura's own rules: a king of ours has 1000 of it.
+                VillainEntity count = LivingWorld.VILLAIN.create(world);
+                Entity king = LivingWorld.LEADER.create(world);
+                if (count != null && king instanceof LivingEntity l) {
+                    count.become(VillainEntity.Who.COUNT, 50);
+                    count.refreshPositionAndAngles(at.up(3), 0, 0);
+                    l.refreshPositionAndAngles(at.up(3).east(2), 0, 0);
+                    count.setAiDisabled(true);
+                    world.spawnEntity(count);
+                    world.spawnEntity(l);
+                    SOUL[0] = count;
+                    SOUL[1] = l;
+                }
+            }
+            if (ticks == 72 && SOUL[0] instanceof VillainEntity count && SOUL[1] != null) {
+                double before = Tensura.soulHealth(SOUL[1]);
+                boolean struck = Tensura.soul(SOUL[1], count, 120);
+                LivingWorld.LOG.info("[selftest] villain {}: EP {}, health {}, attack {}, skills {} of {}; a soul of {} struck for 120: {}, now {}", count.getName().getString(), Tensura.ep(count), count.getMaxHealth(),
+                        count.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE), Tensura.known(count).stream().filter(k -> java.util.Arrays.stream(count.who().knows).anyMatch(k::contains)).count(),
+                        count.who().knows.length, before, struck, Tensura.soulHealth(SOUL[1]));
+                Tensura.school(count, count.who().knows);
+                LivingWorld.LOG.info("[selftest] villain schooled: knows {} of its {} skills", Tensura.known(count).stream().filter(k -> java.util.Arrays.stream(count.who().knows).anyMatch(k::contains)).count(), count.who().knows.length);
+                count.discard();
+                SOUL[1].discard();
+            }
             if (ticks == 20) {
                 for (EntityType<?> type : new EntityType<?>[]{LivingWorld.FOLK, LivingWorld.SOLDIER, LivingWorld.LEADER, LivingWorld.GRUNT, LivingWorld.BRUTE, LivingWorld.SHAMAN, LivingWorld.CHIEF}) {
                     Entity e = type.create(world);

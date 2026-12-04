@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public final class Sounds {
     /** Who says what: a voice (see FolkEntity.Look) and its moments. */
-    public static final Map<String, List<String>> VOICES = Map.ofEntries(
+    public static final Map<String, List<String>> VOICES = voices(Map.ofEntries(
             Map.entry("merchant", List.of("greet", "flee")), Map.entry("farmer", List.of("greet")), Map.entry("innkeeper", List.of("greet")),
             Map.entry("guard", List.of("greet", "alert", "war")), Map.entry("swordsman", List.of("greet", "alert")), Map.entry("mage", List.of("greet", "alert")),
             Map.entry("clerk", List.of("greet")), Map.entry("guildmaster", List.of("greet", "alert")), Map.entry("goblin", List.of("greet", "flee")),
@@ -32,10 +32,23 @@ public final class Sounds {
             Map.entry("orc_chief", List.of("charge", "frenzy", "death")),
             // The legends (1.4.0).
             Map.entry("sword_saint", List.of("greet", "alert", "boon", "win")), Map.entry("hero", List.of("greet", "alert", "boon")), Map.entry("sage", List.of("greet", "alert", "boon")),
-            Map.entry("master_smith", List.of("greet", "alert", "boon")), Map.entry("sovereign", List.of("greet", "alert", "boon", "win")), Map.entry("orc_lord", List.of("alert", "death")));
+            Map.entry("master_smith", List.of("greet", "alert", "boon")), Map.entry("sovereign", List.of("greet", "alert", "boon", "win")), Map.entry("orc_lord", List.of("alert", "death"))));
+
+    /** The villains of the Labyrinth (1.7.0) each say the same seven things, in their own words. */
+    private static Map<String, List<String>> voices(Map<String, List<String>> people) {
+        Map<String, List<String>> all = new HashMap<>(people);
+        for (VillainEntity.Who w : VillainEntity.Who.values()) {
+            all.put(w.voice(), VillainEntity.MOMENTS);
+        }
+        return Map.copyOf(all);
+    }
+
     public static final List<String> EFFECTS = List.of("quest_take", "quest_done", "rank_up", "war_drum", "orc_grunt", "shield_up", "shield_block", "shield_break",
             "hex_chant", "hex_strike", "hex_mend", "spell_chant", "spell_strike", "chief_windup", "chief_cleave", "chief_charge", "chief_dazed", "chief_roar",
-            "war_horn", "siege_cheer", "siege_fall", "saint_flash", "saint_parry", "hero_radiance", "sovereign_orb", "sovereign_blink", "legend_boon");
+            "war_horn", "siege_cheer", "siege_fall", "saint_flash", "saint_parry", "hero_radiance", "sovereign_orb", "sovereign_blink", "legend_boon",
+            "labyrinth_descend", "labyrinth_return", "labyrinth_cleared",
+            // The villains' great skills (1.7.0), one each.
+            "ult_mirror", "ult_warlord", "ult_tyrant", "ult_falcon", "ult_puppeteer", "ult_chimera", "ult_count", "ult_marshal", "ult_emperor", "ult_admiral", "ult_progenitor", "ult_prophet");
 
     private static final Map<String, SoundEvent> ALL = new HashMap<>();
 

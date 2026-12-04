@@ -65,7 +65,8 @@ public class Shot implements ClientModInitializer {
     private static final int NEW = 5;
 
     private boolean posed;
-    private final boolean fresh = "new".equals(System.getenv("SHOT")), war = "war".equals(System.getenv("SHOT")), legends = "legends".equals(System.getenv("SHOT")), roadsOnly = war || legends || "roads".equals(System.getenv("SHOT"));
+    private zavi.livingworld.Ecology.Territory pack;
+    private final boolean fresh = "new".equals(System.getenv("SHOT")), war = "war".equals(System.getenv("SHOT")), legends = "legends".equals(System.getenv("SHOT")), ecology = "ecology".equals(System.getenv("SHOT")), roadsOnly = war || legends || ecology || "roads".equals(System.getenv("SHOT"));
     private int ticks, inWorld, site = fresh || roadsOnly ? NEW : -1, step, wait;
     private BlockPos found;
     private volatile boolean busy;   // the server is still doing what was last asked of it
@@ -86,6 +87,23 @@ public class Shot implements ClientModInitializer {
         client.options.pauseOnLostFocus = false;
         client.options.hudHidden = true;
         if (client.world == null || client.player == null || client.getServer() == null) {
+            if (client.currentScreen != null && ticks % 60 == 0) {   // a question before the world opens (a new dimension makes the game ask once): say what it is, and say yes
+                StringBuilder buttons = new StringBuilder();
+                net.minecraft.client.gui.widget.ButtonWidget yes = null;
+                for (net.minecraft.client.gui.Element e : client.currentScreen.children()) {
+                    if (e instanceof net.minecraft.client.gui.widget.ButtonWidget b) {
+                        String label = b.getMessage().getString();
+                        buttons.append(" [").append(label).append("]");
+                        if (yes == null && (label.contains("know what") || label.contains("Proceed") || label.equals("Yes") || label.contains("Continue"))) {
+                            yes = b;
+                        }
+                    }
+                }
+                LivingWorld.LOG.info("[shot] before the world: screen {} \"{}\" with buttons{}", client.currentScreen.getClass().getSimpleName(), client.currentScreen.getTitle().getString(), buttons);
+                if (yes != null) {
+                    yes.onPress();
+                }
+            }
             if (ticks > 20 * 240) {
                 client.scheduleStop();
             }
@@ -107,7 +125,24 @@ public class Shot implements ClientModInitializer {
             });
             return;
         }
+        if (actor != null) {   // (its mind is off for the picture, so its skill is moved along by hand)
+            zavi.livingworld.VillainEntity a = actor;
+            server.execute(() -> {
+                a.tickForTest();
+                for (zavi.livingworld.VillainEntity g : a.getWorld().getEntitiesByClass(zavi.livingworld.VillainEntity.class, a.getBoundingBox().expand(30), zavi.livingworld.VillainEntity::phantom)) {
+                    g.tickForTest();
+                }
+            });
+        }
         if (inWorld < 40 || busy || --wait > 0) {
+            return;
+        }
+        if ("villains".equals(System.getenv("SHOT"))) {
+            villains(client, server);
+            return;
+        }
+        if ("labyrinth".equals(System.getenv("SHOT"))) {
+            labyrinth(client, server);
             return;
         }
         if ("people".equals(System.getenv("SHOT")) && site < SITES.size()) {
@@ -346,6 +381,10 @@ public class Shot implements ClientModInitializer {
                 }
                 if (legends) {
                     roadStep = 40;
+                    return;
+                }
+                if (ecology) {
+                    roadStep = 60;
                     return;
                 }
                 server.execute(() -> {
@@ -590,6 +629,42 @@ public class Shot implements ClientModInitializer {
                 wait = move == zavi.livingworld.Legends.Mind.ORBS ? 8 : 30;
                 roadStep++;
             }
+            // ---- SHOT=ecology: an ancient spider brood and a young wolf pack on open ground south of the citadel ----
+            case 60, 62 -> {
+                boolean first = roadStep == 60;
+                server.execute(() -> {
+                    zavi.livingworld.Roads.Place t = seat(state);
+                    int x = t.x - 90, z = t.gateZ() + (first ? 90 : 170);
+                    for (int cx = (x >> 4) - 3; cx <= (x >> 4) + 3; cx++) {
+                        for (int cz = (z >> 4) - 3; cz <= (z >> 4) + 3; cz++) {
+                            world.getChunk(cx, cz);
+                        }
+                    }
+                    BlockPos at = new BlockPos(x, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                    zavi.livingworld.Ecology.Territory made = zavi.livingworld.Ecology.make(state, at, first ? zavi.livingworld.Ecology.Kind.SPIDERS : zavi.livingworld.Ecology.Kind.WOLVES, first ? 2 : 0);
+                    zavi.livingworld.Ecology.appear(world, state, made);
+                    pack = made;
+                    player(server).teleport(world, x + 0.5, at.getY() + 5.0, z - 9.5, 0f, 28f);
+                });
+                wait = 120;
+                roadStep++;
+            }
+            case 61, 63 -> {
+                net.minecraft.entity.Entity lead = pack.leaderBody == null ? null : world.getEntity(pack.leaderBody);
+                LivingWorld.LOG.info("[shot] {} under {}: {} in the pack, leader {}", pack.title(), pack.name, pack.bodies.size(), lead == null ? "not there" : lead.getName().getString() + " at " + lead.getBlockPos().toShortString());
+                picture(client, roadStep == 61 ? "ecology-spiders" : "ecology-wolves");
+                if (roadStep == 61 && lead != null) {
+                    server.execute(() -> player(server).teleport(world, lead.getX(), lead.getY() + 2.0, lead.getZ() - 5.0, 0f, 18f));
+                    wait = 30;
+                    roadStep = 64;
+                } else {
+                    roadStep = roadStep == 61 ? 62 : 65;
+                }
+            }
+            case 64 -> {
+                picture(client, "ecology-leader");
+                roadStep = 62;
+            }
             default -> client.scheduleStop();
         }
     }
@@ -605,6 +680,195 @@ public class Shot implements ClientModInitializer {
         ServerWorld world = server.getOverworld();
         int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, t.x, t.gateZ() + 6);
         player(server).teleport(world, t.x + aside + 0.5, y + up, t.gateZ() + out + 0.5, yaw(-aside, -out), pitch);
+    }
+
+    private int labStep;
+    private BlockPos labAt;
+
+    /** SHOT=labyrinth: down into the real dimension (floors 1, 25 and 35, then the tenth floor's warden and its hoard), out again, a gate's shrine, a vault's ruin, and into the vault. */
+    private void labyrinth(MinecraftClient client, MinecraftServer server) {
+        ServerWorld over = server.getOverworld();
+        int[] maze = {1, 25, 35};
+        switch (labStep) {
+            case 0, 2, 4 -> {
+                int floor = maze[labStep / 2];
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    p.changeGameMode(GameMode.CREATIVE);
+                    boolean ok = zavi.livingworld.Labyrinth.enter(p, zavi.livingworld.Labyrinth.floor(floor));
+                    LivingWorld.LOG.info("[shot] floor {}: entered {}, now in {} at {}; {} creatures and {} chests on it; walls of {}", floor, ok, p.getWorld().getRegistryKey().getValue(), p.getBlockPos().toShortString(),
+                            zavi.livingworld.Labyrinth.SPAWNED.size(), zavi.livingworld.Labyrinth.chests, zavi.livingworld.Labyrinth.stone(floor)[0].getBlock());
+                });
+                wait = 70;
+                labStep++;
+            }
+            case 1, 3, 5 -> {
+                picture(client, "labyrinth-floor-" + maze[labStep / 2]);
+                labStep++;
+            }
+            case 6 -> {
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    zavi.livingworld.Labyrinth.enter(p, zavi.livingworld.Labyrinth.floor(10));
+                    p.teleport((ServerWorld) p.getWorld(), p.getX(), p.getY() + 3, p.getZ(), 180f, 12f);
+                    p.getAbilities().flying = true;
+                    p.sendAbilitiesUpdate();
+                });
+                wait = 70;
+                labStep++;
+            }
+            case 7 -> {
+                picture(client, "labyrinth-warden");
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    for (net.minecraft.entity.mob.MobEntity m : ((ServerWorld) p.getWorld()).getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, zavi.livingworld.Labyrinth.floor(10).box(), e -> e.getCommandTags().contains("lw_warden"))) {
+                        LivingWorld.LOG.info("[shot] the warden: {} called {}, health {}", net.minecraft.registry.Registries.ENTITY_TYPE.getId(m.getType()), m.getName().getString(), m.getMaxHealth());
+                        boolean hit = m.damage(p.getDamageSources().playerAttack(p), 99999);
+                        LivingWorld.LOG.info("[shot] struck: {}, alive {}", hit, m.isAlive());
+                    }
+                });
+                wait = 40;
+                labStep++;
+            }
+            case 8 -> {
+                picture(client, "labyrinth-hoard");
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    zavi.livingworld.Labyrinth.Run run = zavi.livingworld.Labyrinth.run(zavi.livingworld.WorldState.of(server).labyrinth, p);
+                    LivingWorld.LOG.info("[shot] after the warden: checkpoint {}, deepest {}, may start at 11: {}", run.checkpoint, run.deepest, zavi.livingworld.Labyrinth.mayStart(run, 11));
+                    zavi.livingworld.Labyrinth.leave(p, "");
+                    LivingWorld.LOG.info("[shot] left: now in {} at {}", p.getWorld().getRegistryKey().getValue(), p.getBlockPos().toShortString());
+                });
+                wait = 60;
+                labStep++;
+            }
+            case 9, 11 -> {
+                boolean gate = labStep == 9;
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    int x = p.getBlockX() + (gate ? 0 : 24), z = p.getBlockZ() + 14;
+                    for (int cx = (x >> 4) - 2; cx <= (x >> 4) + 2; cx++) {
+                        for (int cz = (z >> 4) - 2; cz <= (z >> 4) + 2; cz++) {
+                            over.getChunk(cx, cz);
+                        }
+                    }
+                    int y = over.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    zavi.livingworld.Worldgen.raise(over, gate ? "gate" : "dungeon", x, y, z);
+                    labAt = new BlockPos(x, y, z);
+                    p.teleport(over, x + 0.5, y + 4.5, z + (gate ? -11.5 : 11.5), gate ? 0f : 180f, 16f);
+                    p.getAbilities().flying = true;
+                    p.sendAbilitiesUpdate();
+                });
+                wait = 80;
+                labStep++;
+            }
+            case 10, 12 -> {
+                picture(client, labStep == 10 ? "labyrinth-gate" : "labyrinth-ruin");
+                if (labStep == 10) {
+                    server.execute(() -> player(server).teleport(over, labAt.getX() + 0.5, labAt.getY(), labAt.getZ() - 14.0, 0f, 0f));
+                    wait = 10;
+                }
+                labStep++;
+            }
+            case 13 -> {
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    zavi.livingworld.Labyrinth.door(p, labAt.north(2));
+                    LivingWorld.LOG.info("[shot] through the vault's door: now in {} at {}; {} creatures", p.getWorld().getRegistryKey().getValue(), p.getBlockPos().toShortString(), zavi.livingworld.Labyrinth.SPAWNED.size());
+                });
+                wait = 70;
+                labStep++;
+            }
+            case 14 -> {
+                picture(client, "labyrinth-vault");
+                labStep++;
+            }
+            default -> client.scheduleStop();
+        }
+    }
+
+    private int vilStep;
+    private final java.util.List<zavi.livingworld.VillainEntity> shown = new java.util.ArrayList<>();
+    private zavi.livingworld.VillainEntity actor;
+
+    /** SHOT=villains: in the tenth floor's hall, the twelve villains six at a time, then two of their great skills falling on an iron golem. */
+    private void villains(MinecraftClient client, MinecraftServer server) {
+        zavi.livingworld.Labyrinth.Spec hall = zavi.livingworld.Labyrinth.floor(10);
+        double cx = hall.ox() + 16.5, z0 = hall.oz();
+        zavi.livingworld.VillainEntity.Who[] all = zavi.livingworld.VillainEntity.Who.values();
+        switch (vilStep) {
+            case 0 -> {
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    p.changeGameMode(GameMode.CREATIVE);
+                    zavi.livingworld.Labyrinth.enter(p, hall);
+                    ServerWorld w = (ServerWorld) p.getWorld();
+                    for (zavi.livingworld.VillainEntity v : w.getEntitiesByClass(zavi.livingworld.VillainEntity.class, hall.box(), e -> true)) {
+                        LivingWorld.LOG.info("[shot] this hall is held by {} (health {}, attack {})", v.getName().getString(), v.getMaxHealth(), v.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE));
+                        v.discard();
+                    }
+                    p.teleport(w, cx, 65.6, z0 + 23.5, 180f, 8f);
+                    p.getAbilities().flying = true;
+                    p.sendAbilitiesUpdate();
+                });
+                wait = 60;
+                vilStep++;
+            }
+            case 1, 3 -> {
+                int from = vilStep == 1 ? 0 : 6;
+                server.execute(() -> {
+                    ServerWorld w = (ServerWorld) player(server).getWorld();
+                    shown.forEach(net.minecraft.entity.Entity::discard);
+                    shown.clear();
+                    for (int i = 0; i < 6; i++) {
+                        zavi.livingworld.VillainEntity v = LivingWorld.VILLAIN.create(w);
+                        v.become(all[from + i], 10);
+                        v.setAiDisabled(true);
+                        v.refreshPositionAndAngles(cx + (i - 2.5) * 2.5, 64, z0 + 16.5, 0f, 0f);
+                        v.setHeadYaw(0f);
+                        v.setBodyYaw(0f);
+                        v.setCustomNameVisible(true);
+                        w.spawnEntity(v);
+                        shown.add(v);
+                    }
+                });
+                wait = 50;
+                vilStep++;
+            }
+            case 2, 4 -> {
+                picture(client, vilStep == 2 ? "villains-1" : "villains-2");
+                vilStep++;
+            }
+            case 5, 7 -> {
+                zavi.livingworld.VillainEntity.Who who = vilStep == 5 ? zavi.livingworld.VillainEntity.Who.PUPPETEER : zavi.livingworld.VillainEntity.Who.PROGENITOR;
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    ServerWorld w = (ServerWorld) p.getWorld();
+                    w.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, hall.box(), e -> true).forEach(net.minecraft.entity.Entity::discard);
+                    shown.clear();
+                    zavi.livingworld.VillainEntity v = LivingWorld.VILLAIN.create(w);
+                    v.become(who, 10);
+                    v.setAiDisabled(true);
+                    v.refreshPositionAndAngles(cx, 64, z0 + 10.5, 0f, 0f);
+                    w.spawnEntity(v);
+                    net.minecraft.entity.passive.IronGolemEntity golem = net.minecraft.entity.EntityType.IRON_GOLEM.create(w);
+                    golem.setAiDisabled(true);
+                    golem.refreshPositionAndAngles(cx, 64, z0 + 17.5, 180f, 0f);
+                    w.spawnEntity(golem);
+                    v.great(golem);
+                    v.say("ult");
+                    actor = v;
+                    p.teleport(w, cx, 69.5, z0 + 27.5, 180f, 38f);
+                });
+                wait = vilStep == 5 ? 46 : 34;
+                vilStep++;
+            }
+            case 6, 8 -> {
+                picture(client, vilStep == 6 ? "villains-threads" : "villains-thorns");
+                vilStep++;
+            }
+            default -> client.scheduleStop();
+        }
     }
 
     private void picture(MinecraftClient client, String name) {

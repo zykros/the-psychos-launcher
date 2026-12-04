@@ -222,6 +222,27 @@ public final class Tensura {
         }
     }
 
+    /** Tensura's own way of striking a soul (read from 2.0.1.3: TensuraDamageHelper.directSpiritualHurt(target, attacker, amount)), or a stand-in's. */
+    public static String harm = "io.github.manasmods.tensura.damage.TensuraDamageHelper";
+
+    /** How much soul somebody has left (Tensura's spiritual health); 0 where there is no Tensura. */
+    public static double soulHealth(LivingEntity entity) {
+        return read(entity, "getSpiritualHealth");
+    }
+
+    /** Strikes somebody's soul by Tensura's own rules (its immunities, resistances and enchantment all count). False where there is no Tensura, or the soul was spared. */
+    public static boolean soul(LivingEntity target, Entity attacker, float amount) {
+        if (!powers()) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(Class.forName(harm).getMethod("directSpiritualHurt", LivingEntity.class, Entity.class, float.class).invoke(null, target, attacker, amount));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            complain("to strike a soul", e);
+            return false;
+        }
+    }
+
     /**
      * Takes magicules from somebody for a spell. Never the last of them: Tensura puts whoever has none to sleep.
      * True if it was paid, and always true where there is no Tensura (a spell costs nothing there).
@@ -520,6 +541,9 @@ public final class Tensura {
             "greater_daemon", "horned_rabbit", "hound_dog", "knight_spider", "lesser_daemon", "lizardman", "metal_slime", "orc", "orc_disaster", "orc_lord", "pegasus", "slime",
             "tempest_serpent", "unicorn", "winged_cat", "cattledeer", "hover_lizard"};
 
+    /** Tensura's labyrinth stone, of which the Labyrinth's floors are built. */
+    static final String[] BLOCKS = {"labyrinth_bricks", "labyrinth_stone", "dark_labyrinth_bricks", "dark_labyrinth_stone", "cream_labyrinth_bricks", "cream_labyrinth_stone"};
+
     /**
      * Said once in the log when a server starts beside Tensura: whether everything this mod asks of it is there.
      * A Tensura update that renames something shows up here as a name, instead of as a shop quietly selling iron.
@@ -537,6 +561,11 @@ public final class Tensura {
         for (String id : CREATURES) {
             if (!Registries.ENTITY_TYPE.containsId(Identifier.of("tensura", id))) {
                 missing.add("creature " + id);
+            }
+        }
+        for (String id : BLOCKS) {
+            if (!Registries.BLOCK.containsId(Identifier.of("tensura", id))) {
+                missing.add("block " + id);
             }
         }
         try {
@@ -572,7 +601,7 @@ public final class Tensura {
         } catch (ReflectiveOperationException | LinkageError e) {
             missing.add("skills (" + e + ")");
         }
-        return missing.isEmpty() ? "Tensura check: all " + ITEMS.length + " items, " + CREATURES.length + " creatures, EP, races, magicules, aura and skills found"
+        return missing.isEmpty() ? "Tensura check: all " + ITEMS.length + " items, " + CREATURES.length + " creatures, " + BLOCKS.length + " labyrinth blocks, EP, races, magicules, aura and skills found"
                 : "Tensura check: NOT FOUND in this Tensura (the plain game's stand-in is used instead): " + String.join(", ", missing);
     }
 }

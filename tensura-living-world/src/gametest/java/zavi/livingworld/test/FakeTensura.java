@@ -40,6 +40,18 @@ public final class FakeTensura {
         void setAura(double value);
 
         void markDirty();
+
+        default double getSpiritualHealth() {
+            return 500;
+        }
+    }
+
+    /** TensuraDamageHelper.directSpiritualHurt(target, attacker, amount): what was taken from whose soul. */
+    public static final Map<UUID, Float> SOUL = new ConcurrentHashMap<>();
+
+    public static boolean directSpiritualHurt(LivingEntity target, net.minecraft.entity.Entity attacker, float amount) {
+        SOUL.merge(target.getUuid(), amount, Float::sum);
+        return true;
     }
 
     public interface Races {

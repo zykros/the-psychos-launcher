@@ -40,9 +40,9 @@ import static zavi.livingworld.FolkEntity.Look;
  */
 public final class Worldgen {
     public static StructureType<Coded> STRUCTURE;
-    public static StructurePieceType CAPITAL, TOWN, HOLD, CAMP, WAYSIDE, CITADEL, CATHEDRAL, GROVE, DEN;
+    public static StructurePieceType CAPITAL, TOWN, HOLD, CAMP, WAYSIDE, CITADEL, CATHEDRAL, GROVE, DEN, GATE, DUNGEON;
     /** Every kind of place, as its data file names it. */
-    public static final String[] KINDS = {"capital", "town", "hold", "camp", "wayside", "citadel", "cathedral", "grove", "den"};
+    public static final String[] KINDS = {"capital", "town", "hold", "camp", "wayside", "citadel", "cathedral", "grove", "den", "gate", "dungeon"};
 
     private Worldgen() {}
 
@@ -57,6 +57,8 @@ public final class Worldgen {
         CATHEDRAL = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("cathedral"), (StructurePieceType.Simple) Places.Cathedral::new);
         GROVE = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("grove"), (StructurePieceType.Simple) Places.Grove::new);
         DEN = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("den"), (StructurePieceType.Simple) Places.Den::new);
+        GATE = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("gate"), (StructurePieceType.Simple) Gate::new);
+        DUNGEON = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("dungeon"), (StructurePieceType.Simple) Ruin::new);
     }
 
     /** How far a place reaches from its middle, and how uneven the ground under it may be. */
@@ -110,6 +112,8 @@ public final class Worldgen {
             case "cathedral" -> new Places.Cathedral(x, y, z, seed);
             case "grove" -> new Places.Grove(x, y, z, seed);
             case "den" -> new Places.Den(x, y, z, seed);
+            case "gate" -> new Gate(x, y, z, seed);
+            case "dungeon" -> new Ruin(x, y, z, seed);
             default -> new Wayside(x, y, z, seed);
         };
     }
@@ -919,6 +923,88 @@ public final class Worldgen {
                     folk(world, box, 1, 0, -2, Look.GOBLIN, Job.VILLAGER, Faction.FEDERATION, here, here);
                 }
             }
+        }
+    }
+
+    /** A Labyrinth Gate: a small round shrine of pale stone with the gate stone in the middle, lit, so it is seen from far off at night. */
+    public static class Gate extends Built {
+        public static final int HALF = 5;
+
+        Gate(int cx, int cy, int cz, long seed) {
+            super(GATE, cx, cy, cz, seed, new BlockBox(cx - HALF, cy, cz - HALF, cx + HALF, cy + 8, cz + HALF));
+        }
+
+        public Gate(NbtCompound nbt) {
+            super(GATE, nbt);
+        }
+
+        @Override
+        public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator, Random random, BlockBox box, ChunkPos chunkPos, BlockPos pivot) {
+            BlockState stone = Blocks.POLISHED_DIORITE.getDefaultState(), dark = Blocks.POLISHED_DEEPSLATE.getDefaultState(), brick = Blocks.STONE_BRICKS.getDefaultState();
+            for (int dx = -HALF; dx <= HALF; dx++) {
+                for (int dz = -HALF; dz <= HALF; dz++) {
+                    int d = dx * dx + dz * dz;
+                    if (d <= HALF * HALF + 2) {
+                        column(world, box, dx, dz, 7, d <= 5 ? dark : (Math.abs(dx) + Math.abs(dz)) % 2 == 0 ? stone : brick, Blocks.COBBLESTONE.getDefaultState());
+                    }
+                }
+            }
+            for (int[] p : new int[][]{{-4, -2}, {-4, 2}, {4, -2}, {4, 2}, {-2, -4}, {2, -4}, {-2, 4}, {2, 4}}) {   // a ring of eight pillars, every other one a lamp
+                boolean lamp = (p[0] + p[1] + 12) % 4 == 2;
+                for (int y = 0; y < (lamp ? 3 : 5); y++) {
+                    put(world, box, p[0], y, p[1], y == 0 ? Blocks.CHISELED_STONE_BRICKS.getDefaultState() : Blocks.QUARTZ_PILLAR.getDefaultState());
+                }
+                put(world, box, p[0], lamp ? 3 : 5, p[1], lamp ? Blocks.SEA_LANTERN.getDefaultState() : Blocks.SMOOTH_QUARTZ_SLAB.getDefaultState());
+            }
+            put(world, box, 0, 0, 0, Blocks.CHISELED_DEEPSLATE.getDefaultState());
+            put(world, box, 0, 1, 0, LivingWorld.LABYRINTH_GATE.getDefaultState());
+            put(world, box, 0, 2, 0, Blocks.SEA_LANTERN.getDefaultState());
+            put(world, box, 0, 3, 0, Blocks.LIGHTNING_ROD.getDefaultState());
+        }
+    }
+
+    /** A dungeon's mouth: the broken ring of an old building, mossy, with the vault's door under what is left of its arch. */
+    public static class Ruin extends Built {
+        public static final int HALF = 5;
+
+        Ruin(int cx, int cy, int cz, long seed) {
+            super(DUNGEON, cx, cy, cz, seed, new BlockBox(cx - HALF, cy, cz - HALF, cx + HALF, cy + 6, cz + HALF));
+        }
+
+        public Ruin(NbtCompound nbt) {
+            super(DUNGEON, nbt);
+        }
+
+        @Override
+        public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator, Random random, BlockBox box, ChunkPos chunkPos, BlockPos pivot) {
+            BlockState[] old = {Blocks.MOSSY_STONE_BRICKS.getDefaultState(), Blocks.CRACKED_STONE_BRICKS.getDefaultState(), Blocks.STONE_BRICKS.getDefaultState(), Blocks.MOSSY_COBBLESTONE.getDefaultState()};
+            for (int dx = -HALF; dx <= HALF; dx++) {
+                for (int dz = -HALF; dz <= HALF; dz++) {
+                    int h = hash(cx + dx, 1, cz + dz);
+                    boolean wall = Math.max(Math.abs(dx), Math.abs(dz)) == HALF - 1, inside = Math.max(Math.abs(dx), Math.abs(dz)) < HALF - 1;
+                    if (wall || inside) {
+                        column(world, box, dx, dz, 5, inside && h % 3 != 0 ? old[h % 4] : Blocks.COARSE_DIRT.getDefaultState(), Blocks.COBBLESTONE.getDefaultState());
+                    }
+                    if (wall && !(dz == HALF - 1 && Math.abs(dx) <= 1)) {   // the south side is the way in
+                        int tall = h % 5;   // 0 to 4: what the years have left of the wall
+                        for (int y = 0; y < tall; y++) {
+                            put(world, box, dx, y, dz, old[hash(cx + dx, y + 3, cz + dz) % 4]);
+                        }
+                    }
+                }
+            }
+            for (int y = 0; y < 3; y++) {   // the arch over the door
+                put(world, box, -1, y, -2, old[2]);
+                put(world, box, 1, y, -2, old[0]);
+            }
+            put(world, box, -1, 3, -2, old[1]);
+            put(world, box, 0, 3, -2, Blocks.CHISELED_STONE_BRICKS.getDefaultState());
+            put(world, box, 1, 3, -2, old[2]);
+            put(world, box, 0, 0, -2, LivingWorld.DUNGEON_DOOR.getDefaultState());
+            put(world, box, 0, 1, -2, LivingWorld.DUNGEON_DOOR.getDefaultState());
+            put(world, box, 0, 2, -2, old[3]);
+            put(world, box, -2, 0, 0, Blocks.SOUL_LANTERN.getDefaultState());
+            put(world, box, 2, 0, 0, Blocks.SOUL_LANTERN.getDefaultState());
         }
     }
 }

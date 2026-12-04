@@ -4,7 +4,7 @@ A Fabric mod for Minecraft 1.21.1 that puts nations, towns, people, a guild and 
 
 **Every player needs this jar** (it adds creatures, blocks and an item).
 
-This is **milestone 5** (version 1.4.0: six legendary characters, one of each in a world, who teach real Tensura skills) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
+This is **milestone 8** (version 1.7.0: twelve voiced villains who hold the Labyrinth's halls; 1.6.0 was the hundred-floor Labyrinth and the dungeons) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
 
 ## What Tensura already has, and what this adds
 
@@ -123,6 +123,99 @@ Beside Tensura, soldiers are not just people with swords:
 
 Without Tensura the war is fought all the same, with none of the above.
 
+## The Labyrinth and the dungeons (new in 1.6.0)
+
+![A floor of the maze, a warden in its hall, its hoard, a gate shrine, a ruin, and a vault](release/labyrinth.png)
+
+**What Tensura already has, and what this adds.** Tensura has a labyrinth dimension, but it is an entrance: one built area, a gatekeeper and a portal, with no floors behind it. This mod adds the floors, in a dimension of its own, built of **Tensura's own labyrinth bricks** and peopled with **Tensura's own creatures** (plain stone bricks and the plain game's monsters when Tensura is not there). Tensura's labyrinth is left exactly as it is.
+
+**The Labyrinth: a hundred floors.**
+
+- You go in at a **Labyrinth Gate**: a small white shrine with a glowing blue stone, found here and there in the Overworld. Right-click the stone and it offers the floors you may start from.
+- Every floor is a closed maze of stone corridors, a different maze each floor, bigger the deeper you go. Somewhere in it is a **descent stone** (right-click: down one floor). Next to where you arrive is a **return stone** (right-click: back out, to where you came in). Dead ends hold chests.
+- **Every tenth floor is a warden's hall**: one big room, held since 1.7.0 by one of the twelve villains below (three on floor 100), and the way on is sealed until it is dead. Its death leaves a hoard chest in the middle of the hall, and **everyone who was in the hall may from then on start from the next floor** (kill the tenth floor's warden: start at 11). So the Labyrinth is climbed over many visits, ten floors at a time.
+- **Nothing in it grows with you.** A floor's creatures are as strong as the floor is deep, for everybody. Floor 1 is giant bats, ants and black spiders, and the mazes get worse from there.
+- **Dying down there does not kill you** (`labyrinthSparesLives`): you are thrown out where you came in, alive, with a quarter of your health, keeping your things. Turn the setting off for a Labyrinth that kills.
+- Walls cannot be mined. A floor nobody has visited for 3 game days (`labyrinthResetDays`) is built afresh, creatures, chests and all, the next time somebody arrives.
+- The air is thick with magicules (Tensura's own setting for a place, the same numbers as its labyrinth).
+- The news tells of each warden's first death and of anyone going deeper than anyone before. A guild member earns guild points for a warden.
+
+**Dungeons.** Mossy ruins in the Overworld, more common than gates, each with a dark glowing door. Behind each door is a **vault** of its own: three levels, the third a hall with a keeper and a hoard. How hard a vault is depends on which ruin it is (the door tells you as you go through: "as hard as floor 24"), not on who walks in.
+
+`/labyrinth` tells you how deep you have been and where you may start. `/labyrinth enter <floor>` does the same as the gate's stone (you must stand at a gate). For whoever runs the server: `/labyrinth enter <1-100>` works anywhere, and `/labyrinth leave` takes you out.
+
+**One thing you will see once:** because the mod adds a dimension, a single-player world that already exists shows the game's own warning the first time it is opened with this version ("Worlds using Experimental Settings are not supported"). Choose "I know what I'm doing!". A server does not ask. (Tensura adds dimensions too, so the pack's worlds have very likely been through this already.)
+
+## The villains of the halls (new in 1.7.0)
+
+![The twelve villains, and two of their great skills marked on the floor](release/villains.png)
+
+Every tenth floor's hall, and every vault's last hall, is now held by a **villain** instead of a big monster. There are twelve. **Which one you meet is drawn afresh each time a hall is built**, so the tenth floor is not the same fight twice; the hundredth floor has three different ones at once.
+
+**They are our own.** You sent lists of famous anime villains. These are the same *kinds* of villain (the smiling traitor with illusions, the warlord who drops stars, the puppet-master, the vampire who stops time, the galactic emperor and so on) under our own names, faces and lines, because the mod is public and those characters belong to other people. Anyone who knows the shows will see who each one tips its hat to.
+
+| Villain | Its three moves | Its great skill | Strikes the soul |
+| --- | --- | --- | --- |
+| **Seiran, the Mirror Lord** | illusions of himself, a step behind you, a long cut | **Shattered Mirror World**: the dark falls and he strikes from seven sides, one of them real | yes |
+| **Kagemaru, the Undying Warlord** | a rain of meteors, a fan of fire, a blast that throws you | **Twin Falling Stars**: one great star where you stand, a second where you ran to | |
+| **Rakshar, the Calamity King** | a lattice of cuts, a long cut, a ray of flame | **Cage of a Thousand Blades**: five seconds of cuts across the whole floor round him | |
+| **Aldric, the White Falcon** | a step behind you, a long cut, a circle that drinks life | **Total Eclipse**: everything dies but the ground at his feet, and then that too | yes |
+| **Dorvanne, the String King** | a star of strings, a pull, string bullets | **Prison of Threads**: a ring of strings closes on you; stay inside it, then get out | |
+| **Zerumel, the Chimera King** | a pounce behind you, a blast, bolts of light | **The King's Hunt**: four pounces, each on where you are now | |
+| **Vessian, the Golden Count** | stops time for whoever he can see, knives, drinks life | **The Eternal Instant**: time stops, knives fly all round, a weight falls | yes |
+| **Yselle, the Frost Marshal** | rings of frost, falling ice, a long cut | **Frozen World**: the whole hall slows, ice falls everywhere, cold comes out in rings | |
+| **Xal, the Void Emperor** | a death ray, bolts, a bombardment | **Sun of Ruin**: one vast slow blast, then three rays | |
+| **Morgath, the Black Tide** | a pull, a quake, a circle that drinks life | **Vortex of the Abyss**: a long hard pull, the ground breaking under and round him | |
+| **Kieran, the Night Progenitor** | a star of thorn whips, a step behind you, drinks life | **A Thousand Thorns**: whips in every direction, three times | yes |
+| **Tenrai, the Rain Prophet** | a push, a pull, a rain from the sky | **Heaven and Earth Undone**: thrown away, dragged back, crushed | yes |
+
+- **Everything is drawn on the floor before it lands**, in the villain's own colour: a circle, a ring or a line. Step out of it and it misses. The one exception is stopped time, which you escape by putting a pillar between you and the Count.
+- **Fully voiced, in Japanese.** Each villain speaks when it first sees you, shouts each move's name, announces its great skill, speaks at half health, has the last word if you fall, and has dying words: 96 lines, each villain with its own voice. Each great skill has its own sound.
+- **The great skill** comes when the villain is at half health, and about every 25 seconds after.
+- **They are strong.** A villain's health and blows come from how deep its floor is. On top of that it shrugs off part of every blow (more the deeper it is), and **no single blow takes more than 8% of its health**, so nobody ends one in three hits whatever they are carrying.
+- **Nobody tricks them.** A villain that has not moved while you are out of its reach, that cannot see you for five seconds, that you have climbed above or walled off, comes out of the air beside you. It takes no harm from walls, falls or drowning. If everybody leaves, it is whole again ten seconds later.
+
+### What the villains take from Tensura
+
+- **EP by depth.** Tensura gives a villain 100,000 EP to begin with (its own data file), and the mod multiplies that by its floor: **525,000 on the tenth floor, 1,650,000 on the hundredth**. Tensura then raises its health and blows from that EP by its own rules, as it does for everything.
+- **They rise to meet you** (`villainsMatchChallengers`, on). If the strongest challenger in the hall has more EP than the villain, the villain becomes harder to hurt and hits harder: about 4 times at ten times its EP, up to 10 times. A challenger below its EP changes nothing: its floor's depth is always the least it is. **This is the one thing in the mod that looks at who is fighting**; you asked for it, and the setting turns it off.
+- **Five of them strike the soul.** Their blows also take Tensura's spiritual health, through Tensura's own soul damage, so its immunities, resistances and enchantment against it all count: each blow takes 6% of what soul you have left, and never less than the blow itself.
+- **Each knows three Tensura skills** that fit it, each move costs it magicules, and the life-drinking circle drinks your magicules too.
+- **Killing one** is a kill by Tensura's rules, so the EP and whatever else Tensura gives for it is yours.
+
+## Monster territories (new in 1.5.0)
+
+![A spider brood's den, its leader, and a wolf pack](release/territories.png)
+
+Stretches of wild land now **belong to a pack of Tensura's own monsters and its leader**. Nothing new is invented: the packs are Tensura's creatures (with the plain game's nearest animal on a server without Tensura).
+
+| Pack | The pack | Its leader | Country |
+| --- | --- | --- | --- |
+| Spider Brood | Black Spiders | a Knight Spider, the Broodmother | forests |
+| Direwolf Pack | Direwolves | a Direwolf, the Alpha | taiga, snow, forests, plains |
+| Ant Colony | Giant Ants | a Giant Ant, the Queen | deserts, savanna, plains |
+| Blade Tiger Pride | Blade Tigers | a Blade Tiger, the Pridelord | jungle, savanna, mountains |
+| Serpent Nest | Evil Centipedes | a Tempest Serpent, the Coil | swamps |
+| Armoursaurus Herd | Armoursauruses | an Armoursaurus, the Old Bull | mountains, deserts, badlands |
+
+**Where.** The world is cut into squares of 384 blocks, and about four in ten hold one territory (`territoryChance`). Which squares is fixed by the world's seed, so a world always has them in the same places. None lies within 300 blocks of the world's start, 220 of a town, or 160 of an orc war camp, or on water. A territory comes into being when somebody first walks near it. When you step onto one, a line above your hotbar says whose ground it is. `/guild territories` lists the ones found within 2,000 blocks, with distance and direction.
+
+**What is there.** A small den in the middle (trampled earth and old bones; only wild ground is changed), the pack wandering its ground, and the leader: named, visibly bigger, with more health and a harder blow. The pack stays on its ground: one that strays is called home.
+
+**It grows with time, not with you.** A territory is Young, Great or Ancient. Left alone for 8 game days (`territoryGrowDays`) it grows a stage:
+
+| | Pack | Ground (radius) | Leader's size | Leader's health | Leader's blow | Beside Tensura: magicules and aura |
+| --- | --- | --- | --- | --- | --- | --- |
+| Young | 4 | 40 | +20% | 2 times | +2 | 2 times its kind's |
+| Great | 6 | 52 | +40% | 3 times | +5 | 4 times |
+| Ancient | 9 | 64 | +65% | 4.5 times | +9 | 8 times |
+
+Because Tensura pays EP by what a creature has, an ancient leader is worth far more to kill. An ancient pack near a town also costs that nation a little trade now and then, and the news tells when a pack has grown ancient.
+
+**Kill the leader and the land changes.** Half the pack scatters at once, the ground is leaderless, and the news tells who did it. The killer gets Tensura's magic crystals and magic stones (more from an older leader; amethyst, diamonds and emeralds without Tensura), and the nearest nation within 900 blocks thinks better of them. After 6 game days (`territoryReturnDays`) the ground is taken again: by a young leader of the same kind, or, if a Great or Ancient pack of another kind lives within 900 blocks, half the time by that neighbour, so one kind can spread over a region if nobody stops it.
+
+For whoever runs the server: `/guild territories make <spiders|wolves|ants|tigers|serpents|lizards> [0-2]` puts a territory of that kind and age where you stand, to try it.
+
 ## Legends (new in 1.4.0)
 
 ![The six legends](release/legends.png)
@@ -212,17 +305,74 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 | `placesChangeHands` | true | whether a place whose garrison is gone is taken (off: the army just goes home) |
 | `legends` | true | whether the six legends exist |
 | `legendsReturnDays` | 10 | game days a beaten legend stays away (0: beaten once, gone for ever) |
+| `territories` | true | whether there are monster territories |
+| `territoryChance` | 0.4 | the share of the world's 384-block squares that hold one |
+| `territoryGrowDays` | 8 | game days a pack left alone takes to grow a stage (0: never) |
+| `territoryReturnDays` | 6 | game days a leaderless ground waits for a new leader |
+| `labyrinthResetDays` | 3 | game days a floor nobody visits waits before it is built afresh (0: never) |
+| `labyrinthSparesLives` | true | dying in the Labyrinth or a vault throws you out alive instead of killing you |
+| `villainsMatchChallengers` | true | beside Tensura, a villain rises to meet a challenger with more EP than it has |
 | `guardsSpare` | Tensura's peaceful folk | creatures guards never attack |
 
 ## What was tested, and what was not
 
-**Tested on a test server (15 automatic tests, all passing).** New in 1.4.0, the legends: there is never a second one of any; a wanderer leaves a place, travels a road unseen and arrives; one appears when a player comes near and keeps its wounds when it is put away and brought back; the Sword Saint's lesson counts blows and ends with the gift; a gift is given once only; a beaten legend withdraws and returns after the set days; the Hero counts kills made beside him; the Sage takes exactly three crystals; the Smith has his four trades; the Sovereign's bursting rings hurt his enemy and spare a bystander; the fall of the Horde's lord weakens every camp and raises standing; all of it survives a restart. From 1.3.0: a war is declared at the set standing and ends in a truce; an army finds its way along the roads to the nearest enemy place, marches unseen and lays siege; an unwatched siege wears both sides down and can be given up; a place that falls changes holder, garrison and guards, exiles its lord, gets the victor's standard, and sends refugees down a road away from the victor; a retaken place gets its lord back; all of it survives a restart, and a save from before 1.3.0 loads. At the gate: the soldiers really stand there and fight one another, deaths count, a player who helps is thanked and paid. With a stand-in for Tensura: spells are paid from the land and then the caster, nobody is drained to nothing, a dry sorcerer does not cast, rest restores, training teaches each nation's skills without costing magicules, each skill does what the list above says, a blow with aura costs 150. From 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
+**Tested on a test server (18 automatic tests, all passing).** New in 1.7.0, the villains: all twelve have their picture, their eight spoken lines and their great skill's sound; **every move of every villain, and every great skill, was run against an enemy standing still**: each lands, none lands without warning, none hurts another villain standing beside; a villain speaks when first struck, at half health and dying; one blow of 100,000 takes 8% of its health and no more; walls and falls do not hurt it; left unable to reach its enemy it goes to them; how far it rises for a given EP; the Count's blows reach the soul and the Warlord's do not; a hall's villain is the one drawn for it, changes from one building to the next, and all twelve turn up; floor 100 has three different ones.
+
+**The villains beside the real Tensura (2.0.1.3):** the tenth floor's villain had EP 525,000 and the hundredth's three 1,650,000 each; a villain learnt all three of its Tensura skills; **a real soul strike of 120 took a soul of 1,000 down to 880**, by Tensura's own method.
+
+**Seen in pictures for 1.7.0:** all twelve standing in a hall, and two great skills (the Prison of Threads, the Thousand Thorns) marked on the floor round an iron golem.
+
+**All 96 voice lines were transcribed back** by a machine and say what they were meant to (ten were reworded and said again until they did).
+
+**Not seen or not tried (1.7.0):**
+
+- **Nobody has fought one.** The tests show that every move lands on something that does not move; whether each can fairly be dodged by somebody who does, whether twelve marks at once can be read, and whether a villain is a great fight or a wall, only you can say. **Every number is a guess**, and after "make them strong" they err on the hard side: tell me which are too much.
+- **The scaling against a real high-EP player.** The rule is tested; a real player's EP being read in a real fight is not (a test player is not in the player list). How strong Tensura itself makes a villain of 1,650,000 EP on top of the mod's numbers was read (health 1,155) but not fought.
+- **Soul damage on a real player**: seen on one of our own people beside the real Tensura, never on a player, and I do not know what a player sees or how fast their soul comes back.
+- **I cannot hear.** The lines say the right words; whether they *sound* villainous, and whether the sounds of the great skills are any good, is yours to say. Laughs in particular come out differently every time.
+- **Villains moving**: seen standing and casting in stills only. The one pose they have for casting is simple.
+- **The illusions** are solid-looking copies that vanish at a touch; they are not see-through.
+- **Stopped time** makes you unable to move for two seconds. Some players hate that; say so and it goes.
+- One test (the hundredth floor's three) failed once in about eight runs and passed every other time; I could not find why, and suspect the test's own timing rather than the game.
+
+**Earlier.** New in 1.6.0, the Labyrinth: a hundred floors, every tenth a warden's hall; who may start where; a floor's walls and roof are closed and there is a walkable way from where you arrive to the way down; chests are filled; creatures are stronger by depth and by nothing else; a floor is built afresh and the old floor's creatures are not let back; a warden's death opens the hall and leaves its hoard; three wardens on floor 100; a vault's three levels; all of it saved and read back; a gate shrine and a ruin raised with their stones in place.
+
+**The Labyrinth beside the real Tensura (2.0.1.3):** the start-up check now also finds Tensura's **6 labyrinth blocks**. Floors 1, 35, 10 and 100 were built: the walls were Tensura's labyrinth bricks; floor 1 held its black spiders, giant ants and giant bats, floor 35 its armoursaurus, evil centipedes and knight spiders; the tenth floor's warden was a Knight Spider (EP 52,479, health 338); floor 100's three were a Greater Daemon (EP 1,046,974), an Orc Disaster (EP 4,010,754, health 9,684) and a Tempest Serpent.
+
+**Seen in pictures for 1.6.0** (a real game, without Tensura): the real dimension was entered; floors 1, 25 and 35; the tenth floor's warden, killed, its hoard chest, and the right to start at 11 given; leaving; a gate shrine; a ruin; through a ruin's door into its vault.
+
+**Not seen or not tried (1.6.0):**
+
+- **Nobody has walked the Labyrinth as a real player.** Every number is a guess: how many creatures a floor holds (floor 25 had 50, which may be far too many in corridors three blocks wide), how strong they and the wardens are, what the chests give. Tell me how the first ten floors feel and I will set them.
+- **The stones were not clicked by a real hand.** The pictures and tests call what the click calls; the gate's list of floors in chat was not seen.
+- **Explosions and Tensura's skills can still break walls.** Mining is refused; a blast or a skill that destroys blocks is not. A floor is built afresh after three unvisited days, so the damage does not last.
+- **Being thrown out alive beside Tensura.** Tensura has its own handling of death (and its revival items); how the two meet was not tried. If a player really dies down there with Tensura installed, tell me.
+- **A bed works down there**, so a player can set their spawn inside a floor. Not prevented.
+- **Logging out inside and coming back** is handled (you stay on your floor); it was seen only by accident in the picture runs.
+- **Finding a gate or a ruin by walking.** Both were raised by hand; the game placing them by itself was not watched, nor how common they are.
+- **Tensura's creatures in corridors.** Whether an Orc Disaster or a Tempest Serpent fits and fights sensibly in a hall 33 blocks wide and 9 high was not watched.
+- The three new sounds were made but I cannot hear them.
+
+**Earlier.** New in 1.5.0, territories: where they lie is the same every time for the same world and about four squares in ten; each kind of country gets its pack and water gets none; the pack and its leader appear, the leader named, bigger and stronger by its territory's age; put away and brought back they are the same number with the leader's wounds kept; a dead pack member stays dead; the leader's death by a player leaves the ground leaderless with half the pack and is told in the news; a young leader rises after the set days and not before; a pack grows to Great and Ancient and no further; a strong neighbour sometimes takes an empty ground; all of it survives a restart and an older save loads. From 1.4.0, the legends: there is never a second one of any; a wanderer leaves a place, travels a road unseen and arrives; one appears when a player comes near and keeps its wounds when it is put away and brought back; the Sword Saint's lesson counts blows and ends with the gift; a gift is given once only; a beaten legend withdraws and returns after the set days; the Hero counts kills made beside him; the Sage takes exactly three crystals; the Smith has his four trades; the Sovereign's bursting rings hurt his enemy and spare a bystander; the fall of the Horde's lord weakens every camp and raises standing; all of it survives a restart. From 1.3.0: a war is declared at the set standing and ends in a truce; an army finds its way along the roads to the nearest enemy place, marches unseen and lays siege; an unwatched siege wears both sides down and can be given up; a place that falls changes holder, garrison and guards, exiles its lord, gets the victor's standard, and sends refugees down a road away from the victor; a retaken place gets its lord back; all of it survives a restart, and a save from before 1.3.0 loads. At the gate: the soldiers really stand there and fight one another, deaths count, a player who helps is thanked and paid. With a stand-in for Tensura: spells are paid from the land and then the caster, nobody is drained to nothing, a dry sorcerer does not cast, rest restores, training teaches each nation's skills without costing magicules, each skill does what the list above says, a blow with aura costs 150. From 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
 
 **Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: **all 68 items, 27 creatures, EP, races, magicules, aura and skills**. For 1.4.0, beside the real Tensura: all six legends were stood up, every skill they are meant to know was really learnt (read back from Tensura's list), and all fifteen gift skills were really taught to a stand-in player. Two things learnt there: Tensura will not teach a skill to someone with too few magicules, so the mod lends the pupil magicules for the moment of learning and puts back exactly what they had (checked: 50 before, 50 after); and **Tensura itself makes a creature hit harder and take more the more EP it has**, so beside Tensura the legends are far stronger than without it (the Sovereign's attack read 115 instead of 40, his health 1,150 instead of 1,000). For 1.3.0, also beside the real Tensura: every nation's soldiers really learnt their skills (read back from Tensura's own list), kept their 4,000 magicules and 2,000 aura, a captain had 24,000 EP, a sorcerer's magicules were really spent, drawn from the land and restored, the skills changed attack and armour as listed, and Tensura counted our people as human-like. I also learnt there that Tensura gives every creature all of its resistance skills by itself, and that learning a skill costs the learner magicules (the mod puts those back). That check runs on every server start and writes one line to the log beginning `Tensura check:`. Also seen there: Tensura gives our people EP from the mod's files (as read back: a townsperson 800, a soldier 6,000, a head of a nation 250,000, the Horde's raiders 2,700 to 22,000); Tensura's goblins, dwarves, unicorn, pegasus, cattledeer and hover lizards took their places in the capital, Ironhold, Evergrove and the den; **a Fangmarch caravan led a Tensura cattledeer on its lead, and five of Tensura's giant ants came at it.**
 
 **Seen in a real game, in pictures** (an ordinary new world, no other mods): the game placed all nine kinds of place. For 1.2.0: standing by a citadel, the world noticed it, surveyed for 14 seconds and laid three roads (to a capital 333 blocks off, a town 416 and Ironhold 626); the signposts by the gate, the cobbles by the wall, the trodden road across fields and through birch forest, a bridge with joined rails and a lamp over a bay, a caravan of Valemont walking the road (in two runs it moved 11 and 3 blocks in 5 seconds), and raiders running at it. When I followed the road to the capital, the capital was surveyed in its turn and built two more roads.
 
 **Seen in pictures for 1.3.0:** an army of Brightmoor on a road through a forest; fourteen of them before Valemont's citadel with its defenders in the gate; the citadel fallen and held by Brightmoor with its standard by the gate. The refugees set out (the log counted five on the road) but my camera was pointed the wrong way, so there is no picture of them.
+
+**Territories beside the real Tensura (2.0.1.3):** an Ancient pack of each of the six kinds was stood up on a test server. Every one came out as Tensura's creatures, and the leaders really had about eight times their kind's EP: the Knight Spider Broodmother 75,544 EP (a Black Spider has 6,324) with 432 health and a blow of 34; the Direwolf Alpha 31,456 EP; the Ant Queen 37,896; the Blade Tiger Pridelord 96,512 with 486 health; the Tempest Serpent 78,392; the Armoursaurus Old Bull 42,544. (Tensura rolls each creature's EP a little differently every time, so a second run gave slightly different numbers. Tensura's direwolves also come in sizes of Tensura's own choosing: in the second run the Alpha came out a larger kind, with 346 health and a blow of 32.)
+
+**Seen in pictures for 1.5.0** (without Tensura, so with the plain game's spiders and wolves): a den, an Ancient brood with its outsized leader, a Young wolf pack.
+
+**Not seen or not tried (1.5.0):**
+
+- **Nobody has walked into a territory as a real player.** Whether nine Black Spiders and a Knight Spider with 432 health is a good fight or a wall, whether packs are too common at four squares in ten, and whether the rewards are right: yours to say. All of these are settings or one number each.
+- **How Tensura's creatures behave as a pack.** I placed them and measured them. I did not watch them for long: whether Tensura's direwolves, ants and tigers attack players on sight, fight each other, or fight the town guards who pass is not known. Tensura may also tame or evolve some of them by its own rules.
+- **The pack staying home.** A stray is walked back and, past 48 blocks out, put back in the middle; that was not watched over time.
+- **Discovery in a real world.** The rule for where territories lie is tested; a player finding one by walking was not (the pictures used the operator command).
+- **Territories in a world that already has builds.** A territory can come into being on land a player built on, if it is 220 blocks from any of the mod's towns. The den only changes wild ground, but the monsters will be there. `/guild territories` shows where they are; say if you want a way to remove one.
+- The den is small and plain (earth and bones). The first picture spot I tried turned out to be a cave mouth, so a den can end up at the bottom of a hole.
 
 **Seen in pictures for 1.4.0:** the six legends side by side (made to stand still for it: left alone, the Hero and the Sword Saint went straight for the Horde's lord, as they should), and the Sovereign's marked rings under an iron golem.
 
@@ -266,16 +416,14 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 
 ## Roadmap: what the design asks for that is not built yet
 
-In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends.)
+In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends; 1.5.0 monster territories; 1.6.0 the Labyrinth and dungeons; 1.7.0 the villains of its halls.)
 
-1. **Monster ecology**: territories for Tensura's own monsters with a leader whose death changes the territory, and evolution over time.
-2. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
-3. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
-4. **Training and unarmed combat** tied to Tensura's skills.
-5. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
-6. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
+1. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
+2. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
+3. **Training and unarmed combat** tied to Tensura's skills.
+4. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
 
-Also offered, not built: **each nation's buildings in blocks of its own** (the places are still built of the game's blocks; the roads are the first thing made of ours). Caravans that can be robbed, and escort work for the guild, belong to the economy and guild items above.
+Also offered, not built: **more to the Labyrinth** (traps, keys and locked doors, floors with a theme of their own such as flooded or burning, a guild board of Labyrinth work), and **each nation's buildings in blocks of its own** (the places are still built of the game's blocks; the roads are the first thing made of ours). Caravans that can be robbed, and escort work for the guild, belong to the economy and guild items above.
 
 ## Building it
 

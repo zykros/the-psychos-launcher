@@ -228,6 +228,10 @@ skin('orc_raider', 'orc_grunt')
 skin('orc_raider', 'orc_brute', (0.8, 0.84, 0.92))   # the same drawing, darker and colder
 skin('orc_shaman')
 skin('orc_chief')
+# The villains of the Labyrinth's halls (1.7.0): VillainEntity.Who.
+VILLAINS = {'mirror': 'Seiran, the Mirror Lord', 'warlord': 'Kagemaru, the Undying Warlord', 'tyrant': 'Rakshar, the Calamity King', 'falcon': 'Aldric, the White Falcon', 'puppeteer': 'Dorvanne, the String King', 'chimera': 'Zerumel, the Chimera King', 'count': 'Vessian, the Golden Count', 'marshal': 'Yselle, the Frost Marshal', 'emperor': 'Xal, the Void Emperor', 'admiral': 'Morgath, the Black Tide', 'progenitor': 'Kieran, the Night Progenitor', 'prophet': 'Tenrai, the Rain Prophet'}
+for name in VILLAINS:
+    skin('villain_' + name)
 
 def tile(name, size=64):
     return Image.open(ART + name + '.png').convert('RGBA').resize((size, size), Image.LANCZOS)
@@ -248,6 +252,19 @@ for b in ('guild_board', 'war_drum'):
     put(A + 'blockstates/%s.json' % b, {'variants': {'': {'model': '%s:block/%s' % (NS, b)}}})
     put(A + 'models/item/%s.json' % b, {'parent': '%s:block/%s' % (NS, b)})
     put(D + 'loot_table/blocks/%s.json' % b, table('minecraft:block', (1, [entry(NS + ':' + b)])))
+# ---- the Labyrinth's four stones (1.6.0), and its dimension ----
+WAYS = {'labyrinth_gate': 'Labyrinth Gate', 'dungeon_door': 'Vault Door', 'labyrinth_descent': 'Way Down', 'labyrinth_return': 'Way Out'}
+for name in WAYS:
+    save(tile(name), A + 'textures/block/%s.png' % name)
+    put(A + 'models/block/%s.json' % name, {'parent': 'minecraft:block/cube_all', 'textures': {'all': '%s:block/%s' % (NS, name)}})
+    put(A + 'blockstates/%s.json' % name, {'variants': {'': {'model': '%s:block/%s' % (NS, name)}}})
+    put(A + 'models/item/%s.json' % name, {'parent': '%s:block/%s' % (NS, name)})
+put(D + 'dimension_type/labyrinth.json', {'ambient_light': 0.12, 'bed_works': True, 'coordinate_scale': 1.0, 'effects': 'minecraft:the_end', 'fixed_time': 18000, 'has_ceiling': False,
+                                         'has_raids': False, 'has_skylight': False, 'height': 256, 'infiniburn': '#minecraft:infiniburn_overworld', 'logical_height': 256, 'min_y': 0,
+                                         'monster_spawn_block_light_limit': 0, 'monster_spawn_light_level': 0, 'natural': False, 'piglin_safe': True, 'respawn_anchor_works': False, 'ultrawarm': False})
+put(D + 'dimension/labyrinth.json', {'type': NS + ':labyrinth', 'generator': {'type': 'minecraft:flat', 'settings': {'biome': 'minecraft:the_void', 'features': False, 'lakes': False, 'layers': []}}})
+# Tensura's own format (as its labyrinth.json): the air down there is as thick with magicules as in Tensura's labyrinth.
+put(D + 'level_magicule/labyrinth.json', {'modifiers': [{'mode': 'ADD', 'value': 29500.0}], 'regen_modifiers': [{'mode': 'MULTIPLY', 'value': 2.0}], 'world': NS + ':labyrinth'})
 # ---- the roads' own blocks (1.2.0): every picture is a Venice drawing at 64 pixels ----
 ROADS = {'trodden_road': 'Trodden Road', 'cobbled_road': 'Cobbled Road', 'flagstone_road': 'Flagstone Road', 'bridge_planks': 'Bridge Planks', 'bridge_rail': 'Bridge Rail',
          'road_post': 'Road Post', 'waylamp': 'Waylamp', 'milestone': 'Milestone'}
@@ -340,7 +357,8 @@ SUB = {'quest_take': 'A notice is taken', 'quest_done': 'A job is paid', 'rank_u
        'chief_charge': 'Chief charges', 'chief_dazed': 'Chief reels', 'chief_roar': 'Chief roars',
        'war_horn': 'War horn sounds', 'siege_cheer': 'Soldiers cheer', 'siege_fall': 'A gate falls',
        'saint_flash': 'A blade flashes', 'saint_parry': 'A blow is parried', 'hero_radiance': 'Light bursts', 'sovereign_orb': 'Dark magic gathers',
-       'sovereign_blink': 'Something moves unseen', 'legend_boon': 'A boon is given'}   # Sounds.EFFECTS
+       'sovereign_blink': 'Something moves unseen', 'legend_boon': 'A boon is given',
+       'labyrinth_descend': 'Someone goes deeper', 'labyrinth_return': 'Someone returns', 'labyrinth_cleared': 'A seal grinds open', 'ult_mirror': 'A world of mirrors shatters', 'ult_warlord': 'Stars fall', 'ult_tyrant': 'A thousand blades cut', 'ult_falcon': 'The sun goes dark', 'ult_puppeteer': 'Threads pull tight', 'ult_chimera': 'A king hunts', 'ult_count': 'Time stops', 'ult_marshal': 'The world freezes', 'ult_emperor': 'A sun of ruin gathers', 'ult_admiral': 'The abyss opens', 'ult_progenitor': 'Thorns lash out', 'ult_prophet': 'Heaven and earth come undone'}   # Sounds.EFFECTS
 VOICES = {'merchant': 'Merchant', 'farmer': 'Farmer', 'innkeeper': 'Innkeeper', 'guard': 'Guard', 'swordsman': 'Swordsman', 'mage': 'Mage', 'clerk': 'Guild clerk',
           'guildmaster': 'Guild master', 'goblin': 'Goblin', 'hobgoblin': 'Hobgoblin', 'oni_warrior': 'Warrior', 'oni_maiden': 'Maiden', 'oni_general': 'Lord commander',
           'orc_worker': 'Orc', 'lizardfolk': 'Lizardman', 'dwarf_smith': 'Dwarf', 'dwarf_guard': 'Dwarf guard', 'dwarf_king': 'Dwarf king', 'orc_chief': 'Horde chief',
@@ -349,7 +367,8 @@ VOICES = {'merchant': 'Merchant', 'farmer': 'Farmer', 'innkeeper': 'Innkeeper', 
           'beast_hunter': 'Huntress', 'beast_trader': 'Beast trader', 'beast_king': 'Beast king',
           'sword_saint': 'The Sword Saint', 'hero': 'The Hero', 'sage': 'The Sage', 'master_smith': 'The Master Smith', 'sovereign': 'The Demon Sovereign', 'orc_lord': 'The Lord of the Horde'}
 lang = {'itemGroup.living_world': 'Tensura: Living World', 'block.living_world.guild_board': 'Guild Notice Board', 'block.living_world.war_drum': 'Horde War Drum',
-        'item.living_world.guild_tag': 'Guild Tag', 'entity.living_world.legend': 'Legend'}
+        'item.living_world.guild_tag': 'Guild Tag', 'entity.living_world.legend': 'Legend', 'entity.living_world.villain': 'Villain of the Labyrinth'}
+VOICES.update({'villain_' + v: t for v, t in VILLAINS.items()})
 for e, title in EGGS.items():
     lang['entity.living_world.' + e] = title
     lang['item.living_world.%s_spawn_egg' % e] = title + ' Spawn Egg'
@@ -357,7 +376,7 @@ for s, text in SUB.items():
     lang['subtitles.living_world.sfx.' + s] = text
 for v, text in VOICES.items():
     lang['subtitles.living_world.voice.' + v] = text + ' speaks'
-for name, title in ROADS.items():
+for name, title in list(ROADS.items()) + list(WAYS.items()):
     lang['block.living_world.' + name] = title
 for nation, title in STANDARDS.items():
     lang['block.living_world.standard_' + nation] = title
@@ -400,7 +419,9 @@ for rid, (magicule, aura, spirit, skills) in EP.items():
 # These match FolkEntity.power.
 PEOPLE_EP = {'folk': (600, 200, 60, []), 'soldier': (4000, 2000, 150, []), 'leader': (150000, 100000, 1000, ['tensura:pain_resistance', 'tensura:magic_sense']),
              # A legend (1.4.0): half a million EP to begin with; Legends.java makes each one what it is from there.
-             'legend': (300000, 200000, 4000, ['tensura:pain_resistance', 'tensura:magic_sense', 'tensura:thought_acceleration'])}
+             'legend': (300000, 200000, 4000, ['tensura:pain_resistance', 'tensura:magic_sense', 'tensura:thought_acceleration']),
+             # A villain of the Labyrinth (1.7.0): 100,000 EP to begin with, times what its floor's depth makes it (Labyrinth.times).
+             'villain': (60000, 40000, 2500, ['tensura:pain_resistance', 'tensura:magic_sense'])}
 for rid, (magicule, aura, spirit, skills) in PEOPLE_EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
@@ -409,7 +430,7 @@ orcs = [{'id': NS + ':' + rid, 'required': False} for rid in EP]
 # knights and villagers, when it reckons the souls somebody has taken (its "human_like" tag, read in its DeathHandler).
 put(R + 'data/tensura/tags/entity_type/human_like.json', {'replace': False, 'values': [{'id': NS + ':' + e, 'required': False} for e in ('folk', 'soldier', 'leader')]})
 for tag in ('monster', 'hostile_monster'):
-    put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': orcs})
+    put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': orcs + [{'id': NS + ':villain', 'required': False}]})
 
 # ---- where each kind of place may stand, and how far apart ----
 # Distances are in chunks (16 blocks). The great places are rare and far from one another on purpose.
@@ -442,6 +463,9 @@ PLACES = (  # kind, name, biomes, spacing, separation, salt, keep clear of (set,
     ('cathedral', 'solenne_cathedral', COLD, 48, 24, 88120307, ('stormwood_capital', 16)),
     ('grove', 'evergrove', DEEP, 44, 22, 88120308, ('stormwood_capital', 12)),
     ('den', 'fangmarch_den', DRY, 44, 22, 88120309, ('brightmoor_town', 12)),
+    # 1.6.0: the ways down. Gates are few; dungeon mouths are many.
+    ('gate', 'labyrinth_gate', sorted(set(GRASS + FOREST + OPEN + COLD + DRY)), 36, 14, 88120310, ('brightmoor_town', 6)),
+    ('dungeon', 'dungeon_ruin', sorted(set(GRASS + FOREST + OPEN + COLD + DRY + DEEP)), 22, 9, 88120311, ('labyrinth_gate', 6)),
 )
 for kind, name, biomes, spacing, separation, salt, clear in PLACES:
     put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': biomes})

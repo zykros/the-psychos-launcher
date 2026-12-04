@@ -23,10 +23,12 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import zavi.livingworld.Caster;
+import zavi.livingworld.Ecology;
 import zavi.livingworld.Faction;
 import zavi.livingworld.War;
 import zavi.livingworld.FolkEntity;
 import zavi.livingworld.Guild;
+import zavi.livingworld.Labyrinth;
 import zavi.livingworld.Legends;
 import zavi.livingworld.LivingWorld;
 import zavi.livingworld.RaiderEntity;
@@ -874,6 +876,482 @@ public class WorldTests implements FabricGameTest {
             mage.discard();
             ctx.complete();
         });
+    }
+
+    // The villains of the halls: every one of the twelve, every one of its moves, lands on an enemy that stands still for it,
+    // spares another villain standing beside, and each speaks when it should.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    public void villainsFightAndSpeak(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            zavi.livingworld.VillainEntity.Who[] all = zavi.livingworld.VillainEntity.Who.values();
+            check(all.length == 12, "there should be twelve villains");
+            for (zavi.livingworld.VillainEntity.Who w : all) {
+                check(w.moves.length == 3 && w.knows.length == 3, w.id + " has not three moves and three skills");
+                for (String moment : zavi.livingworld.VillainEntity.MOMENTS) {
+                    check(zavi.livingworld.Sounds.voice(w.voice(), moment) != null, w.id + " has no voice for " + moment);
+                    check(LivingWorld.class.getResource("/assets/living_world/sounds/voice/" + w.voice() + "/" + moment + ".ogg") != null, w.id + "'s line for " + moment + " has no file");
+                }
+                check(LivingWorld.class.getResource("/assets/living_world/textures/entity/villain_" + w.id + ".png") != null, w.id + " has no picture");
+            }
+            StringBuilder wrong = new StringBuilder();
+            for (zavi.livingworld.VillainEntity.Who w : all) {
+                for (zavi.livingworld.VillainEntity.Move move : w.moves) {
+                    zavi.livingworld.VillainEntity v = ctx.spawnEntity(LivingWorld.VILLAIN, 2, 1, 2);
+                    v.become(w, 30);
+                    v.setAiDisabled(true);
+                    zavi.livingworld.VillainEntity friend = ctx.spawnEntity(LivingWorld.VILLAIN, 3, 1, 4);
+                    friend.become(w, 30);
+                    friend.setAiDisabled(true);
+                    MobEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, 3, 1, 6);
+                    golem.setAiDisabled(true);
+                    float before = golem.getHealth(), friendBefore = friend.getHealth();
+                    v.cast(move, golem);
+                    check(v.stance() == zavi.livingworld.VillainEntity.CAST, w.id + " does not show that it is casting");
+                    float atOnce = golem.getHealth();
+                    for (int t = 0; t < 90; t++) {
+                        golem.timeUntilRegen = 0;
+                        v.tickForTest();
+                        for (zavi.livingworld.VillainEntity ghost : world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, v.getBoundingBox().expand(20), zavi.livingworld.VillainEntity::phantom)) {
+                            ghost.tickForTest();
+                        }
+                    }
+                    if (move != zavi.livingworld.VillainEntity.Move.BOLTS && move != zavi.livingworld.VillainEntity.Move.BLINK && atOnce < before) {
+                        wrong.append(w.id).append(' ').append(move).append(" lands with no warning; ");
+                    }
+                    if (golem.getHealth() >= before) {
+                        wrong.append(w.id).append(' ').append(move).append(" never hurt its enemy; ");
+                    }
+                    if (friend.getHealth() < friendBefore) {
+                        wrong.append(w.id).append(' ').append(move).append(" hurt another villain; ");
+                    }
+                    world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, v.getBoundingBox().expand(24), e -> true).forEach(net.minecraft.entity.Entity::discard);
+                    golem.discard();
+                }
+            }
+            check(wrong.length() == 0, wrong.toString());
+            // Each one's great skill: it too lands on its enemy, after a warning, and spares a villain beside.
+            for (zavi.livingworld.VillainEntity.Who w : all) {
+                check(zavi.livingworld.Sounds.effect("ult_" + w.id) != null && LivingWorld.class.getResource("/assets/living_world/sounds/sfx/ult_" + w.id + ".ogg") != null, w.id + "'s great skill has no sound");
+                zavi.livingworld.VillainEntity v = ctx.spawnEntity(LivingWorld.VILLAIN, 2, 1, 2);
+                v.become(w, 30);
+                v.setAiDisabled(true);
+                zavi.livingworld.VillainEntity friend = ctx.spawnEntity(LivingWorld.VILLAIN, 3, 1, 4);
+                friend.become(w, 30);
+                friend.setAiDisabled(true);
+                MobEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, 3, 1, 6);
+                golem.setAiDisabled(true);
+                float before = golem.getHealth(), friendBefore = friend.getHealth(), least = before;
+                v.great(golem);
+                float atOnce = golem.getHealth();
+                for (int t = 0; t < 170; t++) {
+                    golem.timeUntilRegen = 0;
+                    least = Math.min(least, golem.getHealth());
+                    golem.setHealth(golem.getMaxHealth());   // (it must live to the end of the skill)
+                    v.tickForTest();
+                    for (zavi.livingworld.VillainEntity ghost : world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, golem.getBoundingBox().expand(24), zavi.livingworld.VillainEntity::phantom)) {
+                        ghost.tickForTest();
+                    }
+                    least = Math.min(least, golem.getHealth());
+                }
+                if (atOnce < before || least >= before) {
+                    wrong.append(w.id).append("'s great skill ").append(atOnce < before ? "lands with no warning; " : "never hurt its enemy; ");
+                }
+                if (friend.getHealth() < friendBefore) {
+                    wrong.append(w.id).append("'s great skill hurt another villain; ");
+                }
+                world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, golem.getBoundingBox().expand(30), e -> true).forEach(net.minecraft.entity.Entity::discard);
+                golem.discard();
+            }
+            check(wrong.length() == 0, wrong.toString());
+            // It speaks when first struck, at half its health and when it dies; no blow takes more than a twelfth of it; an illusion is gone at a touch.
+            zavi.livingworld.VillainEntity v = ctx.spawnEntity(LivingWorld.VILLAIN, 4, 1, 4);
+            v.become(zavi.livingworld.VillainEntity.Who.COUNT, 10);
+            v.setAiDisabled(true);
+            MobEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, 5, 1, 6);
+            golem.setAiDisabled(true);
+            v.damage(world.getDamageSources().generic(), 5);
+            check(v.said.equals("enter") && v.getHealth() < v.getMaxHealth(), "a villain struck for the first time said: " + v.said);
+            v.timeUntilRegen = 0;
+            float was = v.getHealth();
+            v.damage(world.getDamageSources().generic(), 100000);
+            check(Math.abs(was - v.getHealth() - v.getMaxHealth() * zavi.livingworld.VillainEntity.HIT_CAP) < 0.01, "one great blow took " + (was - v.getHealth()) + " of a villain's " + v.getMaxHealth());
+            for (int i = 0; i < 8 && !v.said.equals("half"); i++) {
+                v.timeUntilRegen = 0;
+                v.damage(world.getDamageSources().generic(), 100000);
+            }
+            check(v.said.equals("half") && v.isAlive() && v.getHealth() < v.getMaxHealth() / 2, "a villain at half its health said: " + v.said);
+            v.timeUntilRegen = 0;
+            check(!v.damage(world.getDamageSources().inWall(), 50) && !v.damage(world.getDamageSources().fall(), 50), "a villain can be hurt by a wall or a fall");
+            // Nobody tricks it: left unable to reach its enemy, it goes to them.
+            golem.refreshPositionAndAngles(v.getX() + 9, v.getY(), v.getZ(), 0, 0);
+            for (int i = 0; i < 6 && v.freed == 0; i++) {
+                v.watch(golem);
+            }
+            check(v.freed == 1 && v.squaredDistanceTo(golem) < 16, "a villain that could not reach its enemy stayed where it was, " + Math.sqrt(v.squaredDistanceTo(golem)) + " away");
+            // It rises to meet a challenger far above it, and not one below.
+            check(zavi.livingworld.VillainEntity.risen(100000, 50000) == 1 && Math.abs(zavi.livingworld.VillainEntity.risen(100000, 1000000) - Math.pow(10, 0.6)) < 0.001
+                    && zavi.livingworld.VillainEntity.risen(100000, 1e12) == 10 && zavi.livingworld.VillainEntity.risen(0, 1e9) == 1, "a villain does not rise as it should");
+            // Beside Tensura, the Count's blows reach the soul; the Warlord's do not.
+            String fake = FakeTensura.class.getName();
+            Tensura.pretend(fake, fake + "$Energy", fake + "$Area", fake + "$Skills");
+            Tensura.harm = fake;
+            try {
+                FakeTensura.EP.put(golem.getUuid(), 5000.0);
+                for (zavi.livingworld.VillainEntity.Who w : new zavi.livingworld.VillainEntity.Who[]{zavi.livingworld.VillainEntity.Who.WARLORD, zavi.livingworld.VillainEntity.Who.COUNT}) {
+                    FakeTensura.SOUL.remove(golem.getUuid());
+                    zavi.livingworld.VillainEntity striker = ctx.spawnEntity(LivingWorld.VILLAIN, 2, 1, 2);
+                    striker.become(w, 10);
+                    striker.setAiDisabled(true);
+                    golem.refreshPositionAndAngles(striker.getX() + 1, striker.getY(), striker.getZ() + 3, 0, 0);
+                    golem.setHealth(golem.getMaxHealth());
+                    striker.cast(zavi.livingworld.VillainEntity.Move.BOLTS, golem);
+                    for (int t = 0; t < 40; t++) {
+                        golem.timeUntilRegen = 0;
+                        striker.tickForTest();
+                    }
+                    Float took = FakeTensura.SOUL.get(golem.getUuid());
+                    check(w.soul ? took != null && took >= 30 && striker.soulStruck > 0 : took == null, w.id + " and the soul: " + took);
+                    striker.discard();
+                }
+            } finally {
+                Tensura.pretend(null, null, null, null);
+                Tensura.harm = "io.github.manasmods.tensura.damage.TensuraDamageHelper";
+                FakeTensura.EP.remove(golem.getUuid());
+            }
+            v.timeUntilRegen = 0;
+            v.damage(world.getDamageSources().genericKill(), 9999);
+            check(v.said.equals("death") && !v.isAlive(), "a dying villain said: " + v.said);
+            zavi.livingworld.VillainEntity caster = ctx.spawnEntity(LivingWorld.VILLAIN, 2, 1, 2);
+            caster.become(zavi.livingworld.VillainEntity.Who.MIRROR, 10);
+            caster.setAiDisabled(true);
+            caster.cast(zavi.livingworld.VillainEntity.Move.DECOYS, golem);
+            java.util.List<zavi.livingworld.VillainEntity> ghosts = world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, golem.getBoundingBox().expand(12), zavi.livingworld.VillainEntity::phantom);
+            check(!ghosts.isEmpty(), "the Mirror Lord made no illusions");
+            ghosts.get(0).damage(world.getDamageSources().mobAttack(golem), 1);
+            check(ghosts.get(0).isRemoved(), "an illusion survived a touch");
+            world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, golem.getBoundingBox().expand(24), e -> true).forEach(net.minecraft.entity.Entity::discard);
+            golem.discard();
+            ctx.complete();
+        });
+    }
+
+    // Monster territories: where they lie is fixed by the world, a pack and its leader stand on their ground, the leader's death
+    // empties it, a successor or a neighbour takes it, and a pack left alone grows.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 200)
+    public void territoriesLiveAndChange(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            MinecraftServer server = world.getServer();
+            WorldState state = WorldState.of(server);
+            // Where: the same every time, inside its cell, about as often as the setting says, and by the country.
+            int some = 0;
+            for (int cx = -20; cx < 20; cx++) {
+                for (int cz = -20; cz < 20; cz++) {
+                    int[] a = Ecology.candidate(1234L, cx, cz, 0.4), b = Ecology.candidate(1234L, cx, cz, 0.4);
+                    check((a == null) == (b == null) && (a == null || java.util.Arrays.equals(a, b)), "a cell's territory is not the same twice");
+                    if (a != null) {
+                        some++;
+                        check(Math.floorDiv(a[0], Ecology.CELL) == cx && Math.floorDiv(a[1], Ecology.CELL) == cz && a[2] >= 0 && a[2] <= 2, "a territory lies outside its cell");
+                    }
+                    check(Ecology.candidate(1234L, cx, cz, 0) == null, "territories with the chance at nothing");
+                }
+            }
+            check(some > 520 && some < 760, "four cells in ten should hold a territory: " + some + " of 1600");
+            check(Ecology.kindFor("swamp", 0) == Ecology.Kind.SERPENTS && Ecology.kindFor("deep_ocean", 1) == null && Ecology.kindFor("river", 0) == null
+                    && Ecology.kindFor("dark_forest", 1) == Ecology.Kind.SPIDERS && Ecology.kindFor("snowy_taiga", 0) == Ecology.Kind.WOLVES && Ecology.kindFor("some_mods_land", 0) != null, "the wrong pack for the country");
+            BlockPos here = ctx.getAbsolutePos(new BlockPos(4, 1, 4));
+            Ecology.Territory old = state.territories.get(Ecology.cellOf(here.getX(), here.getZ()));
+            if (old != null) {
+                Ecology.vanish(world, old);
+            }
+            Ecology.Territory t = Ecology.make(state, here, Ecology.Kind.SPIDERS, 1);
+            Ecology.Territory far = null;
+            try {
+                check(t.pack == 6 && t.radius() == 52 && !t.name.isEmpty() && Ecology.at(state, here.add(30, 0, 0)) == t && Ecology.at(state, here.add(80, 0, 0)) != t, "a great brood: " + t.pack + ", " + t.radius());
+                // In the flesh: the pack and its leader, who is bigger, tougher and named.
+                Ecology.appear(world, state, t);
+                check(t.bodies.size() == 6 && t.leaderBody != null && t.built, "six and a leader should stand there: " + t.bodies.size());
+                MobEntity leader = (MobEntity) world.getEntity(t.leaderBody);
+                check(leader != null && leader.getCustomName() != null && leader.getCustomName().getString().contains(t.name) && leader.getCustomName().getString().contains("Great Spider Brood"), "the leader has no name");
+                check(Math.abs(leader.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_SCALE) - 1.4) < 0.01, "the leader is no bigger");
+                MobEntity plain = EntityType.SPIDER.create(world);
+                check(Math.abs(leader.getMaxHealth() - plain.getMaxHealth() * 3) < 0.01 && leader.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE)
+                        == plain.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) + 5, "a great leader has three times the health and five more to its blow: " + leader.getMaxHealth());
+                check(Travel.live(leader.getUuid()), "the pack is not counted among those in the flesh");
+                // Put away and brought back: the same number, the leader's wounds kept.
+                leader.setHealth(leader.getMaxHealth() / 2);
+                Ecology.tickForTest(world, state, t);
+                Ecology.vanish(world, t);
+                check(!t.shown && t.bodies.isEmpty() && leader.isRemoved() && Math.abs(t.health - 0.5) < 0.02, "the pack was not put away whole: " + t.health);
+                Ecology.appear(world, state, t);
+                leader = (MobEntity) world.getEntity(t.leaderBody);
+                check(t.bodies.size() == 6 && Math.abs(leader.getHealth() - leader.getMaxHealth() / 2) < 1, "the leader forgot its wounds: " + leader.getHealth());
+                // One of the pack dies: one fewer, for good.
+                MobEntity one = null;
+                for (UUID id : t.bodies) {
+                    if (world.getEntity(id) instanceof MobEntity m) {
+                        one = m;
+                        break;
+                    }
+                }
+                check(one != null, "none of the pack could be found");
+                one.damage(world.getDamageSources().genericKill(), 9999);
+                check(t.pack == 5 && t.bodies.size() == 5, "a dead spider is still counted: " + t.pack);
+                // The leader dies by a player's hand: the ground is leaderless, half the pack is gone, the world hears of it.
+                ServerPlayerEntity hunter = someone(ctx, "Hunter", 4, 4);
+                String name = t.name;
+                leader.damage(world.getDamageSources().playerAttack(hunter), 99999);
+                check(t.leaderless && t.leaderBody == null && t.pack == 2 && t.bodies.size() == 2 && t.stage == 0 && t.until > state.day, "the leader's death changed nothing: " + t.pack + ", " + t.stage);
+                check(state.news.stream().anyMatch(n -> n.contains(name) && n.contains("is dead") && n.contains("Hunter")), "nobody heard of the leader's death");
+                Ecology.vanish(world, t);
+                Ecology.appear(world, state, t);
+                check(t.leaderBody == null && t.bodies.size() == 2, "a leaderless ground has a leader");
+                // Days pass. Before its time nothing; then a young leader of the same kind (no neighbour is near).
+                Ecology.day(server, state, world.getRandom());
+                check(t.leaderless, "a successor came at once");
+                t.until = state.day;
+                Ecology.day(server, state, world.getRandom());
+                check(!t.leaderless && t.kind == Ecology.Kind.SPIDERS && t.stage == 0 && t.pack >= 3 && !t.name.isEmpty() && !t.shown, "no young leader rose: " + t.kind + ", " + t.pack);
+                // Left alone it grows: great after the set days, ancient after as many again, and then no further.
+                int days = LivingWorld.settings().territoryGrowDays;
+                for (int i = 0; i < days; i++) {
+                    Ecology.day(server, state, world.getRandom());
+                }
+                check(t.stage == 1 && t.pack >= 5, "not great after " + days + " days: " + t.stage + ", " + t.pack);
+                for (int i = 0; i < days * 3; i++) {
+                    Ecology.day(server, state, world.getRandom());
+                }
+                check(t.stage == 2 && t.pack == 9 && t.radius() == 64, "not ancient: " + t.stage + ", " + t.pack);
+                Ecology.appear(world, state, t);
+                leader = (MobEntity) world.getEntity(t.leaderBody);
+                check(leader.getCustomName().getString().contains("Ancient") && Math.abs(leader.getMaxHealth() - plain.getMaxHealth() * 4.5) < 0.01, "an ancient leader is no stronger: " + leader.getMaxHealth());
+                Ecology.vanish(world, t);
+                // A strong neighbour of another kind sometimes takes an empty ground, and sometimes the old kind keeps it.
+                far = Ecology.make(state, here.add(500, 0, 0), Ecology.Kind.WOLVES, 2);
+                boolean taken = false, kept = false;
+                for (int i = 0; i < 60 && !(taken && kept); i++) {
+                    t.kind = Ecology.Kind.SPIDERS;
+                    t.leaderless = true;
+                    Ecology.succeed(world, state, t, world.getRandom());
+                    check(!t.leaderless && t.stage == 0, "the ground stayed empty");
+                    taken |= t.kind == Ecology.Kind.WOLVES;
+                    kept |= t.kind == Ecology.Kind.SPIDERS;
+                }
+                check(taken && kept, "a neighbour should sometimes move in and sometimes not: " + taken + ", " + kept);
+                // Kept with the world.
+                t.kind = Ecology.Kind.SERPENTS;
+                t.stage = 2;
+                t.pack = 7;
+                t.age = 3;
+                t.health = 0.4;
+                WorldState again = WorldState.readForTest(state.writeNbt(new NbtCompound(), server.getRegistryManager()), server.getRegistryManager());
+                Ecology.Territory back = again.territories.get(t.cell);
+                check(back != null && back.kind == Ecology.Kind.SERPENTS && back.stage == 2 && back.pack == 7 && back.age == 3 && back.x == t.x && back.z == t.z && back.name.equals(t.name)
+                        && Math.abs(back.health - 0.4) < 0.001 && !back.leaderless && back.built && again.territories.size() == state.territories.size(), "a territory was not kept with the world");
+                check(WorldState.readForTest(new NbtCompound(), server.getRegistryManager()).territories.isEmpty(), "an older save should load with no territories");
+            } finally {
+                Ecology.vanish(world, t);
+                state.territories.remove(t.cell);
+                if (far != null) {
+                    state.territories.remove(far.cell);
+                }
+            }
+            ctx.complete();
+        });
+    }
+
+    /** Whether somebody could walk from a floor's way in to its way on (the stone itself is touched from beside it). */
+    private static boolean walkable(ServerWorld lab, Labyrinth.Spec spec, BlockPos[] found) {
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        queue.add(spec.arrival());
+        seen.add(spec.arrival());
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.poll();
+            for (net.minecraft.util.math.Direction d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                BlockPos n = p.offset(d);
+                if (lab.getBlockState(n).isOf(LivingWorld.LABYRINTH_DESCENT)) {
+                    found[0] = n;
+                    return true;
+                }
+                if (seen.size() < 20000 && lab.getBlockState(n).isAir() && lab.getBlockState(n.up()).isAir() && seen.add(n)) {
+                    queue.add(n);
+                }
+            }
+        }
+        return false;
+    }
+
+    // The Labyrinth: its own dimension, floors that are mazes one can walk through, creatures as strong as the floor is deep, a warden's
+    // hall every tenth floor whose way on is sealed until the warden is dead, floors built afresh, vaults, and all of it kept.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void labyrinthHasAHundredFloors(TestContext ctx) {
+        ServerWorld world = ctx.getWorld();
+        MinecraftServer server = world.getServer();
+        ServerWorld lab = world;   // (the test server has no dimensions but the plain game's: the floors are built in its overworld, high in the air)
+        WorldState state = WorldState.of(server);
+        Labyrinth.Data data = state.labyrinth;
+        int[] floors = {1, 10, 55, 100};
+        for (int f : floors) {   // creatures only live where the world is awake
+            Labyrinth.Spec spec = Labyrinth.floor(f);
+            for (int cx = spec.ox() >> 4; cx <= (spec.ox() + spec.size()) >> 4; cx++) {
+                for (int cz = spec.oz() >> 4; cz <= (spec.oz() + spec.size()) >> 4; cz++) {
+                    lab.setChunkForced(cx, cz, true);
+                }
+            }
+        }
+        ctx.runAtTick(10, () -> named(() -> {
+            Labyrinth.pretend(world.getRegistryKey());
+            try {
+                // What is where.
+                check(!Labyrinth.floor(9).boss() && Labyrinth.floor(10).boss() && !Labyrinth.floor(10).last() && Labyrinth.floor(100).boss() && Labyrinth.floor(100).last(), "the wardens' halls are every tenth floor");
+                check(Labyrinth.floor(1).cells() == 7 && Labyrinth.floor(55).cells() == 11 && Labyrinth.floor(90).cells() == 13 && Labyrinth.floor(10).size() == Labyrinth.HALL, "floors do not grow with depth");
+                for (int f : floors) {
+                    Labyrinth.Spec at = Labyrinth.at(data, Labyrinth.floor(f).arrival());
+                    check(at != null && at.index() == f && at.lane() == 0, "floor " + f + " is not found from where one arrives on it");
+                }
+                check(Labyrinth.at(data, new BlockPos(0, 64, 0)) == null && Labyrinth.at(data, new BlockPos(101 * 1024, 64, 0)) == null, "there is a floor 0 or 101");
+                Labyrinth.Run run = new Labyrinth.Run();
+                check(Labyrinth.mayStart(run, 1) && !Labyrinth.mayStart(run, 11) && !Labyrinth.mayStart(run, 5), "a newcomer may start anywhere but the top");
+                run.checkpoint = 20;
+                check(Labyrinth.mayStart(run, 11) && Labyrinth.mayStart(run, 21) && !Labyrinth.mayStart(run, 31) && !Labyrinth.mayStart(run, 12), "a checkpoint opens the wrong floors");
+                // A maze floor: closed all round, a way out where one arrives, a way on that can be walked to, creatures and chests.
+                for (int f : new int[]{1, 55}) {
+                    Labyrinth.Spec spec = Labyrinth.floor(f);
+                    Labyrinth.build(lab, data, spec);
+                    BlockPos a = spec.arrival();
+                    check(lab.getBlockState(a).isAir() && lab.getBlockState(a.up()).isAir() && !lab.getBlockState(a.down()).isAir(), "floor " + f + ": nowhere to stand on arriving");
+                    check(lab.getBlockState(new BlockPos(spec.ox() + 1, 64, spec.oz() + 1)).isOf(LivingWorld.LABYRINTH_RETURN), "floor " + f + ": no way out where one arrives");
+                    for (int i = 0; i < spec.size(); i++) {
+                        for (int y = 64; y < 69; y++) {
+                            check(!lab.getBlockState(new BlockPos(spec.ox() + i, y, spec.oz())).isAir() && !lab.getBlockState(new BlockPos(spec.ox(), y, spec.oz() + i)).isAir()
+                                    && !lab.getBlockState(new BlockPos(spec.ox() + i, y, spec.oz() + spec.size() - 1)).isAir() && !lab.getBlockState(new BlockPos(spec.ox() + spec.size() - 1, y, spec.oz() + i)).isAir(),
+                                    "floor " + f + " has a hole in its outer wall");
+                        }
+                        check(!lab.getBlockState(new BlockPos(spec.ox() + i, 69, spec.oz() + i)).isAir(), "floor " + f + " has no roof");
+                    }
+                    BlockPos[] way = new BlockPos[1];
+                    check(walkable(lab, spec, way), "floor " + f + ": the way on cannot be walked to");
+                    check(Math.abs(way[0].getX() - a.getX()) + Math.abs(way[0].getZ() - a.getZ()) >= 4, "floor " + f + ": the way on is where the way in is");   // (it is the furthest cell to walk to, which can still be a wall away)
+                    check(!Labyrinth.SPAWNED.isEmpty(), "floor " + f + " is empty of creatures");
+                    int chests = 0;
+                    for (BlockPos p : BlockPos.iterate(spec.ox(), 64, spec.oz(), spec.ox() + spec.size(), 64, spec.oz() + spec.size())) {
+                        if (lab.getBlockState(p).isOf(Blocks.CHEST)) {
+                            chests++;
+                            check(lab.getBlockEntity(p) instanceof net.minecraft.block.entity.ChestBlockEntity c && !c.isEmpty(), "floor " + f + ": an empty chest");
+                        }
+                    }
+                    check(chests == Labyrinth.chests, "floor " + f + ": " + chests + " chests stand where " + Labyrinth.chests + " were put");
+                    for (MobEntity m : Labyrinth.SPAWNED) {
+                        check(m.isAlive() && m.getCommandTags().contains("lw_floor") && m.getCommandTags().contains("lw_d" + f) && lab.getBlockState(m.getBlockPos()).isAir()
+                                && Labyrinth.at(data, m.getBlockPos()).index() == f, "floor " + f + ": a creature is not where or what it should be");
+                        MobEntity plain = (MobEntity) m.getType().create(lab);
+                        check(Math.abs(m.getMaxHealth() - plain.getMaxHealth() * (1 + f * 0.04)) < 0.01, "floor " + f + ": a creature's health is " + m.getMaxHealth() + ", its kind's " + plain.getMaxHealth());
+                    }
+                    // The same floor built again is the same floor; built afresh, the old creatures are gone.
+                    java.util.List<MobEntity> before = new java.util.ArrayList<>(Labyrinth.SPAWNED);
+                    data.floors.get(spec.key()).epoch++;
+                    Labyrinth.build(lab, data, spec);
+                    check(before.stream().allMatch(net.minecraft.entity.Entity::isRemoved), "floor " + f + ": creatures of the old floor walk the new");
+                    check(Labyrinth.SPAWNED.stream().allMatch(m -> m.getCommandTags().contains("lw_e" + data.floors.get(spec.key()).epoch)), "floor " + f + ": the new creatures are not marked as the new floor's");
+                    BlockPos[] again = new BlockPos[1];
+                    check(walkable(lab, spec, again), "floor " + f + " built afresh cannot be walked");
+                }
+                // A straggler from a floor since rebuilt is not let back in.
+                MobEntity stray = EntityType.ZOMBIE.create(lab);
+                stray.refreshPositionAndAngles(Labyrinth.floor(1).arrival(), 0, 0);
+                stray.addCommandTag("lw_floor");
+                stray.addCommandTag("lw_e0");
+                Labyrinth.loaded(stray, lab);
+                check(stray.isRemoved(), "a creature of an older floor was let back in");
+                // A warden's hall: sealed while the warden lives, open and paid when it is dead.
+                Labyrinth.Spec tenth = Labyrinth.floor(10);
+                Labyrinth.build(lab, data, tenth);
+                check(Labyrinth.SPAWNED.size() == 1 && Labyrinth.SPAWNED.get(0).getCommandTags().contains("lw_warden") && Labyrinth.SPAWNED.get(0) instanceof zavi.livingworld.VillainEntity, "the tenth floor has no villain");
+                zavi.livingworld.VillainEntity warden = (zavi.livingworld.VillainEntity) Labyrinth.SPAWNED.get(0);
+                int builtAs = data.floors.get(tenth.key()).epoch;
+                check(warden.who() == Labyrinth.villains(lab.getSeed(), tenth, builtAs).get(0) && warden.getName().getString().equals(warden.who().name + ", " + warden.who().title),
+                        "the hall's villain is not the one drawn for it: " + warden.getName().getString());
+                check(Math.abs(warden.getMaxHealth() - 460) < 0.01 && warden.depth() == 10 && Math.abs(warden.getAttributeBaseValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) - 14) < 0.01,
+                        "a tenth-floor villain's health is " + warden.getMaxHealth());
+                // Who holds a hall changes from one building of it to the next, and all twelve get their turn somewhere.
+                java.util.Set<zavi.livingworld.VillainEntity.Who> seen = new java.util.HashSet<>(), inOne = new java.util.HashSet<>();
+                for (int e = 0; e < 12; e++) {
+                    inOne.add(Labyrinth.villains(lab.getSeed(), tenth, e).get(0));
+                    for (int f = 10; f <= 100; f += 10) {
+                        seen.addAll(Labyrinth.villains(lab.getSeed(), Labyrinth.floor(f), e));
+                    }
+                }
+                check(inOne.size() >= 4 && seen.size() == zavi.livingworld.VillainEntity.Who.values().length, "the halls' villains do not change: " + inOne.size() + " in one hall, " + seen.size() + " in all");
+                java.util.List<zavi.livingworld.VillainEntity.Who> trio = Labyrinth.villains(lab.getSeed(), Labyrinth.floor(100), 0);
+                check(trio.size() == 3 && new java.util.HashSet<>(trio).size() == 3, "the last hall's three are not three different villains");
+                check(Labyrinth.guarded(lab, tenth) && !data.floors.get(tenth.key()).cleared, "the tenth floor is not guarded");
+                BlockPos hoard = new BlockPos(tenth.ox() + 16, 64, tenth.oz() + 16);
+                check(lab.getBlockState(new BlockPos(tenth.ox() + 16, 64, tenth.oz() + 1)).isOf(LivingWorld.LABYRINTH_DESCENT) && lab.getBlockState(hoard).isAir(), "the hall has no way on, or its hoard lies out already");
+                warden.damage(lab.getDamageSources().genericKill(), 99999);
+                check(!Labyrinth.guarded(lab, tenth) && data.floors.get(tenth.key()).cleared, "the warden's death opened nothing");
+                check(lab.getBlockEntity(hoard) instanceof net.minecraft.block.entity.ChestBlockEntity c && !c.isEmpty(), "the warden left no hoard");
+                // The last hall has three, and all three must fall.
+                Labyrinth.Spec last = Labyrinth.floor(100);
+                Labyrinth.build(lab, data, last);
+                check(Labyrinth.SPAWNED.size() == 3, "the hundredth floor should have three wardens: " + Labyrinth.SPAWNED.size());
+                java.util.List<MobEntity> three = new java.util.ArrayList<>(Labyrinth.SPAWNED);
+                three.get(0).damage(lab.getDamageSources().genericKill(), 99999);
+                three.get(1).damage(lab.getDamageSources().genericKill(), 99999);
+                check(Labyrinth.guarded(lab, last) && !data.floors.get(last.key()).cleared, "the last hall opened with a warden still alive: guarded " + Labyrinth.guarded(lab, last) + ", cleared " + data.floors.get(last.key()).cleared + ", third alive " + three.get(2).isAlive() + " removed " + three.get(2).getRemovalReason() + " at " + three.get(2).getBlockPos().toShortString() + " tags " + three.get(2).getCommandTags() + " box " + last.box());
+                three.get(2).damage(lab.getDamageSources().genericKill(), 99999);
+                check(data.floors.get(last.key()).cleared, "the last hall did not open");
+                // A vault: three floors of its own, the third its keeper's.
+                Labyrinth.Door door = new Labyrinth.Door();
+                door.lane = 4321;
+                door.level = 16;
+                door.name = "The Test Vault";
+                data.doors.put(77L, door);
+                Labyrinth.Spec v1 = Labyrinth.dungeon(door, 1), v3 = Labyrinth.dungeon(door, 3);
+                check(!v1.boss() && v1.depth() == 18 && v3.boss() && v3.last() && v3.depth() == 22 && Labyrinth.at(data, v3.arrival()).lane() == 4321 && Labyrinth.at(data, v1.arrival()).index() == 1, "a vault's floors are wrong");
+                check(Labyrinth.at(data, new BlockPos(1024, 64, 999 * 1024)) == null, "a floor where there is no vault");
+                // Kept with the world.
+                Labyrinth.Run mine = new Labyrinth.Run();
+                mine.deepest = 37;
+                mine.checkpoint = 30;
+                mine.back = new BlockPos(5, 70, -9).asLong();
+                mine.backWorld = "minecraft:overworld";
+                UUID id = UUID.randomUUID();
+                data.runs.put(id, mine);
+                data.record = Math.max(data.record, 37);
+                WorldState again = WorldState.readForTest(state.writeNbt(new NbtCompound(), server.getRegistryManager()), server.getRegistryManager());
+                Labyrinth.Run back = again.labyrinth.runs.get(id);
+                check(back != null && back.deepest == 37 && back.checkpoint == 30 && back.back == mine.back && back.backWorld.equals("minecraft:overworld"), "a player's place in the Labyrinth was not kept");
+                check(again.labyrinth.doors.get(77L) != null && again.labyrinth.doors.get(77L).lane == 4321 && again.labyrinth.doors.get(77L).level == 16 && again.labyrinth.record == data.record
+                        && again.labyrinth.floors.get(last.key()).cleared && again.labyrinth.floors.get(Labyrinth.floor(1).key()).epoch == data.floors.get(Labyrinth.floor(1).key()).epoch, "the Labyrinth was not kept with the world");
+                data.runs.remove(id);
+                data.doors.remove(77L);
+                // In the Overworld: the gate's shrine and a vault's ruin, each with its stone, and every stone has its picture.
+                BlockPos here = ctx.getAbsolutePos(new BlockPos(4, 1, 4));
+                Worldgen.raise(world, "gate", here.getX(), here.getY(), here.getZ());
+                check(world.getBlockState(here.up()).isOf(LivingWorld.LABYRINTH_GATE), "the shrine has no gate");
+                Worldgen.raise(world, "dungeon", here.getX(), here.getY(), here.getZ());
+                check(world.getBlockState(here.north(2)).isOf(LivingWorld.DUNGEON_DOOR), "the ruin has no door");
+                for (String name : new String[]{"labyrinth_gate", "dungeon_door", "labyrinth_descent", "labyrinth_return"}) {
+                    check(LivingWorld.class.getResource("/assets/living_world/textures/block/" + name + ".png") != null, name + " has no picture");
+                }
+            } finally {
+                Labyrinth.pretend(null);
+                for (int f : floors) {
+                    Labyrinth.Spec spec = Labyrinth.floor(f);
+                    for (net.minecraft.entity.Entity e : lab.getEntitiesByClass(net.minecraft.entity.Entity.class, spec.box(), e -> true)) {
+                        e.discard();
+                    }
+                    for (int cx = spec.ox() >> 4; cx <= (spec.ox() + spec.size()) >> 4; cx++) {
+                        for (int cz = spec.oz() >> 4; cz <= (spec.oz() + spec.size()) >> 4; cz++) {
+                            lab.setChunkForced(cx, cz, false);
+                        }
+                    }
+                }
+            }
+            ctx.complete();
+        }));
     }
 
     // The legends: one of each, kept by the world, never slain, each with a test to set and a boon to give once.

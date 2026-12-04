@@ -515,7 +515,41 @@ public final class Guild {
         return 1;
     }
 
+    /** Whether one of the Labyrinth's gates stands within a few steps of a player. */
+    private static boolean atGate(ServerPlayerEntity player) {
+        for (BlockPos p : BlockPos.iterateOutwards(player.getBlockPos(), 6, 4, 6)) {
+            if (player.getWorld().getBlockState(p).isOf(LivingWorld.LABYRINTH_GATE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(CommandManager.literal("labyrinth")
+                .executes(c -> {
+                    Labyrinth.status(c.getSource().getPlayerOrThrow());
+                    return 1;
+                })
+                // What a gate's buttons run: only at a gate, and only from a floor the player may start at. Whoever runs the server may go anywhere.
+                .then(CommandManager.literal("enter").then(CommandManager.argument("floor", IntegerArgumentType.integer(1, Labyrinth.FLOORS)).executes(c -> {
+                    ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                    int floor = IntegerArgumentType.getInteger(c, "floor");
+                    boolean op = c.getSource().hasPermissionLevel(2);
+                    if (!op && (Labyrinth.inside(p) || !atGate(p))) {
+                        p.sendMessage(Text.literal("Stand at a Labyrinth Gate to go down.").formatted(Formatting.RED), false);
+                        return 0;
+                    }
+                    if (!op && !Labyrinth.mayStart(Labyrinth.run(WorldState.of(p.getServer()).labyrinth, p), floor)) {
+                        p.sendMessage(Text.literal("You may start from floor 1, or from below a warden's hall you have seen cleared.").formatted(Formatting.RED), false);
+                        return 0;
+                    }
+                    return Labyrinth.enter(p, Labyrinth.floor(floor)) ? 1 : 0;
+                })))
+                .then(CommandManager.literal("leave").requires(s -> s.hasPermissionLevel(2)).executes(c -> {
+                    Labyrinth.leave(c.getSource().getPlayerOrThrow(), "You are taken out of the Labyrinth.");
+                    return 1;
+                }))));
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(CommandManager.literal("guild")
                 .executes(c -> {
                     status(c.getSource().getPlayerOrThrow());
@@ -554,6 +588,21 @@ public final class Guild {
                                     }
                                     return b.buildFuture();
                                 }).executes(c -> Legends.call(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "who")) ? 1 : 0))))
+                .then(CommandManager.literal("territories").executes(c -> {
+                            Ecology.report(c.getSource().getPlayerOrThrow());
+                            return 1;
+                        })
+                        // For whoever runs the server: "/guild territories make spiders 2" puts an ancient brood where they stand.
+                        .then(CommandManager.literal("make").requires(s -> s.hasPermissionLevel(2))
+                                .then(CommandManager.argument("pack", com.mojang.brigadier.arguments.StringArgumentType.word()).suggests((c, b) -> {
+                                    for (Ecology.Kind k : Ecology.Kind.values()) {
+                                        b.suggest(k.id);
+                                    }
+                                    return b.buildFuture();
+                                }).executes(c -> Ecology.create(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "pack"), 0) ? 1 : 0)
+                                        .then(CommandManager.argument("age", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 2))
+                                                .executes(c -> Ecology.create(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "pack"),
+                                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "age")) ? 1 : 0)))))
                 .then(CommandManager.literal("nations").executes(c -> {
                     nations(c.getSource().getPlayerOrThrow());
                     return 1;
