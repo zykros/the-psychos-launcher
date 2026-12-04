@@ -10,8 +10,19 @@ the saved key to requests to api.elevenlabs.io) and turned into the game's
 format with ffmpeg: one channel, so the game can place them in the world.
 The names must match Sounds.NAMES in the mod and sounds.json beside the
 sounds folder.
+
+The possession battle's music is made by ElevenLabs' music maker and kept
+as it came in tools/music-source/ (a new one is only asked for when that
+file is gone: every asking gives a different piece). The battle theme is
+then cut into a loop: its first LOOP seconds, which is a whole number of
+its bars, with the first tenth of a second blended with what came after
+the cut, so the end runs into the start without a click. A new recording
+needs its own cut chosen (find its beat, cut on a bar before it winds
+down). Music stays in two channels: it is not placed in the world.
 """
+import array
 import json
+import math
 import os
 import subprocess
 import sys
@@ -37,6 +48,45 @@ SOUNDS = {
     "empower_hit": ("a massive heavy sword impact with a burst of energy, crunchy anime critical hit, very short", 0.9),
 }
 
+# name: (what to ask for, thousandths of a second, seconds to loop after or None)
+MUSIC = {
+    "duel_music": ("An energetic instrumental battle theme for a turn-based fantasy role-playing game: driving drums and bass, "
+                   "fast string ostinato, bold brass melody, electric guitar accents, a dark spiritual undertone with choir pads. "
+                   "Tense, heroic, high tempo around 160 bpm, minor key. Original melody. Starts at full energy at once with no "
+                   "slow intro and ends without a fade so it can loop seamlessly.", 45000, 36.0),
+    "duel_victory": ("A short triumphant victory fanfare for a fantasy role-playing game: bright brass and strings, a quick rising "
+                     "flourish that lands on one big final major chord with a cymbal, then rings out. Original melody. Starts at once.",
+                     5000, None),
+}
+SOURCE = os.path.join(HERE, "music-source")
+BLEND = 0.1
+RATE = 44100
+
+
+def music(name):
+    prompt, length, loop = MUSIC[name]
+    source = os.path.join(SOURCE, name + ".mp3")
+    if not os.path.exists(source):
+        body = {"prompt": prompt, "music_length_ms": length, "force_instrumental": True}
+        request = urllib.request.Request("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", data=json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json", "xi-api-key": "placeholder"})
+        with urllib.request.urlopen(request, timeout=600) as answer, open(source, "wb") as out:
+            out.write(answer.read())
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-ac", "2", "-ar", str(RATE), "-f", "s16le", "-"],
+                         check=True, capture_output=True).stdout
+    notes = array.array("h", raw)
+    if loop:
+        cut, blend = int(loop * RATE) * 2, int(BLEND * RATE) * 2
+        after = notes[cut:cut + blend]
+        notes = notes[:cut]
+        for i in range(blend):
+            # the start comes up as what followed the cut dies away, both on a quarter of a sine
+            turn = math.pi / 2 * (i // 2) / (blend // 2)
+            notes[i] = max(-32768, min(32767, round(notes[i] * math.sin(turn) + after[i] * math.cos(turn))))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ac", "2", "-ar", str(RATE), "-i", "-", "-af", "volume=-4dB",
+                    "-c:a", "libvorbis", "-q:a", "4", os.path.join(OUT, name + ".ogg")], check=True, input=notes.tobytes())
+    print("made", name)
+
 
 def make(name):
     prompt, seconds = SOUNDS[name]
@@ -60,3 +110,7 @@ if __name__ == "__main__":
     for name in SOUNDS:
         if name in sys.argv[1:] or not os.path.exists(os.path.join(OUT, name + ".ogg")):
             make(name)
+    os.makedirs(SOURCE, exist_ok=True)
+    for name in MUSIC:
+        if name in sys.argv[1:] or not os.path.exists(os.path.join(OUT, name + ".ogg")):
+            music(name)

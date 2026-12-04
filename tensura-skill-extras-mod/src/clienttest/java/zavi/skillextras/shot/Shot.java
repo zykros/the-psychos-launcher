@@ -216,6 +216,12 @@ public class Shot implements ClientModInitializer {
             server.execute(() -> TensuraShot.duelReport(player, watched, "t" + inWorld));
         }
         // beside the wolf and away from the body just left: Possession aimed at one's own body simply goes back into it
+        if (inWorld > 180 && inWorld % 10 == 0) {
+            boolean jingle = zavi.skillextras.client.DuelScreen.fanfare();
+            zavi.skillextras.SkillExtras.LOG.info("[shot] t{} music: battle screen {}, theme playing {}, fanfare playing {}, the game's own music {}", inWorld,
+                    client.screen instanceof zavi.skillextras.client.DuelScreen, zavi.skillextras.client.DuelScreen.playing(), jingle,
+                    client.getMusicManager().isPlayingMusic(client.getSituationalMusic()));
+        }
         Runnable face = () -> server.execute(() -> player.teleportTo(server.overworld(), floor.getX() + 3.5, floor.getY() + 1, floor.getZ() + 3.5, 90f, 12f));
         Runnable aim = () -> server.execute(() -> player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, watched.getBoundingBox().getCenter()));
         switch (inWorld) {

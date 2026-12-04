@@ -70,5 +70,19 @@
     "sounds": [
       "tensura_skill_extras:armor/duel_fail"
     ]
+  },
+  "armor.duel_music": {
+    "sounds": [
+      {
+        "name": "tensura_skill_extras:armor/duel_music",
+        "stream": true
+      }
+    ]
+  },
+  "armor.duel_victory": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.duel_victory",
+    "sounds": [
+      "tensura_skill_extras:armor/duel_victory"
+    ]
   }
 }

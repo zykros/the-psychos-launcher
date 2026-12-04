@@ -97,6 +97,8 @@ It works on Tensura's mobs and on any other mod's mobs that Tensura gives EP to.
 - **Guard**: halves the mob's next blow.
 - **Possess**: the attempt. The button shows its chance. It grows as the mob's Will falls and is lower the more EP the mob has against yours. A mob with no Will left cannot resist.
 
+**Music** (1.6.0). A battle has its own theme: it starts when the battle screen opens, takes the place of the game's own music, loops for as long as the battle lasts and stops when it ends. A win ends on a short fanfare. Only the player in the battle hears it, and its loudness is the game's **Music** slider (Options, Music & Sounds), so with music turned off there is none. The theme and the fanfare were made for this mod with ElevenLabs' music maker.
+
 A mob you hurt first starts with that much less Will (at half health, half its Will), so beating it down before you try still helps. An equal mob is an even fight; one with twice your EP hits hard and resists hard.
 
 **Winning** possesses the mob exactly as Tensura's Possession does. **Losing** (your Will runs out, or you give up with Esc pressed twice) throws you back, costs 20% of your greatest magicules and spiritual health (never your last), turns the mob on you, and Possession cannot be used for 60 seconds. If the mob dies or you are parted, the battle just stops at no cost.

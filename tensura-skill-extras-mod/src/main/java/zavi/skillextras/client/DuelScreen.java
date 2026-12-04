@@ -7,18 +7,28 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import zavi.skillextras.DuelNet;
 import zavi.skillextras.PossessionDuel;
+import zavi.skillextras.Sounds;
 
 /**
  * The screen of a possession battle: the mob above on the right, the
  * player below on the left, a Will bar for each, what just happened, and
  * the four moves. Everything it shows comes from the server
  * (DuelNet.State); a button only says which move was chosen.
+ *
+ * The battle's music is this game's own doing: its theme loops from the
+ * screen's opening to the battle's end, in place of the game's music and
+ * as loud as the Music slider says, and a win ends on a few bright notes.
+ * Nobody else hears it.
  */
 public class DuelScreen extends Screen {
     private static final int PANEL = 0xE0100818, EDGE = 0xFF6B4BB8, TEXT = 0xFFF2ECFF, DIM = 0xFFA79BC8;
@@ -28,6 +38,8 @@ public class DuelScreen extends Screen {
     private final Button[] moves = new Button[4];
     private boolean waiting;
     private int leaveAsked, closeIn = -1, ticksSince;
+    /** The theme while it plays; one at most, whatever screens come and go. */
+    private static SoundInstance theme, fanfare;
 
     public DuelScreen(DuelNet.State state) {
         super(Component.translatable("tensura_skill_extras.duel.title"));
@@ -45,9 +57,54 @@ public class DuelScreen extends Screen {
             waiting = false;
         }
         if (next.end() != 0 && closeIn < 0) {
+            quiet();
+            if (next.end() == PossessionDuel.End.WON.ordinal()) {
+                fanfare = music(Sounds.DUEL_VICTORY, false);
+                Minecraft.getInstance().getSoundManager().play(fanfare);
+            }
             closeIn = next.end() == PossessionDuel.End.WON.ordinal() ? 30 : 50;
         }
         refresh();
+    }
+
+    private static SoundInstance music(SoundEvent sound, boolean loops) {
+        return new SimpleSoundInstance(sound.getLocation(), SoundSource.MUSIC, 1f, 1f, SoundInstance.createUnseededRandom(), loops, 0,
+                SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+    }
+
+    /** The theme begins, and the game's own music gives way to it. */
+    private void strike() {
+        Minecraft game = Minecraft.getInstance();
+        if (state.end() != 0 || theme != null && game.getSoundManager().isActive(theme)) {
+            return;
+        }
+        game.getMusicManager().stopPlaying();
+        theme = music(Sounds.DUEL_MUSIC, true);
+        game.getSoundManager().play(theme);
+    }
+
+    private static void quiet() {
+        if (theme != null) {
+            Minecraft.getInstance().getSoundManager().stop(theme);
+            theme = null;
+        }
+    }
+
+    /** Whether the battle's theme is playing in this game. */
+    public static boolean playing() {
+        return theme != null && Minecraft.getInstance().getSoundManager().isActive(theme);
+    }
+
+    /** Whether the notes of a win are playing in this game. */
+    public static boolean fanfare() {
+        return fanfare != null && Minecraft.getInstance().getSoundManager().isActive(fanfare);
+    }
+
+    /** However the screen goes, the theme goes with it. */
+    @Override
+    public void removed() {
+        quiet();
+        super.removed();
     }
 
     private int left() {
@@ -74,6 +131,7 @@ public class DuelScreen extends Screen {
             addRenderableWidget(moves[i]);
         }
         refresh();
+        strike();
     }
 
     private void refresh() {
@@ -102,6 +160,11 @@ public class DuelScreen extends Screen {
     @Override
     public void tick() {
         ticksSince++;
+        Minecraft game = Minecraft.getInstance();
+        // a song of the game's own that starts in the middle of a battle is sent away
+        if (theme != null && ticksSince % 20 == 0 && game.getMusicManager().isPlayingMusic(game.getSituationalMusic())) {
+            game.getMusicManager().stopPlaying();
+        }
         if (leaveAsked > 0) {
             leaveAsked--;
         }

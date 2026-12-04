@@ -101,6 +101,7 @@
   "subtitles.tensura_skill_extras.armor.duel_drain": "Will drained",
   "subtitles.tensura_skill_extras.armor.duel_guard": "Will guarded",
   "subtitles.tensura_skill_extras.armor.duel_fail": "Possession resisted",
+  "subtitles.tensura_skill_extras.armor.duel_victory": "Possession fanfare",
   "tensura_skill_extras.possession.stronger": "It has over %s times your EP: far too strong to possess",
   "tensura_skill_extras.possession.battle": "%s resists you: a battle of wills begins!",
   "tensura_skill_extras.possession.lost": "Your will broke. Possession is spent for %s seconds.",
