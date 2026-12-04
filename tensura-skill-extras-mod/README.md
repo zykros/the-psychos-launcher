@@ -90,6 +90,8 @@ It needs Tensura: Reincarnated and Fabric API, which the pack already has. It wa
 
 ## Settings
 
+Version 1.4.1 fixes the worn armour showing as a plain white figure in some games (seen with shader and speed-up mods): its light is now drawn the ordinary way a glowing mob's is. Nothing else changed.
+
 `config/tensura_skill_extras.json` in the server folder is created the first time the server starts with the mod. Edit it and restart the server. An older version's file is brought up to date by itself. Version 1.4.0 made everything the Living Armor gives and costs a percentage, so a 1.3.0 file's forms and skills, which were plain numbers, are replaced by the new ones below (anything else you set is kept).
 
 | Setting | Meaning |
