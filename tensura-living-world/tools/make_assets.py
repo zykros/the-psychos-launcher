@@ -181,7 +181,7 @@ def skin(name, out=None, tint=None):
     place(back.cut(-4, 0, 4, 8, 8, 8), 24, 8)
     side(back.cut(3, 0, 4, 8, 1, 8), front.cut(-4, 0, -3, 8, 1, 8), 0, 8, 8, 8)
     side(front.cut(3, 0, 4, 8, 1, 8), back.cut(-4, 0, -3, 8, 1, 8), 16, 8, 8, 8)
-    crown = front.cut(-4, 0, 4, 1, 8, 1)
+    crown = front.cut(-3, 1, 3, 2, 8, 1)   # (a little below the very top, where the background bleeds into the outline)
     place(crown.resize((8 * K, 8 * K), Image.BOX), 8, 0)
     place(speckled(average(front.cut(-2, 7, 2, 8, 4, 1)), 8, 8, rnd, 0.05), 16, 0)
     place(front.cut(-4, 8, 4, 20, 8, 12), 20, 20)
