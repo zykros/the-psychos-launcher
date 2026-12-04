@@ -394,6 +394,58 @@ public final class Tensura {
         return known;
     }
 
+    /**
+     * A skill given as a gift. Tensura makes whoever learns a skill pay for it out of their greatest magicules, and refuses those who
+     * cannot (seen beside the real mod: a player with 50 magicules could be taught a battle art but no skill). The giver pays instead:
+     * the pupil is lent the magicules for the moment of learning, and is left with exactly what they had. True if they know it afterwards.
+     */
+    public static boolean grant(LivingEntity pupil, String skill) {
+        if (!powers()) {
+            return false;
+        }
+        if (knows(pupil, skill)) {
+            return true;
+        }
+        double was = maxMagicule(pupil), had = magicule(pupil);
+        try {
+            Class<?> helper = Class.forName(energy);
+            try {
+                helper.getMethod("setMaxMagicule", LivingEntity.class, double.class).invoke(null, pupil, was + 2000000);
+                write(pupil, "setMagicule", was + 2000000);
+                return learn(pupil, skill);
+            } finally {
+                helper.getMethod("setMaxMagicule", LivingEntity.class, double.class).invoke(null, pupil, was);
+                write(pupil, "setMagicule", Math.min(had, was));
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            complain("to give somebody " + skill, e);
+            return knows(pupil, skill);
+        }
+    }
+
+    /** Teaches somebody a list of Tensura's skills without it costing them their magicules (see train). How many of them it now knows. */
+    public static int school(LivingEntity entity, String... skills) {
+        int known = 0;
+        if (powers()) {
+            double was = maxMagicule(entity);
+            try {
+                for (String skill : skills) {
+                    known += learn(entity, skill) ? 1 : 0;
+                }
+            } finally {
+                if (was > 0 && maxMagicule(entity) < was) {
+                    try {
+                        Class.forName(energy).getMethod("setMaxMagicule", LivingEntity.class, double.class).invoke(null, entity, was);
+                        write(entity, "setMagicule", was);
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                        complain("to make good a legend's magicules", e);
+                    }
+                }
+            }
+        }
+        return known;
+    }
+
     private static int teach(LivingEntity entity, Faction nation, boolean lord) {
         int known = 0;
         {
@@ -461,7 +513,9 @@ public final class Tensura {
             "medium_quality_magic_crystal", "unbound_tome", "wind_elemental_shard", "water_elemental_shard", "mithril_short_sword",
             // Fangmarch
             "iron_spear", "beast_horn", "beast_horn_spear", "blade_tiger_steak", "blade_tiger_tail", "cattledeer_steak", "cattledeer_beef", "bucket_of_cattledeer_milk",
-            "monster_leather_c", "monster_leather_chestplate_b", "monster_saddle", "giant_bat_wing"};
+            "monster_leather_c", "monster_leather_chestplate_b", "monster_saddle", "giant_bat_wing",
+            // The master smith's forge (1.4.0)
+            "adamantite_ingot", "hihiirokane_ingot", "pure_magisteel_katana", "adamantite_katana", "hihiirokane_katana", "adamantite_chestplate"};
     static final String[] CREATURES = {"armorsaurus", "black_spider", "blade_tiger", "charybdis", "direwolf", "dwarf", "evil_centipede", "giant_ant", "giant_bat", "goblin",
             "greater_daemon", "horned_rabbit", "hound_dog", "knight_spider", "lesser_daemon", "lizardman", "metal_slime", "orc", "orc_disaster", "orc_lord", "pegasus", "slime",
             "tempest_serpent", "unicorn", "winged_cat", "cattledeer", "hover_lizard"};

@@ -88,7 +88,11 @@ public class FolkEntity extends MerchantEntity {
         ELF_WARDEN(1.06f, "elf_warden", Names.ELF, Faction.EVERGROVE, 1, Job.GUARD), ELF_MAGE(1.06f, "elf_mage", Names.ELF, Faction.EVERGROVE, 1, Job.ADVENTURER),
         ELF_LADY(1f, "elf_lady", Names.ELF_WOMAN, Faction.EVERGROVE, 0, Job.MERCHANT), ELF_EMPEROR(1.18f, "elf_emperor", Names.ELF, Faction.EVERGROVE, 2, Job.LEADER),
         BEAST_WARRIOR(1.2f, "beast_warrior", Names.BEAST, Faction.FANGMARCH, 1, Job.GUARD), BEAST_HUNTER(1.04f, "beast_hunter", Names.BEAST_WOMAN, Faction.FANGMARCH, 1, Job.ADVENTURER),
-        BEAST_TRADER(0.98f, "beast_trader", Names.BEAST, Faction.FANGMARCH, 0, Job.MERCHANT), BEAST_KING(1.34f, "beast_king", Names.BEAST, Faction.FANGMARCH, 2, Job.LEADER);
+        BEAST_TRADER(0.98f, "beast_trader", Names.BEAST, Faction.FANGMARCH, 0, Job.MERCHANT), BEAST_KING(1.34f, "beast_king", Names.BEAST, Faction.FANGMARCH, 2, Job.LEADER),
+        // The legends of 1.4.0 (tier 3): one of each in a world, each with its own name (see Legends).
+        SWORD_SAINT(1.04f, "sword_saint", new String[]{"Ishara"}, Faction.BRIGHTMOOR, 3, Job.LEGEND), HERO(1.1f, "hero", new String[]{"Caldris"}, Faction.BRIGHTMOOR, 3, Job.LEGEND),
+        SAGE(0.8f, "sage", new String[]{"Yewen"}, Faction.EVERGROVE, 3, Job.LEGEND), MASTER_SMITH(1f, "master_smith", new String[]{"Durgan"}, Faction.IRONHOLD, 3, Job.LEGEND),
+        SOVEREIGN(1.2f, "sovereign", new String[]{"Vhalreth"}, Faction.FEDERATION, 3, Job.LEGEND);
 
         public final float scale;
         public final String voice;
@@ -113,13 +117,13 @@ public class FolkEntity extends MerchantEntity {
 
         /** Fights with spells from a distance instead of a blade. */
         public boolean casts() {
-            return this == HUMAN_MAGE || this == ELF_MAGE || this == ELF_EMPEROR || this == PONTIFF;
+            return this == HUMAN_MAGE || this == ELF_MAGE || this == ELF_EMPEROR || this == PONTIFF || this == SAGE;
         }
     }
 
     public enum Job {
         SMITH("Smith"), MERCHANT("Merchant"), INNKEEPER("Innkeeper"), FARMER("Farmer"), GUARD("Guard"), ADVENTURER("Adventurer"), CLERK("Guild Clerk"),
-        HEALER("Healer"), LEADER(""), VILLAGER(""), CAPTAIN("Captain"), SOLDIER("Soldier");
+        HEALER("Healer"), LEADER(""), VILLAGER(""), CAPTAIN("Captain"), SOLDIER("Soldier"), LEGEND("");
 
         public final String title;
 
@@ -128,7 +132,7 @@ public class FolkEntity extends MerchantEntity {
         }
 
         public boolean fights() {
-            return this == GUARD || this == ADVENTURER || this == LEADER || this == CAPTAIN || this == SOLDIER;
+            return this == GUARD || this == ADVENTURER || this == LEADER || this == CAPTAIN || this == SOLDIER || this == LEGEND;
         }
 
         public boolean sells() {
@@ -160,7 +164,10 @@ public class FolkEntity extends MerchantEntity {
 
     private Faction faction = Faction.BRIGHTMOOR;
     private BlockPos home, work, meet;
-    private int temper, restock, lastWord = -400, lastStruck = -100, safeUntil;
+    private int temper, restock, lastWord = -400, lastStruck = -100;
+    int safeUntil;
+    /** What makes a legend a legend (null for everybody else; see Legends). */
+    Legends.Mind mind;
     private boolean fighting;
     /** On the road: the party it travels with (0: none; see Travel), and whether it leads it. */
     private int journey;
@@ -181,16 +188,16 @@ public class FolkEntity extends MerchantEntity {
     }
 
     public static DefaultAttributeContainer.Builder attributes(int tier) {
-        // tier 0: townsfolk; 1: soldiers and adventurers; 2: the heads of the nations.
-        return MobEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH, tier == 0 ? 24 : tier == 1 ? 60 : 400)
-                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, tier == 0 ? 2 : tier == 1 ? 8 : 22).add(EntityAttributes.GENERIC_ARMOR, tier == 0 ? 2 : tier == 1 ? 10 : 18)
-                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, tier == 2 ? 0.36 : 0.3).add(EntityAttributes.GENERIC_FOLLOW_RANGE, 40)
-                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, tier == 0 ? 0 : tier == 1 ? 0.4 : 0.9);
+        // tier 0: townsfolk; 1: soldiers and adventurers; 2: the heads of the nations; 3: the legends.
+        return MobEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH, tier == 0 ? 24 : tier == 1 ? 60 : tier == 2 ? 400 : 600)
+                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, tier == 0 ? 2 : tier == 1 ? 8 : tier == 2 ? 22 : 26).add(EntityAttributes.GENERIC_ARMOR, tier == 0 ? 2 : tier == 1 ? 10 : tier == 2 ? 18 : 20)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, tier >= 2 ? 0.36 : 0.3).add(EntityAttributes.GENERIC_FOLLOW_RANGE, 40)
+                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, tier == 0 ? 0 : tier == 1 ? 0.4 : tier == 2 ? 0.9 : 1.0);
     }
 
     /** A person of a look and a job, of the right standing in the world for that job. */
     public static FolkEntity make(ServerWorld world, Look look, Job job, Faction faction) {
-        EntityType<FolkEntity> type = job == Job.LEADER ? LivingWorld.LEADER : job.fights() ? LivingWorld.SOLDIER : LivingWorld.FOLK;
+        EntityType<FolkEntity> type = job == Job.LEGEND ? LivingWorld.LEGEND : job == Job.LEADER ? LivingWorld.LEADER : job.fights() ? LivingWorld.SOLDIER : LivingWorld.FOLK;
         FolkEntity f = type.create(world);
         if (f != null) {
             f.dataTracker.set(LOOK, look.ordinal());
@@ -199,6 +206,9 @@ public class FolkEntity extends MerchantEntity {
             f.temper = f.random.nextInt(TEMPER.length);
             String name = look.names[f.random.nextInt(look.names.length)];
             f.setCustomName(Text.literal(job.title.isEmpty() ? name : name + ", " + job.title));
+            if (job == Job.LEGEND && Legends.Legend.of(look) != null) {
+                f.mind = new Legends.Mind(Legends.Legend.of(look));
+            }
         }
         return f;
     }
@@ -268,7 +278,12 @@ public class FolkEntity extends MerchantEntity {
         if (!soldier() || !Tensura.powers()) {
             return;
         }
-        Tensura.train(this, faction, getType() == LivingWorld.LEADER);
+        if (mind != null) {   // a legend has its own schooling, and is several times the half million EP every legend starts from
+            Tensura.empower(this, mind.legend.times);
+            Tensura.school(this, mind.legend.knows);
+        } else {
+            Tensura.train(this, faction, getType() == LivingWorld.LEADER);
+        }
         if (job() == Job.CAPTAIN) {
             Tensura.empower(this, 4);
         }
@@ -279,11 +294,20 @@ public class FolkEntity extends MerchantEntity {
         gifted();
     }
 
+    /** Ends the few seconds after a lesson or a narrow escape in which no blow counts (the tests do not wait them out). */
+    public void ready() {
+        safeUntil = 0;
+    }
+
+    public Legends.Mind mind() {
+        return mind;
+    }
+
     public int gifts() {
         return gifts;
     }
 
-    private void bonus(net.minecraft.registry.entry.RegistryEntry<net.minecraft.entity.attribute.EntityAttribute> attribute, String name, double by) {
+    void bonus(net.minecraft.registry.entry.RegistryEntry<net.minecraft.entity.attribute.EntityAttribute> attribute, String name, double by) {
         net.minecraft.entity.attribute.EntityAttributeInstance a = getAttributeInstance(attribute);
         net.minecraft.util.Identifier id = LivingWorld.id(name);
         if (a != null) {
@@ -306,6 +330,10 @@ public class FolkEntity extends MerchantEntity {
     /** A soldier with aura to spend puts it into a blow now and then, as Tensura's fighters do with their arts: 150 aura for half as much again. */
     @Override
     public boolean tryAttack(net.minecraft.entity.Entity target) {
+        Boolean lesson = mind == null ? null : mind.strike(this, target);
+        if (lesson != null) {
+            return lesson;   // (a blow in a lesson is measured, not dealt)
+        }
         boolean art = soldier() && age - lastArt >= 100 && target instanceof LivingEntity && Tensura.exert(this, 150);
         if (art) {
             lastArt = age;
@@ -378,7 +406,7 @@ public class FolkEntity extends MerchantEntity {
 
     /** How strong it knows itself to be, in the same measure as Tensura's EP. */
     double power() {
-        return getType() == LivingWorld.LEADER ? 250000 : soldier() ? 6000 : 800;
+        return getType() == LivingWorld.LEGEND ? 2000000 : getType() == LivingWorld.LEADER ? 250000 : soldier() ? 6000 : 800;
     }
 
     /** Something no sane guard picks a fight with: far beyond it. (Without Tensura nothing reads as such.) */
@@ -419,7 +447,7 @@ public class FolkEntity extends MerchantEntity {
         if (!soldier()) {
             return enemy(e) || e == getAttacker() || outlaw(e) && temper == 1;
         }
-        return e == getTarget() && getType() != LivingWorld.LEADER && getHealth() < getMaxHealth() * (temper == 0 ? 0.15f : 0.3f) || enemy(e) && beyondMe(e);
+        return e == getTarget() && getType() != LivingWorld.LEADER && mind == null && getHealth() < getMaxHealth() * (temper == 0 ? 0.15f : 0.3f) || enemy(e) && beyondMe(e);
     }
 
     @Override
@@ -436,8 +464,8 @@ public class FolkEntity extends MerchantEntity {
                 }
             });
             targetSelector.add(1, new RevengeGoal(this).setGroupRevenge());
-            targetSelector.add(2, new ActiveTargetGoal<>(this, MobEntity.class, 5, true, false, e -> enemy(e) && !beyondMe(e)));
-            targetSelector.add(3, new ActiveTargetGoal<>(this, PlayerEntity.class, 10, true, false, this::outlaw));
+            targetSelector.add(2, new ActiveTargetGoal<>(this, MobEntity.class, 5, true, false, e -> enemy(e) && !beyondMe(e) && (mind == null || mind.hunts())));
+            targetSelector.add(3, new ActiveTargetGoal<>(this, PlayerEntity.class, 10, true, false, e -> mind == null && outlaw(e)));
         }
         goalSelector.add(3, new Journey());
         goalSelector.add(4, new Routine());
@@ -459,7 +487,7 @@ public class FolkEntity extends MerchantEntity {
     /** Where it ought to be just now. */
     BlockPos spot() {
         long time = getWorld().getTimeOfDay() % 24000;
-        if (job() == Job.GUARD || job() == Job.LEADER) {
+        if (job() == Job.GUARD || job() == Job.LEADER || job() == Job.LEGEND) {
             return work;
         }
         if (getWorld().isRaining() && home != null) {
@@ -499,7 +527,7 @@ public class FolkEntity extends MerchantEntity {
     @Override
     public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason reason, EntityData data) {
         if (reason == SpawnReason.SPAWN_EGG || reason == SpawnReason.COMMAND) {   // from an egg: somebody of this standing, at random
-            int tier = getType() == LivingWorld.LEADER ? 2 : getType() == LivingWorld.SOLDIER ? 1 : 0;
+            int tier = getType() == LivingWorld.LEGEND ? 3 : getType() == LivingWorld.LEADER ? 2 : getType() == LivingWorld.SOLDIER ? 1 : 0;
             List<Look> fits = new java.util.ArrayList<>();
             for (Look l : Look.values()) {
                 if (l.tier == tier) {
@@ -525,6 +553,12 @@ public class FolkEntity extends MerchantEntity {
         to.sendMessage(Text.literal("<" + getName().getString() + "> ").formatted(Formatting.YELLOW).append(Text.literal(line).formatted(Formatting.WHITE)), false);
     }
 
+    /** Said whatever was last said, and however lately (a legend's few words at the moments that matter). */
+    void shout(String moment) {
+        lastWord = -400;
+        voice(moment);
+    }
+
     void voice(String moment) {
         SoundEvent line = Sounds.voice(look().voice, moment);
         if (line != null && age - lastWord > 300) {
@@ -542,6 +576,10 @@ public class FolkEntity extends MerchantEntity {
             WorldState state = WorldState.of(p.getServer());
             int rep = state.standing(p, faction);
             Settings settings = LivingWorld.settings();
+            if (mind != null) {
+                mind.talk(this, p);
+                return ActionResult.success(getWorld().isClient);
+            }
             if (War.fed(this, p, state)) {
                 return ActionResult.success(getWorld().isClient);
             }
@@ -595,6 +633,10 @@ public class FolkEntity extends MerchantEntity {
     protected void fillRecipes() {
         TradeOfferList o = getOffers();
         Item c = Tensura.coin(0), s = Tensura.coin(1), g = Tensura.coin(2);
+        if (look() == Look.MASTER_SMITH) {
+            Legends.forge(this, o);
+            return;
+        }
         switch (job()) {
             case SMITH -> {
                 if (faction == Faction.IRONHOLD) {   // the dwarves: the best steel in the world, at a price
@@ -768,6 +810,13 @@ public class FolkEntity extends MerchantEntity {
             return false;
         }
         ServerPlayerEntity by = source.getAttacker() instanceof ServerPlayerEntity p && !p.isCreative() ? p : null;
+        if (mind != null) {
+            Float left = mind.hurt(this, source, amount);
+            if (left == null) {
+                return false;
+            }
+            amount = left;
+        }
         if (getType() == LivingWorld.LEADER && !LivingWorld.settings().leadersCanDie && amount >= getHealth() && !source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL)
                 && !source.isOf(net.minecraft.entity.damage.DamageTypes.OUT_OF_WORLD)) {
             // The head of a nation is not cut down in the street: brought to the brink, they break off and are gone to their guard.
@@ -787,7 +836,7 @@ public class FolkEntity extends MerchantEntity {
             return false;
         }
         boolean hurt = super.damage(source, (gifts & WARY) != 0 ? amount * 0.9f : amount);
-        if (hurt && by != null && age - lastStruck > 20 && !host) {   // (what striking a soldier in a battle costs is War's to say)
+        if (hurt && by != null && age - lastStruck > 20 && !host && (mind == null || !mind.duelling(by))) {   // (what striking a soldier in a battle costs is War's to say)
             lastStruck = age;
             WorldState.of(by.getServer()).esteem(by, faction, -6, "you struck " + getName().getString());
         }
@@ -820,6 +869,9 @@ public class FolkEntity extends MerchantEntity {
         if (!trained && age > 5) {
             train();
         }
+        if (mind != null) {
+            mind.tick(this);
+        }
         if ((gifts & REGEN) != 0 && age % 40 == 20 && getHealth() < getMaxHealth()) {
             heal(1f);   // Tensura's self-regeneration: wounds close even in the thick of it
         }
@@ -839,11 +891,11 @@ public class FolkEntity extends MerchantEntity {
             }
         }
         fighting = now;
-        if ((journey != 0 || host) && age % 100 == 50 && !Travel.LIVE.contains(getUuid())) {
+        if ((journey != 0 || host || getType() == LivingWorld.LEGEND) && age % 100 == 50 && !Travel.LIVE.contains(getUuid())) {
             discard();   // its party, or its battle, is gone (see Travel and War)
             return;
         }
-        if (journey == 0 && !host && (age + getId()) % 200 == 0 && getServer() != null && War.muster(this, WorldState.of(getServer()))) {
+        if (journey == 0 && !host && mind == null && (age + getId()) % 200 == 0 && getServer() != null && War.muster(this, WorldState.of(getServer()))) {
             return;   // gone into exile
         }
         if (now && !foe(target) && (target instanceof FolkEntity || spared(target) && !(target instanceof PlayerEntity))) {

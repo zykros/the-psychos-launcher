@@ -32,7 +32,7 @@ public class LivingWorldClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityModelLayerRegistry.registerModelLayer(BODY, () -> TexturedModelData.of(BipedEntityModel.getModelData(Dilation.NONE, 0f), 128, 128));
-        for (EntityType<FolkEntity> type : java.util.List.of(LivingWorld.FOLK, LivingWorld.SOLDIER, LivingWorld.LEADER)) {
+        for (EntityType<FolkEntity> type : java.util.List.of(LivingWorld.FOLK, LivingWorld.SOLDIER, LivingWorld.LEADER, LivingWorld.LEGEND)) {
             EntityRendererRegistry.register(type, FolkRenderer::new);
         }
         for (EntityType<RaiderEntity> type : java.util.List.of(LivingWorld.GRUNT, LivingWorld.BRUTE, LivingWorld.SHAMAN, LivingWorld.CHIEF)) {

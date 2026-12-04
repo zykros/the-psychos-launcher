@@ -539,6 +539,21 @@ public final class Guild {
                         // For whoever runs the server: start or stop a war by hand ("/guild war declare valemont federation").
                         .then(CommandManager.literal("declare").requires(s -> s.hasPermissionLevel(2)).then(nation("a").then(nation("b").executes(c -> warBy(c, true)))))
                         .then(CommandManager.literal("end").requires(s -> s.hasPermissionLevel(2)).then(nation("a").then(nation("b").executes(c -> warBy(c, false))))))
+                .then(CommandManager.literal("legends").executes(c -> {
+                            Legends.report(c.getSource().getPlayerOrThrow(), false);
+                            return 1;
+                        })
+                        .then(CommandManager.literal("where").requires(s -> s.hasPermissionLevel(2)).executes(c -> {
+                            Legends.report(c.getSource().getPlayerOrThrow(), true);
+                            return 1;
+                        }))
+                        .then(CommandManager.literal("call").requires(s -> s.hasPermissionLevel(2))
+                                .then(CommandManager.argument("who", com.mojang.brigadier.arguments.StringArgumentType.word()).suggests((c, b) -> {
+                                    for (Legends.Legend l : Legends.Legend.values()) {
+                                        b.suggest(l.id);
+                                    }
+                                    return b.buildFuture();
+                                }).executes(c -> Legends.call(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "who")) ? 1 : 0))))
                 .then(CommandManager.literal("nations").executes(c -> {
                     nations(c.getSource().getPlayerOrThrow());
                     return 1;

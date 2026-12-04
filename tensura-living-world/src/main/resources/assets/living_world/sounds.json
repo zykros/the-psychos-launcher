@@ -413,6 +413,120 @@
       "living_world:voice/orc_chief/death"
     ]
   },
+  "voice.sword_saint.greet": {
+    "subtitle": "subtitles.living_world.voice.sword_saint",
+    "sounds": [
+      "living_world:voice/sword_saint/greet"
+    ]
+  },
+  "voice.sword_saint.alert": {
+    "subtitle": "subtitles.living_world.voice.sword_saint",
+    "sounds": [
+      "living_world:voice/sword_saint/alert"
+    ]
+  },
+  "voice.sword_saint.boon": {
+    "subtitle": "subtitles.living_world.voice.sword_saint",
+    "sounds": [
+      "living_world:voice/sword_saint/boon"
+    ]
+  },
+  "voice.sword_saint.win": {
+    "subtitle": "subtitles.living_world.voice.sword_saint",
+    "sounds": [
+      "living_world:voice/sword_saint/win"
+    ]
+  },
+  "voice.hero.greet": {
+    "subtitle": "subtitles.living_world.voice.hero",
+    "sounds": [
+      "living_world:voice/hero/greet"
+    ]
+  },
+  "voice.hero.alert": {
+    "subtitle": "subtitles.living_world.voice.hero",
+    "sounds": [
+      "living_world:voice/hero/alert"
+    ]
+  },
+  "voice.hero.boon": {
+    "subtitle": "subtitles.living_world.voice.hero",
+    "sounds": [
+      "living_world:voice/hero/boon"
+    ]
+  },
+  "voice.sage.greet": {
+    "subtitle": "subtitles.living_world.voice.sage",
+    "sounds": [
+      "living_world:voice/sage/greet"
+    ]
+  },
+  "voice.sage.alert": {
+    "subtitle": "subtitles.living_world.voice.sage",
+    "sounds": [
+      "living_world:voice/sage/alert"
+    ]
+  },
+  "voice.sage.boon": {
+    "subtitle": "subtitles.living_world.voice.sage",
+    "sounds": [
+      "living_world:voice/sage/boon"
+    ]
+  },
+  "voice.master_smith.greet": {
+    "subtitle": "subtitles.living_world.voice.master_smith",
+    "sounds": [
+      "living_world:voice/master_smith/greet"
+    ]
+  },
+  "voice.master_smith.alert": {
+    "subtitle": "subtitles.living_world.voice.master_smith",
+    "sounds": [
+      "living_world:voice/master_smith/alert"
+    ]
+  },
+  "voice.master_smith.boon": {
+    "subtitle": "subtitles.living_world.voice.master_smith",
+    "sounds": [
+      "living_world:voice/master_smith/boon"
+    ]
+  },
+  "voice.sovereign.greet": {
+    "subtitle": "subtitles.living_world.voice.sovereign",
+    "sounds": [
+      "living_world:voice/sovereign/greet"
+    ]
+  },
+  "voice.sovereign.alert": {
+    "subtitle": "subtitles.living_world.voice.sovereign",
+    "sounds": [
+      "living_world:voice/sovereign/alert"
+    ]
+  },
+  "voice.sovereign.boon": {
+    "subtitle": "subtitles.living_world.voice.sovereign",
+    "sounds": [
+      "living_world:voice/sovereign/boon"
+    ]
+  },
+  "voice.sovereign.win": {
+    "subtitle": "subtitles.living_world.voice.sovereign",
+    "sounds": [
+      "living_world:voice/sovereign/win"
+    ]
+  },
+  "voice.orc_lord.alert": {
+    "subtitle": "subtitles.living_world.voice.orc_lord",
+    "sounds": [
+      "living_world:voice/orc_lord/alert"
+    ]
+  },
+  "voice.orc_lord.death": {
+    "subtitle": "subtitles.living_world.voice.orc_lord",
+    "sounds": [
+      "living_world:voice/orc_lord/death"
+    ]
+  },
   "sfx.quest_take": {
     "subtitle": "subtitles.living_world.sfx.quest_take",
     "sounds": [
@@ -537,6 +651,42 @@
     "subtitle": "subtitles.living_world.sfx.siege_fall",
     "sounds": [
       "living_world:sfx/siege_fall"
+    ]
+  },
+  "sfx.saint_flash": {
+    "subtitle": "subtitles.living_world.sfx.saint_flash",
+    "sounds": [
+      "living_world:sfx/saint_flash"
+    ]
+  },
+  "sfx.saint_parry": {
+    "subtitle": "subtitles.living_world.sfx.saint_parry",
+    "sounds": [
+      "living_world:sfx/saint_parry"
+    ]
+  },
+  "sfx.hero_radiance": {
+    "subtitle": "subtitles.living_world.sfx.hero_radiance",
+    "sounds": [
+      "living_world:sfx/hero_radiance"
+    ]
+  },
+  "sfx.sovereign_orb": {
+    "subtitle": "subtitles.living_world.sfx.sovereign_orb",
+    "sounds": [
+      "living_world:sfx/sovereign_orb"
+    ]
+  },
+  "sfx.sovereign_blink": {
+    "subtitle": "subtitles.living_world.sfx.sovereign_blink",
+    "sounds": [
+      "living_world:sfx/sovereign_blink"
+    ]
+  },
+  "sfx.legend_boon": {
+    "subtitle": "subtitles.living_world.sfx.legend_boon",
+    "sounds": [
+      "living_world:sfx/legend_boon"
     ]
   }
 }

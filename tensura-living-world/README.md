@@ -4,7 +4,7 @@ A Fabric mod for Minecraft 1.21.1 that puts nations, towns, people, a guild and 
 
 **Every player needs this jar** (it adds creatures, blocks and an item).
 
-This is **milestone 4** (version 1.3.0: war that is fought, with Tensura's magicules, aura and skills behind it) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
+This is **milestone 5** (version 1.4.0: six legendary characters, one of each in a world, who teach real Tensura skills) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
 
 ## What Tensura already has, and what this adds
 
@@ -123,6 +123,27 @@ Beside Tensura, soldiers are not just people with swords:
 
 Without Tensura the war is fought all the same, with none of the above.
 
+## Legends (new in 1.4.0)
+
+![The six legends](release/legends.png)
+
+Six people of whom there is **exactly one each in a world**. They are never created twice, they remember every player they have met, and **they do not die**: beaten, a legend withdraws and is not seen for 10 game days (`legendsReturnDays`; the Horde's lord twice that). They are our own characters under our own names, not the story's.
+
+Each gives **one gift, once per player**: a real Tensura skill (the first of its three that you do not have yet), gold coins, and your health, magicules and aura filled up. Without Tensura the gift is an enchanted golden apple and the coins' vanilla stand-in.
+
+| Who | Where | What you must do | Gift (Tensura skill) |
+| --- | --- | --- | --- |
+| **Ishara of the Still Blade**, the Sword Saint | wanders the roads from place to place | sneak and right-click to ask for a lesson, then land 12 blows on her. She parries, dashes through you with a cut whose path is shown on the ground first, and never takes a pupil below one heart: lose and you may try again | Heavy Slash, Aura Sword or Danger Sense |
+| **Caldris the Dawnward**, the Hero | wanders; goes to a place under siege if there is one and wears the besiegers down | fight beside him: kill 5 raiders or monsters within 24 blocks of him | Battlewill, Strengthen Body or Self-Regeneration |
+| **Mother Yewen**, Sage of the Evergrove | lives in the Evergrove's great tree | bring her 3 of Tensura's medium magic crystals (amethyst shards without Tensura). If the Evergrove does not dislike you she also gives you tea once a day, which heals and restores magicules and aura | Sage, Thought Acceleration or Mana Manipulation |
+| **Durgan Emberhand**, Master Smith | lives in Ironhold | nothing: he sells. Bring Tensura's metal and gold coins and he forges an enchanted katana or chestplate named after him (pure magisteel, adamantite, hihi'irokane), one of each a day | his work, not a skill |
+| **Vhalreth the Pale Sovereign**, the Demon Sovereign | wanders | sneak and right-click to challenge, then wound him by 150 health. **This fight can kill you.** He marks three rings on the ground that burst a moment later, steps behind you, and his presence slows you and drains your aura | Haki, Coercion or Magic Sense |
+| **Gorzhul the Maw**, Lord of the Horde | at the Horde's strongest war camp, by the drum | kill him. The whole Horde is weakened, every camp loses strength, every nation thinks better of everyone who was there | Steel Strength, Strength or Self-Regeneration |
+
+A legend is in the world as a body only while a player is near; otherwise it is a line in the world's memory that moves from place to place along the roads. `/guild legends` lists the ones you have met or heard a rumour of (the others show as "???"). Operators have `/guild legends where` (where each is now) and `/guild legends call <saint|hero|sage|smith|sovereign|orc_lord>` (brings one to you).
+
+**What they take from Tensura.** Each has a multiple of the mod's own EP file for legends (read back beside the real Tensura: Sword Saint and Smith 500,000 EP, Hero and Sage 1,000,000, Sovereign 2,000,000, the Horde's lord 440,000), knows real Tensura skills, and pays for its feats from its own aura and magicules. **Nothing about them changes with the player's strength.**
+
 ## The people
 
 Thirty-two kinds (fourteen new in 1.1.0: Valemont's knight, noble and king; Solenne's paladin, priestess and pontiff; Evergrove's warden, mage, lady and emperor; Fangmarch's warrior, hunter, trader and king), each with its own look (drawn by Venice, wrapped onto the game's own body shape), its own name, and a few words of spoken Japanese (ElevenLabs stock voices) when greeted.
@@ -189,17 +210,30 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 | `warDays` | 12 | days before a war ends in a truce |
 | `siegeDays` | 3 | days before an army nobody is watching gives up a siege |
 | `placesChangeHands` | true | whether a place whose garrison is gone is taken (off: the army just goes home) |
+| `legends` | true | whether the six legends exist |
+| `legendsReturnDays` | 10 | game days a beaten legend stays away (0: beaten once, gone for ever) |
 | `guardsSpare` | Tensura's peaceful folk | creatures guards never attack |
 
 ## What was tested, and what was not
 
-**Tested on a test server (14 automatic tests, all passing).** New in 1.3.0: a war is declared at the set standing and ends in a truce; an army finds its way along the roads to the nearest enemy place, marches unseen and lays siege; an unwatched siege wears both sides down and can be given up; a place that falls changes holder, garrison and guards, exiles its lord, gets the victor's standard, and sends refugees down a road away from the victor; a retaken place gets its lord back; all of it survives a restart, and a save from before 1.3.0 loads. At the gate: the soldiers really stand there and fight one another, deaths count, a player who helps is thanked and paid. With a stand-in for Tensura: spells are paid from the land and then the caster, nobody is drained to nothing, a dry sorcerer does not cast, rest restores, training teaches each nation's skills without costing magicules, each skill does what the list above says, a blow with aura costs 150. From 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
+**Tested on a test server (15 automatic tests, all passing).** New in 1.4.0, the legends: there is never a second one of any; a wanderer leaves a place, travels a road unseen and arrives; one appears when a player comes near and keeps its wounds when it is put away and brought back; the Sword Saint's lesson counts blows and ends with the gift; a gift is given once only; a beaten legend withdraws and returns after the set days; the Hero counts kills made beside him; the Sage takes exactly three crystals; the Smith has his four trades; the Sovereign's bursting rings hurt his enemy and spare a bystander; the fall of the Horde's lord weakens every camp and raises standing; all of it survives a restart. From 1.3.0: a war is declared at the set standing and ends in a truce; an army finds its way along the roads to the nearest enemy place, marches unseen and lays siege; an unwatched siege wears both sides down and can be given up; a place that falls changes holder, garrison and guards, exiles its lord, gets the victor's standard, and sends refugees down a road away from the victor; a retaken place gets its lord back; all of it survives a restart, and a save from before 1.3.0 loads. At the gate: the soldiers really stand there and fight one another, deaths count, a player who helps is thanked and paid. With a stand-in for Tensura: spells are paid from the land and then the caster, nobody is drained to nothing, a dry sorcerer does not cast, rest restores, training teaches each nation's skills without costing magicules, each skill does what the list above says, a blow with aura costs 150. From 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
 
-**Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: **all 62 items, 27 creatures, EP, races, magicules, aura and skills**. For 1.3.0, also beside the real Tensura: every nation's soldiers really learnt their skills (read back from Tensura's own list), kept their 4,000 magicules and 2,000 aura, a captain had 24,000 EP, a sorcerer's magicules were really spent, drawn from the land and restored, the skills changed attack and armour as listed, and Tensura counted our people as human-like. I also learnt there that Tensura gives every creature all of its resistance skills by itself, and that learning a skill costs the learner magicules (the mod puts those back). That check runs on every server start and writes one line to the log beginning `Tensura check:`. Also seen there: Tensura gives our people EP from the mod's files (as read back: a townsperson 800, a soldier 6,000, a head of a nation 250,000, the Horde's raiders 2,700 to 22,000); Tensura's goblins, dwarves, unicorn, pegasus, cattledeer and hover lizards took their places in the capital, Ironhold, Evergrove and the den; **a Fangmarch caravan led a Tensura cattledeer on its lead, and five of Tensura's giant ants came at it.**
+**Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: **all 68 items, 27 creatures, EP, races, magicules, aura and skills**. For 1.4.0, beside the real Tensura: all six legends were stood up, every skill they are meant to know was really learnt (read back from Tensura's list), and all fifteen gift skills were really taught to a stand-in player. Two things learnt there: Tensura will not teach a skill to someone with too few magicules, so the mod lends the pupil magicules for the moment of learning and puts back exactly what they had (checked: 50 before, 50 after); and **Tensura itself makes a creature hit harder and take more the more EP it has**, so beside Tensura the legends are far stronger than without it (the Sovereign's attack read 115 instead of 40, his health 1,150 instead of 1,000). For 1.3.0, also beside the real Tensura: every nation's soldiers really learnt their skills (read back from Tensura's own list), kept their 4,000 magicules and 2,000 aura, a captain had 24,000 EP, a sorcerer's magicules were really spent, drawn from the land and restored, the skills changed attack and armour as listed, and Tensura counted our people as human-like. I also learnt there that Tensura gives every creature all of its resistance skills by itself, and that learning a skill costs the learner magicules (the mod puts those back). That check runs on every server start and writes one line to the log beginning `Tensura check:`. Also seen there: Tensura gives our people EP from the mod's files (as read back: a townsperson 800, a soldier 6,000, a head of a nation 250,000, the Horde's raiders 2,700 to 22,000); Tensura's goblins, dwarves, unicorn, pegasus, cattledeer and hover lizards took their places in the capital, Ironhold, Evergrove and the den; **a Fangmarch caravan led a Tensura cattledeer on its lead, and five of Tensura's giant ants came at it.**
 
 **Seen in a real game, in pictures** (an ordinary new world, no other mods): the game placed all nine kinds of place. For 1.2.0: standing by a citadel, the world noticed it, surveyed for 14 seconds and laid three roads (to a capital 333 blocks off, a town 416 and Ironhold 626); the signposts by the gate, the cobbles by the wall, the trodden road across fields and through birch forest, a bridge with joined rails and a lamp over a bay, a caravan of Valemont walking the road (in two runs it moved 11 and 3 blocks in 5 seconds), and raiders running at it. When I followed the road to the capital, the capital was surveyed in its turn and built two more roads.
 
 **Seen in pictures for 1.3.0:** an army of Brightmoor on a road through a forest; fourteen of them before Valemont's citadel with its defenders in the gate; the citadel fallen and held by Brightmoor with its standard by the gate. The refugees set out (the log counted five on the road) but my camera was pointed the wrong way, so there is no picture of them.
+
+**Seen in pictures for 1.4.0:** the six legends side by side (made to stand still for it: left alone, the Hero and the Sword Saint went straight for the Horde's lord, as they should), and the Sovereign's marked rings under an iron golem.
+
+**Not seen or not tried (1.4.0):**
+
+- **Nobody has met or fought a legend as a real player.** The lesson, the duel and the Horde's lord were run by the test with a stand-in. Whether 12 blows on the Sword Saint is too easy, whether the Sovereign is fair to dodge, whether the Horde's lord with 660 health is a slog: yours to say. Beside Tensura they hit much harder (see above), and a duel with the Sovereign there may be beyond anyone who is not far along.
+- **A gift given to a real player's Tensura.** The skills were taught to a stand-in player on the server; the skill appearing in a real player's skill screen was not seen.
+- **How often you run into one.** Wanderers move every few days along the roads between places somebody has visited; in a world with few known places they will be hard to find. `/guild legends where` is there for that.
+- Where exactly the Sage and the Smith stand inside their halls (beside their nation's head) was not photographed.
+- **The Smith's prices and enchantments** are guesses, and enchantments on Tensura's katanas and armour were not tried beside the real Tensura.
+- **The voices and sounds by ear.** The 19 new lines were read back by a machine; one was misheard, reworded and then matched.
 
 **Not seen or not tried (1.3.0):**
 
@@ -232,15 +266,14 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 
 ## Roadmap: what the design asks for that is not built yet
 
-In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war.)
+In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends.)
 
-1. **Legendary characters**: rare, persistent, one of each in a world. Under our own names unless you say otherwise.
-2. **Monster ecology**: territories for Tensura's own monsters with a leader whose death changes the territory, and evolution over time.
-3. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
-4. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
-5. **Training and unarmed combat** tied to Tensura's skills.
-6. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
-7. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
+1. **Monster ecology**: territories for Tensura's own monsters with a leader whose death changes the territory, and evolution over time.
+2. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
+3. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
+4. **Training and unarmed combat** tied to Tensura's skills.
+5. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
+6. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
 
 Also offered, not built: **each nation's buildings in blocks of its own** (the places are still built of the game's blocks; the roads are the first thing made of ours). Caravans that can be robbed, and escort work for the guild, belong to the economy and guild items above.
 

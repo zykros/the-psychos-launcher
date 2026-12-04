@@ -44,6 +44,9 @@ public class Settings {
     public double ambushChance = 0.1;
     /** Whether nations go to war: armies on the roads, sieges, places changing hands, refugees. */
     public boolean wars = true;
+    /** Whether the legends are in the world at all, and how many days one stays away after being bested (0: for ever). */
+    public boolean legends = true;
+    public int legendsReturnDays = 10;
     /** Two nations whose standing with one another sinks to this go to war (-100 to -40). */
     public int warBelow = -70;
     /** Each game day, the chance that two nations already hostile to one another fall out further. Raise it for more wars; 0 leaves it to chance events. */
@@ -98,6 +101,7 @@ public class Settings {
             s.warTension = Math.max(0, Math.min(1, s.warTension));
             s.warDays = Math.max(1, Math.min(200, s.warDays));
             s.siegeDays = Math.max(1, Math.min(50, s.siegeDays));
+            s.legendsReturnDays = Math.max(0, Math.min(1000, s.legendsReturnDays));
             Files.createDirectories(p.getParent());
             Files.writeString(p, GSON.toJson(s), StandardCharsets.UTF_8);
             return s;

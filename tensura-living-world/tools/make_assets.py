@@ -204,11 +204,13 @@ def skin(name, out=None, tint=None):
     place(speckled(average(front.cut(-4, 31, 0, 32, 4, 1)), 4, 4, rnd, 0.06), 8, 16)
     # Background colour that strayed in at an edge of the drawing (a strip on top of a head) takes the colour of the hair.
     bg, hair = front.im.getpixel((2, 2)), average(crown)
+    green = bg[1] > 1.6 * max(bg[0], bg[2])   # (the legends were drawn on green)
     px = img.load()
     for y in range(40 * K):
         for x in range(64 * K):
             c = px[x, y]
-            if c[3] and (abs(c[0] - bg[0]) + abs(c[1] - bg[1]) + abs(c[2] - bg[2]) < 150 or (c[1] < 40 and c[0] > 80 and c[2] > 50 and c[0] - c[1] > 70)):   # (or the same pink in shadow)
+            if c[3] and (abs(c[0] - bg[0]) + abs(c[1] - bg[1]) + abs(c[2] - bg[2]) < 150 or (c[1] < 40 and c[0] > 80 and c[2] > 50 and c[0] - c[1] > 70)
+                         or (green and c[1] > 30 and c[1] > 1.6 * max(c[0], c[2]) + 8)):   # (or the same pink, or green, in shadow)
                 px[x, y] = shade(hair, 1 + (rnd.random() - 0.5) * 0.1)[:3] + (255,)
     if tint:
         r, g, b, a = img.split()
@@ -218,7 +220,8 @@ def skin(name, out=None, tint=None):
 FOLK = ['human_merchant', 'human_farmer', 'human_innkeeper', 'human_guard', 'human_swordsman', 'human_mage', 'human_clerk', 'guildmaster', 'goblin',
         'hobgoblin_guard', 'oni_warrior', 'oni_maiden', 'oni_general', 'orc_worker', 'lizardfolk', 'dwarf_smith', 'dwarf_guard', 'dwarf_king',
         'vale_knight', 'vale_noble', 'vale_king', 'paladin', 'priestess', 'pontiff', 'elf_warden', 'elf_mage', 'elf_lady', 'elf_emperor',
-        'beast_warrior', 'beast_hunter', 'beast_trader', 'beast_king']   # FolkEntity.Look
+        'beast_warrior', 'beast_hunter', 'beast_trader', 'beast_king',
+        'sword_saint', 'hero', 'sage', 'master_smith', 'sovereign']   # FolkEntity.Look (the last five are the legends of 1.4.0)
 for name in FOLK:
     skin(name)
 skin('orc_raider', 'orc_grunt')
@@ -335,15 +338,18 @@ SUB = {'quest_take': 'A notice is taken', 'quest_done': 'A job is paid', 'rank_u
        'shield_up': 'Shield raised', 'shield_block': 'Blow turned aside', 'shield_break': 'Guard broken', 'hex_chant': 'Shaman chants', 'hex_strike': 'Hex strikes',
        'hex_mend': 'Shaman mends', 'spell_chant': 'Mage chants', 'spell_strike': 'Spell strikes', 'chief_windup': 'Chief draws back', 'chief_cleave': 'Chief cleaves',
        'chief_charge': 'Chief charges', 'chief_dazed': 'Chief reels', 'chief_roar': 'Chief roars',
-       'war_horn': 'War horn sounds', 'siege_cheer': 'Soldiers cheer', 'siege_fall': 'A gate falls'}   # Sounds.EFFECTS
+       'war_horn': 'War horn sounds', 'siege_cheer': 'Soldiers cheer', 'siege_fall': 'A gate falls',
+       'saint_flash': 'A blade flashes', 'saint_parry': 'A blow is parried', 'hero_radiance': 'Light bursts', 'sovereign_orb': 'Dark magic gathers',
+       'sovereign_blink': 'Something moves unseen', 'legend_boon': 'A boon is given'}   # Sounds.EFFECTS
 VOICES = {'merchant': 'Merchant', 'farmer': 'Farmer', 'innkeeper': 'Innkeeper', 'guard': 'Guard', 'swordsman': 'Swordsman', 'mage': 'Mage', 'clerk': 'Guild clerk',
           'guildmaster': 'Guild master', 'goblin': 'Goblin', 'hobgoblin': 'Hobgoblin', 'oni_warrior': 'Warrior', 'oni_maiden': 'Maiden', 'oni_general': 'Lord commander',
           'orc_worker': 'Orc', 'lizardfolk': 'Lizardman', 'dwarf_smith': 'Dwarf', 'dwarf_guard': 'Dwarf guard', 'dwarf_king': 'Dwarf king', 'orc_chief': 'Horde chief',
           'vale_knight': 'Knight', 'vale_noble': 'Noble', 'vale_king': 'King', 'paladin': 'Paladin', 'priestess': 'Priestess', 'pontiff': 'Pontiff',
           'elf_warden': 'Elf warden', 'elf_mage': 'Elf sorcerer', 'elf_lady': 'Elf', 'elf_emperor': 'Elf emperor', 'beast_warrior': 'Beast warrior',
-          'beast_hunter': 'Huntress', 'beast_trader': 'Beast trader', 'beast_king': 'Beast king'}
+          'beast_hunter': 'Huntress', 'beast_trader': 'Beast trader', 'beast_king': 'Beast king',
+          'sword_saint': 'The Sword Saint', 'hero': 'The Hero', 'sage': 'The Sage', 'master_smith': 'The Master Smith', 'sovereign': 'The Demon Sovereign', 'orc_lord': 'The Lord of the Horde'}
 lang = {'itemGroup.living_world': 'Tensura: Living World', 'block.living_world.guild_board': 'Guild Notice Board', 'block.living_world.war_drum': 'Horde War Drum',
-        'item.living_world.guild_tag': 'Guild Tag'}
+        'item.living_world.guild_tag': 'Guild Tag', 'entity.living_world.legend': 'Legend'}
 for e, title in EGGS.items():
     lang['entity.living_world.' + e] = title
     lang['item.living_world.%s_spawn_egg' % e] = title + ' Spawn Egg'
@@ -392,7 +398,9 @@ for rid, (magicule, aura, spirit, skills) in EP.items():
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
 # The townspeople too, so that Tensura (its skills that read EP, its "analysis") sees a guard as a guard and a king as a king.
 # These match FolkEntity.power.
-PEOPLE_EP = {'folk': (600, 200, 60, []), 'soldier': (4000, 2000, 150, []), 'leader': (150000, 100000, 1000, ['tensura:pain_resistance', 'tensura:magic_sense'])}
+PEOPLE_EP = {'folk': (600, 200, 60, []), 'soldier': (4000, 2000, 150, []), 'leader': (150000, 100000, 1000, ['tensura:pain_resistance', 'tensura:magic_sense']),
+             # A legend (1.4.0): half a million EP to begin with; Legends.java makes each one what it is from there.
+             'legend': (300000, 200000, 4000, ['tensura:pain_resistance', 'tensura:magic_sense', 'tensura:thought_acceleration'])}
 for rid, (magicule, aura, spirit, skills) in PEOPLE_EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})

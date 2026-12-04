@@ -47,7 +47,7 @@ public class LivingWorld implements ModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger(ID);
     private static volatile Settings settings = new Settings();
 
-    public static EntityType<FolkEntity> FOLK, SOLDIER, LEADER;
+    public static EntityType<FolkEntity> FOLK, SOLDIER, LEADER, LEGEND;
     public static EntityType<RaiderEntity> GRUNT, BRUTE, SHAMAN, CHIEF;
     public static Block GUILD_BOARD, WAR_DRUM;
     /** What the roads are made of (see Roads). Walking is a little faster on the three road surfaces. */
@@ -86,6 +86,7 @@ public class LivingWorld implements ModInitializer {
         FOLK = folk("folk", 0);
         SOLDIER = folk("soldier", 1);
         LEADER = folk("leader", 2);
+        LEGEND = folk("legend", 3);
         GRUNT = raider("orc_grunt", RaiderEntity.Kind.GRUNT, 0.7f, 2.1f);
         BRUTE = raider("orc_brute", RaiderEntity.Kind.BRUTE, 0.85f, 2.4f);
         SHAMAN = raider("orc_shaman", RaiderEntity.Kind.SHAMAN, 0.7f, 2.0f);
@@ -148,6 +149,7 @@ public class LivingWorld implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Travel::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register(Travel::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(War::onDeath);
+        ServerLivingEntityEvents.AFTER_DEATH.register(Legends::onDeath);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> Roads.loaded(world, chunk.getPos()));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Travel.loaded(entity));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> LOG.info(Tensura.report()));

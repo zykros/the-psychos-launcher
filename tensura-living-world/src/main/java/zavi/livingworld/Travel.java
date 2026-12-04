@@ -44,7 +44,9 @@ public final class Travel {
     public enum Kind {
         CARAVAN("A caravan", 3.2), PATROL("A patrol", 3.6), PILGRIMS("A band of pilgrims", 2.6), ADVENTURERS("A party of adventurers", 3.4),
         /** An army on the march against a place of the enemy's, and people driven from a place that has fallen (see War). New kinds go at the end: a save keeps them by number. */
-        ARMY("An army", 2.8), REFUGEES("A band of refugees", 2.2);
+        ARMY("An army", 2.8), REFUGEES("A band of refugees", 2.2),
+        /** One of the legends, walking from one place to the next (see Legends). */
+        LEGEND("A lone traveller", 3.0);
 
         public final String title;
         final double pace;   // blocks a second, when nobody is watching
@@ -95,6 +97,8 @@ public final class Travel {
         public Faction foe;
         /** Refugees: who has already given them something to eat. */
         public final java.util.Set<UUID> fed = new java.util.HashSet<>();
+        /** A legend on the road: which one (its place among the legends). */
+        public int legend;
 
         public int dir() {
             return back != turned ? -1 : 1;
@@ -172,6 +176,7 @@ public final class Travel {
             second(world, state, p);
         }
         War.second(world, state);
+        Legends.second(world, state);
         if (clock % 1200 == 0) {
             setOut(world, state, world.getRandom());
         }
@@ -191,7 +196,7 @@ public final class Travel {
             int ordinary = 0;
             for (Party p : state.parties) {
                 busy |= p.road == road.id;
-                ordinary += p.kind == Kind.ARMY || p.kind == Kind.REFUGEES ? 0 : 1;   // war puts its own people on the roads, over and above the usual traffic
+                ordinary += p.kind == Kind.ARMY || p.kind == Kind.REFUGEES || p.kind == Kind.LEGEND ? 0 : 1;   // war puts its own people on the roads, over and above the usual traffic
             }
             if (ordinary >= settings.mostTravellers) {
                 return;
@@ -436,6 +441,8 @@ public final class Travel {
             }
         } else if (p.kind == Kind.REFUGEES) {
             War.sheltered(world, state, road, p, to);
+        } else if (p.kind == Kind.LEGEND) {
+            Legends.arrived(world, state, road, p);
         }
         if (p.kind == Kind.CARAVAN) {
             state.grow(from, 0, 1);
@@ -473,6 +480,10 @@ public final class Travel {
         Faction f = p.nation;
         FolkEntity.Look seller = SELLER[f.ordinal()], sword = SWORD[f.ordinal()];
         List<FolkEntity> out = new ArrayList<>();
+        if (p.kind == Kind.LEGEND) {
+            out.add(Legends.body(world, WorldState.of(world.getServer()), Legends.Legend.values()[Math.floorMod(p.legend, Legends.Legend.values().length)]));
+            return out;
+        }
         switch (p.kind) {
             case CARAVAN -> {
                 out.add(FolkEntity.make(world, seller, FolkEntity.Job.MERCHANT, f));
@@ -618,6 +629,7 @@ public final class Travel {
             n.putBoolean("back", p.back);
             n.putBoolean("turned", p.turned);
             n.putDouble("at", p.at);
+            n.putInt("legend", p.legend);
             if (p.kind == Kind.ARMY) {
                 n.putIntArray("route", p.route);
                 n.putLong("target", p.target);
@@ -645,6 +657,7 @@ public final class Travel {
             p.target = n.getLong("target");
             p.host = n.getInt("host");
             p.foe = Faction.byId(n.getString("foe"));
+            p.legend = n.getInt("legend");
             if (p.kind == Kind.ARMY && (p.foe == null || p.host <= 0)) {
                 continue;
             }
