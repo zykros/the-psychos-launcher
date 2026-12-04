@@ -878,6 +878,164 @@ public class WorldTests implements FabricGameTest {
         });
     }
 
+    // The villains of the halls: every one of the twelve, every one of its moves, lands on an enemy that stands still for it,
+    // spares another villain standing beside, and each speaks when it should.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    public void villainsFightAndSpeak(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            zavi.livingworld.VillainEntity.Who[] all = zavi.livingworld.VillainEntity.Who.values();
+            check(all.length == 12, "there should be twelve villains");
+            for (zavi.livingworld.VillainEntity.Who w : all) {
+                check(w.moves.length == 3 && w.knows.length == 3, w.id + " has not three moves and three skills");
+                for (String moment : zavi.livingworld.VillainEntity.MOMENTS) {
+                    check(zavi.livingworld.Sounds.voice(w.voice(), moment) != null, w.id + " has no voice for " + moment);
+                    check(LivingWorld.class.getResource("/assets/living_world/sounds/voice/" + w.voice() + "/" + moment + ".ogg") != null, w.id + "'s line for " + moment + " has no file");
+                }
+                check(LivingWorld.class.getResource("/assets/living_world/textures/entity/villain_" + w.id + ".png") != null, w.id + " has no picture");
+            }
+            StringBuilder wrong = new StringBuilder();
+            for (zavi.livingworld.VillainEntity.Who w : all) {
+                for (zavi.livingworld.VillainEntity.Move move : w.moves) {
+                    zavi.livingworld.VillainEntity v = ctx.spawnEntity(LivingWorld.VILLAIN, 2, 1, 2);
+                    v.become(w, 30);
+                    v.setAiDisabled(true);
+                    zavi.livingworld.VillainEntity friend = ctx.spawnEntity(LivingWorld.VILLAIN, 3, 1, 4);
+                    friend.become(w, 30);
+                    friend.setAiDisabled(true);
+                    MobEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, 3, 1, 6);
+                    golem.setAiDisabled(true);
+                    float before = golem.getHealth(), friendBefore = friend.getHealth();
+                    v.cast(move, golem);
+                    check(v.stance() == zavi.livingworld.VillainEntity.CAST, w.id + " does not show that it is casting");
+                    float atOnce = golem.getHealth();
+                    for (int t = 0; t < 90; t++) {
+                        golem.timeUntilRegen = 0;
+                        v.tickForTest();
+                        for (zavi.livingworld.VillainEntity ghost : world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, v.getBoundingBox().expand(20), zavi.livingworld.VillainEntity::phantom)) {
+                            ghost.tickForTest();
+                        }
+                    }
+                    if (move != zavi.livingworld.VillainEntity.Move.BOLTS && move != zavi.livingworld.VillainEntity.Move.BLINK && atOnce < before) {
+                        wrong.append(w.id).append(' ').append(move).append(" lands with no warning; ");
+                    }
+                    if (golem.getHealth() >= before) {
+                        wrong.append(w.id).append(' ').append(move).append(" never hurt its enemy; ");
+                    }
+                    if (friend.getHealth() < friendBefore) {
+                        wrong.append(w.id).append(' ').append(move).append(" hurt another villain; ");
+                    }
+                    world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, v.getBoundingBox().expand(24), e -> true).forEach(net.minecraft.entity.Entity::discard);
+                    golem.discard();
+                }
+            }
+            check(wrong.length() == 0, wrong.toString());
+            // Each one's great skill: it too lands on its enemy, after a warning, and spares a villain beside.
+            for (zavi.livingworld.VillainEntity.Who w : all) {
+                check(zavi.livingworld.Sounds.effect("ult_" + w.id) != null && LivingWorld.class.getResource("/assets/living_world/sounds/sfx/ult_" + w.id + ".ogg") != null, w.id + "'s great skill has no sound");
+                zavi.livingworld.VillainEntity v = ctx.spawnEntity(LivingWorld.VILLAIN, 2, 1, 2);
+                v.become(w, 30);
+                v.setAiDisabled(true);
+                zavi.livingworld.VillainEntity friend = ctx.spawnEntity(LivingWorld.VILLAIN, 3, 1, 4);
+                friend.become(w, 30);
+                friend.setAiDisabled(true);
+                MobEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, 3, 1, 6);
+                golem.setAiDisabled(true);
+                float before = golem.getHealth(), friendBefore = friend.getHealth(), least = before;
+                v.great(golem);
+                float atOnce = golem.getHealth();
+                for (int t = 0; t < 170; t++) {
+                    golem.timeUntilRegen = 0;
+                    least = Math.min(least, golem.getHealth());
+                    golem.setHealth(golem.getMaxHealth());   // (it must live to the end of the skill)
+                    v.tickForTest();
+                    for (zavi.livingworld.VillainEntity ghost : world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, golem.getBoundingBox().expand(24), zavi.livingworld.VillainEntity::phantom)) {
+                        ghost.tickForTest();
+                    }
+                    least = Math.min(least, golem.getHealth());
+                }
+                if (atOnce < before || least >= before) {
+                    wrong.append(w.id).append("'s great skill ").append(atOnce < before ? "lands with no warning; " : "never hurt its enemy; ");
+                }
+                if (friend.getHealth() < friendBefore) {
+                    wrong.append(w.id).append("'s great skill hurt another villain; ");
+                }
+                world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, golem.getBoundingBox().expand(30), e -> true).forEach(net.minecraft.entity.Entity::discard);
+                golem.discard();
+            }
+            check(wrong.length() == 0, wrong.toString());
+            // It speaks when first struck, at half its health and when it dies; no blow takes more than a twelfth of it; an illusion is gone at a touch.
+            zavi.livingworld.VillainEntity v = ctx.spawnEntity(LivingWorld.VILLAIN, 4, 1, 4);
+            v.become(zavi.livingworld.VillainEntity.Who.COUNT, 10);
+            v.setAiDisabled(true);
+            MobEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, 5, 1, 6);
+            golem.setAiDisabled(true);
+            v.damage(world.getDamageSources().generic(), 5);
+            check(v.said.equals("enter") && v.getHealth() < v.getMaxHealth(), "a villain struck for the first time said: " + v.said);
+            v.timeUntilRegen = 0;
+            float was = v.getHealth();
+            v.damage(world.getDamageSources().generic(), 100000);
+            check(Math.abs(was - v.getHealth() - v.getMaxHealth() * zavi.livingworld.VillainEntity.HIT_CAP) < 0.01, "one great blow took " + (was - v.getHealth()) + " of a villain's " + v.getMaxHealth());
+            for (int i = 0; i < 8 && !v.said.equals("half"); i++) {
+                v.timeUntilRegen = 0;
+                v.damage(world.getDamageSources().generic(), 100000);
+            }
+            check(v.said.equals("half") && v.isAlive() && v.getHealth() < v.getMaxHealth() / 2, "a villain at half its health said: " + v.said);
+            v.timeUntilRegen = 0;
+            check(!v.damage(world.getDamageSources().inWall(), 50) && !v.damage(world.getDamageSources().fall(), 50), "a villain can be hurt by a wall or a fall");
+            // Nobody tricks it: left unable to reach its enemy, it goes to them.
+            golem.refreshPositionAndAngles(v.getX() + 9, v.getY(), v.getZ(), 0, 0);
+            for (int i = 0; i < 6 && v.freed == 0; i++) {
+                v.watch(golem);
+            }
+            check(v.freed == 1 && v.squaredDistanceTo(golem) < 16, "a villain that could not reach its enemy stayed where it was, " + Math.sqrt(v.squaredDistanceTo(golem)) + " away");
+            // It rises to meet a challenger far above it, and not one below.
+            check(zavi.livingworld.VillainEntity.risen(100000, 50000) == 1 && Math.abs(zavi.livingworld.VillainEntity.risen(100000, 1000000) - Math.pow(10, 0.6)) < 0.001
+                    && zavi.livingworld.VillainEntity.risen(100000, 1e12) == 10 && zavi.livingworld.VillainEntity.risen(0, 1e9) == 1, "a villain does not rise as it should");
+            // Beside Tensura, the Count's blows reach the soul; the Warlord's do not.
+            String fake = FakeTensura.class.getName();
+            Tensura.pretend(fake, fake + "$Energy", fake + "$Area", fake + "$Skills");
+            Tensura.harm = fake;
+            try {
+                FakeTensura.EP.put(golem.getUuid(), 5000.0);
+                for (zavi.livingworld.VillainEntity.Who w : new zavi.livingworld.VillainEntity.Who[]{zavi.livingworld.VillainEntity.Who.WARLORD, zavi.livingworld.VillainEntity.Who.COUNT}) {
+                    FakeTensura.SOUL.remove(golem.getUuid());
+                    zavi.livingworld.VillainEntity striker = ctx.spawnEntity(LivingWorld.VILLAIN, 2, 1, 2);
+                    striker.become(w, 10);
+                    striker.setAiDisabled(true);
+                    golem.refreshPositionAndAngles(striker.getX() + 1, striker.getY(), striker.getZ() + 3, 0, 0);
+                    golem.setHealth(golem.getMaxHealth());
+                    striker.cast(zavi.livingworld.VillainEntity.Move.BOLTS, golem);
+                    for (int t = 0; t < 40; t++) {
+                        golem.timeUntilRegen = 0;
+                        striker.tickForTest();
+                    }
+                    Float took = FakeTensura.SOUL.get(golem.getUuid());
+                    check(w.soul ? took != null && took >= 30 && striker.soulStruck > 0 : took == null, w.id + " and the soul: " + took);
+                    striker.discard();
+                }
+            } finally {
+                Tensura.pretend(null, null, null, null);
+                Tensura.harm = "io.github.manasmods.tensura.damage.TensuraDamageHelper";
+                FakeTensura.EP.remove(golem.getUuid());
+            }
+            v.timeUntilRegen = 0;
+            v.damage(world.getDamageSources().genericKill(), 9999);
+            check(v.said.equals("death") && !v.isAlive(), "a dying villain said: " + v.said);
+            zavi.livingworld.VillainEntity caster = ctx.spawnEntity(LivingWorld.VILLAIN, 2, 1, 2);
+            caster.become(zavi.livingworld.VillainEntity.Who.MIRROR, 10);
+            caster.setAiDisabled(true);
+            caster.cast(zavi.livingworld.VillainEntity.Move.DECOYS, golem);
+            java.util.List<zavi.livingworld.VillainEntity> ghosts = world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, golem.getBoundingBox().expand(12), zavi.livingworld.VillainEntity::phantom);
+            check(!ghosts.isEmpty(), "the Mirror Lord made no illusions");
+            ghosts.get(0).damage(world.getDamageSources().mobAttack(golem), 1);
+            check(ghosts.get(0).isRemoved(), "an illusion survived a touch");
+            world.getEntitiesByClass(zavi.livingworld.VillainEntity.class, golem.getBoundingBox().expand(24), e -> true).forEach(net.minecraft.entity.Entity::discard);
+            golem.discard();
+            ctx.complete();
+        });
+    }
+
     // Monster territories: where they lie is fixed by the world, a pack and its leader stand on their ground, the leader's death
     // empties it, a successor or a neighbour takes it, and a pack left alone grows.
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 200)
@@ -1075,7 +1233,7 @@ public class WorldTests implements FabricGameTest {
                     }
                     BlockPos[] way = new BlockPos[1];
                     check(walkable(lab, spec, way), "floor " + f + ": the way on cannot be walked to");
-                    check(Math.abs(way[0].getX() - a.getX()) + Math.abs(way[0].getZ() - a.getZ()) >= 8, "floor " + f + ": the way on is beside the way in");
+                    check(Math.abs(way[0].getX() - a.getX()) + Math.abs(way[0].getZ() - a.getZ()) >= 4, "floor " + f + ": the way on is where the way in is");   // (it is the furthest cell to walk to, which can still be a wall away)
                     check(!Labyrinth.SPAWNED.isEmpty(), "floor " + f + " is empty of creatures");
                     int chests = 0;
                     for (BlockPos p : BlockPos.iterate(spec.ox(), 64, spec.oz(), spec.ox() + spec.size(), 64, spec.oz() + spec.size())) {
@@ -1110,9 +1268,24 @@ public class WorldTests implements FabricGameTest {
                 // A warden's hall: sealed while the warden lives, open and paid when it is dead.
                 Labyrinth.Spec tenth = Labyrinth.floor(10);
                 Labyrinth.build(lab, data, tenth);
-                check(Labyrinth.SPAWNED.size() == 1 && Labyrinth.SPAWNED.get(0).getCommandTags().contains("lw_warden") && Labyrinth.SPAWNED.get(0).getCustomName().getString().contains("Tenth"), "the tenth floor has no warden");
-                MobEntity warden = Labyrinth.SPAWNED.get(0), plain = (MobEntity) warden.getType().create(lab);
-                check(Math.abs(warden.getMaxHealth() - plain.getMaxHealth() * 3.6) < 0.01, "the warden's health is " + warden.getMaxHealth() + ", its kind's " + plain.getMaxHealth());
+                check(Labyrinth.SPAWNED.size() == 1 && Labyrinth.SPAWNED.get(0).getCommandTags().contains("lw_warden") && Labyrinth.SPAWNED.get(0) instanceof zavi.livingworld.VillainEntity, "the tenth floor has no villain");
+                zavi.livingworld.VillainEntity warden = (zavi.livingworld.VillainEntity) Labyrinth.SPAWNED.get(0);
+                int builtAs = data.floors.get(tenth.key()).epoch;
+                check(warden.who() == Labyrinth.villains(lab.getSeed(), tenth, builtAs).get(0) && warden.getName().getString().equals(warden.who().name + ", " + warden.who().title),
+                        "the hall's villain is not the one drawn for it: " + warden.getName().getString());
+                check(Math.abs(warden.getMaxHealth() - 460) < 0.01 && warden.depth() == 10 && Math.abs(warden.getAttributeBaseValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) - 14) < 0.01,
+                        "a tenth-floor villain's health is " + warden.getMaxHealth());
+                // Who holds a hall changes from one building of it to the next, and all twelve get their turn somewhere.
+                java.util.Set<zavi.livingworld.VillainEntity.Who> seen = new java.util.HashSet<>(), inOne = new java.util.HashSet<>();
+                for (int e = 0; e < 12; e++) {
+                    inOne.add(Labyrinth.villains(lab.getSeed(), tenth, e).get(0));
+                    for (int f = 10; f <= 100; f += 10) {
+                        seen.addAll(Labyrinth.villains(lab.getSeed(), Labyrinth.floor(f), e));
+                    }
+                }
+                check(inOne.size() >= 4 && seen.size() == zavi.livingworld.VillainEntity.Who.values().length, "the halls' villains do not change: " + inOne.size() + " in one hall, " + seen.size() + " in all");
+                java.util.List<zavi.livingworld.VillainEntity.Who> trio = Labyrinth.villains(lab.getSeed(), Labyrinth.floor(100), 0);
+                check(trio.size() == 3 && new java.util.HashSet<>(trio).size() == 3, "the last hall's three are not three different villains");
                 check(Labyrinth.guarded(lab, tenth) && !data.floors.get(tenth.key()).cleared, "the tenth floor is not guarded");
                 BlockPos hoard = new BlockPos(tenth.ox() + 16, 64, tenth.oz() + 16);
                 check(lab.getBlockState(new BlockPos(tenth.ox() + 16, 64, tenth.oz() + 1)).isOf(LivingWorld.LABYRINTH_DESCENT) && lab.getBlockState(hoard).isAir(), "the hall has no way on, or its hoard lies out already");
@@ -1126,7 +1299,7 @@ public class WorldTests implements FabricGameTest {
                 java.util.List<MobEntity> three = new java.util.ArrayList<>(Labyrinth.SPAWNED);
                 three.get(0).damage(lab.getDamageSources().genericKill(), 99999);
                 three.get(1).damage(lab.getDamageSources().genericKill(), 99999);
-                check(Labyrinth.guarded(lab, last) && !data.floors.get(last.key()).cleared, "the last hall opened with a warden still alive");
+                check(Labyrinth.guarded(lab, last) && !data.floors.get(last.key()).cleared, "the last hall opened with a warden still alive: guarded " + Labyrinth.guarded(lab, last) + ", cleared " + data.floors.get(last.key()).cleared + ", third alive " + three.get(2).isAlive() + " removed " + three.get(2).getRemovalReason() + " at " + three.get(2).getBlockPos().toShortString() + " tags " + three.get(2).getCommandTags() + " box " + last.box());
                 three.get(2).damage(lab.getDamageSources().genericKill(), 99999);
                 check(data.floors.get(last.key()).cleared, "the last hall did not open");
                 // A vault: three floors of its own, the third its keeper's.

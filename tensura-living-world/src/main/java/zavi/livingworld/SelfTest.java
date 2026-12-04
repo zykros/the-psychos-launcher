@@ -35,6 +35,7 @@ final class SelfTest {
     }
 
     private static final java.util.List<Ecology.Territory> PACKS = new java.util.ArrayList<>();
+    private static final LivingEntity[] SOUL = new LivingEntity[2];
 
     private static void tick(MinecraftServer server) {
         ticks++;
@@ -124,6 +125,30 @@ final class SelfTest {
                     all.forEach(Entity::discard);
                 }
                 Labyrinth.pretend(null);
+                // A villain's blow on a soul, by Tensura's own rules: a king of ours has 1000 of it.
+                VillainEntity count = LivingWorld.VILLAIN.create(world);
+                Entity king = LivingWorld.LEADER.create(world);
+                if (count != null && king instanceof LivingEntity l) {
+                    count.become(VillainEntity.Who.COUNT, 50);
+                    count.refreshPositionAndAngles(at.up(3), 0, 0);
+                    l.refreshPositionAndAngles(at.up(3).east(2), 0, 0);
+                    count.setAiDisabled(true);
+                    world.spawnEntity(count);
+                    world.spawnEntity(l);
+                    SOUL[0] = count;
+                    SOUL[1] = l;
+                }
+            }
+            if (ticks == 72 && SOUL[0] instanceof VillainEntity count && SOUL[1] != null) {
+                double before = Tensura.soulHealth(SOUL[1]);
+                boolean struck = Tensura.soul(SOUL[1], count, 120);
+                LivingWorld.LOG.info("[selftest] villain {}: EP {}, health {}, attack {}, skills {} of {}; a soul of {} struck for 120: {}, now {}", count.getName().getString(), Tensura.ep(count), count.getMaxHealth(),
+                        count.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE), Tensura.known(count).stream().filter(k -> java.util.Arrays.stream(count.who().knows).anyMatch(k::contains)).count(),
+                        count.who().knows.length, before, struck, Tensura.soulHealth(SOUL[1]));
+                Tensura.school(count, count.who().knows);
+                LivingWorld.LOG.info("[selftest] villain schooled: knows {} of its {} skills", Tensura.known(count).stream().filter(k -> java.util.Arrays.stream(count.who().knows).anyMatch(k::contains)).count(), count.who().knows.length);
+                count.discard();
+                SOUL[1].discard();
             }
             if (ticks == 20) {
                 for (EntityType<?> type : new EntityType<?>[]{LivingWorld.FOLK, LivingWorld.SOLDIER, LivingWorld.LEADER, LivingWorld.GRUNT, LivingWorld.BRUTE, LivingWorld.SHAMAN, LivingWorld.CHIEF}) {

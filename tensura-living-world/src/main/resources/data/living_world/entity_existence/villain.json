@@ -1,0 +1,12 @@
+{
+  "type": "living_world:villain",
+  "abilities": [
+    "tensura:pain_resistance",
+    "tensura:magic_sense"
+  ],
+  "max_aura": 40000,
+  "max_magicule": 60000,
+  "min_aura": 40000,
+  "min_magicule": 60000,
+  "spiritualHealth": 2500
+}

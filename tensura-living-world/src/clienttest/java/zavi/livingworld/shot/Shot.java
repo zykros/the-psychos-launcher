@@ -125,7 +125,20 @@ public class Shot implements ClientModInitializer {
             });
             return;
         }
+        if (actor != null) {   // (its mind is off for the picture, so its skill is moved along by hand)
+            zavi.livingworld.VillainEntity a = actor;
+            server.execute(() -> {
+                a.tickForTest();
+                for (zavi.livingworld.VillainEntity g : a.getWorld().getEntitiesByClass(zavi.livingworld.VillainEntity.class, a.getBoundingBox().expand(30), zavi.livingworld.VillainEntity::phantom)) {
+                    g.tickForTest();
+                }
+            });
+        }
         if (inWorld < 40 || busy || --wait > 0) {
+            return;
+        }
+        if ("villains".equals(System.getenv("SHOT"))) {
+            villains(client, server);
             return;
         }
         if ("labyrinth".equals(System.getenv("SHOT"))) {
@@ -769,6 +782,90 @@ public class Shot implements ClientModInitializer {
             case 14 -> {
                 picture(client, "labyrinth-vault");
                 labStep++;
+            }
+            default -> client.scheduleStop();
+        }
+    }
+
+    private int vilStep;
+    private final java.util.List<zavi.livingworld.VillainEntity> shown = new java.util.ArrayList<>();
+    private zavi.livingworld.VillainEntity actor;
+
+    /** SHOT=villains: in the tenth floor's hall, the twelve villains six at a time, then two of their great skills falling on an iron golem. */
+    private void villains(MinecraftClient client, MinecraftServer server) {
+        zavi.livingworld.Labyrinth.Spec hall = zavi.livingworld.Labyrinth.floor(10);
+        double cx = hall.ox() + 16.5, z0 = hall.oz();
+        zavi.livingworld.VillainEntity.Who[] all = zavi.livingworld.VillainEntity.Who.values();
+        switch (vilStep) {
+            case 0 -> {
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    p.changeGameMode(GameMode.CREATIVE);
+                    zavi.livingworld.Labyrinth.enter(p, hall);
+                    ServerWorld w = (ServerWorld) p.getWorld();
+                    for (zavi.livingworld.VillainEntity v : w.getEntitiesByClass(zavi.livingworld.VillainEntity.class, hall.box(), e -> true)) {
+                        LivingWorld.LOG.info("[shot] this hall is held by {} (health {}, attack {})", v.getName().getString(), v.getMaxHealth(), v.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE));
+                        v.discard();
+                    }
+                    p.teleport(w, cx, 65.6, z0 + 23.5, 180f, 8f);
+                    p.getAbilities().flying = true;
+                    p.sendAbilitiesUpdate();
+                });
+                wait = 60;
+                vilStep++;
+            }
+            case 1, 3 -> {
+                int from = vilStep == 1 ? 0 : 6;
+                server.execute(() -> {
+                    ServerWorld w = (ServerWorld) player(server).getWorld();
+                    shown.forEach(net.minecraft.entity.Entity::discard);
+                    shown.clear();
+                    for (int i = 0; i < 6; i++) {
+                        zavi.livingworld.VillainEntity v = LivingWorld.VILLAIN.create(w);
+                        v.become(all[from + i], 10);
+                        v.setAiDisabled(true);
+                        v.refreshPositionAndAngles(cx + (i - 2.5) * 2.5, 64, z0 + 16.5, 0f, 0f);
+                        v.setHeadYaw(0f);
+                        v.setBodyYaw(0f);
+                        v.setCustomNameVisible(true);
+                        w.spawnEntity(v);
+                        shown.add(v);
+                    }
+                });
+                wait = 50;
+                vilStep++;
+            }
+            case 2, 4 -> {
+                picture(client, vilStep == 2 ? "villains-1" : "villains-2");
+                vilStep++;
+            }
+            case 5, 7 -> {
+                zavi.livingworld.VillainEntity.Who who = vilStep == 5 ? zavi.livingworld.VillainEntity.Who.PUPPETEER : zavi.livingworld.VillainEntity.Who.PROGENITOR;
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    ServerWorld w = (ServerWorld) p.getWorld();
+                    w.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, hall.box(), e -> true).forEach(net.minecraft.entity.Entity::discard);
+                    shown.clear();
+                    zavi.livingworld.VillainEntity v = LivingWorld.VILLAIN.create(w);
+                    v.become(who, 10);
+                    v.setAiDisabled(true);
+                    v.refreshPositionAndAngles(cx, 64, z0 + 10.5, 0f, 0f);
+                    w.spawnEntity(v);
+                    net.minecraft.entity.passive.IronGolemEntity golem = net.minecraft.entity.EntityType.IRON_GOLEM.create(w);
+                    golem.setAiDisabled(true);
+                    golem.refreshPositionAndAngles(cx, 64, z0 + 17.5, 180f, 0f);
+                    w.spawnEntity(golem);
+                    v.great(golem);
+                    v.say("ult");
+                    actor = v;
+                    p.teleport(w, cx, 69.5, z0 + 27.5, 180f, 38f);
+                });
+                wait = vilStep == 5 ? 46 : 34;
+                vilStep++;
+            }
+            case 6, 8 -> {
+                picture(client, vilStep == 6 ? "villains-threads" : "villains-thorns");
+                vilStep++;
             }
             default -> client.scheduleStop();
         }

@@ -16,6 +16,10 @@
     {
       "id": "living_world:orc_chief",
       "required": false
+    },
+    {
+      "id": "living_world:villain",
+      "required": false
     }
   ]
 }

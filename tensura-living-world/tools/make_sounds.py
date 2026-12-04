@@ -224,6 +224,138 @@ EFFECTS.update({
     'labyrinth_cleared': ('a great stone seal grinding open in a vast hall, followed by a deep triumphant gong', 3.0),
 })
 
+# 1.7.0: the villains of the Labyrinth's halls (VillainEntity.Who). Each says seven things: on seeing a challenger (enter), with each of
+# its three moves (m1 to m3, in the order of its moves in Who), at half health (half), when a challenger falls (win), and dying (death).
+# Our own people and our own lines, none a quotation. Move names are in kana, which the voice reads reliably.
+VOICES.update({
+    'villain_mirror': 'cjVigY5qzO86Huf0OWal',      # Eric: smooth
+    'villain_warlord': 'nPczCjzI2devNBz1zQrb',     # Brian: deep, resonant
+    'villain_tyrant': 'SOYHLrjzK2X1ezoPC6cr',      # Harry: fierce
+    'villain_falcon': 'bIHbv24MWmeRgasZH58o',      # Will: young
+    'villain_puppeteer': 'N2lVS1w4EtoT3dr4eOWO',   # Callum: husky
+    'villain_chimera': 'CwhRBWXzGAHq8TQ4Fs17',     # Roger: resonant
+    'villain_count': 'IKne3meq5aSn9XLyUdCD',       # Charlie: deep, confident
+    'villain_marshal': 'pFZP5JQG7iQjIQuC4Bku',     # Lily: velvety
+    'villain_emperor': 'TX3LPaxmHKxFdv7VOQHJ',     # Liam
+    'villain_admiral': 'pNInz6obpgDQGcFmaJgB',     # Adam: dominant
+    'villain_progenitor': 'JBFqnCBsd6RMkjVDRZzb',  # George
+    'villain_prophet': 'onwK4e9ZLuTAKqWW03F9',     # Daniel: steady
+})
+LINES.update({
+    'villain_mirror': {'enter': ('[calm, amused] ようこそ。きみが みている ものは、ほんとうに わたしかな？', 'Welcome. Is what you see truly me?'),
+                       'm1': ('[soft, mocking] かがみよ、うつせ。ミラージュ。', 'Mirror, reflect. Mirage.'),
+                       'm2': ('[whispering close] うしろだよ。', 'Behind you.'),
+                       'm3': ('[sharp] きれ。げっこう。', 'Cut. Moonlight.'),
+                       'ult': ('[low, triumphant] せかいよ、われろ。きょうめん ほうかい。', 'World, shatter. Mirror collapse.'),
+                       'half': ('[low, pleased] ほう……ここまで くるとは。すこし、ほんきを だそう。', 'Oh... to come this far. Let me be a little serious.'),
+                       'win': ('[gentle, cruel] さいしょから、きみは わたしの てのひらの うえだ。', 'From the start you were in the palm of my hand.'),
+                       'death': ('[dying, quiet laugh] ふふ……これも……まぼろし、だと いいが……', 'Heh... I only wish this too were an illusion...')},
+    'villain_warlord': {'enter': ('[deep, eager] やっと きたか。おどれ、わかぞう。おれを たのしませろ。', 'At last. Dance, youngster. Entertain me.'),
+                        'm1': ('[roaring] そらよ、おちろ！てんがい りゅうせい！', 'Sky, fall! Heaven-lid meteors!'),
+                        'm2': ('[shouting] もえつきろ！ごうか！', 'Burn to nothing! Hellfire!'),
+                        'm3': ('[deep, commanding] ひざを つけ。いますぐだ。', 'On your knees. Now.'),
+                       'ult': ('[roaring] これが おれの ぜんりょくだ！そうせい らっか！', 'This is my full strength! Twin stars, fall!'),
+                        'half': ('[laughing loudly] ははははは！いいぞ！ちが さわぐ！', 'Hahahaha! Good! My blood stirs!'),
+                        'win': ('[disappointed] その ていどか。つまらん。', 'Is that all? How dull.'),
+                        'death': ('[dying, content] みごとだ……これが……たたかい、か……', 'Well done... so this... is a battle...')},
+    'villain_tyrant': {'enter': ('[arrogant, sneering] ずが たかいぞ、こぞう。だれの まえだと おもっている。', 'Your head is too high, brat. Whom do you think you stand before?'),
+                       'm1': ('[cruel, relishing] きざめ。あみめ。', 'Carve. Lattice.'),
+                       'm2': ('[sharp shout] まっぷたつだ！', 'In two!'),
+                       'm3': ('[shouting] やきつくせ。ほむらの や！', 'Scorch it all. Arrow of flame!'),
+                       'ult': ('[cruel, slow] ひらけ。せんじんの おり。', 'Open. Cage of a thousand blades.'),
+                       'half': ('[wild laughter] くははは！いたい、いたいぞ！もっとだ！', 'Kahaha! It hurts, it hurts! More!'),
+                       'win': ('[mocking] よわい。よわすぎる。あくびが でる。', 'Weak. Far too weak. I yawn.'),
+                       'death': ('[dying, grinning] くく……わるく……ない……', 'Heh heh... not... bad...')},
+    'villain_falcon': {'enter': ('[serene, cold] きみも、わたしの ゆめの いしずえに なって くれるのか。', 'Will you too become a foundation stone of my dream?'),
+                       'm1': ('[quiet] おそい。', 'Too slow.'),
+                       'm2': ('[clear shout] はくよくの いっせん！', 'White-wing flash!'),
+                       'm3': ('[solemn] ささげよ。しょくの とき。', 'Offer it up. The hour of eclipse.'),
+                       'ult': ('[solemn, cold] ひかりよ、きえろ。かいき にっしょく。', 'Light, be gone. Total eclipse.'),
+                       'half': ('[cold, steady] ゆめの ためなら、わたしは なんでも すてる。', 'For my dream I will cast away anything.'),
+                       'win': ('[soft, distant] ありがとう。きみの ことは、わすれないよ。', 'Thank you. I will not forget you.'),
+                       'death': ('[dying, wistful] ゆめが……とおい……', 'My dream... is far away...')},
+    'villain_puppeteer': {'enter': ('[gleeful, laughing] フフフフ！あたらしい おもちゃが きたぜ！', 'Fufufufu! A new toy has arrived!'),
+                          'm1': ('[shouting, gleeful] からめとれ！いとの おり！', 'Entangle them! Cage of strings!'),
+                          'm2': ('[taunting] こっちへ こい！あやつり いと！', 'Come here! Puppet strings!'),
+                          'm3': ('[shouting] つらぬけ！たまいと！', 'Pierce! Bullet strings!'),
+                       'ult': ('[gleeful, shouting] にげばは ねえぞ！いとの かんごく！', 'Nowhere to run! Prison of threads!'),
+                          'half': ('[angry, snarling] この おれに きずを……！ゆるさねえ！', 'You wounded me...! Unforgivable!'),
+                          'win': ('[laughing] フフフ！よわい やつは、しにかたも えらべねえ！', 'Fufufu! The weak cannot even choose how they die!'),
+                          'death': ('[dying, bitter laugh] フフ……いとが……きれた、か……', 'Fufu... the strings... have snapped...')},
+    'villain_chimera': {'enter': ('[cold, curious] にんげん。おまえは、えさか。それとも、てきか。', 'Human. Are you food? Or an enemy?'),
+                        'm1': ('[flat, sudden] みえて いない のか。', 'Can you not see me?'),
+                        'm2': ('[commanding] さがれ。', 'Back.'),
+                        'm3': ('[shouting] うけて みろ。おうの ひかり！', 'Try to take it. The king\'s light!'),
+                       'ult': ('[cold, eager] おうの かりだ。にげて みろ。', 'The king hunts. Try to run.'),
+                        'half': ('[surprised, intrigued] おもしろい。なを きこう、にんげん。', 'Interesting. Tell me your name, human.'),
+                        'win': ('[flat] やはり、くいもの だったか。', 'So you were food after all.'),
+                        'death': ('[dying, calm] そうか……これが……まける、と いう ことか……', 'I see... so this... is what it is to lose...')},
+    'villain_count': {'enter': ('[haughty, theatrical] ほう、むかって くるのか。にげずに、この わたしに。', 'Oh? You approach me? Instead of running away?'),
+                      'm1': ('[shouting, triumphant] せかいよ、いきを とめろ！', 'World, hold your breath!'),
+                      'm2': ('[shouting fast] おそい、おそい、おそい！', 'Slow, slow, slow!'),
+                      'm3': ('[hungry, relishing] その いのち、のみほして やろう！', 'I shall drink that life of yours dry!'),
+                       'ult': ('[shouting, exultant] ときは わたしの ものだ！えいえんの いっしゅん！', 'Time is mine! The eternal instant!'),
+                      'half': ('[furious, shouting] きさま……！この わたしの かおに……！', 'You...! My face...!'),
+                      'win': ('[laughing loudly] ふははは！さいこうに いい きぶんだ！', 'Fuhahaha! I have never felt better!'),
+                      'death': ('[dying, disbelieving] ば、ばかな……この わたしが……！', 'I-impossible... I, of all people...!')},
+    'villain_marshal': {'enter': ('[woman, cold, amused] あらあら。こおりに なりに きたの？かわいい こね。', 'Oh my. Have you come to become ice? What a sweet child.'),
+                        'm1': ('[woman, commanding shout] こおりつけ！ひょうけつじん！', 'Freeze over! Ice field!'),
+                        'm2': ('[woman, shouting] ふりそそげ。つらら の あめ！', 'Pour down. Rain of icicles!'),
+                        'm3': ('[woman, sharp] きりさけ。', 'Cut them apart.'),
+                       'ult': ('[woman, cold, commanding] すべて、とまりなさい。とうけつ せかい。', 'Everything, be still. Frozen world.'),
+                        'half': ('[woman, delighted] ふふ。いたいわ。ぞくぞく する。', 'Fufu. That hurts. It thrills me.'),
+                        'win': ('[woman, cold] よわい ものは、しぬ。それだけよ。', 'The weak die. That is all.'),
+                        'death': ('[woman, dying, soft] つめたい……のは……わたし、ね……', 'The cold one... is me... isn\'t it...')},
+    'villain_emperor': {'enter': ('[polite, sinister] おや おや。むしけらが まよいこんだ ようですね。', 'My, my. It seems an insect has wandered in.'),
+                        'm1': ('[polite, cold] きえて ください。ほろびの ひかり。', 'Please vanish. Light of ruin.'),
+                        'm2': ('[amused] よけられますか？ほっほっほ。', 'Can you dodge these? Ho ho ho.'),
+                        'm3': ('[shouting] ほしごと、ふきとびなさい！', 'Be blown away, star and all!'),
+                       'ult': ('[furious, shouting] この ほしごと、きえなさい！はめつの たいよう！', 'Vanish, with this whole star! Sun of ruin!'),
+                        'half': ('[furious, screaming] よくも……よくも この わたしに、きずを！', 'How dare you... how dare you wound me!'),
+                        'win': ('[polite, pleased] ほっほっほ。きれいな はなび でしたよ。', 'Ho ho ho. What lovely fireworks that was.'),
+                        'death': ('[dying, enraged] この……わたしが……むしけら、ごときに……！', 'I... to the likes of... an insect...!')},
+    'villain_admiral': {'enter': ('[booming laugh] ゼハハハ！よく きたな！ゆめを みる やつは すきだぜ！', 'Zehahaha! Good of you to come! I like a dreamer!'),
+                        'm1': ('[roaring] やみに のまれろ！くろうず！', 'Be swallowed by the dark! Black vortex!'),
+                        'm2': ('[roaring] ゆれろ！だいち！', 'Shake! O earth!'),
+                        'm3': ('[greedy] ぜんぶ よこせ！', 'Give me all of it!'),
+                       'ult': ('[roaring, laughing] ぜんぶ のみこんで やる！しんえんの うず！', 'I will swallow it all! Vortex of the abyss!'),
+                        'half': ('[pained, yelling] いてえ！いてえじゃねえか、ちくしょう！', 'That hurts! That hurts, damn it!'),
+                        'win': ('[booming laugh] ゼハハハ！うんが なかったな！', 'Zehahaha! You were out of luck!'),
+                        'death': ('[dying, laughing weakly] ゼハハ……おれの じだいは、これから だったのに……', 'Zeha, ha... my age... was only beginning...')},
+    'villain_progenitor': {'enter': ('[cold, quiet contempt] めざわりだ。わたしの よるを、けがすな。', 'You offend my eyes. Do not soil my night.'),
+                           'm1': ('[cold] さけ。いばらの むち。', 'Tear. Whip of thorns.'),
+                           'm2': ('[whispering] そこに いたのか。', 'So that is where you were.'),
+                           'm3': ('[commanding] ちを ささげろ。', 'Offer up your blood.'),
+                       'ult': ('[cold fury] ひざまずけ。せんぼんの いばら。', 'Kneel. A thousand thorns.'),
+                           'half': ('[seething] しつこい。じつに しつこい。はきけが する。', 'Persistent. Truly persistent. You sicken me.'),
+                           'win': ('[cold] わたしは まちがえない。すべて、わたしが ただしい。', 'I do not err. In all things, I am right.'),
+                           'death': ('[dying, desperate] いやだ……わたしは……えいえんに……', 'No... I was... to be eternal...')},
+    'villain_prophet': {'enter': ('[solemn, flat] くるしみを わかちあえ。それが、へいわへの みちだ。', 'Share in suffering. That is the road to peace.'),
+                        'm1': ('[solemn shout] はじけ。てんの はどう。', 'Repel. Heaven\'s wave.'),
+                        'm2': ('[solemn shout] こい。ばんしょうの ひきて。', 'Come. The pull of all things.'),
+                        'm3': ('[solemn] なけ。かみの あめ。', 'Weep. Rain of a god.'),
+                       'ult': ('[solemn, rising] かみの さばきを うけよ。てんち ほうかい。', 'Receive a god\'s judgement. Heaven and earth undone.'),
+                        'half': ('[calm, heavy] おまえにも、まもる ものが あるのか。', 'So you too have something to protect.'),
+                        'win': ('[solemn] これで、おまえも わかった だろう。', 'Now you too understand.'),
+                        'death': ('[dying, at peace] おまえを……しんじて、みよう……', 'I will try... believing in you...')},
+})
+
+# The villains' great skills: one sound each.
+EFFECTS.update({
+    'ult_mirror': ('a huge pane of glass cracking slowly then shattering into a thousand ringing shards, eerie reversed reverb', 3.0),
+    'ult_warlord': ('two enormous meteors screaming down from the sky one after the other, deep rumbling roar, fiery whoosh', 3.5),
+    'ult_tyrant': ('a dark shrine bell tolls once, then a storm of countless sword slashes cutting the air, sinister', 3.5),
+    'ult_falcon': ('an ominous choir swell as the sun goes dark, deep sub bass drone, a distant scream of wind', 3.5),
+    'ult_puppeteer': ('hundreds of taut steel wires whipping out and pulling tight, metallic zings and a rising creak', 3.0),
+    'ult_chimera': ('an insect king shrieks, then rapid whooshing dashes and heavy claw impacts', 2.5),
+    'ult_count': ('a great clock ticking loudly then stopping dead, a deep reversed whoosh and total muffled silence', 3.0),
+    'ult_marshal': ('a howling blizzard freezing everything solid, ice cracking and crystallising fast, cold wind', 3.5),
+    'ult_emperor': ('a gigantic ball of energy charging with a rising electric whine, then a planet-shaking boom', 3.5),
+    'ult_admiral': ('a monstrous whirlpool of darkness sucking everything in, deep gurgling roar, then the earth cracking open', 3.5),
+    'ult_progenitor': ('dozens of barbed whips lashing outward at once, wet fleshy cracks, a low demonic growl', 3.0),
+    'ult_prophet': ('a colossal shockwave blast, a breath of silence, then gravity crushing everything inward with a deep boom', 3.5),
+})
+
 def main():
     force = '--force' in sys.argv
     only = [a for a in sys.argv[1:] if not a.startswith('-')]

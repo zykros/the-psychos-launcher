@@ -240,7 +240,9 @@ public final class Labyrinth {
         m.addCommandTag("lw_d" + spec.depth);
         m.addCommandTag(RAW);
         double d = spec.depth;
-        if (warden) {
+        if (m instanceof VillainEntity) {   // (a villain has made itself what its floor asks: see VillainEntity.become)
+            m.addCommandTag(WARDEN);
+        } else if (warden) {
             m.addCommandTag(WARDEN);
             add(m, EntityAttributes.GENERIC_SCALE, 0.5, EntityAttributeModifier.Operation.ADD_VALUE);
             add(m, EntityAttributes.GENERIC_MAX_HEALTH, 2 + d * 0.06, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -359,16 +361,24 @@ public final class Labyrinth {
         }
         world.setBlockState(new BlockPos(ox + 16, Y, oz + 31), LivingWorld.LABYRINTH_RETURN.getDefaultState(), 18);
         world.setBlockState(new BlockPos(ox + 16, Y, oz + 1), LivingWorld.LABYRINTH_DESCENT.getDefaultState(), 18);
-        String[] who = spec.lane == 0 ? WARDENS[band(spec.depth)] : new String[]{WARDENS[band(spec.depth)][0]};
-        String title = spec.lane == 0 ? "Warden of the " + HALLS[band(spec.depth)] + " Floor" : "Keeper of the Vault";
-        for (int i = 0; i < who.length; i++) {
-            MobEntity m = creature(world, who[i], "minecraft:ravager");
-            if (m != null) {
-                stand(world, spec, fs.epoch, m, ox + 16.5 + (i == 0 ? 0 : i == 1 ? -5 : 5), oz + 12.5, true);
-                m.setCustomName(Text.literal(title).formatted(Formatting.RED));
-                SPAWNED.add(m);
+        // Who holds this hall is drawn afresh every time it is built: one villain, and three in the hundredth floor's.
+        List<VillainEntity.Who> who = villains(world.getSeed(), spec, fs.epoch);
+        for (int i = 0; i < who.size(); i++) {
+            VillainEntity v = LivingWorld.VILLAIN.create(world);
+            if (v != null) {
+                v.become(who.get(i), spec.depth);
+                stand(world, spec, fs.epoch, v, ox + 16.5 + (i == 0 ? 0 : i == 1 ? -6 : 6), oz + 12.5, true);
+                v.setYaw(0);
+                SPAWNED.add(v);
             }
         }
+    }
+
+    /** The villains of a hall: which of the twelve depends on the world, the floor and how many times the floor has been built. */
+    public static List<VillainEntity.Who> villains(long seed, Spec spec, int epoch) {
+        List<VillainEntity.Who> all = new ArrayList<>(List.of(VillainEntity.Who.values()));
+        java.util.Collections.shuffle(all, new Random(seed * 31 + spec.key() * 1000003L + epoch * 7919L));
+        return new ArrayList<>(all.subList(0, spec.lane == 0 && spec.index >= FLOORS ? 3 : 1));
     }
 
     private static void maze(ServerWorld world, Spec spec, FloorState fs, Random random, BlockState[] stone) {
@@ -595,7 +605,7 @@ public final class Labyrinth {
             return;
         }
         if (spec.boss && guarded(player.getServerWorld(), spec)) {
-            player.sendMessage(Text.literal("The way is sealed while the warden lives.").formatted(Formatting.RED), true);
+            player.sendMessage(Text.literal("The way is sealed while the hall's master lives.").formatted(Formatting.RED), true);
             return;
         }
         if (spec.last) {
@@ -721,9 +731,9 @@ public final class Labyrinth {
             if (spec.lane == 0 && run.checkpoint < spec.index) {
                 run.checkpoint = spec.index;
                 first = true;
-                p.sendMessage(Text.literal("✦ The warden is dead. You may start from floor " + Math.min(FLOORS, spec.index + 1) + " at any Labyrinth Gate from now on.").formatted(Formatting.GREEN, Formatting.BOLD), false);
+                p.sendMessage(Text.literal("✦ " + dead.getName().getString() + " is dead. You may start from floor " + Math.min(FLOORS, spec.index + 1) + " at any Labyrinth Gate from now on.").formatted(Formatting.GREEN, Formatting.BOLD), false);
             } else {
-                p.sendMessage(Text.literal("✦ The " + (spec.lane == 0 ? "warden" : "keeper") + " is dead. Its hoard is in the middle of the hall, and the way on is open.").formatted(Formatting.GREEN), false);
+                p.sendMessage(Text.literal("✦ " + dead.getName().getString() + " is dead. The hoard is in the middle of the hall, and the way on is open.").formatted(Formatting.GREEN), false);
             }
             Guild.Member m = state.members.get(p.getUuid());
             if (m != null && m.joined) {
@@ -734,7 +744,7 @@ public final class Labyrinth {
             state.esteem(p, Faction.BRIGHTMOOR, 2, "a warden slain");
         }
         if (first && names.length() > 0) {
-            state.tell(world.getServer(), names + (there.size() > 1 ? " have" : " has") + " slain the Warden of the " + HALLS[band(spec.depth)] + " Floor of the Labyrinth.");
+            state.tell(world.getServer(), names + (there.size() > 1 ? " have" : " has") + " slain " + dead.getName().getString() + ", who held the " + HALLS[band(spec.depth)] + " Floor of the Labyrinth.");
         }
         state.markDirty();
     }
@@ -746,6 +756,10 @@ public final class Labyrinth {
         }
         player.setHealth(Math.max(2f, player.getMaxHealth() / 4));
         player.extinguish();
+        for (VillainEntity v : player.getWorld().getEntitiesByClass(VillainEntity.class, player.getBoundingBox().expand(40), v -> v.isAlive() && !v.phantom())) {
+            v.say("win");   // whoever beat them has the last word
+            break;
+        }
         leave(player, "You fall, and wake outside. The Labyrinth keeps nothing of yours but your pride.");
         return false;
     }

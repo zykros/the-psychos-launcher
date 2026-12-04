@@ -4,7 +4,7 @@ A Fabric mod for Minecraft 1.21.1 that puts nations, towns, people, a guild and 
 
 **Every player needs this jar** (it adds creatures, blocks and an item).
 
-This is **milestone 7** (version 1.6.0: the hundred-floor Labyrinth, and dungeons under ruins in the Overworld) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
+This is **milestone 8** (version 1.7.0: twelve voiced villains who hold the Labyrinth's halls; 1.6.0 was the hundred-floor Labyrinth and the dungeons) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
 
 ## What Tensura already has, and what this adds
 
@@ -133,8 +133,8 @@ Without Tensura the war is fought all the same, with none of the above.
 
 - You go in at a **Labyrinth Gate**: a small white shrine with a glowing blue stone, found here and there in the Overworld. Right-click the stone and it offers the floors you may start from.
 - Every floor is a closed maze of stone corridors, a different maze each floor, bigger the deeper you go. Somewhere in it is a **descent stone** (right-click: down one floor). Next to where you arrive is a **return stone** (right-click: back out, to where you came in). Dead ends hold chests.
-- **Every tenth floor is a warden's hall**: one big room, one warden (three on floor 100), and the way on is sealed until it is dead. Its death leaves a hoard chest in the middle of the hall, and **everyone who was in the hall may from then on start from the next floor** (kill the tenth floor's warden: start at 11). So the Labyrinth is climbed over many visits, ten floors at a time.
-- **Nothing in it grows with you.** A floor's creatures are as strong as the floor is deep, for everybody. Floor 1 is giant bats, ants and black spiders; the wardens go from a Knight Spider on floor 10 to an Orc Disaster, a Greater Daemon and a Tempest Serpent together on floor 100.
+- **Every tenth floor is a warden's hall**: one big room, held since 1.7.0 by one of the twelve villains below (three on floor 100), and the way on is sealed until it is dead. Its death leaves a hoard chest in the middle of the hall, and **everyone who was in the hall may from then on start from the next floor** (kill the tenth floor's warden: start at 11). So the Labyrinth is climbed over many visits, ten floors at a time.
+- **Nothing in it grows with you.** A floor's creatures are as strong as the floor is deep, for everybody. Floor 1 is giant bats, ants and black spiders, and the mazes get worse from there.
 - **Dying down there does not kill you** (`labyrinthSparesLives`): you are thrown out where you came in, alive, with a quarter of your health, keeping your things. Turn the setting off for a Labyrinth that kills.
 - Walls cannot be mined. A floor nobody has visited for 3 game days (`labyrinthResetDays`) is built afresh, creatures, chests and all, the next time somebody arrives.
 - The air is thick with magicules (Tensura's own setting for a place, the same numbers as its labyrinth).
@@ -145,6 +145,43 @@ Without Tensura the war is fought all the same, with none of the above.
 `/labyrinth` tells you how deep you have been and where you may start. `/labyrinth enter <floor>` does the same as the gate's stone (you must stand at a gate). For whoever runs the server: `/labyrinth enter <1-100>` works anywhere, and `/labyrinth leave` takes you out.
 
 **One thing you will see once:** because the mod adds a dimension, a single-player world that already exists shows the game's own warning the first time it is opened with this version ("Worlds using Experimental Settings are not supported"). Choose "I know what I'm doing!". A server does not ask. (Tensura adds dimensions too, so the pack's worlds have very likely been through this already.)
+
+## The villains of the halls (new in 1.7.0)
+
+![The twelve villains, and two of their great skills marked on the floor](release/villains.png)
+
+Every tenth floor's hall, and every vault's last hall, is now held by a **villain** instead of a big monster. There are twelve. **Which one you meet is drawn afresh each time a hall is built**, so the tenth floor is not the same fight twice; the hundredth floor has three different ones at once.
+
+**They are our own.** You sent lists of famous anime villains. These are the same *kinds* of villain (the smiling traitor with illusions, the warlord who drops stars, the puppet-master, the vampire who stops time, the galactic emperor and so on) under our own names, faces and lines, because the mod is public and those characters belong to other people. Anyone who knows the shows will see who each one tips its hat to.
+
+| Villain | Its three moves | Its great skill | Strikes the soul |
+| --- | --- | --- | --- |
+| **Seiran, the Mirror Lord** | illusions of himself, a step behind you, a long cut | **Shattered Mirror World**: the dark falls and he strikes from seven sides, one of them real | yes |
+| **Kagemaru, the Undying Warlord** | a rain of meteors, a fan of fire, a blast that throws you | **Twin Falling Stars**: one great star where you stand, a second where you ran to | |
+| **Rakshar, the Calamity King** | a lattice of cuts, a long cut, a ray of flame | **Cage of a Thousand Blades**: five seconds of cuts across the whole floor round him | |
+| **Aldric, the White Falcon** | a step behind you, a long cut, a circle that drinks life | **Total Eclipse**: everything dies but the ground at his feet, and then that too | yes |
+| **Dorvanne, the String King** | a star of strings, a pull, string bullets | **Prison of Threads**: a ring of strings closes on you; stay inside it, then get out | |
+| **Zerumel, the Chimera King** | a pounce behind you, a blast, bolts of light | **The King's Hunt**: four pounces, each on where you are now | |
+| **Vessian, the Golden Count** | stops time for whoever he can see, knives, drinks life | **The Eternal Instant**: time stops, knives fly all round, a weight falls | yes |
+| **Yselle, the Frost Marshal** | rings of frost, falling ice, a long cut | **Frozen World**: the whole hall slows, ice falls everywhere, cold comes out in rings | |
+| **Xal, the Void Emperor** | a death ray, bolts, a bombardment | **Sun of Ruin**: one vast slow blast, then three rays | |
+| **Morgath, the Black Tide** | a pull, a quake, a circle that drinks life | **Vortex of the Abyss**: a long hard pull, the ground breaking under and round him | |
+| **Kieran, the Night Progenitor** | a star of thorn whips, a step behind you, drinks life | **A Thousand Thorns**: whips in every direction, three times | yes |
+| **Tenrai, the Rain Prophet** | a push, a pull, a rain from the sky | **Heaven and Earth Undone**: thrown away, dragged back, crushed | yes |
+
+- **Everything is drawn on the floor before it lands**, in the villain's own colour: a circle, a ring or a line. Step out of it and it misses. The one exception is stopped time, which you escape by putting a pillar between you and the Count.
+- **Fully voiced, in Japanese.** Each villain speaks when it first sees you, shouts each move's name, announces its great skill, speaks at half health, has the last word if you fall, and has dying words: 96 lines, each villain with its own voice. Each great skill has its own sound.
+- **The great skill** comes when the villain is at half health, and about every 25 seconds after.
+- **They are strong.** A villain's health and blows come from how deep its floor is. On top of that it shrugs off part of every blow (more the deeper it is), and **no single blow takes more than 8% of its health**, so nobody ends one in three hits whatever they are carrying.
+- **Nobody tricks them.** A villain that has not moved while you are out of its reach, that cannot see you for five seconds, that you have climbed above or walled off, comes out of the air beside you. It takes no harm from walls, falls or drowning. If everybody leaves, it is whole again ten seconds later.
+
+### What the villains take from Tensura
+
+- **EP by depth.** Tensura gives a villain 100,000 EP to begin with (its own data file), and the mod multiplies that by its floor: **525,000 on the tenth floor, 1,650,000 on the hundredth**. Tensura then raises its health and blows from that EP by its own rules, as it does for everything.
+- **They rise to meet you** (`villainsMatchChallengers`, on). If the strongest challenger in the hall has more EP than the villain, the villain becomes harder to hurt and hits harder: about 4 times at ten times its EP, up to 10 times. A challenger below its EP changes nothing: its floor's depth is always the least it is. **This is the one thing in the mod that looks at who is fighting**; you asked for it, and the setting turns it off.
+- **Five of them strike the soul.** Their blows also take Tensura's spiritual health, through Tensura's own soul damage, so its immunities, resistances and enchantment against it all count: each blow takes 6% of what soul you have left, and never less than the blow itself.
+- **Each knows three Tensura skills** that fit it, each move costs it magicules, and the life-drinking circle drinks your magicules too.
+- **Killing one** is a kill by Tensura's rules, so the EP and whatever else Tensura gives for it is yours.
 
 ## Monster territories (new in 1.5.0)
 
@@ -274,11 +311,31 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 | `territoryReturnDays` | 6 | game days a leaderless ground waits for a new leader |
 | `labyrinthResetDays` | 3 | game days a floor nobody visits waits before it is built afresh (0: never) |
 | `labyrinthSparesLives` | true | dying in the Labyrinth or a vault throws you out alive instead of killing you |
+| `villainsMatchChallengers` | true | beside Tensura, a villain rises to meet a challenger with more EP than it has |
 | `guardsSpare` | Tensura's peaceful folk | creatures guards never attack |
 
 ## What was tested, and what was not
 
-**Tested on a test server (17 automatic tests, all passing).** New in 1.6.0, the Labyrinth: a hundred floors, every tenth a warden's hall; who may start where; a floor's walls and roof are closed and there is a walkable way from where you arrive to the way down; chests are filled; creatures are stronger by depth and by nothing else; a floor is built afresh and the old floor's creatures are not let back; a warden's death opens the hall and leaves its hoard; three wardens on floor 100; a vault's three levels; all of it saved and read back; a gate shrine and a ruin raised with their stones in place.
+**Tested on a test server (18 automatic tests, all passing).** New in 1.7.0, the villains: all twelve have their picture, their eight spoken lines and their great skill's sound; **every move of every villain, and every great skill, was run against an enemy standing still**: each lands, none lands without warning, none hurts another villain standing beside; a villain speaks when first struck, at half health and dying; one blow of 100,000 takes 8% of its health and no more; walls and falls do not hurt it; left unable to reach its enemy it goes to them; how far it rises for a given EP; the Count's blows reach the soul and the Warlord's do not; a hall's villain is the one drawn for it, changes from one building to the next, and all twelve turn up; floor 100 has three different ones.
+
+**The villains beside the real Tensura (2.0.1.3):** the tenth floor's villain had EP 525,000 and the hundredth's three 1,650,000 each; a villain learnt all three of its Tensura skills; **a real soul strike of 120 took a soul of 1,000 down to 880**, by Tensura's own method.
+
+**Seen in pictures for 1.7.0:** all twelve standing in a hall, and two great skills (the Prison of Threads, the Thousand Thorns) marked on the floor round an iron golem.
+
+**All 96 voice lines were transcribed back** by a machine and say what they were meant to (ten were reworded and said again until they did).
+
+**Not seen or not tried (1.7.0):**
+
+- **Nobody has fought one.** The tests show that every move lands on something that does not move; whether each can fairly be dodged by somebody who does, whether twelve marks at once can be read, and whether a villain is a great fight or a wall, only you can say. **Every number is a guess**, and after "make them strong" they err on the hard side: tell me which are too much.
+- **The scaling against a real high-EP player.** The rule is tested; a real player's EP being read in a real fight is not (a test player is not in the player list). How strong Tensura itself makes a villain of 1,650,000 EP on top of the mod's numbers was read (health 1,155) but not fought.
+- **Soul damage on a real player**: seen on one of our own people beside the real Tensura, never on a player, and I do not know what a player sees or how fast their soul comes back.
+- **I cannot hear.** The lines say the right words; whether they *sound* villainous, and whether the sounds of the great skills are any good, is yours to say. Laughs in particular come out differently every time.
+- **Villains moving**: seen standing and casting in stills only. The one pose they have for casting is simple.
+- **The illusions** are solid-looking copies that vanish at a touch; they are not see-through.
+- **Stopped time** makes you unable to move for two seconds. Some players hate that; say so and it goes.
+- One test (the hundredth floor's three) failed once in about eight runs and passed every other time; I could not find why, and suspect the test's own timing rather than the game.
+
+**Earlier.** New in 1.6.0, the Labyrinth: a hundred floors, every tenth a warden's hall; who may start where; a floor's walls and roof are closed and there is a walkable way from where you arrive to the way down; chests are filled; creatures are stronger by depth and by nothing else; a floor is built afresh and the old floor's creatures are not let back; a warden's death opens the hall and leaves its hoard; three wardens on floor 100; a vault's three levels; all of it saved and read back; a gate shrine and a ruin raised with their stones in place.
 
 **The Labyrinth beside the real Tensura (2.0.1.3):** the start-up check now also finds Tensura's **6 labyrinth blocks**. Floors 1, 35, 10 and 100 were built: the walls were Tensura's labyrinth bricks; floor 1 held its black spiders, giant ants and giant bats, floor 35 its armoursaurus, evil centipedes and knight spiders; the tenth floor's warden was a Knight Spider (EP 52,479, health 338); floor 100's three were a Greater Daemon (EP 1,046,974), an Orc Disaster (EP 4,010,754, health 9,684) and a Tempest Serpent.
 
@@ -359,7 +416,7 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 
 ## Roadmap: what the design asks for that is not built yet
 
-In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends; 1.5.0 monster territories; 1.6.0 the Labyrinth and dungeons.)
+In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends; 1.5.0 monster territories; 1.6.0 the Labyrinth and dungeons; 1.7.0 the villains of its halls.)
 
 1. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
 2. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.

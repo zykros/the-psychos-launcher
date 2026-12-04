@@ -222,6 +222,27 @@ public final class Tensura {
         }
     }
 
+    /** Tensura's own way of striking a soul (read from 2.0.1.3: TensuraDamageHelper.directSpiritualHurt(target, attacker, amount)), or a stand-in's. */
+    public static String harm = "io.github.manasmods.tensura.damage.TensuraDamageHelper";
+
+    /** How much soul somebody has left (Tensura's spiritual health); 0 where there is no Tensura. */
+    public static double soulHealth(LivingEntity entity) {
+        return read(entity, "getSpiritualHealth");
+    }
+
+    /** Strikes somebody's soul by Tensura's own rules (its immunities, resistances and enchantment all count). False where there is no Tensura, or the soul was spared. */
+    public static boolean soul(LivingEntity target, Entity attacker, float amount) {
+        if (!powers()) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(Class.forName(harm).getMethod("directSpiritualHurt", LivingEntity.class, Entity.class, float.class).invoke(null, target, attacker, amount));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            complain("to strike a soul", e);
+            return false;
+        }
+    }
+
     /**
      * Takes magicules from somebody for a spell. Never the last of them: Tensura puts whoever has none to sleep.
      * True if it was paid, and always true where there is no Tensura (a spell costs nothing there).

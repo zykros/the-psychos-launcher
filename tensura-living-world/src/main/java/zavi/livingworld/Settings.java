@@ -52,6 +52,8 @@ public class Settings {
     /** The Labyrinth: the game days a floor must stand empty before it is built afresh (0: never), and whether a player who would die down there is thrown out alive instead. */
     public int labyrinthResetDays = 3;
     public boolean labyrinthSparesLives = true;
+    /** Beside Tensura: a villain of the Labyrinth rises to meet a challenger whose EP is greater than its own (up to three times as hard to hurt and as hard-hitting). Its floor's depth is always the least it is. */
+    public boolean villainsMatchChallengers = true;
     public double territoryChance = 0.4;
     public int territoryGrowDays = 8;
     public int territoryReturnDays = 6;

@@ -49,6 +49,7 @@ public class LivingWorld implements ModInitializer {
 
     public static EntityType<FolkEntity> FOLK, SOLDIER, LEADER, LEGEND;
     public static EntityType<RaiderEntity> GRUNT, BRUTE, SHAMAN, CHIEF;
+    public static EntityType<VillainEntity> VILLAIN;
     public static Block GUILD_BOARD, WAR_DRUM;
     public static Block LABYRINTH_GATE, DUNGEON_DOOR, LABYRINTH_DESCENT, LABYRINTH_RETURN;
     /** What the roads are made of (see Roads). Walking is a little faster on the three road surfaces. */
@@ -92,6 +93,9 @@ public class LivingWorld implements ModInitializer {
         BRUTE = raider("orc_brute", RaiderEntity.Kind.BRUTE, 0.85f, 2.4f);
         SHAMAN = raider("orc_shaman", RaiderEntity.Kind.SHAMAN, 0.7f, 2.0f);
         CHIEF = raider("orc_chief", RaiderEntity.Kind.CHIEF, 1.1f, 3.0f);
+        VILLAIN = Registry.register(Registries.ENTITY_TYPE, id("villain"), EntityType.Builder.<VillainEntity>create(VillainEntity::new, SpawnGroup.MONSTER)
+                .dimensions(0.75f, 2.4f).maxTrackingRange(10).build());
+        FabricDefaultAttributeRegistry.register(VILLAIN, VillainEntity.attributes());
         SpawnRestriction.register(GRUNT, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, HostileEntity::canSpawnInDark);
         SpawnRestriction.register(BRUTE, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, HostileEntity::canSpawnInDark);
 

@@ -35,6 +35,7 @@ public class LivingWorldClient implements ClientModInitializer {
         for (EntityType<FolkEntity> type : java.util.List.of(LivingWorld.FOLK, LivingWorld.SOLDIER, LivingWorld.LEADER, LivingWorld.LEGEND)) {
             EntityRendererRegistry.register(type, FolkRenderer::new);
         }
+        EntityRendererRegistry.register(LivingWorld.VILLAIN, VillainRenderer::new);
         for (EntityType<RaiderEntity> type : java.util.List.of(LivingWorld.GRUNT, LivingWorld.BRUTE, LivingWorld.SHAMAN, LivingWorld.CHIEF)) {
             EntityRendererRegistry.register(type, RaiderRenderer::new);
         }
@@ -163,6 +164,52 @@ public class LivingWorldClient implements ClientModInitializer {
         @Override
         protected void scale(RaiderEntity who, MatrixStack matrices, float tickDelta) {
             float s = size(who.kind());
+            matrices.scale(s, s, s);
+        }
+    }
+
+    static class VillainModel extends BipedEntityModel<zavi.livingworld.VillainEntity> {
+        VillainModel(net.minecraft.client.model.ModelPart root) {
+            super(root);
+        }
+
+        @Override
+        public void setAngles(zavi.livingworld.VillainEntity who, float limb, float limbDistance, float age, float headYaw, float headPitch) {
+            super.setAngles(who, limb, limbDistance, age, headYaw, headPitch);
+            if (who.stance() == zavi.livingworld.VillainEntity.CAST) {   // one hand thrust out at its enemy, the other drawn back, leaning into it
+                rightArm.pitch = -1.6f + MathHelper.sin(age * 0.6f) * 0.08f;
+                rightArm.yaw = -0.15f;
+                leftArm.pitch = 0.5f;
+                leftArm.roll = -0.5f;
+                body.yaw = -0.25f;
+                head.pitch += 0.1f;
+            } else {   // at rest a villain stands easy, arms a little out, breathing slowly
+                rightArm.roll = 0.12f + MathHelper.sin(age * 0.06f) * 0.03f;
+                leftArm.roll = -0.12f - MathHelper.sin(age * 0.06f) * 0.03f;
+            }
+            hat.copyTransform(head);
+        }
+    }
+
+    static class VillainRenderer extends MobEntityRenderer<zavi.livingworld.VillainEntity, VillainModel> {
+        private final Map<zavi.livingworld.VillainEntity.Who, Identifier> pictures = new EnumMap<>(zavi.livingworld.VillainEntity.Who.class);
+
+        VillainRenderer(EntityRendererFactory.Context ctx) {
+            super(ctx, new VillainModel(ctx.getPart(BODY)), 0.5f);
+            addFeature(new HeldItemFeatureRenderer<>(this, ctx.getHeldItemRenderer()));
+            for (zavi.livingworld.VillainEntity.Who who : zavi.livingworld.VillainEntity.Who.values()) {
+                pictures.put(who, LivingWorld.id("textures/entity/villain_" + who.id + ".png"));
+            }
+        }
+
+        @Override
+        public Identifier getTexture(zavi.livingworld.VillainEntity who) {
+            return pictures.get(who.who());
+        }
+
+        @Override
+        protected void scale(zavi.livingworld.VillainEntity who, MatrixStack matrices, float tickDelta) {
+            float s = who.who().scale;
             matrices.scale(s, s, s);
         }
     }
