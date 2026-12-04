@@ -55,6 +55,7 @@ public class Shot implements ClientModInitializer {
     private BlockPos found;
     private volatile boolean busy;   // the server is still doing what was last asked of it
     private int ground;
+    private boolean moved;
 
     @Override
     public void onInitializeClient() {
@@ -157,13 +158,14 @@ public class Shot implements ClientModInitializer {
         int v = step - 2;
         if (v < s.views.size()) {
             View view = s.views.get(v);
-            if (wait == 0) {         // go to the next spot, and give the game time to draw it
+            if (!moved) {            // go to the next spot, and give the game time to draw it
                 wait = v == 0 ? 160 : 70;
+                moved = true;
                 server.execute(() -> player(server).teleport(server.getOverworld(), found.getX() + 0.5 + view.east, ground + view.up, found.getZ() + 0.5 + view.south, view.yaw, view.pitch));
                 return;
             }
             picture(client, view.name);
-            wait = 0;
+            moved = false;
         }
         step++;
     }
