@@ -68,6 +68,8 @@ public class RaiderEntity extends HostileEntity {
     private long camp = Long.MIN_VALUE;
     private int move, cooldown = 40, guardFor, routed = -1;
     private boolean frenzied, hitSomething;
+    /** The Horde's lord (see Legends): a chief half as big again and several times as strong, of whom there is one in the world. */
+    private boolean lord, roared;
     private Vec3d dash = Vec3d.ZERO;
     private final Caster caster = new Caster();
     private ServerBossBar bar;
@@ -108,6 +110,27 @@ public class RaiderEntity extends HostileEntity {
     private void stance(int pose) {
         dataTracker.set(POSE, pose);
         move = 0;
+    }
+
+    public boolean lord() {
+        return lord;
+    }
+
+    /** Makes this chief the lord of the Horde. */
+    public void crown(String name) {
+        lord = true;
+        setCustomName(net.minecraft.text.Text.literal(name));
+        Object[][] more = {{EntityAttributes.GENERIC_SCALE, 0.35}, {EntityAttributes.GENERIC_MAX_HEALTH, 440.0}, {EntityAttributes.GENERIC_ATTACK_DAMAGE, 9.0}, {EntityAttributes.GENERIC_ARMOR, 6.0}};
+        for (Object[] m : more) {
+            @SuppressWarnings("unchecked")
+            var a = getAttributeInstance((net.minecraft.registry.entry.RegistryEntry<net.minecraft.entity.attribute.EntityAttribute>) m[0]);
+            if (a != null) {
+                a.removeModifier(LivingWorld.id("lord"));
+                a.addPersistentModifier(new net.minecraft.entity.attribute.EntityAttributeModifier(LivingWorld.id("lord"), (Double) m[1], net.minecraft.entity.attribute.EntityAttributeModifier.Operation.ADD_VALUE));
+            }
+        }
+        calculateDimensions();
+        setHealth(getMaxHealth());
     }
 
     public long camp() {
@@ -190,6 +213,23 @@ public class RaiderEntity extends HostileEntity {
         super.mobTick();
         if (!(getWorld() instanceof ServerWorld world)) {
             return;
+        }
+        if (lord) {
+            if (age == 6) {   // beside Tensura: twenty chiefs' worth of magicules and aura, and the skills of a lord of the starving
+                Tensura.empower(this, Legends.Legend.ORC_LORD.times);
+                Tensura.school(this, Legends.Legend.ORC_LORD.knows);
+            }
+            if (!roared && getTarget() != null) {
+                roared = true;
+                SoundEvent roar = Sounds.voice("orc_lord", "alert");
+                if (roar != null) {
+                    world.playSound(null, getX(), getY(), getZ(), roar, net.minecraft.sound.SoundCategory.HOSTILE, 3f, 1f);
+                }
+            }
+            if (age % 100 == 50 && !Travel.LIVE.contains(getUuid())) {
+                discard();   // (a lord the world no longer knows of: see Legends)
+                return;
+            }
         }
         // A raider with a camp looks to it: with the chief dead, the heart goes out of them.
         if (camp != Long.MIN_VALUE && kind() != Kind.CHIEF && routed < 0 && age % 40 == 7) {
@@ -441,7 +481,9 @@ public class RaiderEntity extends HostileEntity {
     @Override
     public void onDeath(DamageSource source) {
         super.onDeath(source);
-        if (kind() == Kind.CHIEF && getWorld() instanceof ServerWorld world) {
+        if (lord && getWorld() instanceof ServerWorld world) {
+            Legends.fell(world, this, source.getAttacker() instanceof ServerPlayerEntity p ? p : getPrimeAdversary() instanceof ServerPlayerEntity p ? p : null);
+        } else if (kind() == Kind.CHIEF && getWorld() instanceof ServerWorld world) {
             voice("death");
             if (camp != Long.MIN_VALUE) {
                 ServerPlayerEntity by = source.getAttacker() instanceof ServerPlayerEntity p ? p : getPrimeAdversary() instanceof ServerPlayerEntity p ? p : null;

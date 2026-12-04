@@ -27,6 +27,7 @@ import zavi.livingworld.Faction;
 import zavi.livingworld.War;
 import zavi.livingworld.FolkEntity;
 import zavi.livingworld.Guild;
+import zavi.livingworld.Legends;
 import zavi.livingworld.LivingWorld;
 import zavi.livingworld.RaiderEntity;
 import zavi.livingworld.Sounds;
@@ -583,6 +584,8 @@ public class WorldTests implements FabricGameTest {
             stray.addCommandTag(Travel.TAG);
             Travel.loaded(stray);
             // It walks its few blocks of road and arrives.
+            state.grow(Faction.IRONHOLD, 0, -100);   // (room to grow: the test world is kept, and wealth stops at 100)
+            state.grow(Faction.IRONHOLD, 0, 50);
             int goldThen = state.wealth(Faction.IRONHOLD);
             ctx.waitAndRun(160, () -> named(() -> {
                 check(!stray.isAlive(), "a traveller without a party is taken off the road");
@@ -869,6 +872,208 @@ public class WorldTests implements FabricGameTest {
                 Tensura.pretend(null, null, null, null);
             }
             mage.discard();
+            ctx.complete();
+        });
+    }
+
+    // The legends: one of each, kept by the world, never slain, each with a test to set and a boon to give once.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void legendsAreOneOfEach(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            MinecraftServer server = world.getServer();
+            WorldState state = WorldState.of(server);
+            String fake = FakeTensura.class.getName();
+            var ATTACK = net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE;
+            Runnable reset = () -> {
+                for (Legends.Legend l : Legends.Legend.values()) {
+                    Legends.State st = Legends.of(state, l);
+                    Legends.vanish(world, st);
+                    st.where = Legends.State.UNSEEN;
+                    st.place = st.spot = st.until = 0;
+                    st.party = 0;
+                    st.health = 1;
+                    st.rumoured = false;
+                    st.met.clear();
+                    st.boon.clear();
+                    st.deed.clear();
+                }
+            };
+            reset.run();
+            try {
+                check(WorldState.readForTest(new NbtCompound(), server.getRegistryManager()).legends.length == Legends.Legend.values().length
+                        && WorldState.readForTest(new NbtCompound(), server.getRegistryManager()).legends[0].where == Legends.State.UNSEEN, "a world from before the legends loads, with nobody seen yet");
+                // Each turns up where it belongs.
+                int tx = 300008 + world.getRandom().nextInt(20000) * 512;
+                Roads.Place town = Roads.know(state, Roads.kind("town"), tx, 120008, true), citadel = Roads.know(state, Roads.kind("citadel"), tx, 120608, true);
+                Roads.know(state, Roads.kind("grove"), tx, 121208, true);
+                Roads.know(state, Roads.kind("hold"), tx, 121808, true);
+                Roads.Road r = Roads.join(state, town, citadel);
+                BlockPos drum = new BlockPos(tx + 40, 64, 120300);
+                state.camp(drum).strength = 8;
+                net.minecraft.util.math.random.Random dice = net.minecraft.util.math.random.Random.create(7);
+                for (Legends.Legend l : Legends.Legend.values()) {
+                    Legends.enter(server, state, l, Legends.of(state, l), dice);
+                    Legends.State st = Legends.of(state, l);
+                    check(st.where == Legends.State.AT_PLACE, l + " should have turned up somewhere");
+                    if (l.home != null) {
+                        check(state.places.get(st.place).kind == Roads.kind(l.home), l + " keeps its house in a " + l.home);
+                    } else if (l == Legends.Legend.ORC_LORD) {
+                        check(state.campIfKnown(st.place) != null && state.campIfKnown(st.place).status == WorldState.Camp.ACTIVE, "the Horde's lord is in a living war camp");
+                    } else {
+                        check(state.places.containsKey(st.place), l + " is at a place the world knows");
+                    }
+                }
+                check(Legends.of(state, Legends.Legend.SAGE).rumoured && state.news.stream().anyMatch(n -> n.contains("Mother Yewen")), "the news speaks of them");
+                // A wanderer takes a road and comes to its other end.
+                Legends.State saint = Legends.of(state, Legends.Legend.SAINT);
+                saint.place = town.key();
+                Travel.Party walk = Legends.depart(world, state, Legends.Legend.SAINT, saint, town, dice);
+                check(walk != null && walk.kind == Travel.Kind.LEGEND && saint.where == Legends.State.ON_ROAD && saint.party == walk.id && state.road(walk.road) == r, "the sword saint sets out along the road");
+                int seconds = 0;
+                while (!walk.done && seconds++ < 2000) {
+                    Travel.second(world, state, walk);
+                }
+                check(walk.done && saint.where == Legends.State.AT_PLACE && saint.place == citadel.key() && saint.until > state.day, "and rests at the place it leads to (after " + seconds + " s)");
+                // In the flesh: named, as strong as she is, and as hurt as she was last seen.
+                BlockPos spot = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+                saint.spot = spot.asLong();
+                Legends.appear(world, state, Legends.Legend.SAINT, saint, Legends.anchor(state, Legends.Legend.SAINT, saint));
+                FolkEntity ishara = (FolkEntity) world.getEntity(saint.body);
+                check(ishara != null && ishara.getType() == LivingWorld.LEGEND && ishara.getName().getString().equals("Ishara of the Still Blade") && ishara.look() == FolkEntity.Look.SWORD_SAINT
+                        && ishara.getMaxHealth() == 600 && ishara.getAttributeValue(ATTACK) == 34 && Travel.live(ishara.getUuid()), "the sword saint stands there as herself");
+                ishara.setHealth(300);
+                Legends.second(world, state, Legends.Legend.SAINT);   // (nobody the world counts as a player is near: she is taken out again)
+                check(saint.body == null && !ishara.isAlive() && Math.abs(saint.health - 0.5f) < 0.01f, "unwatched she is gone from the world, and her wounds are remembered");
+                Legends.appear(world, state, Legends.Legend.SAINT, saint, Legends.anchor(state, Legends.Legend.SAINT, saint));
+                ishara = (FolkEntity) world.getEntity(saint.body);
+                check(ishara.getHealth() == 300, "she comes back as hurt as she was");
+                ishara.setHealth(600);
+                // Her lesson: twelve clean blows earn her boon, once.
+                ServerPlayerEntity p = someone(ctx, "pupil", 3, 6);   // (behind her: she turns blows from the front aside)
+                Tensura.pretend(fake, fake + "$Energy", fake + "$Area", fake + "$Skills");
+                try {
+                    FakeTensura.POWER.put(p.getUuid(), new double[]{100, 100, 1000, 1000});
+                    ishara.interactMob(p, net.minecraft.util.Hand.MAIN_HAND);
+                    check(saint.met.contains(p.getUuid()) && ishara.getTarget() == null, "she greets whoever speaks to her, and remembers them");
+                    p.setSneaking(true);
+                    ishara.interactMob(p, net.minecraft.util.Hand.MAIN_HAND);
+                    p.setSneaking(false);
+                    check(ishara.getTarget() == p, "asked, she gives a lesson");
+                    p.setHealth(7);
+                    check(!ishara.tryAttack(p) && ishara.getTarget() == null && p.isAlive() && !saint.boon.contains(p.getUuid()), "she ends the lesson rather than strike a pupil down");
+                    p.setHealth(20);
+                    p.setSneaking(true);
+                    ishara.interactMob(p, net.minecraft.util.Hand.MAIN_HAND);
+                    p.setSneaking(false);
+                    for (int i = 0; i < Legends.SAINT_BLOWS; i++) {
+                        check(!saint.boon.contains(p.getUuid()), "the boon is not given before the last blow");
+                        ishara.timeUntilRegen = 0;
+                    ishara.ready();
+                        ishara.damage(world.getDamageSources().playerAttack(p), 5);
+                    }
+                    int gold = p.getInventory().count(Tensura.coin(2));
+                    check(saint.boon.contains(p.getUuid()) && Tensura.knows(p, "heavy_slash") && gold == 15 && ishara.getTarget() == null && ishara.getHealth() == 600 && Tensura.magicule(p) == 1000,
+                            "twelve clean blows: she teaches one of Tensura's own skills, pays in gold, makes her pupil whole, and is none the worse");
+                    p.setSneaking(true);
+                    ishara.interactMob(p, net.minecraft.util.Hand.MAIN_HAND);
+                    p.setSneaking(false);
+                    for (int i = 0; i < Legends.SAINT_BLOWS; i++) {
+                        ishara.timeUntilRegen = 0;
+                    ishara.ready();
+                        ishara.damage(world.getDamageSources().playerAttack(p), 5);
+                    }
+                    check(p.getInventory().count(Tensura.coin(2)) == gold && !Tensura.knows(p, "aura_sword"), "a boon is given once");
+                } finally {
+                    Tensura.pretend(null, null, null, null);
+                }
+                // Nobody kills a legend: bested, she withdraws, and comes back.
+                ishara.timeUntilRegen = 0;
+                    ishara.ready();
+                check(!ishara.damage(world.getDamageSources().generic(), 100000) && !ishara.isAlive() && saint.where == Legends.State.AWAY && saint.body == null
+                        && saint.until == state.day + LivingWorld.settings().legendsReturnDays, "a blow that would kill her sends her from the world for some days instead");
+                saint.until = state.day;
+                Legends.day(server, state, dice);
+                check(saint.where == Legends.State.UNSEEN && saint.health == 1, "and she walks the world again");
+                // The hero: fight beside him.
+                Legends.State hero = Legends.of(state, Legends.Legend.HERO);
+                hero.spot = spot.asLong();
+                hero.where = Legends.State.AT_PLACE;
+                Legends.appear(world, state, Legends.Legend.HERO, hero, Legends.anchor(state, Legends.Legend.HERO, hero));
+                check(((FolkEntity) world.getEntity(hero.body)).getMaxHealth() == 800, "the hero is hardier than the others");
+                for (int i = 0; i < Legends.HERO_KILLS; i++) {
+                    check(!hero.boon.contains(p.getUuid()), "the hero's boon waits for the last of them");
+                    LivingEntity zombie = ctx.spawnMob(EntityType.ZOMBIE, 5, 2, 5);
+                    zombie.damage(world.getDamageSources().playerAttack(p), 1000);
+                }
+                check(hero.boon.contains(p.getUuid()) && p.getInventory().count(Items.ENCHANTED_GOLDEN_APPLE) == 1, "five slain at his side earn the hero's boon (goods, where there is no Tensura)");
+                Legends.vanish(world, hero);
+                // The sage: three crystals (amethyst, where there is no Tensura).
+                Legends.State sage = Legends.of(state, Legends.Legend.SAGE);
+                sage.spot = spot.asLong();
+                Legends.appear(world, state, Legends.Legend.SAGE, sage, Legends.anchor(state, Legends.Legend.SAGE, sage));
+                FolkEntity yewen = (FolkEntity) world.getEntity(sage.body);
+                p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.AMETHYST_SHARD, 2));
+                yewen.interactMob(p, net.minecraft.util.Hand.MAIN_HAND);
+                check(!sage.boon.contains(p.getUuid()) && p.getMainHandStack().getCount() == 2, "two crystals are not three");
+                p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.AMETHYST_SHARD, 4));
+                yewen.interactMob(p, net.minecraft.util.Hand.MAIN_HAND);
+                check(sage.boon.contains(p.getUuid()) && p.getMainHandStack().getCount() == 1 && yewen.look().casts(), "three crystals earn the sage's boon");
+                Legends.vanish(world, sage);
+                // The master smith: the metal and the gold in, his work out.
+                Legends.State smith = Legends.of(state, Legends.Legend.SMITH);
+                smith.spot = spot.asLong();
+                Legends.appear(world, state, Legends.Legend.SMITH, smith, Legends.anchor(state, Legends.Legend.SMITH, smith));
+                FolkEntity durgan = (FolkEntity) world.getEntity(smith.body);
+                var first = durgan.getOffers().get(0);
+                check(durgan.getOffers().size() == 4 && first.getOriginalFirstBuyItem().isOf(Items.DIAMOND) && first.getOriginalFirstBuyItem().getCount() == 3 && first.getSecondBuyItem().isPresent()
+                        && first.getSellItem().isOf(Items.DIAMOND_SWORD) && first.getSellItem().hasEnchantments() && first.getSellItem().getName().getString().startsWith("Emberhand's") && first.getMaxUses() == 1,
+                        "the master smith forges four works, each from metal and gold, enchanted and named for him");
+                Legends.vanish(world, smith);
+                // The sovereign: his marked ground harms the one he fights and nobody else.
+                Legends.State lord = Legends.of(state, Legends.Legend.SOVEREIGN);
+                lord.spot = spot.asLong();
+                lord.where = Legends.State.AT_PLACE;
+                Legends.appear(world, state, Legends.Legend.SOVEREIGN, lord, Legends.anchor(state, Legends.Legend.SOVEREIGN, lord));
+                FolkEntity vhal = (FolkEntity) world.getEntity(lord.body);
+                check(vhal.getMaxHealth() == 1000 && vhal.getAttributeValue(ATTACK) == 40, "the sovereign is the strongest of them");
+                LivingEntity golem = ctx.spawnMob(EntityType.IRON_GOLEM, 3, 2, 6);
+                FolkEntity bystander = FolkEntity.make(world, FolkEntity.Look.HUMAN_FARMER, FolkEntity.Job.FARMER, Faction.BRIGHTMOOR);
+                bystander.refreshPositionAndAngles(golem.getX(), golem.getY(), golem.getZ(), 0, 0);
+                world.spawnEntity(bystander);
+                vhal.setTarget(golem);
+                boolean marked = false;
+                for (int i = 0; i < 400 && golem.getHealth() == golem.getMaxHealth(); i++) {
+                    vhal.mind().tick(vhal);
+                    marked |= vhal.mind().move() == Legends.Mind.ORBS;
+                }
+                check(marked && golem.getHealth() < golem.getMaxHealth() && bystander.getHealth() == bystander.getMaxHealth(), "his ground is marked first, then bursts under his enemy and spares a bystander");
+                bystander.discard();
+                golem.discard();
+                Legends.vanish(world, lord);
+                // The Horde's lord: slain, the camps are thrown into disarray.
+                Legends.State maw = Legends.of(state, Legends.Legend.ORC_LORD);
+                maw.place = drum.asLong();
+                maw.where = Legends.State.AT_PLACE;
+                maw.spot = spot.asLong();
+                Legends.appear(world, state, Legends.Legend.ORC_LORD, maw, Legends.anchor(state, Legends.Legend.ORC_LORD, maw));
+                RaiderEntity gorzhul = (RaiderEntity) world.getEntity(maw.body);
+                check(gorzhul != null && gorzhul.lord() && gorzhul.getMaxHealth() == 660 && gorzhul.getName().getString().equals("Gorzhul the Maw") && gorzhul.getHeight() > 3.9f, "the Horde's lord is a chief half as big again");
+                int before = state.standing(p, Faction.IRONHOLD);
+                gorzhul.damage(world.getDamageSources().playerAttack(p), 100000);
+                check(maw.where == Legends.State.AWAY && maw.until == state.day + 2L * LivingWorld.settings().legendsReturnDays && state.camp(drum).strength == 5 && maw.boon.contains(p.getUuid())
+                        && state.standing(p, Faction.IRONHOLD) >= before + 8, "his fall weakens every camp, and every nation thinks better of whoever did it: alive " + gorzhul.isAlive() + ", where " + maw.where + ", until " + (maw.until - state.day)
+                                + ", camp " + state.camp(drum).strength + ", boon " + maw.boon.contains(p.getUuid()) + ", standing " + before + " to " + state.standing(p, Faction.IRONHOLD));
+                // All of it is kept with the world.
+                WorldState again = WorldState.readForTest(state.writeNbt(new NbtCompound(), server.getRegistryManager()), server.getRegistryManager());
+                Legends.State kept = Legends.of(again, Legends.Legend.ORC_LORD), keptSage = Legends.of(again, Legends.Legend.SAGE);
+                check(kept.where == Legends.State.AWAY && kept.until == maw.until && kept.boon.contains(p.getUuid()) && keptSage.boon.contains(p.getUuid()) && keptSage.met.contains(p.getUuid())
+                        && Legends.of(again, Legends.Legend.HERO).deed.get(p.getUuid()) == Legends.HERO_KILLS && keptSage.rumoured, "the legends, and what each player is to them, survive a restart");
+                Legends.report(p, false);
+                Legends.report(p, true);
+            } finally {
+                reset.run();
+            }
             ctx.complete();
         });
     }

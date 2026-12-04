@@ -26,6 +26,7 @@ final class SelfTest {
     private static int ticks;
     private static final List<LivingEntity> stood = new ArrayList<>();
     private static final List<FolkEntity> army = new ArrayList<>();
+    private static final List<LivingEntity> legends = new ArrayList<>();
 
     private SelfTest() {}
 
@@ -102,6 +103,46 @@ final class SelfTest {
                     world.spawnEntity(one);
                     army.add(one);
                 }
+                // The legends (1.4.0): each in the flesh, and the Horde's lord.
+                for (Legends.Legend l : Legends.Legend.values()) {
+                    if (l.look != null) {
+                        FolkEntity one = Legends.body(world, state, l);
+                        one.refreshPositionAndAngles(at, 0, 0);
+                        one.setNoGravity(true);
+                        world.spawnEntity(one);
+                        legends.add(one);
+                    }
+                }
+                RaiderEntity lord = LivingWorld.CHIEF.create(world);
+                lord.crown(Legends.Legend.ORC_LORD.name);
+                lord.refreshPositionAndAngles(at, 0, 0);
+                lord.setNoGravity(true);
+                lord.addCommandTag(Travel.TAG);
+                Travel.LIVE.add(lord.getUuid());
+                world.spawnEntity(lord);
+                legends.add(lord);
+            } else if (ticks == 105) {
+                for (LivingEntity one : legends) {
+                    Legends.Legend l = one instanceof FolkEntity f ? f.mind().legend : Legends.Legend.ORC_LORD;
+                    StringBuilder knows = new StringBuilder();
+                    for (String skill : l.knows) {
+                        knows.append(Tensura.knows(one, skill) ? " " : " (NOT ").append(skill).append(Tensura.knows(one, skill) ? "" : ")");
+                    }
+                    LivingWorld.LOG.info("[selftest] legend {}: EP {}, magicules {} of {}, aura {} of {}, health {}, attack {}, armour {}; knows:{}", l.name, Tensura.ep(one), Tensura.magicule(one),
+                            Tensura.maxMagicule(one), Tensura.aura(one), Tensura.maxAura(one), one.getMaxHealth(), one.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE),
+                            one.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR), knows);
+                    // What a player would be taught: a stand-in player is taught each boon in turn.
+                    net.minecraft.server.network.ServerPlayerEntity pupil = net.fabricmc.fabric.api.entity.FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "pupil"));
+                    StringBuilder taught = new StringBuilder();
+                    for (String skill : l.boons) {
+                        double before = Tensura.maxMagicule(pupil);
+                        boolean ok = !Tensura.knows(pupil, skill) && Tensura.grant(pupil, skill);
+                        taught.append(' ').append(skill).append(ok ? " yes" : " NO").append(" (max magicules ").append(before).append(" to ").append(Tensura.maxMagicule(pupil)).append(')');
+                    }
+                    LivingWorld.LOG.info("[selftest] legend {} can teach a player:{}", l.name, taught);
+                }
+                legends.forEach(Entity::discard);
+                legends.clear();
             } else if (ticks == 110 && !army.isEmpty()) {
                 for (FolkEntity one : army) {
                     StringBuilder knows = new StringBuilder();

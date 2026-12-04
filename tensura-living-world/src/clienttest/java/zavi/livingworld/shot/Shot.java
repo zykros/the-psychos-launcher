@@ -64,7 +64,8 @@ public class Shot implements ClientModInitializer {
                     new View(6, 3, 4, 270, 4, "den-mounts"))));
     private static final int NEW = 5;
 
-    private final boolean fresh = "new".equals(System.getenv("SHOT")), war = "war".equals(System.getenv("SHOT")), roadsOnly = war || "roads".equals(System.getenv("SHOT"));
+    private boolean posed;
+    private final boolean fresh = "new".equals(System.getenv("SHOT")), war = "war".equals(System.getenv("SHOT")), legends = "legends".equals(System.getenv("SHOT")), roadsOnly = war || legends || "roads".equals(System.getenv("SHOT"));
     private int ticks, inWorld, site = fresh || roadsOnly ? NEW : -1, step, wait;
     private BlockPos found;
     private volatile boolean busy;   // the server is still doing what was last asked of it
@@ -343,6 +344,10 @@ public class Shot implements ClientModInitializer {
                     roadStep = 20;
                     return;
                 }
+                if (legends) {
+                    roadStep = 40;
+                    return;
+                }
                 server.execute(() -> {
                     int gz = road.az + zavi.livingworld.Worldgen.half("citadel") + 9;
                     player(server).teleport(world, road.ax + 4.5, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, road.ax + 4, gz) + 2.2, gz + 0.5, 180f, 14f);
@@ -487,6 +492,103 @@ public class Shot implements ClientModInitializer {
                 picture(client, "war-refugees");
                 wait = 20;
                 roadStep = 99;
+            }
+            // ---- SHOT=legends: the six of them in a row outside the citadel's gate, then the sovereign marking the ground under an iron golem ----
+            case 40 -> {
+                server.execute(() -> {
+                    zavi.livingworld.Roads.Place t = seat(state);
+                    int z = t.gateZ() + 16, x0 = t.x - 8;
+                    int i = 0;
+                    for (zavi.livingworld.Legends.Legend l : zavi.livingworld.Legends.Legend.values()) {
+                        zavi.livingworld.Legends.State st = zavi.livingworld.Legends.of(state, l);
+                        int x = x0 + i++ * 3;
+                        zavi.livingworld.Legends.vanish(world, st);
+                        st.where = zavi.livingworld.Legends.State.AT_PLACE;
+                        st.health = 1;
+                        st.spot = new BlockPos(x, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z).asLong();
+                    }
+                    int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x0 + 7, z);
+                    player(server).teleport(world, x0 + 8.0, y + 2.2, z - 9.5, 0f, 8f);
+                });
+                wait = 60;
+                roadStep = 41;
+            }
+            case 41 -> {
+                if (!posed) {   // left to themselves the hero and the sword saint go for the Horde's lord: for the picture they stand still
+                    posed = true;
+                    server.execute(() -> {
+                        zavi.livingworld.Roads.Place t = seat(state);
+                        int z = t.gateZ() + 16, x0 = t.x - 8, i = 0;
+                        for (zavi.livingworld.Legends.Legend l : zavi.livingworld.Legends.Legend.values()) {
+                            zavi.livingworld.Legends.State st = zavi.livingworld.Legends.of(state, l);
+                            int x = x0 + i++ * 3;
+                            if (st.body != null && world.getEntity(st.body) instanceof net.minecraft.entity.mob.MobEntity m) {
+                                m.setTarget(null);
+                                m.setAiDisabled(true);
+                                m.setHealth(m.getMaxHealth());
+                                m.refreshPositionAndAngles(x + 0.5, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 180f, 0f);
+                                m.setHeadYaw(180f);
+                                m.setBodyYaw(180f);
+                            }
+                        }
+                    });
+                    wait = 30;
+                    return;
+                }
+                StringBuilder who = new StringBuilder();
+                for (zavi.livingworld.Legends.Legend l : zavi.livingworld.Legends.Legend.values()) {
+                    net.minecraft.entity.Entity e = zavi.livingworld.Legends.of(state, l).body == null ? null : world.getEntity(zavi.livingworld.Legends.of(state, l).body);
+                    who.append(l.id).append(e == null ? " (not there) " : " at " + e.getBlockPos().toShortString() + "; ");
+                }
+                LivingWorld.LOG.info("[shot] the legends: {}", who);
+                picture(client, "legends-row");
+                server.execute(() -> {
+                    zavi.livingworld.Roads.Place t = seat(state);
+                    int z = t.gateZ() + 16, x0 = t.x - 8;
+                    int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x0 + 3, z);
+                    player(server).teleport(world, x0 + 3.5, y + 1.7, z - 4.5, 0f, 6f);
+                });
+                wait = 50;
+                roadStep = 42;
+            }
+            case 42 -> {
+                picture(client, "legends-left");
+                server.execute(() -> {
+                    zavi.livingworld.Roads.Place t = seat(state);
+                    int z = t.gateZ() + 16, x0 = t.x - 8;
+                    int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x0 + 12, z);
+                    player(server).teleport(world, x0 + 12.5, y + 1.9, z - 5.0, 0f, 6f);
+                });
+                wait = 50;
+                roadStep = 43;
+            }
+            case 43 -> {
+                picture(client, "legends-right");
+                server.execute(() -> {
+                    // The sovereign is given an iron golem to fight, a little way off, and watched from the side.
+                    zavi.livingworld.Legends.State st = zavi.livingworld.Legends.of(state, zavi.livingworld.Legends.Legend.SOVEREIGN);
+                    net.minecraft.entity.Entity e = world.getEntity(st.body);
+                    if (e instanceof zavi.livingworld.FolkEntity f) {
+                        net.minecraft.entity.passive.IronGolemEntity golem = net.minecraft.entity.EntityType.IRON_GOLEM.create(world);
+                        golem.refreshPositionAndAngles(f.getX(), f.getY(), f.getZ() + 9, 0, 0);
+                        golem.setAiDisabled(true);
+                        world.spawnEntity(golem);
+                        f.setAiDisabled(false);
+                        f.setTarget(golem);
+                        player(server).teleport(world, f.getX() - 9, f.getY() + 4, f.getZ() + 6, -80f, 22f);
+                    }
+                });
+                wait = 20;
+                roadStep = 44;
+            }
+            case 44, 45, 46, 47, 48, 49, 50, 51 -> {   // a picture every second and a half: one of them should catch the marked ground
+                zavi.livingworld.Legends.State st = zavi.livingworld.Legends.of(state, zavi.livingworld.Legends.Legend.SOVEREIGN);
+                net.minecraft.entity.Entity e = st.body == null ? null : world.getEntity(st.body);
+                int move = e instanceof zavi.livingworld.FolkEntity f && f.mind() != null ? f.mind().move() : -1;
+                LivingWorld.LOG.info("[shot] the sovereign's move: {}", move);
+                picture(client, "legends-sovereign-" + (roadStep - 43) + (move == zavi.livingworld.Legends.Mind.ORBS ? "-orbs" : ""));
+                wait = move == zavi.livingworld.Legends.Mind.ORBS ? 8 : 30;
+                roadStep++;
             }
             default -> client.scheduleStop();
         }

@@ -181,6 +181,45 @@ def heard(path):
     with urllib.request.urlopen(req, timeout=180) as r:
         return json.load(r).get('text', '')
 
+# 1.4.0: the legends (see Legends.java). Each greets, gives warning, and speaks when it grants its boon; the two who duel also speak when they win.
+VOICES.update({
+    'sword_saint': 'Xb7hH8MSUJpSbSDYk0k2',   # Alice: clear, composed
+    'hero': 'bIHbv24MWmeRgasZH58o',          # Will: young optimist
+    'sage': 'XrExE9yKIg1WjnnlVkGX',          # Matilda: warm
+    'master_smith': 'JBFqnCBsd6RMkjVDRZzb',  # George: warm, rough
+    'sovereign': 'nPczCjzI2devNBz1zQrb',     # Brian: deep, resonant
+    'orc_lord': 'pNInz6obpgDQGcFmaJgB',      # Adam: dominant
+})
+LINES.update({
+    'sword_saint': {'greet': ('[calm, quiet] たびの ものか。みちは ながい。あせるな。', 'A traveller? The road is long. Do not hurry.'),
+                    'alert': ('[calm, focused] かまえなさい。いちど だけ みせる。', 'Take your stance. I will show you once.'),
+                    'boon': ('[warm, pleased] みごと。その いちげき、わすれるな。', 'Well struck. Do not forget that blow.'),
+                    'win': ('[gentle] まだ はやい。うでを みがいて、また おいで。', 'Not yet. Hone your arm and come again.')},
+    'hero': {'greet': ('[bright, friendly] やあ。この みちは ぼくが まもる。あんしんして。', 'Hello. I keep this road safe. Rest easy.'),
+             'alert': ('[shouting, brave] ひかりよ、ぼくに ちからを！', 'Light, lend me your strength!'),
+             'boon': ('[warm] きみは つよい。いっしょに たたかえて よかった。', 'You are strong. I am glad we fought together.')},
+    'sage': {'greet': ('[old woman, kindly] おや、おきゃくさんかい。おちゃでも のんで おいき。', 'Oh, a visitor? Stay and have some tea.'),
+             'alert': ('[old woman, stern] もりを あらす ものは、ゆるさないよ。', 'I do not forgive those who harm the forest.'),
+             'boon': ('[old woman, kindly] よく もって きたね。ちえを ひとつ、さずけよう。', 'You brought them. Let me give you a piece of wisdom.')},
+    'master_smith': {'greet': ('[gruff, loud] なんだ、ひやかしか。うでの ある やつにしか うたんぞ。', 'What, just looking? I forge only for those with skill.'),
+                     'alert': ('[angry shout] おれの かじばで あばれるな！', 'No brawling in my forge!'),
+                     'boon': ('[proud] できたぞ。おれの さいこう けっさくだ。だいじに つかえ。', 'It is done. My finest work. Use it well.')},
+    'sovereign': {'greet': ('[low, amused] ほう。われの まえに たつか。おもしろい。', 'Oh? You stand before me. Interesting.'),
+                  'alert': ('[cold, menacing] ひれふせ。われの まえだ。', 'Bow down. You are before me.'),
+                  'boon': ('[dark laughter] ふははは。きに いった。ちからを くれて やろう。', 'Hahaha. You please me. I shall grant you power.'),
+                  'win': ('[bored, cold] つまらん。でなおして こい。', 'Dull. Come back when you are more.')},
+    'orc_lord': {'alert': ('[monstrous roar] くわせろ！すべて、くわせろ！', 'Feed me! Feed me everything!'),
+                 'death': ('[dying, fading] まだ……たりない……', 'Still... not enough...')},
+})
+EFFECTS.update({
+    'saint_flash': ('a katana drawn in a single lightning-fast cut, a sharp steel ring and a rush of wind', 1.0),
+    'saint_parry': ('a sword blow turned aside by a blade, one clean bright clang', 0.6),
+    'hero_radiance': ('a burst of holy light, a bright choir-like chime swelling and bursting, heroic', 1.8),
+    'sovereign_orb': ('dark magic gathering with a low ominous hum, then a heavy imploding burst', 1.8),
+    'sovereign_blink': ('a short dark teleport, a sucking whoosh and a soft thump', 0.7),
+    'legend_boon': ('a gentle magical blessing bestowed, soft rising chimes and a warm shimmer', 2.2),
+})
+
 def main():
     force = '--force' in sys.argv
     only = [a for a in sys.argv[1:] if not a.startswith('-')]
