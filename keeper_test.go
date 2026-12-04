@@ -37,6 +37,7 @@ while read line; do
     "give Zavi minecraft:diamond 16") echo "[12:00:07] [Server thread/INFO]: Gave 16 [Diamond] to Zavi";;
     "give Zavi minecraft:nothing 1") echo "[12:00:07] [Server thread/INFO]: Unknown item 'minecraft:nothing'";;
     playercmd) echo "[12:00:08] [Server thread/INFO]: Zavi issued server command: /gamemode creative";;
+    opcmd) echo "[12:00:09] [Server thread/INFO]: [Zavi: Set the time to 1000]"; echo "[12:00:09] [Server thread/INFO]: [Server: Saved the game]"; echo "[12:00:09] [Server thread/INFO]: [Nobody: Gave 1 [Diamond] to Nobody]";;
     "psychotokens givewarp Zavi 2") echo "[12:00:07] [Server thread/INFO]: Gave 2 Psycho Warps to Zavi";;
     "psychotokens givedeath Zavi 3") echo "[12:00:07] [Server thread/INFO]: Gave 3 Psycho Death to Zavi";;
     "psychotokens givehome Zavi 1") echo "[12:00:07] [Server thread/INFO]: Gave 1 Psycho Home to Zavi";;
@@ -214,7 +215,8 @@ func TestServerOutlivesLauncher(t *testing.T) {
 	// The command log: what a player typed, and what the host sent from the
 	// launcher, but not the launcher's own questions to the server.
 	second.serverCommandQuiet("playercmd")
-	want := []string{"**Zavi** used `/gamemode creative`", "**The host (from the launcher)** used `/give Zavi minecraft:diamond 16`", "**The host (from the launcher)** used `/tp Zavi Alex_99`"}
+	second.serverCommandQuiet("opcmd") // what a Fabric server logs for an operator's command
+	want := []string{"**Zavi** used `/gamemode creative`", "**Zavi** used a command: `Set the time to 1000`", "**The host (from the launcher)** used `/give Zavi minecraft:diamond 16`", "**The host (from the launcher)** used `/tp Zavi Alex_99`"}
 	waitFor(t, "the command log", func() bool {
 		logMu.Lock()
 		defer logMu.Unlock()
@@ -228,7 +230,7 @@ func TestServerOutlivesLauncher(t *testing.T) {
 	})
 	logMu.Lock()
 	for _, l := range logged {
-		if strings.Contains(l, "data get") || strings.Contains(l, "playercmd") || strings.Contains(l, "`/list`") {
+		if strings.Contains(l, "data get") || strings.Contains(l, "playercmd") || strings.Contains(l, "opcmd") || strings.Contains(l, "Saved the game") || strings.Contains(l, "Nobody") || strings.Contains(l, "`/list`") {
 			t.Errorf("the launcher's own housekeeping was logged: %s", l)
 		}
 	}

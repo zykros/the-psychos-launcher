@@ -162,6 +162,14 @@
   .player .acts select.tp { width: 132px; padding: 5px 28px 5px 11px; font-size: 13px; font-weight: 600; }
   .player .acts button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .chip.warnc { color: var(--warn); border-color: rgba(255, 190, 80, .4); } .chip.badc { color: var(--bad); border-color: var(--bad); }
+  /* On a phone: the Server tab alone, without what only works at the computer. */
+  html[data-phone] header nav, html[data-phone] #sub-phone, html[data-phone] #srv-open, html[data-phone] #bk-open,
+  html[data-phone] #upd-text, html[data-phone] #upd-btn, html[data-phone] #upd-bar, html[data-phone] #sc-btn, html[data-phone] #sc-sep, html[data-phone] #quit-btn { display: none !important; }
+  .phlink { display: flex; gap: 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); margin-bottom: 6px; flex-wrap: wrap; }
+  .phlink .qr { width: 168px; height: 168px; flex: none; border-radius: 8px; overflow: hidden; background: #fff; }
+  .phlink .qr svg { display: block; width: 100%; height: 100%; }
+  .phlink .phtext { flex: 1; min-width: 200px; }
+  .phlink input { width: 100%; margin-top: 8px; padding: 7px 10px; }
   .hookrow { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); margin-bottom: 6px; }
   .hookrow.off, #hooks.alloff .hookrow { background: none; }
   .hookrow.off .hookhead b, #hooks.alloff .hookhead b { color: var(--dim); }
@@ -538,6 +546,39 @@
       <button id="sub-players">Players</button>
       <button id="sub-config">Mod settings</button>
       <button id="sub-discord">Discord</button>
+      <button id="sub-phone">Phone</button>
+    </div>
+
+    <div id="srv-phone" hidden>
+    <section class="card">
+      <h2 style="flex-wrap:wrap">Phone <span class="pill" id="ph-pill" style="margin-right:auto;white-space:nowrap">Off</span>
+        <label class="small" style="font-weight:600;white-space:nowrap"><input type="checkbox" class="switch" id="ph-on">Allow my phone</label></h2>
+      <p class="dim small" style="margin:0 0 4px">Opens this Server tab on your phone: start and stop the server, the console, players, backups,
+        mod settings and Discord. Play and Share stay on this computer.</p>
+      <div class="msg" id="ph-msg" hidden></div>
+      <div id="ph-body" hidden>
+        <p class="small" style="margin:10px 0 6px"><b>Point your phone's camera at a code</b> and open the link it shows. Then add the page to
+          your home screen (the browser's Share or ⋮ menu) so it is one tap next time.</p>
+        <div id="ph-links"></div>
+        <div class="msg warn small" id="ph-none" hidden>This computer does not seem to be on a network your phone could reach.</div>
+        <ul class="dim small" style="margin:10px 0 0;padding-left:18px">
+          <li><b>The Psychos keeps running after you close this window</b> while this is on, so your phone still works. Open The Psychos
+            again to get the window back; Quit at the bottom really closes it. After the computer restarts, start The Psychos once.</li>
+          <li>The link is the key: anyone who has it, and is on your Wi-Fi or your Tailscale, can run the server. Do not share it.
+            <button class="ghost link" id="ph-new">Make a new code</button> shuts out every phone that had the old one.</li>
+          <li>It cannot be reached from the internet, even if a port is opened on the router.</li>
+        </ul>
+        <details style="margin-top:10px">
+          <summary>Use it away from home (Tailscale)</summary>
+          <div class="inner dim small" style="padding-top:4px">
+            Tailscale is a free app that joins your own devices into a private network, wherever they are.
+            <b>1.</b> Install Tailscale on this computer and on your phone (tailscale.com/download) and sign in to the same account on both.
+            <b>2.</b> Come back here: a second code marked "Anywhere" appears. Scan that one.
+            <b>3.</b> Keep Tailscale switched on in the phone when you are out. Nothing else to set up, and no port to open.
+          </div>
+        </details>
+      </div>
+    </section>
     </div>
 
     <div id="srv-discord" hidden>
@@ -785,6 +826,8 @@
 
 <script>
 const token = location.hash.slice(1);
+// Set when this page was opened from a phone: it shows the Server tab only.
+const onPhone = document.documentElement.hasAttribute('data-phone');
 const $ = id => document.getElementById(id);
 let state = null, hostLoaded = false;
 
@@ -1575,15 +1618,50 @@ function renderServer() {
 let subTab = 'main', players = null, playersSig = '';
 function setSubTab(name) {
   subTab = name;
-  for (const t of ['main', 'players', 'config', 'discord']) {
+  for (const t of ['main', 'players', 'config', 'discord', 'phone']) {
     $('sub-' + t).classList.toggle('on', name === t);
     $('srv-' + t).hidden = name !== t;
   }
   if (name === 'players') loadPlayers();
   if (name === 'config') loadConfigs();
+  if (name === 'phone') loadPhone();
 }
 $('sub-config').onclick = () => setSubTab('config');
 $('sub-discord').onclick = () => setSubTab('discord');
+$('sub-phone').onclick = () => setSubTab('phone');
+// ---- phone access ----
+function renderPhone(p) {
+  $('ph-on').checked = p.on;
+  const pill = $('ph-pill');
+  pill.textContent = p.error ? 'Problem' : p.on ? 'On' : 'Off';
+  pill.className = 'pill' + (p.error ? ' stopping' : p.on ? ' running' : '');
+  show($('ph-msg'), p.error || '', 'bad');
+  $('ph-body').hidden = !p.on || !!p.error;
+  $('ph-none').hidden = p.links.length > 0;
+  const box = $('ph-links');
+  box.replaceChildren();
+  // Home Wi-Fi first, then Tailscale.
+  for (const l of [...p.links].sort((a, b) => a.tailscale - b.tailscale)) {
+    const qr = el('div', { className: 'qr' });
+    qr.innerHTML = l.qr; // drawn by the launcher itself
+    const addr = el('input', { readOnly: true, value: l.url, className: 'small' });
+    addr.onfocus = () => addr.select();
+    box.append(el('div', { className: 'phlink' }, qr, el('div', { className: 'phtext' },
+      el('b', { textContent: l.tailscale ? 'Anywhere (Tailscale)' : 'At home (same Wi-Fi)' }),
+      el('div', { className: 'dim small', textContent: l.tailscale ? 'Works wherever the phone is, while Tailscale is on in it.' : 'Works while the phone is on the same Wi-Fi as this computer.' }),
+      addr)));
+  }
+}
+async function loadPhone() {
+  try { renderPhone(await api('phone')); } catch (e) { show($('ph-msg'), e.message, 'bad'); }
+}
+$('ph-on').onchange = async () => {
+  try { renderPhone(await api('phone/set', { on: $('ph-on').checked })); } catch (e) { show($('ph-msg'), e.message, 'bad'); loadPhone(); }
+};
+$('ph-new').onclick = async () => {
+  if (!confirm('Make a new code? Phones that used the old one will have to scan again.')) return;
+  try { renderPhone(await api('phone/new-code', {})); } catch (e) { show($('ph-msg'), e.message, 'bad'); }
+};
 $('sub-main').onclick = () => setSubTab('main');
 $('sub-players').onclick = () => setSubTab('players');
 async function loadPlayers() {
@@ -2080,24 +2158,27 @@ $('quit-btn').onclick = async () => {
     el('h2', { textContent: 'The Psychos has closed' }), el('p', { className: 'dim', textContent: 'You can close this window.' })));
 };
 
+let lostContact = false;
 async function refresh() {
   if (hasQuit) return;
   try { state = await api('state'); }
-  catch (e) { show($('join-msg'), e.message, 'bad'); return; }
+  catch (e) { show($(onPhone ? 'srv-msg' : 'join-msg'), onPhone ? 'Cannot reach The Psychos on your computer. Is it running, and is this phone on your Wi-Fi or Tailscale? If you made a new code, scan it again.' : e.message, 'bad'); lostContact = true; return; }
+  if (lostContact) { lostContact = false; show($('srv-msg'), ''); }
   $('ver').textContent = 'v' + state.version;
   $('sc-btn').hidden = $('sc-sep').hidden = !state.shortcuts;
   if (!hostLoaded) { loadHostForm(); hostLoaded = true; }
   renderMemory(); renderPacks(); renderJob(); renderShare(); renderServer(); renderUpdate(); renderLook(); renderBackups(); renderDiscord(); watchReloads();
 }
+if (onPhone) setTab('server');
 refresh();
 setInterval(refresh, 1000);
 // An open connection tells the launcher this window exists. When the window
 // closes the connection drops, and the launcher quits instead of running on
 // unseen in the background.
-new EventSource('/api/alive?t=' + token);
+if (!onPhone) new EventSource('/api/alive?t=' + token);
 // Holding a lock stops the browser from putting a minimised window to sleep,
 // which would otherwise look to the launcher like the window had closed.
-if (navigator.locks) navigator.locks.request('the-psychos-window', () => new Promise(() => {}));
+if (!onPhone && navigator.locks) navigator.locks.request('the-psychos-window', () => new Promise(() => {}));
 </script>
 </body>
 </html>

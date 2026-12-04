@@ -11,6 +11,7 @@
 #define OUTLINE_WIDTH 1.0        // [1.0 1.5 2.0]
 #define OUTLINE_CREASES          // Fainter lines where two faces of a shape meet
 #define CEL_SHADING              // Light falls in clean bands
+#define CREATURE_EDGES           // Soft style: a thin shadow round creatures, so they stand out from the sky
 #define RIM_LIGHT                // A bright edge on creatures against the light
 
 #define SHADOW_SOFTNESS 1.0      // [0.5 1.0 2.0]

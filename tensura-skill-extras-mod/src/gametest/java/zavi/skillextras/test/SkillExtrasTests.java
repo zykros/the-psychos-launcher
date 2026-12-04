@@ -560,7 +560,14 @@ check(Math.abs(lost - 4f) < 1e-3 && Math.abs(taken - 6f) < 1e-3, "of a blow of 8
             for (String sheet : java.util.List.of("_1", "_2", "_glow_1", "_glow_2")) {
                 check(Config.class.getResource("/assets/tensura_skill_extras/textures/models/living_armor/" + form + sheet + ".png") != null, form + sheet + " is painted");
             }
+            check(Config.class.getResource("/assets/tensura_skill_extras/textures/models/living_armor/sheen_" + form + ".png") != null, form + " has its sheen");
         }
+        for (String colour : zavi.skillextras.ArmorLink.COLOURS) {
+            for (int n = 0; n < 4; n++) {
+                check(Config.class.getResource("/assets/tensura_skill_extras/textures/models/living_armor/aura_" + colour + "_" + n + ".png") != null, "the " + colour + " aura " + n + " is painted");
+            }
+        }
+        check(Config.class.getResource("/assets/tensura_skill_extras/textures/models/living_armor/light.png") == null, "no plain white sheet is left");
         check(zavi.skillextras.ArmorLink.FORMS.equals(new java.util.ArrayList<>(new Config().armorForms().keySet())), "the forms are the settings' forms");
         ctx.succeed();
     }

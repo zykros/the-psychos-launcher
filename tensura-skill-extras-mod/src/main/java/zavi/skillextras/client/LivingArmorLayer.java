@@ -17,8 +17,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import zavi.skillextras.ArmorLink;
 import zavi.skillextras.SkillExtras;
 
-import java.util.Map;
-
 /**
  * Draws a Living Armor on its wearer, for everyone who can see them.
  *
@@ -34,16 +32,6 @@ import java.util.Map;
  *    art's colour (red for a Blood Transfusion, and so on).
  */
 public class LivingArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
-    private static final ResourceLocation SWIRL = ResourceLocation.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
-    private static final ResourceLocation LIGHT = SkillExtras.id("textures/models/living_armor/light.png");
-    /** The colour of each form's own light, and of each art. */
-    private static final Map<String, float[]> SHEEN = Map.of(
-            "living_armor", new float[] {0.55f, 0.75f, 1f}, "guardian_armor", new float[] {0.45f, 0.7f, 1f}, "fortress_armor", new float[] {1f, 0.8f, 0.35f},
-            "cursed_armor", new float[] {1f, 0.15f, 0.15f}, "berserker_armor", new float[] {1f, 0.35f, 0.1f}, "sovereign_armor", new float[] {0.75f, 0.45f, 1f});
-    private static final Map<String, float[]> ART = Map.of(
-            "red", new float[] {1f, 0.08f, 0.08f}, "gold", new float[] {1f, 0.8f, 0.15f}, "blue", new float[] {0.2f, 0.55f, 1f},
-            "violet", new float[] {0.7f, 0.3f, 1f}, "orange", new float[] {1f, 0.5f, 0.05f}, "white", new float[] {0.9f, 0.95f, 1f});
-
     private final HumanoidArmorModel<T> outer, inner, aura;
 
     public LivingArmorLayer(RenderLayerParent<T, M> parent, EntityModelSet models) {
@@ -88,31 +76,34 @@ public class LivingArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
         inner.renderToBuffer(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(picture(form, "", 2))), light, OverlayTexture.NO_OVERLAY);
         outer.renderToBuffer(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(picture(form, "", 1))), light, OverlayTexture.NO_OVERLAY);
 
-        // 2. its own light, breathing
+        // 2. its own light, breathing. Everything from here on is drawn as
+        // an ordinary see-through glowing layer (what a mob's glowing parts
+        // use), from pictures that are themselves faint and already in
+        // their colour. Do not use the game's "eyes" or "energy swirl"
+        // kinds here: with the shader and speed-up mods of the owner's pack
+        // those were drawn solid, and buried the armour in white.
         float breath = 0.7f + 0.3f * (float) Math.sin(age * 0.09f);
-        int glow = FastColor.ARGB32.colorFromFloat(1f, breath, breath, breath);
-        inner.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(picture(form, "_glow", 2))), 0xF000F0, OverlayTexture.NO_OVERLAY, glow);
-        outer.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(picture(form, "_glow", 1))), 0xF000F0, OverlayTexture.NO_OVERLAY, glow);
-        float[] sheen = SHEEN.get(form);
-        float faint = 0.22f + 0.12f * breath;
-        float drift = (age * 0.004f) % 1f;
-        outer.renderToBuffer(pose, buffers.getBuffer(RenderType.energySwirl(SWIRL, drift, drift)), 0xF000F0, OverlayTexture.NO_OVERLAY,
-                FastColor.ARGB32.colorFromFloat(1f, sheen[0] * faint, sheen[1] * faint, sheen[2] * faint));
+        int glow = FastColor.ARGB32.colorFromFloat(breath, 1f, 1f, 1f);
+        inner.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(picture(form, "_glow", 2))), BRIGHT, OverlayTexture.NO_OVERLAY, glow);
+        outer.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(picture(form, "_glow", 1))), BRIGHT, OverlayTexture.NO_OVERLAY, glow);
+        outer.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(file("sheen_" + form))), BRIGHT, OverlayTexture.NO_OVERLAY,
+                FastColor.ARGB32.colorFromFloat(0.45f + 0.55f * breath, 1f, 1f, 1f));
 
-        // 3. an art's aura
+        // 3. an art's aura: streaks of its colour, stepping upwards, around the armour and faintly over it
         if (colour != null) {
-            float[] c = ART.get(colour);
             float strong = 0.75f + 0.25f * (float) Math.sin(age * 0.5f);
-            float rush = (age * 0.02f) % 1f;
-            aura.renderToBuffer(pose, buffers.getBuffer(RenderType.energySwirl(SWIRL, rush, rush)), 0xF000F0, OverlayTexture.NO_OVERLAY,
-                    FastColor.ARGB32.colorFromFloat(1f, c[0] * strong, c[1] * strong, c[2] * strong));
-            // an even glow of the colour over the whole armour, so that it shines through, and the rushing swirl over that
-            float even = 0.28f + 0.12f * strong;
-            outer.renderToBuffer(pose, buffers.getBuffer(RenderType.energySwirl(LIGHT, 0f, 0f)), 0xF000F0, OverlayTexture.NO_OVERLAY,
-                    FastColor.ARGB32.colorFromFloat(1f, c[0] * even, c[1] * even, c[2] * even));
-            outer.renderToBuffer(pose, buffers.getBuffer(RenderType.energySwirl(SWIRL, -rush, rush * 0.5f)), 0xF000F0, OverlayTexture.NO_OVERLAY,
-                    FastColor.ARGB32.colorFromFloat(1f, c[0] * 0.5f, c[1] * 0.5f, c[2] * 0.5f));
+            int step = (int) (age / 3f) & 3;
+            aura.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(file("aura_" + colour + "_" + step))), BRIGHT, OverlayTexture.NO_OVERLAY,
+                    FastColor.ARGB32.colorFromFloat(strong, 1f, 1f, 1f));
+            outer.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(file("aura_" + colour + "_" + ((step + 2) & 3)))), BRIGHT, OverlayTexture.NO_OVERLAY,
+                    FastColor.ARGB32.colorFromFloat(0.6f * strong, 1f, 1f, 1f));
         }
+    }
+
+    private static final int BRIGHT = 0xF000F0;
+
+    private static ResourceLocation file(String name) {
+        return SkillExtras.id("textures/models/living_armor/" + name + ".png");
     }
 
     private static ResourceLocation picture(String form, String kind, int sheet) {

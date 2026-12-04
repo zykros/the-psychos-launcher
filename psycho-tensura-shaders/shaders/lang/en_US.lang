@@ -51,3 +51,5 @@ option.STYLE=Style
 option.STYLE.comment=Soft: smooth light, soft shadows, pale hazy distance, close to Solas. Anime: ink outlines, banded light, deep blue sky and painted clouds.
 value.STYLE.0=Soft
 value.STYLE.1=Anime
+option.CREATURE_EDGES=Creature edges (Soft style)
+option.CREATURE_EDGES.comment=A thin soft shadow round creatures, so one the colour of the sky or the fog does not melt into it.

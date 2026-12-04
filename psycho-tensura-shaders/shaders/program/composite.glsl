@@ -110,7 +110,10 @@ void main() {
                 mirrored = mix(mirrored, texture(colortex0, hit).rgb, sure);
             }
 #endif
-            col = mix(col, mirrored, fres);
+            // Far water seen flat-on would be a pure mirror of the bright horizon, a white band
+            // lying on the land: it keeps some of its own colour instead.
+            mirrored = mix(mirrored, mirrored * (0.35 + abyss * 2.0), 0.6) * 0.8;
+            col = mix(col, mirrored, min(fres, 0.5));
 
             // The sun on the water: a path of hard little sparkles.
             float glint = pow(max(dot(r, lightDirW), 0.0), 260.0);
