@@ -23,6 +23,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import zavi.livingworld.Caster;
+import zavi.livingworld.Ecology;
 import zavi.livingworld.Faction;
 import zavi.livingworld.War;
 import zavi.livingworld.FolkEntity;
@@ -872,6 +873,131 @@ public class WorldTests implements FabricGameTest {
                 Tensura.pretend(null, null, null, null);
             }
             mage.discard();
+            ctx.complete();
+        });
+    }
+
+    // Monster territories: where they lie is fixed by the world, a pack and its leader stand on their ground, the leader's death
+    // empties it, a successor or a neighbour takes it, and a pack left alone grows.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 200)
+    public void territoriesLiveAndChange(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            MinecraftServer server = world.getServer();
+            WorldState state = WorldState.of(server);
+            // Where: the same every time, inside its cell, about as often as the setting says, and by the country.
+            int some = 0;
+            for (int cx = -20; cx < 20; cx++) {
+                for (int cz = -20; cz < 20; cz++) {
+                    int[] a = Ecology.candidate(1234L, cx, cz, 0.4), b = Ecology.candidate(1234L, cx, cz, 0.4);
+                    check((a == null) == (b == null) && (a == null || java.util.Arrays.equals(a, b)), "a cell's territory is not the same twice");
+                    if (a != null) {
+                        some++;
+                        check(Math.floorDiv(a[0], Ecology.CELL) == cx && Math.floorDiv(a[1], Ecology.CELL) == cz && a[2] >= 0 && a[2] <= 2, "a territory lies outside its cell");
+                    }
+                    check(Ecology.candidate(1234L, cx, cz, 0) == null, "territories with the chance at nothing");
+                }
+            }
+            check(some > 520 && some < 760, "four cells in ten should hold a territory: " + some + " of 1600");
+            check(Ecology.kindFor("swamp", 0) == Ecology.Kind.SERPENTS && Ecology.kindFor("deep_ocean", 1) == null && Ecology.kindFor("river", 0) == null
+                    && Ecology.kindFor("dark_forest", 1) == Ecology.Kind.SPIDERS && Ecology.kindFor("snowy_taiga", 0) == Ecology.Kind.WOLVES && Ecology.kindFor("some_mods_land", 0) != null, "the wrong pack for the country");
+            BlockPos here = ctx.getAbsolutePos(new BlockPos(4, 1, 4));
+            Ecology.Territory old = state.territories.get(Ecology.cellOf(here.getX(), here.getZ()));
+            if (old != null) {
+                Ecology.vanish(world, old);
+            }
+            Ecology.Territory t = Ecology.make(state, here, Ecology.Kind.SPIDERS, 1);
+            Ecology.Territory far = null;
+            try {
+                check(t.pack == 6 && t.radius() == 52 && !t.name.isEmpty() && Ecology.at(state, here.add(30, 0, 0)) == t && Ecology.at(state, here.add(80, 0, 0)) != t, "a great brood: " + t.pack + ", " + t.radius());
+                // In the flesh: the pack and its leader, who is bigger, tougher and named.
+                Ecology.appear(world, state, t);
+                check(t.bodies.size() == 6 && t.leaderBody != null && t.built, "six and a leader should stand there: " + t.bodies.size());
+                MobEntity leader = (MobEntity) world.getEntity(t.leaderBody);
+                check(leader != null && leader.getCustomName() != null && leader.getCustomName().getString().contains(t.name) && leader.getCustomName().getString().contains("Great Spider Brood"), "the leader has no name");
+                check(Math.abs(leader.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_SCALE) - 1.4) < 0.01, "the leader is no bigger");
+                MobEntity plain = EntityType.SPIDER.create(world);
+                check(Math.abs(leader.getMaxHealth() - plain.getMaxHealth() * 3) < 0.01 && leader.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE)
+                        == plain.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) + 5, "a great leader has three times the health and five more to its blow: " + leader.getMaxHealth());
+                check(Travel.live(leader.getUuid()), "the pack is not counted among those in the flesh");
+                // Put away and brought back: the same number, the leader's wounds kept.
+                leader.setHealth(leader.getMaxHealth() / 2);
+                Ecology.tickForTest(world, state, t);
+                Ecology.vanish(world, t);
+                check(!t.shown && t.bodies.isEmpty() && leader.isRemoved() && Math.abs(t.health - 0.5) < 0.02, "the pack was not put away whole: " + t.health);
+                Ecology.appear(world, state, t);
+                leader = (MobEntity) world.getEntity(t.leaderBody);
+                check(t.bodies.size() == 6 && Math.abs(leader.getHealth() - leader.getMaxHealth() / 2) < 1, "the leader forgot its wounds: " + leader.getHealth());
+                // One of the pack dies: one fewer, for good.
+                MobEntity one = null;
+                for (UUID id : t.bodies) {
+                    if (world.getEntity(id) instanceof MobEntity m) {
+                        one = m;
+                        break;
+                    }
+                }
+                check(one != null, "none of the pack could be found");
+                one.damage(world.getDamageSources().genericKill(), 9999);
+                check(t.pack == 5 && t.bodies.size() == 5, "a dead spider is still counted: " + t.pack);
+                // The leader dies by a player's hand: the ground is leaderless, half the pack is gone, the world hears of it.
+                ServerPlayerEntity hunter = someone(ctx, "Hunter", 4, 4);
+                String name = t.name;
+                leader.damage(world.getDamageSources().playerAttack(hunter), 99999);
+                check(t.leaderless && t.leaderBody == null && t.pack == 2 && t.bodies.size() == 2 && t.stage == 0 && t.until > state.day, "the leader's death changed nothing: " + t.pack + ", " + t.stage);
+                check(state.news.stream().anyMatch(n -> n.contains(name) && n.contains("is dead") && n.contains("Hunter")), "nobody heard of the leader's death");
+                Ecology.vanish(world, t);
+                Ecology.appear(world, state, t);
+                check(t.leaderBody == null && t.bodies.size() == 2, "a leaderless ground has a leader");
+                // Days pass. Before its time nothing; then a young leader of the same kind (no neighbour is near).
+                Ecology.day(server, state, world.getRandom());
+                check(t.leaderless, "a successor came at once");
+                t.until = state.day;
+                Ecology.day(server, state, world.getRandom());
+                check(!t.leaderless && t.kind == Ecology.Kind.SPIDERS && t.stage == 0 && t.pack >= 3 && !t.name.isEmpty() && !t.shown, "no young leader rose: " + t.kind + ", " + t.pack);
+                // Left alone it grows: great after the set days, ancient after as many again, and then no further.
+                int days = LivingWorld.settings().territoryGrowDays;
+                for (int i = 0; i < days; i++) {
+                    Ecology.day(server, state, world.getRandom());
+                }
+                check(t.stage == 1 && t.pack >= 5, "not great after " + days + " days: " + t.stage + ", " + t.pack);
+                for (int i = 0; i < days * 3; i++) {
+                    Ecology.day(server, state, world.getRandom());
+                }
+                check(t.stage == 2 && t.pack == 9 && t.radius() == 64, "not ancient: " + t.stage + ", " + t.pack);
+                Ecology.appear(world, state, t);
+                leader = (MobEntity) world.getEntity(t.leaderBody);
+                check(leader.getCustomName().getString().contains("Ancient") && Math.abs(leader.getMaxHealth() - plain.getMaxHealth() * 4.5) < 0.01, "an ancient leader is no stronger: " + leader.getMaxHealth());
+                Ecology.vanish(world, t);
+                // A strong neighbour of another kind sometimes takes an empty ground, and sometimes the old kind keeps it.
+                far = Ecology.make(state, here.add(500, 0, 0), Ecology.Kind.WOLVES, 2);
+                boolean taken = false, kept = false;
+                for (int i = 0; i < 60 && !(taken && kept); i++) {
+                    t.kind = Ecology.Kind.SPIDERS;
+                    t.leaderless = true;
+                    Ecology.succeed(world, state, t, world.getRandom());
+                    check(!t.leaderless && t.stage == 0, "the ground stayed empty");
+                    taken |= t.kind == Ecology.Kind.WOLVES;
+                    kept |= t.kind == Ecology.Kind.SPIDERS;
+                }
+                check(taken && kept, "a neighbour should sometimes move in and sometimes not: " + taken + ", " + kept);
+                // Kept with the world.
+                t.kind = Ecology.Kind.SERPENTS;
+                t.stage = 2;
+                t.pack = 7;
+                t.age = 3;
+                t.health = 0.4;
+                WorldState again = WorldState.readForTest(state.writeNbt(new NbtCompound(), server.getRegistryManager()), server.getRegistryManager());
+                Ecology.Territory back = again.territories.get(t.cell);
+                check(back != null && back.kind == Ecology.Kind.SERPENTS && back.stage == 2 && back.pack == 7 && back.age == 3 && back.x == t.x && back.z == t.z && back.name.equals(t.name)
+                        && Math.abs(back.health - 0.4) < 0.001 && !back.leaderless && back.built && again.territories.size() == state.territories.size(), "a territory was not kept with the world");
+                check(WorldState.readForTest(new NbtCompound(), server.getRegistryManager()).territories.isEmpty(), "an older save should load with no territories");
+            } finally {
+                Ecology.vanish(world, t);
+                state.territories.remove(t.cell);
+                if (far != null) {
+                    state.territories.remove(far.cell);
+                }
+            }
             ctx.complete();
         });
     }

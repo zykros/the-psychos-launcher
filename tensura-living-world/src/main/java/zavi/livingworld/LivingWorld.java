@@ -150,6 +150,8 @@ public class LivingWorld implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DEATH.register(Travel::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(War::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(Legends::onDeath);
+        ServerLivingEntityEvents.AFTER_DEATH.register(Ecology::onDeath);
+        ServerTickEvents.END_SERVER_TICK.register(Ecology::tick);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> Roads.loaded(world, chunk.getPos()));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Travel.loaded(entity));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> LOG.info(Tensura.report()));

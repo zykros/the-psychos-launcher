@@ -65,7 +65,8 @@ public class Shot implements ClientModInitializer {
     private static final int NEW = 5;
 
     private boolean posed;
-    private final boolean fresh = "new".equals(System.getenv("SHOT")), war = "war".equals(System.getenv("SHOT")), legends = "legends".equals(System.getenv("SHOT")), roadsOnly = war || legends || "roads".equals(System.getenv("SHOT"));
+    private zavi.livingworld.Ecology.Territory pack;
+    private final boolean fresh = "new".equals(System.getenv("SHOT")), war = "war".equals(System.getenv("SHOT")), legends = "legends".equals(System.getenv("SHOT")), ecology = "ecology".equals(System.getenv("SHOT")), roadsOnly = war || legends || ecology || "roads".equals(System.getenv("SHOT"));
     private int ticks, inWorld, site = fresh || roadsOnly ? NEW : -1, step, wait;
     private BlockPos found;
     private volatile boolean busy;   // the server is still doing what was last asked of it
@@ -348,6 +349,10 @@ public class Shot implements ClientModInitializer {
                     roadStep = 40;
                     return;
                 }
+                if (ecology) {
+                    roadStep = 60;
+                    return;
+                }
                 server.execute(() -> {
                     int gz = road.az + zavi.livingworld.Worldgen.half("citadel") + 9;
                     player(server).teleport(world, road.ax + 4.5, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, road.ax + 4, gz) + 2.2, gz + 0.5, 180f, 14f);
@@ -589,6 +594,42 @@ public class Shot implements ClientModInitializer {
                 picture(client, "legends-sovereign-" + (roadStep - 43) + (move == zavi.livingworld.Legends.Mind.ORBS ? "-orbs" : ""));
                 wait = move == zavi.livingworld.Legends.Mind.ORBS ? 8 : 30;
                 roadStep++;
+            }
+            // ---- SHOT=ecology: an ancient spider brood and a young wolf pack on open ground south of the citadel ----
+            case 60, 62 -> {
+                boolean first = roadStep == 60;
+                server.execute(() -> {
+                    zavi.livingworld.Roads.Place t = seat(state);
+                    int x = t.x - 90, z = t.gateZ() + (first ? 90 : 170);
+                    for (int cx = (x >> 4) - 3; cx <= (x >> 4) + 3; cx++) {
+                        for (int cz = (z >> 4) - 3; cz <= (z >> 4) + 3; cz++) {
+                            world.getChunk(cx, cz);
+                        }
+                    }
+                    BlockPos at = new BlockPos(x, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                    zavi.livingworld.Ecology.Territory made = zavi.livingworld.Ecology.make(state, at, first ? zavi.livingworld.Ecology.Kind.SPIDERS : zavi.livingworld.Ecology.Kind.WOLVES, first ? 2 : 0);
+                    zavi.livingworld.Ecology.appear(world, state, made);
+                    pack = made;
+                    player(server).teleport(world, x + 0.5, at.getY() + 5.0, z - 9.5, 0f, 28f);
+                });
+                wait = 120;
+                roadStep++;
+            }
+            case 61, 63 -> {
+                net.minecraft.entity.Entity lead = pack.leaderBody == null ? null : world.getEntity(pack.leaderBody);
+                LivingWorld.LOG.info("[shot] {} under {}: {} in the pack, leader {}", pack.title(), pack.name, pack.bodies.size(), lead == null ? "not there" : lead.getName().getString() + " at " + lead.getBlockPos().toShortString());
+                picture(client, roadStep == 61 ? "ecology-spiders" : "ecology-wolves");
+                if (roadStep == 61 && lead != null) {
+                    server.execute(() -> player(server).teleport(world, lead.getX(), lead.getY() + 2.0, lead.getZ() - 5.0, 0f, 18f));
+                    wait = 30;
+                    roadStep = 64;
+                } else {
+                    roadStep = roadStep == 61 ? 62 : 65;
+                }
+            }
+            case 64 -> {
+                picture(client, "ecology-leader");
+                roadStep = 62;
             }
             default -> client.scheduleStop();
         }

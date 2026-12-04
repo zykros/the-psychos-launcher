@@ -55,6 +55,9 @@ public class WorldState extends PersistentState {
     public final List<War.Siege> sieges = new ArrayList<>();
     /** The legends: where each is, and what each player is to it (see Legends). */
     public final Legends.State[] legends = Legends.fresh();
+    /** Monster territories by their cell, and the cells found to hold none. */
+    public final Map<Long, Ecology.Territory> territories = new java.util.LinkedHashMap<>();
+    public final java.util.Set<Long> barren = new java.util.HashSet<>();
     /** Which roads cross each chunk (worked out from the roads, not kept). */
     final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<List<Roads.Road>> roadChunks = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     int lastId;
@@ -291,6 +294,7 @@ public class WorldState extends PersistentState {
         Guild.day(this, random);
         War.day(server, this, random);
         Legends.day(server, this, random);
+        Ecology.day(server, this, random);
         if (random.nextDouble() < settings.worldEventChance) {
             event(server, random);
         }
@@ -385,6 +389,7 @@ public class WorldState extends PersistentState {
         Travel.read(s, nbt.getList("travellers", Travel.listType()));
         War.read(s, nbt.getCompound("war"));
         Legends.read(s, nbt.getCompound("legends"));
+        Ecology.read(s, nbt.getCompound("ecology"));
         return s;
     }
 
@@ -420,6 +425,7 @@ public class WorldState extends PersistentState {
         nbt.put("travellers", Travel.write(this));
         nbt.put("war", War.write(this));
         nbt.put("legends", Legends.write(this));
+        nbt.put("ecology", Ecology.write(this));
         return nbt;
     }
 }

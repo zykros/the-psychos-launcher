@@ -1,7 +1,7 @@
 {
-  "version": "1.4.0",
-  "file": "tensura-living-world-1.4.0.jar",
-  "sha512": "011e9e7769c05ace2373ec5d38332045c0adf05f8562322ae65abefc2799add0967de5a4992f8e9503960b04e32b2541f10bd43bd934cbde0736e6fec42112c8",
-  "size": 5247577,
+  "version": "1.5.0",
+  "file": "tensura-living-world-1.5.0.jar",
+  "sha512": "eb04918826e58aecf965cddba2763e4203673b204d8d86b26b171a393d029aaaaed8e408119a3cd2b17d111cee6745a6233b5324069cfb22538dbe11d33be70e",
+  "size": 5268904,
   "minecraft": "1.21.1"
 }

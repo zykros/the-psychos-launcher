@@ -4,7 +4,7 @@ A Fabric mod for Minecraft 1.21.1 that puts nations, towns, people, a guild and 
 
 **Every player needs this jar** (it adds creatures, blocks and an item).
 
-This is **milestone 5** (version 1.4.0: six legendary characters, one of each in a world, who teach real Tensura skills) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
+This is **milestone 6** (version 1.5.0: monster territories, with pack leaders whose death changes the land) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
 
 ## What Tensura already has, and what this adds
 
@@ -123,6 +123,39 @@ Beside Tensura, soldiers are not just people with swords:
 
 Without Tensura the war is fought all the same, with none of the above.
 
+## Monster territories (new in 1.5.0)
+
+![A spider brood's den, its leader, and a wolf pack](release/territories.png)
+
+Stretches of wild land now **belong to a pack of Tensura's own monsters and its leader**. Nothing new is invented: the packs are Tensura's creatures (with the plain game's nearest animal on a server without Tensura).
+
+| Pack | The pack | Its leader | Country |
+| --- | --- | --- | --- |
+| Spider Brood | Black Spiders | a Knight Spider, the Broodmother | forests |
+| Direwolf Pack | Direwolves | a Direwolf, the Alpha | taiga, snow, forests, plains |
+| Ant Colony | Giant Ants | a Giant Ant, the Queen | deserts, savanna, plains |
+| Blade Tiger Pride | Blade Tigers | a Blade Tiger, the Pridelord | jungle, savanna, mountains |
+| Serpent Nest | Evil Centipedes | a Tempest Serpent, the Coil | swamps |
+| Armoursaurus Herd | Armoursauruses | an Armoursaurus, the Old Bull | mountains, deserts, badlands |
+
+**Where.** The world is cut into squares of 384 blocks, and about four in ten hold one territory (`territoryChance`). Which squares is fixed by the world's seed, so a world always has them in the same places. None lies within 300 blocks of the world's start, 220 of a town, or 160 of an orc war camp, or on water. A territory comes into being when somebody first walks near it. When you step onto one, a line above your hotbar says whose ground it is. `/guild territories` lists the ones found within 2,000 blocks, with distance and direction.
+
+**What is there.** A small den in the middle (trampled earth and old bones; only wild ground is changed), the pack wandering its ground, and the leader: named, visibly bigger, with more health and a harder blow. The pack stays on its ground: one that strays is called home.
+
+**It grows with time, not with you.** A territory is Young, Great or Ancient. Left alone for 8 game days (`territoryGrowDays`) it grows a stage:
+
+| | Pack | Ground (radius) | Leader's size | Leader's health | Leader's blow | Beside Tensura: magicules and aura |
+| --- | --- | --- | --- | --- | --- | --- |
+| Young | 4 | 40 | +20% | 2 times | +2 | 2 times its kind's |
+| Great | 6 | 52 | +40% | 3 times | +5 | 4 times |
+| Ancient | 9 | 64 | +65% | 4.5 times | +9 | 8 times |
+
+Because Tensura pays EP by what a creature has, an ancient leader is worth far more to kill. An ancient pack near a town also costs that nation a little trade now and then, and the news tells when a pack has grown ancient.
+
+**Kill the leader and the land changes.** Half the pack scatters at once, the ground is leaderless, and the news tells who did it. The killer gets Tensura's magic crystals and magic stones (more from an older leader; amethyst, diamonds and emeralds without Tensura), and the nearest nation within 900 blocks thinks better of them. After 6 game days (`territoryReturnDays`) the ground is taken again: by a young leader of the same kind, or, if a Great or Ancient pack of another kind lives within 900 blocks, half the time by that neighbour, so one kind can spread over a region if nobody stops it.
+
+For whoever runs the server: `/guild territories make <spiders|wolves|ants|tigers|serpents|lizards> [0-2]` puts a territory of that kind and age where you stand, to try it.
+
 ## Legends (new in 1.4.0)
 
 ![The six legends](release/legends.png)
@@ -212,17 +245,34 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 | `placesChangeHands` | true | whether a place whose garrison is gone is taken (off: the army just goes home) |
 | `legends` | true | whether the six legends exist |
 | `legendsReturnDays` | 10 | game days a beaten legend stays away (0: beaten once, gone for ever) |
+| `territories` | true | whether there are monster territories |
+| `territoryChance` | 0.4 | the share of the world's 384-block squares that hold one |
+| `territoryGrowDays` | 8 | game days a pack left alone takes to grow a stage (0: never) |
+| `territoryReturnDays` | 6 | game days a leaderless ground waits for a new leader |
 | `guardsSpare` | Tensura's peaceful folk | creatures guards never attack |
 
 ## What was tested, and what was not
 
-**Tested on a test server (15 automatic tests, all passing).** New in 1.4.0, the legends: there is never a second one of any; a wanderer leaves a place, travels a road unseen and arrives; one appears when a player comes near and keeps its wounds when it is put away and brought back; the Sword Saint's lesson counts blows and ends with the gift; a gift is given once only; a beaten legend withdraws and returns after the set days; the Hero counts kills made beside him; the Sage takes exactly three crystals; the Smith has his four trades; the Sovereign's bursting rings hurt his enemy and spare a bystander; the fall of the Horde's lord weakens every camp and raises standing; all of it survives a restart. From 1.3.0: a war is declared at the set standing and ends in a truce; an army finds its way along the roads to the nearest enemy place, marches unseen and lays siege; an unwatched siege wears both sides down and can be given up; a place that falls changes holder, garrison and guards, exiles its lord, gets the victor's standard, and sends refugees down a road away from the victor; a retaken place gets its lord back; all of it survives a restart, and a save from before 1.3.0 loads. At the gate: the soldiers really stand there and fight one another, deaths count, a player who helps is thanked and paid. With a stand-in for Tensura: spells are paid from the land and then the caster, nobody is drained to nothing, a dry sorcerer does not cast, rest restores, training teaches each nation's skills without costing magicules, each skill does what the list above says, a blow with aura costs 150. From 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
+**Tested on a test server (16 automatic tests, all passing).** New in 1.5.0, territories: where they lie is the same every time for the same world and about four squares in ten; each kind of country gets its pack and water gets none; the pack and its leader appear, the leader named, bigger and stronger by its territory's age; put away and brought back they are the same number with the leader's wounds kept; a dead pack member stays dead; the leader's death by a player leaves the ground leaderless with half the pack and is told in the news; a young leader rises after the set days and not before; a pack grows to Great and Ancient and no further; a strong neighbour sometimes takes an empty ground; all of it survives a restart and an older save loads. From 1.4.0, the legends: there is never a second one of any; a wanderer leaves a place, travels a road unseen and arrives; one appears when a player comes near and keeps its wounds when it is put away and brought back; the Sword Saint's lesson counts blows and ends with the gift; a gift is given once only; a beaten legend withdraws and returns after the set days; the Hero counts kills made beside him; the Sage takes exactly three crystals; the Smith has his four trades; the Sovereign's bursting rings hurt his enemy and spare a bystander; the fall of the Horde's lord weakens every camp and raises standing; all of it survives a restart. From 1.3.0: a war is declared at the set standing and ends in a truce; an army finds its way along the roads to the nearest enemy place, marches unseen and lays siege; an unwatched siege wears both sides down and can be given up; a place that falls changes holder, garrison and guards, exiles its lord, gets the victor's standard, and sends refugees down a road away from the victor; a retaken place gets its lord back; all of it survives a restart, and a save from before 1.3.0 loads. At the gate: the soldiers really stand there and fight one another, deaths count, a player who helps is thanked and paid. With a stand-in for Tensura: spells are paid from the land and then the caster, nobody is drained to nothing, a dry sorcerer does not cast, rest restores, training teaches each nation's skills without costing magicules, each skill does what the list above says, a blow with aura costs 150. From 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
 
 **Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: **all 68 items, 27 creatures, EP, races, magicules, aura and skills**. For 1.4.0, beside the real Tensura: all six legends were stood up, every skill they are meant to know was really learnt (read back from Tensura's list), and all fifteen gift skills were really taught to a stand-in player. Two things learnt there: Tensura will not teach a skill to someone with too few magicules, so the mod lends the pupil magicules for the moment of learning and puts back exactly what they had (checked: 50 before, 50 after); and **Tensura itself makes a creature hit harder and take more the more EP it has**, so beside Tensura the legends are far stronger than without it (the Sovereign's attack read 115 instead of 40, his health 1,150 instead of 1,000). For 1.3.0, also beside the real Tensura: every nation's soldiers really learnt their skills (read back from Tensura's own list), kept their 4,000 magicules and 2,000 aura, a captain had 24,000 EP, a sorcerer's magicules were really spent, drawn from the land and restored, the skills changed attack and armour as listed, and Tensura counted our people as human-like. I also learnt there that Tensura gives every creature all of its resistance skills by itself, and that learning a skill costs the learner magicules (the mod puts those back). That check runs on every server start and writes one line to the log beginning `Tensura check:`. Also seen there: Tensura gives our people EP from the mod's files (as read back: a townsperson 800, a soldier 6,000, a head of a nation 250,000, the Horde's raiders 2,700 to 22,000); Tensura's goblins, dwarves, unicorn, pegasus, cattledeer and hover lizards took their places in the capital, Ironhold, Evergrove and the den; **a Fangmarch caravan led a Tensura cattledeer on its lead, and five of Tensura's giant ants came at it.**
 
 **Seen in a real game, in pictures** (an ordinary new world, no other mods): the game placed all nine kinds of place. For 1.2.0: standing by a citadel, the world noticed it, surveyed for 14 seconds and laid three roads (to a capital 333 blocks off, a town 416 and Ironhold 626); the signposts by the gate, the cobbles by the wall, the trodden road across fields and through birch forest, a bridge with joined rails and a lamp over a bay, a caravan of Valemont walking the road (in two runs it moved 11 and 3 blocks in 5 seconds), and raiders running at it. When I followed the road to the capital, the capital was surveyed in its turn and built two more roads.
 
 **Seen in pictures for 1.3.0:** an army of Brightmoor on a road through a forest; fourteen of them before Valemont's citadel with its defenders in the gate; the citadel fallen and held by Brightmoor with its standard by the gate. The refugees set out (the log counted five on the road) but my camera was pointed the wrong way, so there is no picture of them.
+
+**Territories beside the real Tensura (2.0.1.3):** an Ancient pack of each of the six kinds was stood up on a test server. Every one came out as Tensura's creatures, and the leaders really had about eight times their kind's EP: the Knight Spider Broodmother 75,544 EP (a Black Spider has 6,324) with 432 health and a blow of 34; the Direwolf Alpha 31,456 EP; the Ant Queen 37,896; the Blade Tiger Pridelord 96,512 with 486 health; the Tempest Serpent 78,392; the Armoursaurus Old Bull 42,544. (Tensura rolls each creature's EP a little differently every time, so a second run gave slightly different numbers. Tensura's direwolves also come in sizes of Tensura's own choosing: in the second run the Alpha came out a larger kind, with 346 health and a blow of 32.)
+
+**Seen in pictures for 1.5.0** (without Tensura, so with the plain game's spiders and wolves): a den, an Ancient brood with its outsized leader, a Young wolf pack.
+
+**Not seen or not tried (1.5.0):**
+
+- **Nobody has walked into a territory as a real player.** Whether nine Black Spiders and a Knight Spider with 432 health is a good fight or a wall, whether packs are too common at four squares in ten, and whether the rewards are right: yours to say. All of these are settings or one number each.
+- **How Tensura's creatures behave as a pack.** I placed them and measured them. I did not watch them for long: whether Tensura's direwolves, ants and tigers attack players on sight, fight each other, or fight the town guards who pass is not known. Tensura may also tame or evolve some of them by its own rules.
+- **The pack staying home.** A stray is walked back and, past 48 blocks out, put back in the middle; that was not watched over time.
+- **Discovery in a real world.** The rule for where territories lie is tested; a player finding one by walking was not (the pictures used the operator command).
+- **Territories in a world that already has builds.** A territory can come into being on land a player built on, if it is 220 blocks from any of the mod's towns. The den only changes wild ground, but the monsters will be there. `/guild territories` shows where they are; say if you want a way to remove one.
+- The den is small and plain (earth and bones). The first picture spot I tried turned out to be a cave mouth, so a den can end up at the bottom of a hole.
 
 **Seen in pictures for 1.4.0:** the six legends side by side (made to stand still for it: left alone, the Hero and the Sword Saint went straight for the Horde's lord, as they should), and the Sovereign's marked rings under an iron golem.
 
@@ -266,14 +316,13 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 
 ## Roadmap: what the design asks for that is not built yet
 
-In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends.)
+In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends; 1.5.0 monster territories.)
 
-1. **Monster ecology**: territories for Tensura's own monsters with a leader whose death changes the territory, and evolution over time.
-2. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
-3. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
-4. **Training and unarmed combat** tied to Tensura's skills.
-5. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
-6. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
+1. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
+2. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
+3. **Training and unarmed combat** tied to Tensura's skills.
+4. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
+5. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
 
 Also offered, not built: **each nation's buildings in blocks of its own** (the places are still built of the game's blocks; the roads are the first thing made of ours). Caravans that can be robbed, and escort work for the guild, belong to the economy and guild items above.
 

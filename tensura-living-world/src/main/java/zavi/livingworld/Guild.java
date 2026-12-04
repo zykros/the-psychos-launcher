@@ -554,6 +554,21 @@ public final class Guild {
                                     }
                                     return b.buildFuture();
                                 }).executes(c -> Legends.call(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "who")) ? 1 : 0))))
+                .then(CommandManager.literal("territories").executes(c -> {
+                            Ecology.report(c.getSource().getPlayerOrThrow());
+                            return 1;
+                        })
+                        // For whoever runs the server: "/guild territories make spiders 2" puts an ancient brood where they stand.
+                        .then(CommandManager.literal("make").requires(s -> s.hasPermissionLevel(2))
+                                .then(CommandManager.argument("pack", com.mojang.brigadier.arguments.StringArgumentType.word()).suggests((c, b) -> {
+                                    for (Ecology.Kind k : Ecology.Kind.values()) {
+                                        b.suggest(k.id);
+                                    }
+                                    return b.buildFuture();
+                                }).executes(c -> Ecology.create(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "pack"), 0) ? 1 : 0)
+                                        .then(CommandManager.argument("age", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 2))
+                                                .executes(c -> Ecology.create(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "pack"),
+                                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "age")) ? 1 : 0)))))
                 .then(CommandManager.literal("nations").executes(c -> {
                     nations(c.getSource().getPlayerOrThrow());
                     return 1;

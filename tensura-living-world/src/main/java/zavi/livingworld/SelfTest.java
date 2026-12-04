@@ -34,11 +34,50 @@ final class SelfTest {
         ServerTickEvents.END_SERVER_TICK.register(SelfTest::tick);
     }
 
+    private static final java.util.List<Ecology.Territory> PACKS = new java.util.ArrayList<>();
+
     private static void tick(MinecraftServer server) {
         ticks++;
         ServerWorld world = server.getOverworld();
         BlockPos at = world.getSpawnPos().up(3);
         try {
+            if (ticks == 25) {   // the packs of 1.5.0: an ancient one of each kind, in the flesh
+                for (Ecology.Kind k : Ecology.Kind.values()) {
+                    Ecology.Territory t = new Ecology.Territory();
+                    t.x = at.getX();
+                    t.y = at.getY();
+                    t.z = at.getZ();
+                    t.kind = k;
+                    t.stage = 2;
+                    t.pack = 1;
+                    t.name = "Test";
+                    t.built = true;
+                    Ecology.appear(world, WorldState.of(server), t);
+                    PACKS.add(t);
+                }
+            }
+            if (ticks == 60) {
+                for (Ecology.Territory t : PACKS) {
+                    Ecology.tickForTest(world, WorldState.of(server), t);
+                }
+            }
+            if (ticks == 70) {
+                for (Ecology.Territory t : PACKS) {
+                    StringBuilder who = new StringBuilder();
+                    for (java.util.UUID id : Ecology.living(t)) {
+                        if (world.getEntity(id) instanceof net.minecraft.entity.mob.MobEntity m) {
+                            who.append(id.equals(t.leaderBody) ? " LEADER " : " member ").append(Registries.ENTITY_TYPE.getId(m.getType())).append(" EP ").append(Tensura.ep(m))
+                                    .append(" health ").append(m.getHealth()).append(" of ").append(m.getMaxHealth()).append(" attack ")
+                                    .append(m.getAttributes().hasAttribute(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) ? m.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) : -1)
+                                    .append(" scale ").append(m.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_SCALE)).append(m.isAlive() ? ";" : " (dead);");
+                        } else {
+                            who.append(" (one is gone);");
+                        }
+                    }
+                    LivingWorld.LOG.info("[selftest] an ancient {}:{}", t.kind.title, who);
+                    Ecology.vanish(world, t);
+                }
+            }
             if (ticks == 20) {
                 for (EntityType<?> type : new EntityType<?>[]{LivingWorld.FOLK, LivingWorld.SOLDIER, LivingWorld.LEADER, LivingWorld.GRUNT, LivingWorld.BRUTE, LivingWorld.SHAMAN, LivingWorld.CHIEF}) {
                     Entity e = type.create(world);
