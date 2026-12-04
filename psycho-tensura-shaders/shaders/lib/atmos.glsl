@@ -81,9 +81,11 @@ vec3 sunGlow(vec3 d) {
 float cloudField(vec2 p) {
     float t = frameTimeCounter * 0.012;
     p += vec2(t, t * 0.35);
-    float n = vnoise(p * 0.55) * 0.55 + vnoise(p * 1.25 + 17.0) * 0.27;
-    n += vnoise(p * 2.9 + vec2(t * 0.6, 0.0)) * 0.12 + vnoise(p * 6.1) * 0.06;
-    return n;
+    float big = vnoise(p * 0.55) * 0.55 + vnoise(p * 1.25 + 17.0) * 0.27;
+    // Rounded bumps with sharp creases between them eat into the edge: this is what makes
+    // the outline a row of puffs, and cuts thin threads of cloud into separate tufts.
+    float puffs = abs(vnoise(p * 2.7 + vec2(t * 0.6, 0.0)) * 2.0 - 1.0) * 0.65 + abs(vnoise(p * 6.3 + 5.0) * 2.0 - 1.0) * 0.35;
+    return big + 0.10 - (1.0 - puffs) * 0.16;
 }
 
 // Only the big shapes, for shading: the fine detail would speckle the cloud.
@@ -97,10 +99,10 @@ float cloudShape(vec2 p) {
 // shaded in three flat tones.
 vec4 clouds(vec3 d, float jitter, int steps) {
     if (d.y < 0.015) return vec4(0.0);
-    float cover = mix(0.56 + nightF * 0.10, 0.36, rainF) / CLOUD_COVER;
+    float cover = mix(0.50 + nightF * 0.08, 0.34, rainF) / CLOUD_COVER;
     vec2 sunFlat = lightDirW.xz;
-    vec3 lit = mix(vec3(0.10, 0.13, 0.26), vec3(2.9, 2.85, 2.75), dayF);
-    vec3 mid = mix(vec3(0.05, 0.07, 0.16), toLinear(vec3(0.80, 0.88, 1.0)) * 1.9, dayF);
+    vec3 lit = mix(vec3(0.10, 0.13, 0.26), vec3(2.35, 2.32, 2.25), dayF);
+    vec3 mid = mix(vec3(0.05, 0.07, 0.16), toLinear(vec3(0.80, 0.88, 1.0)) * 1.7, dayF);
     vec3 dark = mix(vec3(0.02, 0.03, 0.08), toLinear(vec3(0.50, 0.64, 0.92)) * 1.35, dayF);
     vec3 duskLit = toLinear(vec3(1.0, 0.72, 0.50)) * 2.4;
     vec3 duskMid = toLinear(vec3(0.95, 0.50, 0.52)) * 1.3;
@@ -114,23 +116,37 @@ vec4 clouds(vec3 d, float jitter, int steps) {
     mid = mix(mid, vec3(luma(mid)) * 0.6, grey);
     dark = mix(dark, vec3(luma(dark)) * 0.5, grey);
 
+    // Low in the sky the slab is made thinner: seen from the side, its slices would
+    // otherwise pull apart into stripes.
+    float thick = mix(0.10, 0.55, smoothstep(0.06, 0.50, d.y));
+    vec2 flatWay = d.xz / (d.y + 0.07);
     vec4 sum = vec4(0.0);
     float inv = 1.0 / float(steps);
+    float below = 0.0;
     for (int i = 0; i < steps; i++) {
         float t = (float(i) + 0.5) * inv;
-        vec2 p = d.xz / (d.y + 0.07) * (1.6 + t * 0.55);
+        vec2 p = flatWay * (1.6 + t * thick);
         float f = cloudField(p);
-        float edge = f - (cover + t * t * 0.30 + (1.0 - t) * 0.0);
+        float edge = f - (cover + t * t * 0.30);
         if (edge > 0.0) {
-            float a = smoothstep(0.0, 0.035, edge);
+            float a = smoothstep(0.0, 0.03, edge);
+            // Where exactly between the last slice and this one the cloud begins: without
+            // this each slice shows as a step in the shading.
+            float lo = below, hi = t;
+            for (int k = 0; k < 3; k++) {
+                float m = (lo + hi) * 0.5;
+                if (cloudField(flatWay * (1.6 + m * thick)) - (cover + m * m * 0.30) > 0.0) hi = m; else lo = m;
+            }
+            float at = sum.a < 0.01 ? hi : t;
             float toward = cloudShape(p + sunFlat * 0.30) - cloudShape(p);
-            float tone = 0.50 + t * 0.55 + (1.0 - smoothstep(0.0, 0.10, edge)) * 0.25 - toward * 3.2;
+            float tone = 0.50 + at * 0.55 + (1.0 - smoothstep(0.0, 0.10, edge)) * 0.25 - toward * 3.2;
             vec3 c = mix(dark, mid, smoothstep(0.33, 0.38, tone));
             c = mix(c, lit, smoothstep(0.62, 0.68, tone));
             sum.rgb += c * a * (1.0 - sum.a);
             sum.a += a * (1.0 - sum.a);
             if (sum.a > 0.97) break;
         }
+        below = t;
     }
     sum *= smoothstep(0.015, 0.16, d.y);
     return sum;
@@ -289,15 +305,16 @@ vec3 skyAll(vec3 d, float jitter, bool fine) {
 #if !defined NETHER && !defined END
     if (fine) {
         col += stars(d) + moon(d) + sunDisc(d);
-#ifdef SKY_CREATURES
-#ifdef DEFERRED_PASS
-        col = skyCreature(col, d);
-#endif
-#endif
     }
 #ifdef CLOUDS
     vec4 c = clouds(d, jitter, fine ? CLOUD_STEPS : 5);
     col = mix(col, c.rgb / max(c.a, 1e-4), c.a);
+#endif
+#ifdef SKY_CREATURES
+#ifdef DEFERRED_PASS
+    // In front of the clouds: they are big, so they are near.
+    if (fine) col = skyCreature(col, d);
+#endif
 #endif
 #elif defined END
     if (fine) {

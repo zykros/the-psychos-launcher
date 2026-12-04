@@ -14,12 +14,13 @@
 #define HELD_LIGHT               // A torch in the hand lights the way
 
 #define CLOUDS                   // Painted clouds
-#define CLOUD_STEPS 10           // [6 10 16]
+#define CLOUD_STEPS 12           // [6 8 12 16 24]
 #define CLOUD_COVER 1.0          // [0.6 0.8 1.0 1.2 1.4]
 #define BIG_MOON                 // A large moon
 #define SHOOTING_STARS
 #define SKY_CREATURES            // Dragons and other creatures cross the sky now and then
 #define CREATURE_RATE 0.25       // [0.1 0.25 0.5 1.0] How often: the share of every 100 seconds that has one
+#define CREATURE_SCALE 1.0       // [0.4 0.6 0.8 1.0 1.25 1.5] How big they are: 1.0 is huge, 0.4 a far-off shape
 #define CONSTELLATIONS           // Star pictures in the night sky, four each night
 
 #define WATER_REFLECTIONS        // The world mirrored in water
