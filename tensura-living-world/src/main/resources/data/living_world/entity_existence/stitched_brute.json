@@ -1,0 +1,12 @@
+{
+  "type": "living_world:stitched_brute",
+  "abilities": [
+    "tensura:strength",
+    "tensura:self_regeneration"
+  ],
+  "max_aura": 15000,
+  "max_magicule": 10000,
+  "min_aura": 15000,
+  "min_magicule": 10000,
+  "spiritualHealth": 450
+}

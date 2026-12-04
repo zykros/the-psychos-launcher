@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "living_world:wisp",
+    "living_world:bone_hound",
+    "living_world:deathguard",
+    "living_world:hollow_magus",
+    "living_world:soul_stag",
+    "living_world:stitched_brute"
+  ]
+}

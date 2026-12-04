@@ -1,0 +1,13 @@
+{
+  "type": "living_world:dune_devourer",
+  "abilities": [
+    "tensura:earth_manipulation",
+    "tensura:sense_soundwave",
+    "tensura:self_regeneration"
+  ],
+  "max_aura": 110000,
+  "max_magicule": 110000,
+  "min_aura": 110000,
+  "min_magicule": 110000,
+  "spiritualHealth": 2500
+}

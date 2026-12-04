@@ -54,6 +54,11 @@ public class Settings {
     public boolean labyrinthSparesLives = true;
     /** Beside Tensura: a villain of the Labyrinth rises to meet a challenger whose EP is greater than its own (up to three times as hard to hurt and as hard-hitting). Its floor's depth is always the least it is. */
     public boolean villainsMatchChallengers = true;
+    /** How many of the wild creatures of 1.8.0 appear: 1 is as many as the mod means, 0.5 half as many, 0 none at all. */
+    public double wildCreatures = 1.0;
+    /** How far from where the world began (in blocks) the middling wild creatures start to appear, and the strong ones. Weak ones appear anywhere. */
+    public int wildMidFrom = 300;
+    public int wildStrongFrom = 800;
     public double territoryChance = 0.4;
     public int territoryGrowDays = 8;
     public int territoryReturnDays = 6;

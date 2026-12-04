@@ -160,7 +160,7 @@ def table(kind, *pools):
 
 
 
-def skin(name, out=None, tint=None):
+def skin(name, out=None, tint=None, pink=True):
     """Wraps a person's two drawings onto the game's own two-legged model, laid out in a 128x128 grid
     (see client/LivingWorldClient), 4 pixels to a grid square."""
     rnd = random.Random(name)
@@ -209,7 +209,7 @@ def skin(name, out=None, tint=None):
     for y in range(40 * K):
         for x in range(64 * K):
             c = px[x, y]
-            if c[3] and (abs(c[0] - bg[0]) + abs(c[1] - bg[1]) + abs(c[2] - bg[2]) < 150 or (c[1] < 40 and c[0] > 80 and c[2] > 50 and c[0] - c[1] > 70)
+            if c[3] and (abs(c[0] - bg[0]) + abs(c[1] - bg[1]) + abs(c[2] - bg[2]) < (150 if pink else 60) or (pink and c[1] < 40 and c[0] > 80 and c[2] > 50 and c[0] - c[1] > 70)
                          or (green and c[1] > 30 and c[1] > 1.6 * max(c[0], c[2]) + 8)):   # (or the same pink, or green, in shadow)
                 px[x, y] = shade(hair, 1 + (rnd.random() - 0.5) * 0.1)[:3] + (255,)
     if tint:
@@ -232,6 +232,37 @@ skin('orc_chief')
 VILLAINS = {'mirror': 'Seiran, the Mirror Lord', 'warlord': 'Kagemaru, the Undying Warlord', 'tyrant': 'Rakshar, the Calamity King', 'falcon': 'Aldric, the White Falcon', 'puppeteer': 'Dorvanne, the String King', 'chimera': 'Zerumel, the Chimera King', 'count': 'Vessian, the Golden Count', 'marshal': 'Yselle, the Frost Marshal', 'emperor': 'Xal, the Void Emperor', 'admiral': 'Morgath, the Black Tide', 'progenitor': 'Kieran, the Night Progenitor', 'prophet': 'Tenrai, the Rain Prophet'}
 for name in VILLAINS:
     skin('villain_' + name)
+
+# The wild creatures of 1.8.0 (WildEntity.Kind): models and pictures by tools/wild.py, from one description each.
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wild
+for name in ('wild_deathguard', 'wild_hollow_magus'):
+    skin(name, pink=False)   # (a violet robe is not strayed background)
+WILD_IDS = wild.build(A, lambda name: A + 'textures/entity/%s.png' % name)
+# The wild creatures of 1.8.0 (WildEntity.Kind): name, (magicules, aura, soul), Tensura skills it is born with, what it leaves.
+# Weak ones are about a goblin or a direwolf in Tensura's eyes, the strong ones a calamity: the EP is what Tensura then
+# turns into health, attack and armour of its own, and what it pays out when one dies.
+T = 'tensura:'
+WILD = {
+    'wisp': ('Grave Wisp', (600, 200, 40), ['magic_sense'], [('minecraft:bone_meal', 0, 2), ('minecraft:glowstone_dust', 0, 1)]),
+    'bone_hound': ('Bone Hound', (900, 600, 60), ['sense_heat_source'], [('minecraft:bone', 1, 3)]),
+    'thornling': ('Thornling', (700, 300, 50), ['poison'], [('minecraft:stick', 0, 2), ('minecraft:sweet_berries', 0, 2)]),
+    'hex_crow': ('Hex Crow', (800, 400, 50), ['sense_soundwave'], [('minecraft:feather', 1, 3)]),
+    'gloom_maw': ('Gloom Maw', (1800, 700, 90), ['corrosion'], [('minecraft:slime_ball', 0, 2), ('minecraft:rotten_flesh', 0, 2)]),
+    'crawler': ('Thousand-Leg Crawler', (7000, 5000, 250), ['poison', 'paralysis'], [('minecraft:string', 1, 4), ('minecraft:spider_eye', 0, 2)]),
+    'mask_widow': ('Mask Widow', (11000, 7000, 350), ['sticky_steel_thread', 'paralysis'], [('minecraft:string', 3, 7), ('minecraft:spider_eye', 1, 2)]),
+    'gazer': ('Gazer', (17000, 5000, 400), ['magic_sense', 'paralysis'], [('minecraft:ender_pearl', 0, 1), ('minecraft:glowstone_dust', 1, 4)]),
+    'mire_lantern': ('Mire Lantern', (9000, 6000, 300), ['sense_heat_source', 'self_regeneration'], [('minecraft:glowstone_dust', 2, 5), ('minecraft:cod', 1, 3)]),
+    'stitched_brute': ('Stitched Brute', (10000, 15000, 450), ['strength', 'self_regeneration'], [('minecraft:rotten_flesh', 3, 7), ('minecraft:leather', 1, 3)]),
+    'deathguard': ('Deathguard', (18000, 22000, 700), ['body_armor', 'strengthen_body', 'coercion'], [('minecraft:iron_ingot', 2, 6), ('minecraft:bone', 2, 5)]),
+    'hollow_magus': ('Hollow Magus', (48000, 12000, 1200), ['magic_sense', 'chant_annulment', 'mana_manipulation'], [('minecraft:bone', 2, 5), ('minecraft:lapis_lazuli', 3, 8), ('minecraft:gold_ingot', 1, 4)]),
+    'soul_stag': ('Soulreaver Stag', (55000, 35000, 1800), ['drain', 'shadow_motion', 'magic_sense'], [('minecraft:bone', 2, 4), ('minecraft:leather', 2, 4), ('minecraft:soul_lantern', 0, 1)]),
+    'storm_roc': ('Storm Roc', (70000, 50000, 1500), ['lightning_manipulation', 'wind_manipulation'], [('minecraft:feather', 6, 14), ('minecraft:gold_nugget', 3, 9)]),
+    'rime_drake': ('Rime Drake', (100000, 80000, 2200), ['ice_breath', 'scale_armor', 'sense_heat_source'], [('minecraft:blue_ice', 1, 3), ('minecraft:diamond', 1, 2)]),
+    'dune_devourer': ('Dune Devourer', (110000, 110000, 2500), ['earth_manipulation', 'sense_soundwave', 'self_regeneration'], [('minecraft:sand', 8, 16), ('minecraft:gold_ingot', 3, 8), ('minecraft:diamond', 1, 2)]),
+    'sorrow_colossus': ('Sorrow Colossus', (160000, 140000, 4000), ['mortal_fear', 'strengthen_body', 'self_regeneration'], [('minecraft:crying_obsidian', 2, 5), ('minecraft:diamond', 2, 4), ('minecraft:emerald', 3, 8)]),
+}
 
 def tile(name, size=64):
     return Image.open(ART + name + '.png').convert('RGBA').resize((size, size), Image.LANCZOS)
@@ -380,6 +411,13 @@ for name, title in list(ROADS.items()) + list(WAYS.items()):
     lang['block.living_world.' + name] = title
 for nation, title in STANDARDS.items():
     lang['block.living_world.standard_' + nation] = title
+MOMENT = {'idle': '%s stirs', 'hurt': '%s is hurt', 'death': '%s dies', 'skill': '%s strikes'}
+for rid, (title, _, _, _) in WILD.items():
+    lang['entity.living_world.' + rid] = title
+    lang['item.living_world.%s_spawn_egg' % rid] = title + ' Spawn Egg'
+    lang['subtitles.living_world.voice.wild_' + rid] = title + ' speaks'
+    for moment, text in MOMENT.items():
+        lang['subtitles.living_world.sfx.wild_%s_%s' % (rid, moment)] = text % title
 put(A + 'lang/en_us.json', lang)
 
 # ---- drops and chests (vanilla things only: a loot file that names a missing mod's item is thrown away whole;
@@ -429,8 +467,21 @@ orcs = [{'id': NS + ':' + rid, 'required': False} for rid in EP]
 # The people of the towns and the soldiers of the armies are people in Tensura's eyes: it counts them, as it counts its own
 # knights and villagers, when it reckons the souls somebody has taken (its "human_like" tag, read in its DeathHandler).
 put(R + 'data/tensura/tags/entity_type/human_like.json', {'replace': False, 'values': [{'id': NS + ':' + e, 'required': False} for e in ('folk', 'soldier', 'leader')]})
+assert sorted(WILD) == sorted(WILD_IDS), 'tools/wild.py and WILD must name the same creatures'
+for rid, (title, (magicule, aura, spirit), skills, loot) in WILD.items():
+    put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': [T + k for k in skills], 'max_aura': aura, 'max_magicule': magicule,
+                                              'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
+    put(D + 'loot_table/entities/%s.json' % rid, table('minecraft:entity', *[(1, [entry(item, lo, hi)]) for item, lo, hi in loot]))
+    put(A + 'models/item/%s_spawn_egg.json' % rid, {'parent': 'minecraft:item/template_spawn_egg'})
+wilds = [{'id': NS + ':' + rid, 'required': False} for rid in WILD]
 for tag in ('monster', 'hostile_monster'):
-    put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': orcs + [{'id': NS + ':villain', 'required': False}]})
+    put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': orcs + [{'id': NS + ':villain', 'required': False}] + wilds})
+UNDEAD = ['wisp', 'bone_hound', 'deathguard', 'hollow_magus', 'soul_stag', 'stitched_brute']
+for tag in ('undead', 'sensitive_to_smite'):
+    put(R + 'data/minecraft/tags/entity_type/%s.json' % tag, {'replace': False, 'values': [NS + ':' + u for u in UNDEAD]})
+put(R + 'data/minecraft/tags/entity_type/sensitive_to_bane_of_arthropods.json', {'replace': False, 'values': [NS + ':crawler', NS + ':mask_widow']})
+put(R + 'data/minecraft/tags/entity_type/fall_damage_immune.json', {'replace': False, 'values': [NS + ':' + u for u in ('wisp', 'hex_crow', 'gazer', 'storm_roc')]})
+put(R + 'data/minecraft/tags/entity_type/freeze_immune_entity_types.json', {'replace': False, 'values': [NS + ':rime_drake']})
 
 # ---- where each kind of place may stand, and how far apart ----
 # Distances are in chunks (16 blocks). The great places are rare and far from one another on purpose.

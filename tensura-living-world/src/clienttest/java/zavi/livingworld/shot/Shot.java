@@ -125,6 +125,10 @@ public class Shot implements ClientModInitializer {
             });
             return;
         }
+        if (wildActor != null) {
+            zavi.livingworld.WildEntity a = wildActor;
+            server.execute(a::tickForTest);
+        }
         if (actor != null) {   // (its mind is off for the picture, so its skill is moved along by hand)
             zavi.livingworld.VillainEntity a = actor;
             server.execute(() -> {
@@ -135,6 +139,10 @@ public class Shot implements ClientModInitializer {
             });
         }
         if (inWorld < 40 || busy || --wait > 0) {
+            return;
+        }
+        if ("wild".equals(System.getenv("SHOT"))) {
+            wild(client, server);
             return;
         }
         if ("villains".equals(System.getenv("SHOT"))) {
@@ -870,6 +878,150 @@ public class Shot implements ClientModInitializer {
             default -> client.scheduleStop();
         }
     }
+
+    private int wildStep;
+
+    private void lookAt(MinecraftServer server, double cx, double cy, double cz, double tx, double ty, double tz) {
+        double dx = tx - cx, dy = ty - cy, dz = tz - cz;
+        float yaw = (float) (Math.atan2(-dx, dz) * 180 / Math.PI), pitch = (float) (-Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 180 / Math.PI);
+        player(server).teleport(server.getOverworld(), cx, cy - 1.62, cz, yaw, pitch);
+    }
+
+    /** SHOT=wild: each wild creature of 1.8.0 alone on a stone floor in the sky, from the front quarter and from the side, then two skills being drawn. */
+    private void wild(MinecraftClient client, MinecraftServer server) {
+        zavi.livingworld.WildEntity.Kind[] all = zavi.livingworld.WildEntity.Kind.values();
+        double X = 24.5, Z = 24.5;
+        if (wildStep == 0) {
+            server.execute(() -> {
+                ServerPlayerEntity p = player(server);
+                p.changeGameMode(GameMode.CREATIVE);
+                p.teleport(server.getOverworld(), X, 203, Z + 6, 180f, 10f);
+                p.getAbilities().flying = true;
+                p.sendAbilitiesUpdate();
+            });
+            wait = 100;
+            wildStep++;
+            return;
+        }
+        if (wildStep == 1) {
+            server.execute(() -> {
+                ServerWorld w = server.getOverworld();
+                for (int x = 2; x <= 46; x++) {
+                    for (int z = 2; z <= 46; z++) {
+                        w.setBlockState(new BlockPos(x, 199, z), net.minecraft.block.Blocks.SMOOTH_STONE.getDefaultState());
+                    }
+                }
+                w.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, new net.minecraft.util.math.Box(-20, 190, -20, 70, 230, 70), e -> true).forEach(net.minecraft.entity.Entity::discard);   // (left by an earlier run)
+            });
+            wait = 60;
+            wildStep++;
+            return;
+        }
+        int n = (wildStep - 2) / 4, phase = (wildStep - 2) % 4;
+        if (n >= all.length) {
+            int extra = wildStep - 2 - all.length * 4;
+            if (extra == 0 || extra == 2) {
+                String who = extra == 0 ? "rime_drake" : "hollow_magus";
+                zavi.livingworld.WildEntity.Skill skill = extra == 0 ? zavi.livingworld.WildEntity.Skill.BREATH : zavi.livingworld.WildEntity.Skill.NOVA;
+                server.execute(() -> {
+                    ServerWorld w = server.getOverworld();
+                    wildShown.forEach(net.minecraft.entity.Entity::discard);
+                    wildShown.clear();
+                    zavi.livingworld.WildEntity e = zavi.livingworld.WildEntity.TYPES.get(zavi.livingworld.WildEntity.Kind.of(who)).create(w);
+                    e.setAiDisabled(true);
+                    e.refreshPositionAndAngles(X, 200, Z - 5, 0f, 0f);
+                    w.spawnEntity(e);
+                    net.minecraft.entity.passive.IronGolemEntity golem = net.minecraft.entity.EntityType.IRON_GOLEM.create(w);
+                    golem.setAiDisabled(true);
+                    golem.refreshPositionAndAngles(X, 200, Z + 2, 180f, 0f);
+                    w.spawnEntity(golem);
+                    wildShown.add(e);
+                    wildShown.add(golem);
+                    golem.setPersistent();
+                    e.cast(skill, golem);
+                    wildActor = e;
+                    lookAt(server, X + 9, 208, Z + 9, X, 200.5, Z - 1);
+                });
+                wait = 22;
+            } else if (extra == 1 || extra == 3) {
+                picture(client, extra == 1 ? "wild-breath" : "wild-nova");
+                wait = 10;
+            } else if (extra == 4) {   // do they come by themselves? A night far from where the world began, and a count.
+                server.execute(() -> {
+                    ServerWorld w = server.getOverworld();
+                    wildShown.forEach(net.minecraft.entity.Entity::discard);
+                    wildActor = null;
+                    server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+                    w.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(true, server);
+                    w.setTimeOfDay(18000);
+                    w.getChunk(1500 >> 4, 1500 >> 4);
+                    int y = w.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, 1500, 1500);
+                    ServerPlayerEntity p = player(server);
+                    p.getAbilities().flying = false;
+                    p.sendAbilitiesUpdate();
+                    p.teleport(w, 1500.5, y + 1, 1500.5, 0f, 0f);
+                    LivingWorld.LOG.info("[shot] night at 1500, {}, 1500 in {}", y, w.getBiome(new BlockPos(1500, y, 1500)).getKey().map(k -> k.getValue().toString()).orElse("?"));
+                });
+                wait = 1500;
+            } else if (extra == 5 || extra == 6) {
+                server.execute(() -> {
+                    ServerWorld w = server.getOverworld();
+                    java.util.Map<String, Integer> count = new java.util.TreeMap<>();
+                    int other = 0;
+                    for (net.minecraft.entity.Entity e : w.iterateEntities()) {
+                        if (e instanceof zavi.livingworld.WildEntity wild) {
+                            count.merge(wild.kind().id, 1, Integer::sum);
+                        } else if (e instanceof net.minecraft.entity.mob.Monster) {
+                            other++;
+                        }
+                    }
+                    LivingWorld.LOG.info("[shot] after a while of night: wild creatures {}, other monsters {}", count, other);
+                    w.setTimeOfDay(6000);
+                });
+                wait = extra == 5 ? 900 : 5;
+            } else {
+                client.scheduleStop();
+            }
+            wildStep++;
+            return;
+        }
+        zavi.livingworld.WildEntity.Kind k = all[n];
+        double far = 1.4 + Math.max(k.width * 1.7, k.height) * 1.25, lift = k.fly ? 1.0 : 0, mid = 200 + lift + k.height * 0.5;
+        switch (phase) {
+            case 0 -> {
+                server.execute(() -> {
+                    ServerWorld w = server.getOverworld();
+                    wildShown.forEach(net.minecraft.entity.Entity::discard);
+                    wildShown.clear();
+                    zavi.livingworld.WildEntity e = zavi.livingworld.WildEntity.TYPES.get(k).create(w);
+                    e.setAiDisabled(true);
+                    e.setSilent(true);
+                    e.refreshPositionAndAngles(X, 200 + lift, Z, 0f, 0f);
+                    e.setHeadYaw(0f);
+                    e.setBodyYaw(0f);
+                    w.spawnEntity(e);
+                    wildShown.add(e);
+                    lookAt(server, X + far * 0.55, mid + far * 0.22, Z + far * 0.85, X, mid, Z);
+                });
+                wait = 30;
+            }
+            case 1 -> {
+                picture(client, String.format("wild-%02d-%s-front", n + 1, k.id));
+                server.execute(() -> lookAt(server, X + far * 1.05, mid + far * 0.1, Z - far * 0.1, X, mid, Z));
+                wait = 20;
+            }
+            case 2 -> {
+                picture(client, String.format("wild-%02d-%s-side", n + 1, k.id));
+                server.execute(() -> lookAt(server, X + 0.01, mid + far * 1.1, Z + far * 0.35, X, mid, Z));
+                wait = 20;
+            }
+            default -> picture(client, String.format("wild-%02d-%s-top", n + 1, k.id));
+        }
+        wildStep++;
+    }
+
+    private zavi.livingworld.WildEntity wildActor;
+    private final java.util.List<net.minecraft.entity.Entity> wildShown = new java.util.ArrayList<>();
 
     private void picture(MinecraftClient client, String name) {
         ScreenshotRecorder.saveScreenshot(client.runDirectory, name + ".png", client.getFramebuffer(), message -> { });

@@ -1,0 +1,11 @@
+{
+  "type": "living_world:bone_hound",
+  "abilities": [
+    "tensura:sense_heat_source"
+  ],
+  "max_aura": 600,
+  "max_magicule": 900,
+  "min_aura": 600,
+  "min_magicule": 900,
+  "spiritualHealth": 60
+}

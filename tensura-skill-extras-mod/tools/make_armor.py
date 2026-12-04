@@ -11,7 +11,8 @@ own armour shape (a sheet 64 by 32 squares, painted here at four times the
 size), then paints the trim, the seams, the visor and the form's crest on
 top, and a second picture of only what glows: the seams, the eyes and the
 crest. The game draws the first as armour and the second as its light
-(client/LivingArmorLayer).
+(client/LivingArmorLayer). It also paints each form's sheen and each art's
+aura: faint see-through streaks, already in their colour.
 
 Two sheets a form: _1 (helmet, breastplate, arms, boots) and _2 (leggings).
 """
@@ -21,7 +22,7 @@ import os
 import sys
 import urllib.request
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(HERE, "armor-art")
@@ -187,6 +188,29 @@ def sheet(name, leggings):
     return armour, light
 
 
+# The colour of each art's aura (ArmorLink.COLOURS).
+ARTS = {"red": (255, 30, 30), "gold": (255, 205, 50), "blue": (60, 140, 255), "violet": (180, 80, 255), "orange": (255, 130, 20), "white": (225, 240, 255)}
+
+
+def wisps(rgb, strongest, seed, count, base=0):
+    """A 64 by 64 picture of soft upright streaks of one colour that joins up with itself on every side.
+    Nowhere is it more solid than 'strongest' (of 255), and nowhere less than 'base'."""
+    import random
+    rnd = random.Random(seed)
+    big = Image.new("L", (192, 192), 0)
+    d = ImageDraw.Draw(big)
+    for _ in range(count):
+        x, y, w, h = rnd.randrange(64), rnd.randrange(64), rnd.randrange(2, 5), rnd.randrange(10, 26)
+        for ox in (0, 64, 128):
+            for oy in (0, 64, 128):
+                d.ellipse((ox + x - w, oy + y - h, ox + x + w, oy + y + h), fill=rnd.randrange(150, 256))
+    alpha = big.filter(ImageFilter.GaussianBlur(2.5)).crop((64, 64, 128, 128))
+    alpha = alpha.point(lambda a: min(strongest, base + a * (strongest - base) // 255))
+    out = Image.new("RGBA", (64, 64), rgb + (0,))
+    out.putalpha(alpha)
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     if "--draw" in sys.argv:
@@ -198,8 +222,16 @@ def main():
             armour, light = sheet(name, leggings)
             armour.save(os.path.join(OUT, "%s_%d.png" % (name, layer)), optimize=True)
             light.save(os.path.join(OUT, "%s_glow_%d.png" % (name, layer)), optimize=True)
-    # A plain white sheet: tinted, it is the even glow under an art's aura.
-    Image.new("RGBA", (16, 16), (255, 255, 255, 255)).save(os.path.join(OUT, "light.png"))
+    # The sheen of each form and the aura of each art. Their colour and their
+    # faintness are in the pictures themselves, so that a game which draws
+    # them without the layer's own tint or fading still shows a faint
+    # coloured light, never a filled shape.
+    for name, form in FORMS.items():
+        wisps(form[2], 60, 7, 14).save(os.path.join(OUT, "sheen_%s.png" % name), optimize=True)
+    for colour, rgb in ARTS.items():
+        flame = wisps(rgb, 135, 11, 20, base=8)
+        for n in range(4):
+            ImageChops.offset(flame, 0, -16 * n).save(os.path.join(OUT, "aura_%s_%d.png" % (colour, n)), optimize=True)
     print("armour painted:", ", ".join(FORMS))
 
 

@@ -36,6 +36,9 @@ public class LivingWorldClient implements ClientModInitializer {
             EntityRendererRegistry.register(type, FolkRenderer::new);
         }
         EntityRendererRegistry.register(LivingWorld.VILLAIN, VillainRenderer::new);
+        for (zavi.livingworld.WildEntity.Kind kind : zavi.livingworld.WildEntity.Kind.values()) {
+            EntityRendererRegistry.register(zavi.livingworld.WildEntity.TYPES.get(kind), ctx -> new WildRenderer(ctx, kind));
+        }
         for (EntityType<RaiderEntity> type : java.util.List.of(LivingWorld.GRUNT, LivingWorld.BRUTE, LivingWorld.SHAMAN, LivingWorld.CHIEF)) {
             EntityRendererRegistry.register(type, RaiderRenderer::new);
         }
@@ -211,6 +214,45 @@ public class LivingWorldClient implements ClientModInitializer {
         protected void scale(zavi.livingworld.VillainEntity who, MatrixStack matrices, float tickDelta) {
             float s = who.who().scale;
             matrices.scale(s, s, s);
+        }
+    }
+
+    /** A wild creature (1.8.0): its kind's own model and picture, and a second picture of what shines in the dark. */
+    static class WildRenderer extends MobEntityRenderer<zavi.livingworld.WildEntity, WildModel> {
+        private final Identifier picture;
+
+        WildRenderer(EntityRendererFactory.Context ctx, zavi.livingworld.WildEntity.Kind kind) {
+            super(ctx, WildModel.load(ctx.getResourceManager(), kind.id), 0.4f);
+            shadowRadius = model.shadow;
+            picture = LivingWorld.id("textures/entity/wild/" + kind.id + ".png");
+            if (model.glow) {
+                Identifier lit = LivingWorld.id("textures/entity/wild/" + kind.id + "_glow.png");
+                addFeature(new net.minecraft.client.render.entity.feature.FeatureRenderer<>(this) {
+                    @Override
+                    public void render(MatrixStack matrices, net.minecraft.client.render.VertexConsumerProvider buffers, int light, zavi.livingworld.WildEntity who,
+                                       float limb, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
+                        getContextModel().render(matrices, buffers.getBuffer(net.minecraft.client.render.RenderLayer.getEyes(lit)), 0xF000F0,
+                                net.minecraft.client.render.OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+                    }
+                });
+            }
+        }
+
+        @Override
+        public Identifier getTexture(zavi.livingworld.WildEntity who) {
+            return picture;
+        }
+
+        @Override
+        public void render(zavi.livingworld.WildEntity who, float yaw, float tickDelta, MatrixStack matrices, net.minecraft.client.render.VertexConsumerProvider buffers, int light) {
+            if (who.stance() != zavi.livingworld.WildEntity.BURROWED) {   // gone under the ground
+                super.render(who, yaw, tickDelta, matrices, buffers, light);
+            }
+        }
+
+        @Override
+        protected void scale(zavi.livingworld.WildEntity who, MatrixStack matrices, float tickDelta) {
+            matrices.scale(model.scale, model.scale, model.scale);
         }
     }
 }

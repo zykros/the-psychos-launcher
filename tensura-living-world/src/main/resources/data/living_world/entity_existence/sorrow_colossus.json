@@ -1,0 +1,13 @@
+{
+  "type": "living_world:sorrow_colossus",
+  "abilities": [
+    "tensura:mortal_fear",
+    "tensura:strengthen_body",
+    "tensura:self_regeneration"
+  ],
+  "max_aura": 140000,
+  "max_magicule": 160000,
+  "min_aura": 140000,
+  "min_magicule": 160000,
+  "spiritualHealth": 4000
+}

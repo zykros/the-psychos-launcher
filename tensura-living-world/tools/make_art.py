@@ -85,6 +85,69 @@ PEOPLE = {  # name: (background, what they are)
     'villain_progenitor': ('green', 'an elegant pale progenitor of night demons villain: short wavy black hair, pale white skin, plum-red eyes with slit pupils, a cold thin smile, a dark wine-red three-piece suit with a black shirt and a silver tie pin, black gloves, a short black shoulder cape, polished black shoes'),
     'villain_prophet': ('green', 'a solemn self-proclaimed god of sorrow villain: long white hair tied back, a grey cloth blindfold over the eyes, a calm blank face, layered grey-blue monk robes with a pattern of falling raindrops, a string of large dark prayer beads around the neck, a rope belt, bare feet in straw sandals'),
 }
+# The wild creatures of 1.8.0 (WildEntity.Kind). Our own designs: familiar kinds of anime monster (the walking dead of a
+# tomb kingdom, curses born of ill feeling, great beasts), none a creature or character from any story.
+MONSTER = ('A character sheet for a 3D block-figure toy made of plain rectangular boxes, like a Minecraft player skin: a cube head, '
+           'a box torso, two straight box arms hanging straight down at the sides touching the torso, two straight box legs together. '
+           'Strictly flat orthographic %s view, perfectly symmetrical stance, full figure from the top of the head to the soles, '
+           'filling the height of the picture, centred. Drawn in a dark Japanese fantasy anime style, not realistic: flat cel-shaded colours with '
+           'one tone of shadow, clean dark outlines, bold readable shapes, menacing. Empty hands, no weapons, no shield, nothing held. '
+           'No perspective, no shadow, no floor, no text, no border. Background: one flat solid %s colour. The monster: %s')
+WILD_BODIES = {
+    'wild_deathguard': ('green', 'a towering undead knight: a skull face with burning red eye sockets inside a black open-faced great helm, heavy jagged black plate armour '
+                                 'edged in dull crimson, veined with glowing red cracks, a tattered dark red tabard, spiked pauldrons flat against the shoulders, armoured gauntlets and sabatons'),
+    'wild_hollow_magus': ('green', 'an undead skeleton sorcerer: a bare skull with cold blue flames in the eye sockets, a tall tarnished gold crown, a deep violet hooded robe '
+                                   'with gold embroidery and a high collar, a gold chain with a blue gem on the chest, skeletal hands, the robe reaching the feet'),
+}
+HIDE = ('A seamless tileable square texture of a fantasy monster\'s skin, viewed flat straight on, filling the whole picture edge to edge with nothing else, '
+        'in a Japanese anime style: clean cel shading, flat colours with one tone of shadow, dark outlines round each scale, plate or tuft, bold readable shapes, '
+        'even lighting, no perspective, no eyes, no face, no text, no border, no vignette. The surface: %s')
+HIDES = {
+    'wild_bone': 'old ivory bone with fine dark cracks and a few darker stains',
+    'wild_sinew': 'dark dried red-brown sinew and rotten muscle fibre stretched in strands over black',
+    'wild_soulfire': 'swirling ghostly blue and cyan spirit flame, bright cyan-white cores, on deep blue',
+    'wild_bark': 'dark green thorny vine bark, woven stems with small sharp pale thorns',
+    'wild_petal': 'fleshy crimson flower petal with darker veins and a pale yellow edge',
+    'wild_crow': 'glossy black bird feathers overlapping in rows with a faint violet sheen',
+    'wild_gloom': 'lumpy wet violet-purple monster flesh: many rounded bulges each with a dark outline, darker plum blotches, small pale lilac warts and a few glossy highlights',
+    'wild_stitched': 'patchwork of pale grey-green and sickly pink dead skin sewn together with thick black stitches',
+    'wild_chitin': 'glossy segmented centipede shell plates, black with dark red bands and orange edges',
+    'wild_eyeflesh': 'slimy green-teal monster hide with purple veins and small round bumps',
+    'wild_widow': 'short bristly black spider hair with scattered blood-red hourglass markings',
+    'wild_stag': 'spectral midnight-blue fur thinning to show pale ribs of bone, wisps of cyan glow between',
+    'wild_ash': 'ashen grey cracked stone-like giant skin with thin black streaks running downward like tears',
+    'wild_rime': 'overlapping ice-blue dragon scales, each with a white frosted edge',
+    'wild_rime_belly': 'broad pale cream-white dragon belly plates in horizontal bands with frost at the seams',
+    'wild_sand': 'thick ringed sand-coloured worm hide, tan and ochre leathery ridges with darker creases',
+    'wild_roc': 'storm-grey and slate-blue large bird feathers overlapping in rows, a few tipped with gold',
+    'wild_iron': 'battered black iron plate with rivets, scratches and dull crimson enamel edging',
+    'wild_wax': 'pale yellow dripping candle wax over a black iron lantern cage, glowing warm orange through the gaps',
+    'wild_moss': 'shaggy dark green swamp moss and weed hanging in strands over wet brown hide',
+}
+FACE = ('The face of a fantasy anime monster seen exactly from the front, flat orthographic view, symmetrical, cropped tight so the face fills the whole square picture, '
+        'drawn in a Japanese anime style: flat cel-shaded colours, clean dark outlines, bold shapes. No body, no neck, no text, no border. '
+        'Whatever is not the face is one flat solid magenta colour. The face: %s')
+FACES = {
+    'wild_wisp_face': 'a small old ivory human skull with cold blue flame burning in the eye sockets and behind the teeth',
+    'wild_thornling_face': 'a carnivorous flower bud: a round dark green bulb split by a wide jagged mouth of pale thorns for teeth, two small angry yellow eyes above it',
+    'wild_gloom_face': 'a squat violet-purple curse creature: one enormous grinning mouth of blunt human-like teeth across the whole width, and seven mismatched staring eyes scattered above it',
+    'wild_brute_face': 'a lumpy stitched-together dead giant: grey-green and pink skin patches sewn with black thread, one large bulging yellow eye and one small sewn-shut eye, a crooked mouth of broken teeth',
+    'wild_gazer_face': 'one single gigantic bloodshot eyeball filling the picture: a glowing amber iris with a vertical slit pupil, surrounded by slimy green-teal eyelid flesh',
+    'wild_widow_face': 'a smooth white porcelain theatre mask of a calm smiling woman with narrow black eye slits, thin red painted lips and two red dots on the brow, framed by black bristly spider hair, eight small red eyes above the mask',
+    'wild_colossus_face': 'a cracked pale stone mourning mask with hollow black weeping eye holes that run with black tears, and a long downturned mouth slit, set in ashen grey stone-like skin',
+    'wild_devourer_face': 'the round open mouth of a giant sand worm seen from the front: rings of long curved ivory teeth pointing inward round a dark red throat, sand-coloured lips',
+    'wild_lantern_face': 'a wide flat swamp anglerfish head: a huge underbite full of long needle teeth, two tiny white blind eyes, dark mossy green-brown skin',
+    'wild_hound_face': 'the skull of a wolf from the front: old ivory bone, long snout, bared fangs, cold blue flame in the eye sockets, shreds of dark red sinew',
+}
+WING = ('One single outstretched wing of a fantasy anime creature seen flat from directly above, laid out horizontally: the shoulder joint at the left edge of the picture, '
+        'the wing tip at the right edge, the leading edge along the top; the wing fills the whole width. Japanese anime style: flat cel-shaded colours, clean dark outlines. '
+        'Only the wing: no body, no text. Background: one flat solid magenta colour. The wing: %s')
+WINGS = {
+    'wild_crow_wing': 'a glossy black crow wing with long ragged flight feathers and a faint violet sheen',
+    'wild_roc_wing': 'the vast wing of a storm bird: storm-grey and slate-blue feathers, long primary feathers tipped with gold, small arcs of lightning along the leading edge',
+    'wild_drake_wing': 'a frost dragon wing: ice-blue finger bones with pale translucent blue-white membrane between them, frost along the edges',
+}
+
 ICON = ('A single video game inventory item icon in clean bold pixel-art style, viewed straight on, centred, filling most of the picture, '
         'thick dark outline, no text, no border, no shadow. Background: one flat solid green colour. The item: %s')
 ITEMS = {
@@ -156,6 +219,14 @@ if __name__ == '__main__':
         for view in ('front', 'back'):
             if not only or name in only or name + '_' + view in only:
                 jobs.append((name + '_' + view, BODY % (view, back, what + ('. Seen from behind: the back of the head and hair, the back of the clothes.' if view == 'back' else '')), 1024, 1536))
+    for name, (back, what) in WILD_BODIES.items():
+        for view in ('front', 'back'):
+            if not only or name in only or name + '_' + view in only:
+                jobs.append((name + '_' + view, MONSTER % (view, back, what + ('. Seen from behind: the back of the head, the back of the armour or robe.' if view == 'back' else '')), 1024, 1536))
+    for table, prompt, w, h in ((HIDES, HIDE, 1024, 1024), (FACES, FACE, 1024, 1024), (WINGS, WING, 1536, 1024)):
+        for name, what in table.items():
+            if not only or name in only:
+                jobs.append((name, prompt % what, w, h))
     for name, what in ITEMS.items():
         if not only or name in only:
             jobs.append((name, ICON % what, 1024, 1024))

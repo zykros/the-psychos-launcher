@@ -1,0 +1,11 @@
+{
+  "type": "living_world:thornling",
+  "abilities": [
+    "tensura:poison"
+  ],
+  "max_aura": 300,
+  "max_magicule": 700,
+  "min_aura": 300,
+  "min_magicule": 700,
+  "spiritualHealth": 50
+}
