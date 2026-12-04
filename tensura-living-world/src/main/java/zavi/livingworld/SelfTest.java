@@ -25,6 +25,7 @@ import java.util.TreeMap;
 final class SelfTest {
     private static int ticks;
     private static final List<LivingEntity> stood = new ArrayList<>();
+    private static final List<FolkEntity> army = new ArrayList<>();
 
     private SelfTest() {}
 
@@ -50,7 +51,6 @@ final class SelfTest {
             } else if (ticks == 60) {
                 for (LivingEntity l : stood) {
                     LivingWorld.LOG.info("[selftest] {} has EP {} in Tensura's eyes", Registries.ENTITY_TYPE.getId(l.getType()), Tensura.ep(l));
-                    l.discard();
                 }
                 int n = 0;
                 for (String kind : new String[]{"capital", "hold", "grove", "den"}) {
@@ -85,6 +85,72 @@ final class SelfTest {
                 LivingWorld.LOG.info("[selftest] a Fangmarch caravan, waylaid by beasts: {}", who);
                 Travel.end(world, state, party);
                 state.roads.remove(lane);
+                // War (1.3.0): one soldier of each nation, a captain and a sorcerer, left to stand two seconds so that Tensura and their own training reach them.
+                for (Faction nation : Faction.NATIONS) {
+                    FolkEntity one = FolkEntity.make(world, Travel.SWORD[nation.ordinal()], FolkEntity.Job.SOLDIER, nation);
+                    one.refreshPositionAndAngles(at, 0, 0);
+                    one.setNoGravity(true);
+                    one.setAiDisabled(false);
+                    world.spawnEntity(one);
+                    army.add(one);
+                }
+                for (Object[] who2 : new Object[][]{{FolkEntity.Look.VALE_KNIGHT, FolkEntity.Job.CAPTAIN, Faction.VALEMONT}, {FolkEntity.Look.ELF_MAGE, FolkEntity.Job.SOLDIER, Faction.EVERGROVE},
+                        {FolkEntity.Look.VALE_KING, FolkEntity.Job.LEADER, Faction.VALEMONT}}) {
+                    FolkEntity one = FolkEntity.make(world, (FolkEntity.Look) who2[0], (FolkEntity.Job) who2[1], (Faction) who2[2]);
+                    one.refreshPositionAndAngles(at, 0, 0);
+                    one.setNoGravity(true);
+                    world.spawnEntity(one);
+                    army.add(one);
+                }
+            } else if (ticks == 110 && !army.isEmpty()) {
+                for (FolkEntity one : army) {
+                    StringBuilder knows = new StringBuilder();
+                    java.util.Set<String> all = new java.util.TreeSet<>(java.util.List.of(Tensura.LORDLY));
+                    all.addAll(java.util.List.of(Tensura.TRAINING[one.faction().ordinal()]));
+                    for (String skill : all) {
+                        knows.append(Tensura.knows(one, skill) ? " " : " (NOT ").append(skill).append(Tensura.knows(one, skill) ? "" : ")");
+                    }
+                    LivingWorld.LOG.info("[selftest] {} {} of {}: EP {}, magicules {} of {}, aura {} of {}, human-like to Tensura: {}; knows:{}", one.job(), one.look(), one.faction().id, Tensura.ep(one),
+                            Tensura.magicule(one), Tensura.maxMagicule(one), Tensura.aura(one), Tensura.maxAura(one),
+                            one.getType().isIn(net.minecraft.registry.tag.TagKey.of(net.minecraft.registry.RegistryKeys.ENTITY_TYPE, net.minecraft.util.Identifier.of("tensura", "human_like"))), knows);
+                }
+                for (LivingEntity l : stood) {
+                    LivingWorld.LOG.info("[selftest] by Tensura's own list, an untrained {} knows {}", Registries.ENTITY_TYPE.getId(l.getType()), Tensura.known(l));
+                }
+                for (FolkEntity one : army) {
+                    LivingWorld.LOG.info("[selftest] by Tensura's own list, the {} of {} knows {}; gluttony: {}", one.look(), one.faction().id, Tensura.known(one), Tensura.knows(one, "gluttony"));
+                }
+                FolkEntity mage = army.get(army.size() - 2);
+                double before = Tensura.magicule(mage);
+                boolean paid = Tensura.spend(mage, 300);
+                double after = Tensura.magicule(mage);
+                int drawn = 0;
+                while (drawn < 200 && Tensura.draw(mage, 300)) {
+                    drawn++;
+                }
+                LivingWorld.LOG.info("[selftest] a sorcerer's spell: spend 300 -> {} ({} to {}); then {} more spells drawn from the land and herself before she ran dry at {}; rest gives back: {} -> {}",
+                        paid, before, after, drawn, Tensura.magicule(mage), Tensura.restore(mage, 0.5), Tensura.magicule(mage));
+                // A blow of 20 on a guard of Brightmoor (no ward against blows) and on a knight of Valemont (Tensura's physical attack resistance).
+                net.minecraft.entity.mob.ZombieEntity zombie = EntityType.ZOMBIE.create(world);
+                zombie.refreshPositionAndAngles(at, 0, 0);
+                for (int i : new int[]{2, 3}) {
+                    FolkEntity one = army.get(i);
+                    float health = one.getHealth();
+                    one.damage(world.getDamageSources().mobAttack(zombie), 20f);
+                    LivingWorld.LOG.info("[selftest] a blow of 20 takes {} off a {} of {}", health - one.getHealth(), one.look(), one.faction().id);
+                }
+                for (FolkEntity one : army) {
+                    LivingWorld.LOG.info("[selftest] {} of {}: attack {}, armour {}, speed {}, health {} of {}, magicules {}", one.look(), one.faction().id,
+                            one.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE), one.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR),
+                            one.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED), one.getHealth(), one.getMaxHealth(), Tensura.magicule(one));
+                }
+            } else if (ticks == 220 && !army.isEmpty()) {
+                for (FolkEntity one : army) {
+                    LivingWorld.LOG.info("[selftest] five seconds on, {} of {}: alive {}, health {} of {}, magicules {} of {}, aura {}", one.look(), one.faction().id, one.isAlive(), one.getHealth(), one.getMaxHealth(),
+                            Tensura.magicule(one), Tensura.maxMagicule(one), Tensura.aura(one));
+                }
+                army.forEach(Entity::discard);
+                army.clear();
             }
         } catch (RuntimeException | LinkageError e) {
             LivingWorld.LOG.error("[selftest] failed", e);

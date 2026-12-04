@@ -51,6 +51,8 @@ public class LivingWorld implements ModInitializer {
     public static EntityType<RaiderEntity> GRUNT, BRUTE, SHAMAN, CHIEF;
     public static Block GUILD_BOARD, WAR_DRUM;
     /** What the roads are made of (see Roads). Walking is a little faster on the three road surfaces. */
+    /** Each nation's standard, by its place among the nations (the Horde has none). */
+    public static final Block[] STANDARDS = new Block[Faction.values().length];
     public static Block TRODDEN_ROAD, COBBLED_ROAD, FLAGSTONE_ROAD, BRIDGE_PLANKS, BRIDGE_RAIL, ROAD_POST, WAYLAMP, MILESTONE;
     public static Item GUILD_TAG;
 
@@ -101,6 +103,10 @@ public class LivingWorld implements ModInitializer {
         ROAD_POST = block("road_post", new Blocks2.Shaped(AbstractBlock.Settings.create().mapColor(MapColor.SPRUCE_BROWN).strength(2.0f, 3.0f).sounds(BlockSoundGroup.WOOD).burnable().nonOpaque(), 5, 0, 5, 11, 16, 11));
         WAYLAMP = block("waylamp", new Blocks2.Shaped(AbstractBlock.Settings.create().mapColor(MapColor.ORANGE).strength(1.0f).sounds(BlockSoundGroup.LANTERN).luminance(s -> 15).nonOpaque(), 3, 0, 3, 13, 14, 13));
         MILESTONE = block("milestone", new Blocks2.Shaped(AbstractBlock.Settings.create().mapColor(MapColor.STONE_GRAY).strength(2.0f, 6.0f).requiresTool().sounds(BlockSoundGroup.STONE).nonOpaque(), 2, 0, 2, 14, 16, 14));
+        for (Faction f : Faction.NATIONS) {   // the cloth each nation flies over a place it holds
+            STANDARDS[f.ordinal()] = block("standard_" + f.id, new Blocks2.Standard(AbstractBlock.Settings.create().mapColor(MapColor.SPRUCE_BROWN).strength(2.0f, 3.0f)
+                    .sounds(BlockSoundGroup.WOOD).burnable().nonOpaque()));
+        }
         GUILD_TAG = item("guild_tag", new Item(new Item.Settings().maxCount(1)) {
             @Override
             public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
@@ -126,6 +132,9 @@ public class LivingWorld implements ModInitializer {
                     for (Block road : new Block[]{TRODDEN_ROAD, COBBLED_ROAD, FLAGSTONE_ROAD, BRIDGE_PLANKS, BRIDGE_RAIL, ROAD_POST, WAYLAMP, MILESTONE}) {
                         entries.add(road.asItem());
                     }
+                    for (Faction f : Faction.NATIONS) {
+                        entries.add(STANDARDS[f.ordinal()].asItem());
+                    }
                     for (String egg : eggs) {
                         entries.add(Registries.ITEM.get(id(egg + "_spawn_egg")));
                     }
@@ -138,6 +147,7 @@ public class LivingWorld implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Roads::tick);
         ServerTickEvents.END_SERVER_TICK.register(Travel::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register(Travel::onDeath);
+        ServerLivingEntityEvents.AFTER_DEATH.register(War::onDeath);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> Roads.loaded(world, chunk.getPos()));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Travel.loaded(entity));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> LOG.info(Tensura.report()));

@@ -57,6 +57,8 @@ public final class Roads {
     private static final Faction[] NATIONS = {Faction.FEDERATION, Faction.BRIGHTMOOR, Faction.IRONHOLD, Faction.VALEMONT, Faction.SOLENNE, Faction.EVERGROVE, Faction.FANGMARCH};
     private static final String[] TITLES = {"the Stormwood capital", "a town of Brightmoor", "Ironhold", "the citadel of Valemont", "the cathedral of Solenne", "the Evergrove",
             "the den of Fangmarch"};
+    /** How many soldiers each kind of place keeps when it is at full strength. */
+    static final int[] GARRISON = {16, 10, 16, 18, 14, 12, 14};
     private static final String[] SIGNS = {"Stormwood", "Brightmoor", "Ironhold", "Valemont", "Solenne", "Evergrove", "Fangmarch"};
     /** How far a lamp, a milestone and the furthest rail of a bridge stand from the middle of the road. */
     static final double HALF_ROAD = 1.9, HALF_BRIDGE = 2.8;
@@ -80,6 +82,20 @@ public final class Roads {
         return TITLES[kind];
     }
 
+    /** Who holds the place at one end of a road: the nation that built it, unless war has taken it. */
+    public static Faction holder(WorldState state, int kind, int x, int z) {
+        Place p = state.places.get(ChunkPos.toLong(x >> 4, z >> 4));
+        return p != null ? p.holds() : NATIONS[kind];
+    }
+
+    public static Faction holderA(WorldState state, Road r) {
+        return holder(state, r.kindA, r.ax, r.az);
+    }
+
+    public static Faction holderB(WorldState state, Road r) {
+        return holder(state, r.kindB, r.bx, r.bz);
+    }
+
     /** A place the world knows of: what it is and where its middle is. */
     public static final class Place {
         public final int kind, x, z;
@@ -88,11 +104,35 @@ public final class Roads {
         /** Its neighbours have been looked for and its roads decided. */
         public boolean searched;
         int step;
+        /** Who holds it now, if war has taken it from the nation that built it (null: its own). */
+        public Faction holder;
+        /** How many soldiers stand ready to defend it (the people you see are only some of them). */
+        public int garrison;
+        /** Where its lord sat, and who that was (look + 1), while the place is in an enemy's hands and the lord in exile. */
+        public long throne;
+        public int exiled;
+        /** Fresh guards to be posted at the gate when somebody is next there to see it. */
+        public int posts;
 
         Place(int kind, int x, int z) {
             this.kind = kind;
             this.x = x;
             this.z = z;
+            this.garrison = GARRISON[kind];
+        }
+
+        /** The nation that holds it now. */
+        public Faction holds() {
+            return holder != null ? holder : NATIONS[kind];
+        }
+
+        /** The nation that built it. */
+        public Faction nation() {
+            return NATIONS[kind];
+        }
+
+        public String title() {
+            return TITLES[kind];
         }
 
         public long key() {
@@ -752,6 +792,15 @@ public final class Roads {
             n.putInt("z", p.z);
             n.putBoolean("visited", p.visited);
             n.putBoolean("searched", p.searched);
+            if (p.holder != null) {
+                n.putString("holder", p.holder.id);
+            }
+            n.putInt("garrison", p.garrison);
+            if (p.exiled != 0) {
+                n.putInt("exiled", p.exiled);
+                n.putLong("throne", p.throne);
+            }
+            n.putInt("posts", p.posts);
             places.add(n);
         }
         all.put("places", places);
@@ -781,6 +830,12 @@ public final class Roads {
                 p.visited = n.getBoolean("visited");
                 p.searched = n.getBoolean("searched");
                 p.step = p.searched ? LINKED.length : 0;
+                Faction holder = Faction.byId(n.getString("holder"));
+                p.holder = holder == null || holder == Faction.HORDE || holder == NATIONS[kind] ? null : holder;
+                p.garrison = n.contains("garrison") ? n.getInt("garrison") : GARRISON[kind];   // (a world from before 1.3.0 has full garrisons)
+                p.exiled = n.getInt("exiled");
+                p.throne = n.getLong("throne");
+                p.posts = n.getInt("posts");
                 state.places.put(p.key(), p);
             }
         }

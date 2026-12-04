@@ -89,6 +89,19 @@ BLOCKS = {
     'road_post': 'dark stained timber: the side of a squared wooden post, vertical wood grain in deep brown, with two thin black iron bands across it',
 }
 
+# The standards of 1.3.0: the cloth each nation flies over a place it holds. Emblems of our own.
+CLOTH = ('A flat heraldic war banner cloth for a fantasy anime kingdom, seen straight on, the cloth filling the whole square picture edge to edge with no pole and no background, '
+         'clean cel shading, bold simple shapes, a thin gold embroidered border along all four edges, slight woven fabric texture, even lighting, no text, no letters. The banner: %s')
+STANDARDS = {
+    'standard_federation': 'sky blue cloth with one large emblem in the middle: a white swirling storm cloud above a dark green tree',
+    'standard_ironhold': 'burnt bronze-orange cloth with one large emblem in the middle: a black hammer crossed over a black anvil under a small mountain peak',
+    'standard_brightmoor': 'fresh green cloth with one large emblem in the middle: a golden sun rising over two rolling hills',
+    'standard_valemont': 'rich golden-yellow cloth with one large emblem in the middle: a crimson castle tower between two crimson upright swords',
+    'standard_solenne': 'white cloth with one large emblem in the middle: a radiant golden sun disc with long straight rays and a small white flame at its centre',
+    'standard_evergrove': 'deep teal-green cloth with one large emblem in the middle: a tall silver tree with spreading branches and a crescent moon above it',
+    'standard_fangmarch': 'dark orange cloth with one large emblem in the middle: a black beast paw print with three long claw slashes across it',
+}
+
 def draw(name, prompt, width, height):
     path = ART + name + '.png'
     if os.path.exists(path) and name not in sys.argv:
@@ -125,6 +138,9 @@ if __name__ == '__main__':
     for name, what in BLOCKS.items():
         if not only or name in only:
             jobs.append((name, TILE % what, 1024, 1024))
+    for name, what in STANDARDS.items():
+        if not only or name in only:
+            jobs.append((name, CLOTH % what, 1024, 1024))
     from concurrent.futures import ThreadPoolExecutor   # a drawing takes Venice about two minutes: several at once
     with ThreadPoolExecutor(6) as pool:
         list(pool.map(lambda j: draw(*j), jobs))

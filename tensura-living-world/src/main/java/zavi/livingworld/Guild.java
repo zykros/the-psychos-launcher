@@ -487,6 +487,34 @@ public final class Guild {
         }
     }
 
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<net.minecraft.server.command.ServerCommandSource, String> nation(String name) {
+        return CommandManager.argument(name, com.mojang.brigadier.arguments.StringArgumentType.word()).suggests((c, b) -> {
+            for (Faction f : Faction.NATIONS) {
+                b.suggest(f.id);
+            }
+            return b.buildFuture();
+        });
+    }
+
+    private static int warBy(com.mojang.brigadier.context.CommandContext<net.minecraft.server.command.ServerCommandSource> c, boolean declare) {
+        Faction a = Faction.byId(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "a")), b = Faction.byId(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "b"));
+        WorldState state = WorldState.of(c.getSource().getServer());
+        if (a == null || b == null || a == b || a == Faction.HORDE || b == Faction.HORDE) {
+            c.getSource().sendError(Text.literal("Name two different nations: federation, ironhold, brightmoor, valemont, solenne, evergrove, fangmarch."));
+            return 0;
+        }
+        War.Conflict war = War.conflict(state, a, b);
+        if (declare && war == null) {
+            War.declare(c.getSource().getServer(), state, a, b);
+        } else if (!declare && war != null) {
+            War.end(c.getSource().getServer(), state, war, "");
+        } else {
+            c.getSource().sendError(Text.literal(declare ? "They are at war already." : "They are not at war."));
+            return 0;
+        }
+        return 1;
+    }
+
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(CommandManager.literal("guild")
                 .executes(c -> {
@@ -504,6 +532,13 @@ public final class Guild {
                     roads(c.getSource().getPlayerOrThrow());
                     return 1;
                 }))
+                .then(CommandManager.literal("war").executes(c -> {
+                            War.report(c.getSource().getPlayerOrThrow());
+                            return 1;
+                        })
+                        // For whoever runs the server: start or stop a war by hand ("/guild war declare valemont federation").
+                        .then(CommandManager.literal("declare").requires(s -> s.hasPermissionLevel(2)).then(nation("a").then(nation("b").executes(c -> warBy(c, true)))))
+                        .then(CommandManager.literal("end").requires(s -> s.hasPermissionLevel(2)).then(nation("a").then(nation("b").executes(c -> warBy(c, false))))))
                 .then(CommandManager.literal("nations").executes(c -> {
                     nations(c.getSource().getPlayerOrThrow());
                     return 1;

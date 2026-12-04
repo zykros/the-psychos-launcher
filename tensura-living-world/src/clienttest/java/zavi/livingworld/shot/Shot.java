@@ -64,7 +64,7 @@ public class Shot implements ClientModInitializer {
                     new View(6, 3, 4, 270, 4, "den-mounts"))));
     private static final int NEW = 5;
 
-    private final boolean fresh = "new".equals(System.getenv("SHOT")), roadsOnly = "roads".equals(System.getenv("SHOT"));
+    private final boolean fresh = "new".equals(System.getenv("SHOT")), war = "war".equals(System.getenv("SHOT")), roadsOnly = war || "roads".equals(System.getenv("SHOT"));
     private int ticks, inWorld, site = fresh || roadsOnly ? NEW : -1, step, wait;
     private BlockPos found;
     private volatile boolean busy;   // the server is still doing what was last asked of it
@@ -339,6 +339,10 @@ public class Shot implements ClientModInitializer {
                 roadStep = 2;
             }
             case 2 -> {   // the signposts, from outside the gate looking back at it
+                if (war) {
+                    roadStep = 20;
+                    return;
+                }
                 server.execute(() -> {
                     int gz = road.az + zavi.livingworld.Worldgen.half("citadel") + 9;
                     player(server).teleport(world, road.ax + 4.5, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, road.ax + 4, gz) + 2.2, gz + 0.5, 180f, 14f);
@@ -400,8 +404,105 @@ public class Shot implements ClientModInitializer {
                 wait = 20;
                 roadStep = 10;
             }
+            // ---- SHOT=war: an army on the road, a siege at the citadel's gate, the gate fallen with the victor's standard, refugees ----
+            case 20 -> {
+                server.execute(() -> {
+                    zavi.livingworld.War.declare(server, state, zavi.livingworld.Faction.BRIGHTMOOR, zavi.livingworld.Faction.VALEMONT);
+                    caravan = zavi.livingworld.Travel.start(state, road, zavi.livingworld.Travel.Kind.ARMY, true, zavi.livingworld.Faction.BRIGHTMOOR);
+                    caravan.host = 14;
+                    caravan.foe = zavi.livingworld.Faction.VALEMONT;
+                    caravan.target = seat(state).key();
+                    caravan.at = Math.min(road.length() - 1, 130);
+                    caravan.quiet = 1 << 20;
+                    over(server, 118, -3, 2.2, true, 12f);
+                });
+                wait = 110;
+                roadStep = 21;
+            }
+            case 21 -> {
+                LivingWorld.LOG.info("[shot] the army: shown {}, {} bodies, at step {}", caravan.shown, caravan.bodies.size(), caravan.at);
+                picture(client, "war-army");
+                server.execute(() -> {
+                    zavi.livingworld.Travel.end(world, state, caravan);
+                    zavi.livingworld.Roads.Place t = seat(state);
+                    siege = zavi.livingworld.War.besiege(world, state, t, zavi.livingworld.Faction.BRIGHTMOOR, 14);
+                    gate(server, t, 12, 9, 40, 22f);
+                });
+                wait = 160;
+                roadStep = 22;
+            }
+            case 22 -> {
+                zavi.livingworld.Roads.Place t = seat(state);
+                LivingWorld.LOG.info("[shot] the siege: shown {}, {} attackers and {} defenders in the flesh, host {}, garrison {}", siege.shown, siege.attackers.size(), siege.defenders.size(), siege.host, t.garrison);
+                picture(client, "war-siege");
+                server.execute(() -> gate(server, t, 5, 3.5, 20, 12f));
+                wait = 80;
+                roadStep = 23;
+            }
+            case 23 -> {
+                zavi.livingworld.Roads.Place t = seat(state);
+                LivingWorld.LOG.info("[shot] the battle a little later: host {}, garrison {}", siege.host, t.garrison);
+                picture(client, "war-battle");
+                server.execute(() -> {
+                    t.garrison = 0;   // the gate is carried
+                    gate(server, t, 9, 7, 24, 20f);
+                });
+                wait = 100;
+                roadStep = 24;
+            }
+            case 24 -> {
+                zavi.livingworld.Roads.Place t = seat(state);
+                LivingWorld.LOG.info("[shot] fallen: the citadel is held by {}, garrison {}, lord exiled {}; sieges left {}", t.holds().id, t.garrison, t.exiled, state.sieges.size());
+                picture(client, "war-fallen");
+                server.execute(() -> player(server).teleport(world, t.x - 0.5, ground + 3.2, t.gateZ() + 8.5, 160f, 8f));
+                wait = 60;
+                roadStep = 25;
+            }
+            case 25 -> {
+                picture(client, "war-standard");
+                zavi.livingworld.Travel.Party flight = null;
+                for (zavi.livingworld.Travel.Party p : state.parties) {
+                    flight = p.kind == zavi.livingworld.Travel.Kind.REFUGEES ? p : flight;
+                }
+                LivingWorld.LOG.info("[shot] refugees on the road: {}", flight != null);
+                if (flight == null) {
+                    roadStep = 99;
+                    return;
+                }
+                caravan = flight;
+                for (zavi.livingworld.Roads.Road r : state.roads) {
+                    road = r.id == flight.road ? r : road;
+                }
+                server.execute(() -> {
+                    caravan.quiet = 1 << 20;
+                    boolean back = caravan.at > road.length() / 2.0;
+                    caravan.at = back ? road.length() - 70 : 70;
+                    over(server, back ? road.length() - 82 : 82, -3, 2.2, back, 12f);
+                });
+                wait = 110;
+                roadStep = 26;
+            }
+            case 26 -> {
+                LivingWorld.LOG.info("[shot] the refugees: shown {}, {} bodies, at step {}", caravan.shown, caravan.bodies.size(), caravan.at);
+                picture(client, "war-refugees");
+                wait = 20;
+                roadStep = 99;
+            }
             default -> client.scheduleStop();
         }
+    }
+
+    private zavi.livingworld.War.Siege siege;
+
+    private zavi.livingworld.Roads.Place seat(zavi.livingworld.WorldState state) {
+        return zavi.livingworld.Roads.nearest(state, found, 200);
+    }
+
+    /** Stands the player before a place's south gate, looking back at it. */
+    private void gate(MinecraftServer server, zavi.livingworld.Roads.Place t, double aside, double up, double out, float pitch) {
+        ServerWorld world = server.getOverworld();
+        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, t.x, t.gateZ() + 6);
+        player(server).teleport(world, t.x + aside + 0.5, y + up, t.gateZ() + out + 0.5, yaw(-aside, -out), pitch);
     }
 
     private void picture(MinecraftClient client, String name) {

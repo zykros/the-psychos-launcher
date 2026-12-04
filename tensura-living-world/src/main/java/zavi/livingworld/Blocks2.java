@@ -32,6 +32,13 @@ public final class Blocks2 {
         }
     }
 
+    /** A nation's standard: a pole with its cloth, two blocks tall to the eye and one to the touch. Which nation's it is, is which block it is. */
+    public static class Standard extends Shaped {
+        public Standard(Settings settings) {
+            super(settings, 6, 0, 7, 10, 16, 11);
+        }
+    }
+
     /** A guild board: right-click it to join, to see the day's work, and to be paid (see Guild). */
     public static class GuildBoard extends Block {
         public GuildBoard(Settings settings) {

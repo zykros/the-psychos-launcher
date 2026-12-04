@@ -21,7 +21,13 @@ import java.util.function.Predicate;
  */
 public final class Caster {
     public static final int WINDUP = 22, EVERY = 70;
+    /** What one spell costs in magicules, beside Tensura. */
+    public static final double COST = 300;
     private int wind = -1, wait = 30;
+    /** What Tensura's skills make of this caster: how much of a spell's price it pays, how many ticks sooner it is ready again, and whether an enemy near is jamming it. */
+    public double thrift = 1;
+    public int quick;
+    public boolean jammed;
     private Vec3d aim;
 
     public boolean winding() {
@@ -47,7 +53,7 @@ public final class Caster {
             }
             if (wind >= WINDUP) {
                 wind = -1;
-                wait = EVERY;
+                wait = EVERY - quick;
                 world.spawnParticles(evil ? ParticleTypes.SCULK_SOUL : ParticleTypes.END_ROD, aim.x, aim.y + 0.5, aim.z, 30, 0.6, 0.8, 0.6, 0.05);
                 SoundEvent boom = Sounds.effect(evil ? "hex_strike" : "spell_strike");
                 world.playSound(null, aim.x, aim.y, aim.z, boom != null ? boom : SoundEvents.ENTITY_EVOKER_CAST_SPELL, SoundCategory.HOSTILE, 1f, 1f);
@@ -72,6 +78,13 @@ public final class Caster {
         }
         self.getLookControl().lookAt(target, 30f, 30f);
         if (--wait <= 0 && d < 256 && self.canSee(target)) {
+            // Beside Tensura a spell is paid for in magicules: the land's where it has them to give, else the caster's own.
+            // One who has run dry can only wait until some come back.
+            if (!Tensura.draw(self, COST * thrift * (jammed ? 2 : 1))) {
+                wait = 40;
+                world.spawnParticles(ParticleTypes.SMOKE, self.getX(), self.getBodyY(0.9), self.getZ(), 6, 0.2, 0.2, 0.2, 0.01);
+                return;
+            }
             wind = 0;
             aim = target.getPos();
             SoundEvent chant = Sounds.effect(evil ? "hex_chant" : "spell_chant");

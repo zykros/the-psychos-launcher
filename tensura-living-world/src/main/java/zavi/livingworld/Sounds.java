@@ -18,20 +18,21 @@ import java.util.Map;
 public final class Sounds {
     /** Who says what: a voice (see FolkEntity.Look) and its moments. */
     public static final Map<String, List<String>> VOICES = Map.ofEntries(
-            Map.entry("merchant", List.of("greet")), Map.entry("farmer", List.of("greet")), Map.entry("innkeeper", List.of("greet")),
-            Map.entry("guard", List.of("greet", "alert")), Map.entry("swordsman", List.of("greet", "alert")), Map.entry("mage", List.of("greet", "alert")),
-            Map.entry("clerk", List.of("greet")), Map.entry("guildmaster", List.of("greet", "alert")), Map.entry("goblin", List.of("greet")),
-            Map.entry("hobgoblin", List.of("greet", "alert")), Map.entry("oni_warrior", List.of("greet", "alert")), Map.entry("oni_maiden", List.of("greet")),
+            Map.entry("merchant", List.of("greet", "flee")), Map.entry("farmer", List.of("greet")), Map.entry("innkeeper", List.of("greet")),
+            Map.entry("guard", List.of("greet", "alert", "war")), Map.entry("swordsman", List.of("greet", "alert")), Map.entry("mage", List.of("greet", "alert")),
+            Map.entry("clerk", List.of("greet")), Map.entry("guildmaster", List.of("greet", "alert")), Map.entry("goblin", List.of("greet", "flee")),
+            Map.entry("hobgoblin", List.of("greet", "alert", "war")), Map.entry("oni_warrior", List.of("greet", "alert")), Map.entry("oni_maiden", List.of("greet")),
             Map.entry("oni_general", List.of("greet", "alert")), Map.entry("orc_worker", List.of("greet")), Map.entry("lizardfolk", List.of("greet", "alert")),
-            Map.entry("dwarf_smith", List.of("greet")), Map.entry("dwarf_guard", List.of("greet", "alert")), Map.entry("dwarf_king", List.of("greet", "alert")),
-            Map.entry("vale_knight", List.of("greet", "alert")), Map.entry("vale_noble", List.of("greet")), Map.entry("vale_king", List.of("greet", "alert")),
-            Map.entry("paladin", List.of("greet", "alert")), Map.entry("priestess", List.of("greet")), Map.entry("pontiff", List.of("greet", "alert")),
-            Map.entry("elf_warden", List.of("greet", "alert")), Map.entry("elf_mage", List.of("greet", "alert")), Map.entry("elf_lady", List.of("greet")),
-            Map.entry("elf_emperor", List.of("greet", "alert")), Map.entry("beast_warrior", List.of("greet", "alert")), Map.entry("beast_hunter", List.of("greet", "alert")),
-            Map.entry("beast_trader", List.of("greet")), Map.entry("beast_king", List.of("greet", "alert")),
+            Map.entry("dwarf_smith", List.of("greet", "flee")), Map.entry("dwarf_guard", List.of("greet", "alert", "war")), Map.entry("dwarf_king", List.of("greet", "alert")),
+            Map.entry("vale_knight", List.of("greet", "alert", "war")), Map.entry("vale_noble", List.of("greet", "flee")), Map.entry("vale_king", List.of("greet", "alert")),
+            Map.entry("paladin", List.of("greet", "alert", "war")), Map.entry("priestess", List.of("greet", "flee")), Map.entry("pontiff", List.of("greet", "alert")),
+            Map.entry("elf_warden", List.of("greet", "alert", "war")), Map.entry("elf_mage", List.of("greet", "alert")), Map.entry("elf_lady", List.of("greet", "flee")),
+            Map.entry("elf_emperor", List.of("greet", "alert")), Map.entry("beast_warrior", List.of("greet", "alert", "war")), Map.entry("beast_hunter", List.of("greet", "alert")),
+            Map.entry("beast_trader", List.of("greet", "flee")), Map.entry("beast_king", List.of("greet", "alert")),
             Map.entry("orc_chief", List.of("charge", "frenzy", "death")));
     public static final List<String> EFFECTS = List.of("quest_take", "quest_done", "rank_up", "war_drum", "orc_grunt", "shield_up", "shield_block", "shield_break",
-            "hex_chant", "hex_strike", "hex_mend", "spell_chant", "spell_strike", "chief_windup", "chief_cleave", "chief_charge", "chief_dazed", "chief_roar");
+            "hex_chant", "hex_strike", "hex_mend", "spell_chant", "spell_strike", "chief_windup", "chief_cleave", "chief_charge", "chief_dazed", "chief_roar",
+            "war_horn", "siege_cheer", "siege_fall");
 
     private static final Map<String, SoundEvent> ALL = new HashMap<>();
 

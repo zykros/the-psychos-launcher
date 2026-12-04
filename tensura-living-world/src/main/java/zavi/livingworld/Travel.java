@@ -42,7 +42,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Travel {
     public enum Kind {
-        CARAVAN("A caravan", 3.2), PATROL("A patrol", 3.6), PILGRIMS("A band of pilgrims", 2.6), ADVENTURERS("A party of adventurers", 3.4);
+        CARAVAN("A caravan", 3.2), PATROL("A patrol", 3.6), PILGRIMS("A band of pilgrims", 2.6), ADVENTURERS("A party of adventurers", 3.4),
+        /** An army on the march against a place of the enemy's, and people driven from a place that has fallen (see War). New kinds go at the end: a save keeps them by number. */
+        ARMY("An army", 2.8), REFUGEES("A band of refugees", 2.2);
 
         public final String title;
         final double pace;   // blocks a second, when nobody is watching
@@ -85,6 +87,14 @@ public final class Travel {
         public final java.util.Map<UUID, ServerPlayerEntity> helpers = new java.util.HashMap<>();
         int stuck;
         double mark;
+        // An army: the roads still ahead of it after this one (each road's id times two, plus one if it is walked backwards),
+        // the place it marches against, how many it is, and whom it marches against.
+        public int[] route = {};
+        public long target;
+        public int host;
+        public Faction foe;
+        /** Refugees: who has already given them something to eat. */
+        public final java.util.Set<UUID> fed = new java.util.HashSet<>();
 
         public int dir() {
             return back != turned ? -1 : 1;
@@ -102,6 +112,11 @@ public final class Travel {
 
     /** Sets a party out from one end of a road. */
     public static Party start(WorldState state, Roads.Road road, Kind kind, boolean back) {
+        return start(state, road, kind, back, null);
+    }
+
+    /** Sets a party of a nation out (null: whoever holds the place it leaves, or the nation its kind always belongs to). */
+    public static Party start(WorldState state, Roads.Road road, Kind kind, boolean back, Faction nation) {
         Party p = new Party();
         p.id = ++state.lastId;
         p.road = road.id;
@@ -109,7 +124,8 @@ public final class Travel {
         p.back = back;
         p.at = back ? road.length() - 1 : 0;
         p.mark = p.at;
-        p.nation = kind == Kind.PILGRIMS ? Faction.SOLENNE : kind == Kind.ADVENTURERS ? Faction.BRIGHTMOOR : Roads.nation(back ? road.kindB : road.kindA);
+        p.nation = nation != null ? nation : kind == Kind.PILGRIMS ? Faction.SOLENNE : kind == Kind.ADVENTURERS ? Faction.BRIGHTMOOR
+                : back ? Roads.holderB(state, road) : Roads.holderA(state, road);
         state.parties.add(p);
         state.markDirty();
         return p;
@@ -155,6 +171,7 @@ public final class Travel {
         for (Party p : new ArrayList<>(state.parties)) {
             second(world, state, p);
         }
+        War.second(world, state);
         if (clock % 1200 == 0) {
             setOut(world, state, world.getRandom());
         }
@@ -170,12 +187,14 @@ public final class Travel {
     static void setOut(ServerWorld world, WorldState state, Random random) {
         Settings settings = LivingWorld.settings();
         for (Roads.Road road : state.roads) {
-            if (state.parties.size() >= settings.mostTravellers) {
-                return;
-            }
             boolean busy = false;
+            int ordinary = 0;
             for (Party p : state.parties) {
                 busy |= p.road == road.id;
+                ordinary += p.kind == Kind.ARMY || p.kind == Kind.REFUGEES ? 0 : 1;   // war puts its own people on the roads, over and above the usual traffic
+            }
+            if (ordinary >= settings.mostTravellers) {
+                return;
             }
             if (!busy && random.nextInt(4) == 0) {
                 boolean back = random.nextBoolean();
@@ -186,7 +205,7 @@ public final class Travel {
 
     /** Who sets out depends on how the two nations stand: caravans do not run between enemies, but patrols do ride out. */
     public static Kind choose(WorldState state, Roads.Road road, boolean back, Random random) {
-        Faction from = Roads.nation(back ? road.kindB : road.kindA), to = Roads.nation(back ? road.kindA : road.kindB);
+        Faction from = back ? Roads.holderB(state, road) : Roads.holderA(state, road), to = back ? Roads.holderA(state, road) : Roads.holderB(state, road);
         if (from != to && state.relation(from, to) < -10) {
             return Kind.PATROL;
         }
@@ -291,7 +310,7 @@ public final class Travel {
 
     /** Once a minute a caravan or a band of pilgrims may be waylaid: seldom on a quiet road, often on one that passes a war camp. */
     static void danger(ServerWorld world, WorldState state, Roads.Road road, Party p, Random random) {
-        if (p.kind != Kind.CARAVAN && p.kind != Kind.PILGRIMS || !p.foes.isEmpty()) {
+        if (p.kind != Kind.CARAVAN && p.kind != Kind.PILGRIMS && p.kind != Kind.REFUGEES || !p.foes.isEmpty()) {
             return;
         }
         BlockPos here = new BlockPos((int) road.x(p.at), 64, (int) road.z(p.at));
@@ -398,17 +417,26 @@ public final class Travel {
 
     /** Its leader is dead before somebody's eyes: the party is no more. */
     private static void fallen(ServerWorld world, WorldState state, Roads.Road road, Party p) {
-        if (p.kind == Kind.CARAVAN || p.kind == Kind.PILGRIMS) {
+        if (p.kind == Kind.CARAVAN || p.kind == Kind.PILGRIMS || p.kind == Kind.REFUGEES) {
             state.grow(p.nation, 0, -2);
             state.tell(world.getServer(), p.kind.title + " of the " + p.nation.title + " has been cut down on the road to " + Roads.title(destination(road, p)) + ".");
+        } else if (p.kind == Kind.ARMY) {
+            War.routed(world, state, p);
         }
         end(world, state, p);
     }
 
     /** It has got where it was going. */
     static void arrive(ServerWorld world, WorldState state, Roads.Road road, Party p) {
-        Faction from = Roads.nation(origin(road, p)), to = Roads.nation(destination(road, p));
+        Faction from = p.back ? Roads.holderB(state, road) : Roads.holderA(state, road), to = p.back ? Roads.holderA(state, road) : Roads.holderB(state, road);
         Random random = world.getRandom();
+        if (p.kind == Kind.ARMY) {
+            if (War.arrived(world, state, road, p)) {
+                return;   // it marches on down the next road
+            }
+        } else if (p.kind == Kind.REFUGEES) {
+            War.sheltered(world, state, road, p, to);
+        }
         if (p.kind == Kind.CARAVAN) {
             state.grow(from, 0, 1);
             state.grow(to, 0, 1);
@@ -435,9 +463,9 @@ public final class Travel {
 
     // ---- in the flesh ----
 
-    private static final FolkEntity.Look[] SELLER = {FolkEntity.Look.GOBLIN, FolkEntity.Look.DWARF_SMITH, FolkEntity.Look.HUMAN_MERCHANT, FolkEntity.Look.VALE_NOBLE, null,
+    static final FolkEntity.Look[] SELLER = {FolkEntity.Look.GOBLIN, FolkEntity.Look.DWARF_SMITH, FolkEntity.Look.HUMAN_MERCHANT, FolkEntity.Look.VALE_NOBLE, null,
             FolkEntity.Look.PRIESTESS, FolkEntity.Look.ELF_LADY, FolkEntity.Look.BEAST_TRADER};
-    private static final FolkEntity.Look[] SWORD = {FolkEntity.Look.HOBGOBLIN_GUARD, FolkEntity.Look.DWARF_GUARD, FolkEntity.Look.HUMAN_GUARD, FolkEntity.Look.VALE_KNIGHT, null,
+    static final FolkEntity.Look[] SWORD = {FolkEntity.Look.HOBGOBLIN_GUARD, FolkEntity.Look.DWARF_GUARD, FolkEntity.Look.HUMAN_GUARD, FolkEntity.Look.VALE_KNIGHT, null,
             FolkEntity.Look.PALADIN, FolkEntity.Look.ELF_WARDEN, FolkEntity.Look.BEAST_WARRIOR};
 
     /** Who a party is made of: its leader first. */
@@ -461,6 +489,19 @@ public final class Travel {
                 out.add(FolkEntity.make(world, FolkEntity.Look.HUMAN_FARMER, FolkEntity.Job.VILLAGER, f));
                 out.add(FolkEntity.make(world, FolkEntity.Look.HUMAN_FARMER, FolkEntity.Job.VILLAGER, f));
                 out.add(FolkEntity.make(world, FolkEntity.Look.PALADIN, FolkEntity.Job.GUARD, f));
+            }
+            case ARMY -> {
+                // What can be seen of a host on the march: its captain and a column behind (the elves bring a sorcerer).
+                for (int i = 0; i < Math.max(2, Math.min(7, p.host)); i++) {
+                    FolkEntity one = FolkEntity.make(world, i == 3 && f == Faction.EVERGROVE ? FolkEntity.Look.ELF_MAGE : sword, i == 0 ? FolkEntity.Job.CAPTAIN : FolkEntity.Job.SOLDIER, f);
+                    one.enlist();
+                    out.add(one);
+                }
+            }
+            case REFUGEES -> {
+                for (int i = 0; i < 4; i++) {
+                    out.add(FolkEntity.make(world, i == 1 && f == Faction.BRIGHTMOOR ? FolkEntity.Look.HUMAN_FARMER : i == 2 && f == Faction.FEDERATION ? FolkEntity.Look.ORC_WORKER : seller, FolkEntity.Job.VILLAGER, f));
+                }
             }
             default -> {
                 out.add(FolkEntity.make(world, FolkEntity.Look.HUMAN_SWORDSMAN, FolkEntity.Job.ADVENTURER, f));
@@ -493,7 +534,7 @@ public final class Travel {
             }
             world.spawnEntity(f);
         }
-        if (p.kind == Kind.CARAVAN) {
+        if (p.kind == Kind.CARAVAN || p.kind == Kind.REFUGEES) {
             // Fangmarch drives Tensura's cattledeer; everybody else loads a donkey (the dwarves, a mule).
             Entity beast = p.nation == Faction.FANGMARCH ? Tensura.creature(world, "cattledeer") : null;
             if (!(beast instanceof MobEntity)) {
@@ -577,6 +618,12 @@ public final class Travel {
             n.putBoolean("back", p.back);
             n.putBoolean("turned", p.turned);
             n.putDouble("at", p.at);
+            if (p.kind == Kind.ARMY) {
+                n.putIntArray("route", p.route);
+                n.putLong("target", p.target);
+                n.putInt("host", p.host);
+                n.putString("foe", p.foe == null ? "" : p.foe.id);
+            }
             list.add(n);
         }
         return list;
@@ -594,6 +641,13 @@ public final class Travel {
             p.back = n.getBoolean("back");
             p.turned = n.getBoolean("turned");
             p.at = p.mark = n.getDouble("at");
+            p.route = n.getIntArray("route");
+            p.target = n.getLong("target");
+            p.host = n.getInt("host");
+            p.foe = Faction.byId(n.getString("foe"));
+            if (p.kind == Kind.ARMY && (p.foe == null || p.host <= 0)) {
+                continue;
+            }
             state.parties.add(p);
         }
     }
