@@ -34,6 +34,20 @@ VOICES = {  # voice (FolkEntity.Look) -> a stock ElevenLabs voice
     'dwarf_guard': 'pNInz6obpgDQGcFmaJgB',  # Adam: firm
     'dwarf_king': 'nPczCjzI2devNBz1zQrb',   # Brian: deep, resonant
     'orc_chief': 'pNInz6obpgDQGcFmaJgB',    # Adam: dominant
+    'vale_knight': 'onwK4e9ZLuTAKqWW03F9',  # Daniel: steady
+    'vale_noble': 'TX3LPaxmHKxFdv7VOQHJ',   # Liam
+    'vale_king': 'pNInz6obpgDQGcFmaJgB',    # Adam: dominant
+    'paladin': 'IKne3meq5aSn9XLyUdCD',      # Charlie: deep, confident
+    'priestess': 'pFZP5JQG7iQjIQuC4Bku',    # Lily: velvety
+    'pontiff': 'pqHfZKP75CvOlQylNhV4',      # Bill: old, wise
+    'elf_warden': 'CwhRBWXzGAHq8TQ4Fs17',   # Roger: resonant
+    'elf_mage': 'cjVigY5qzO86Huf0OWal',     # Eric: smooth
+    'elf_lady': 'hpp4J3VqNfWAUOO0d1Us',     # Bella: bright, warm
+    'elf_emperor': 'JBFqnCBsd6RMkjVDRZzb',  # George: warm
+    'beast_warrior': 'SOYHLrjzK2X1ezoPC6cr',  # Harry: fierce
+    'beast_hunter': 'FGY2WhTYpPnrIDTdsKH5',   # Laura: quirky
+    'beast_trader': 'N2lVS1w4EtoT3dr4eOWO',   # Callum: husky
+    'beast_king': 'nPczCjzI2devNBz1zQrb',     # Brian: deep, resonant
 }
 # voice -> {moment: (what is said, with [how], and what it means)}. Mostly kana: the voice misreads some kanji.
 LINES = {
@@ -65,6 +79,30 @@ LINES = {
                     'alert': ('[shouting] もんをまもれ！', 'Hold the gate!')},
     'dwarf_king': {'greet': ('[deep, regal] よくぞまいった。……そなたの、うつわを、みせてもらおう。', 'You have come far. ...Let me see what you are made of.'),
                    'alert': ('[thunderous] わがたみに、てをだすか！', 'You raise your hand against my people!')},
+    'vale_knight': {'greet': ('[haughty] ここは、おうのしろだ。みぶんを、わきまえろ。', 'This is the king\'s castle. Know your place.'),
+                    'alert': ('[shouting] おうこくの、てきだ！うちとれ！', 'An enemy of the kingdom! Strike him down!')},
+    'vale_noble': {'greet': ('[smug] ふん。かねは、もっているのだろうな？', 'Hmph. You do have money, I trust?')},
+    'vale_king': {'greet': ('[arrogant, booming] ひざまずけ。おうの、まえであるぞ。', 'Kneel. You are before the king.'),
+                  'alert': ('[furious, shouting] ぶれいもの！えいへい、こやつをきれ！', 'Insolence! Guards, cut this one down!')},
+    'paladin': {'greet': ('[solemn] ひかりの、みちびきが、あらんことを。', 'May the light guide you.'),
+                'alert': ('[righteous fury, shouting] やみのものよ、きえされ！', 'Thing of darkness, begone!')},
+    'priestess': {'greet': ('[gentle, soft] おけがは、ありませんか？いのりましょう。', 'Are you hurt? Let us pray.')},
+    'pontiff': {'greet': ('[old, slow, serene] まよえるこよ。ひかりは、すべてを、みている。', 'Lost child. The light sees all.'),
+                'alert': ('[cold, commanding] さばきの、ときだ。', 'It is the hour of judgement.')},
+    'elf_warden': {'greet': ('[cool, wary] もりを、きずつけるな。それだけだ。', 'Do not harm the forest. That is all.'),
+                   'alert': ('[sharp, shouting] しんにゅうしゃだ！ゆみを、かまえろ！', 'Intruder! Ready your bows!')},
+    'elf_mage': {'greet': ('[aloof, amused] ほう……おもしろい、まりょくだな。', 'Oh...? What interesting magic.'),
+                 'alert': ('[cold] おろかな。ちりとなれ。', 'Fool. Be dust.')},
+    'elf_lady': {'greet': ('[graceful, warm] ようこそ、とこしえのもりへ。', 'Welcome to the everlasting forest.')},
+    'elf_emperor': {'greet': ('[ancient, calm, distant] せんねん、いきた。……おまえは、なにを、みせてくれる？', 'I have lived a thousand years. ...What will you show me?'),
+                    'alert': ('[quiet menace] もりが、いかっている。', 'The forest is angry.')},
+    'beast_warrior': {'greet': ('[loud, hearty] おう！つよそうだな！てあわせするか？', 'Oh! You look strong! Care for a bout?'),
+                      'alert': ('[roaring] かかってこい！', 'Come at me!')},
+    'beast_hunter': {'greet': ('[playful] ふふ、いいにおい。えものは、とれた？', 'Heh, you smell good. Catch anything?'),
+                     'alert': ('[fierce, shouting] みつけた！ぜったいに、にがすな！', 'Found you! Do not let it get away!')},
+    'beast_trader': {'greet': ('[sly, cheerful] へいへい、いらっしゃい！やすくしとくよ！', 'Hey hey, welcome! I will give you a good price!')},
+    'beast_king': {'greet': ('[booming, laughing] がっはっは！よくきた！つよいやつは、だいかんげいだ！', 'Gahaha! Welcome! The strong are always welcome here!'),
+                   'alert': ('[savage roar] おれさまに、きばをむくか！おもしろい！', 'You bare your fangs at me? Good!')},
     'orc_chief': {'charge': ('[roaring] ふみつぶせえ！', 'Trample them!'),
                   'frenzy': ('[screaming with rage] くらえ！すべて、くらいつくせ！', 'Devour! Devour it all!'),
                   'death': ('[dying, gasping] はらが……へった……', 'So... hungry...')},

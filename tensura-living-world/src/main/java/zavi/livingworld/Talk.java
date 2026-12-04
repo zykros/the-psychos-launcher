@@ -26,7 +26,7 @@ final class Talk {
 
     static String line(FolkEntity who, ServerPlayerEntity player, WorldState state, int rep) {
         Faction f = who.faction();
-        boolean monster = Tensura.monster(player), men = f == Faction.BRIGHTMOOR || f == Faction.VALEMONT;
+        boolean monster = Tensura.monster(player), men = f == Faction.BRIGHTMOOR || f == Faction.VALEMONT || f == Faction.SOLENNE;
         if (rep <= LivingWorld.settings().outlawBelow) {
             return pick(who, "You have nerve, showing your face here.", "Guards! It is that one again!", "I know what you did. Everyone does.");
         }
@@ -42,7 +42,7 @@ final class Talk {
                         : "The guild has a notice up about it. I just want it gone.");
             }
         } else if (roll == 1) {
-            Faction other = Faction.values()[who.getRandom().nextInt(4)];
+            Faction other = Faction.NATIONS[who.getRandom().nextInt(Faction.NATIONS.length)];
             if (other != f) {
                 int rel = state.relation(f, other);
                 return rel >= 25 ? "We do good trade with the " + other.title + " these days." : rel <= -36 ? "The " + other.title + "? We sleep with one eye open."
@@ -51,16 +51,41 @@ final class Talk {
         }
         if (who.job() == FolkEntity.Job.LEADER) {
             if (rep < 40) {
-                return f == Faction.FEDERATION ? "Stormwood is open to any who come in peace. That is all you need to know of me, for now."
-                        : f == Faction.IRONHOLD ? "You stand before the king of Ironhold. State your business with my ministers, not with me."
-                        : "The guild pays for work done, not for talk. Read the board.";
+                return switch (f) {
+                    case FEDERATION -> "Stormwood is open to any who come in peace. That is all you need to know of me, for now.";
+                    case IRONHOLD -> "You stand before the king of Ironhold. State your business with my ministers, not with me.";
+                    case VALEMONT -> monster ? "A monster, in my hall. Somebody will answer for letting it in." : "Valemont has no need of vagabonds. Prove you are worth my time, or be gone.";
+                    case SOLENNE -> monster ? "Even such as you were made for a purpose. Pray that it was a good one." : "The light keeps those who keep it. Go to the altar, child, not to me.";
+                    case EVERGROVE -> "I have watched a thousand of your kind come and go. Why should I remember you?";
+                    case FANGMARCH -> "Hah! You walk into the tiger's den and look me in the eye. Good. Now show me you can fight.";
+                    default -> "The guild pays for work done, not for talk. Read the board.";
+                };
             }
-            return f == Faction.FEDERATION ? "You have done right by this forest. Walk our streets as one of us."
-                    : f == Faction.IRONHOLD ? "Ironhold remembers its friends. My smiths will see you well armed."
-                    : "Good work out there. There are not many I would say that to.";
+            return switch (f) {
+                case FEDERATION -> "You have done right by this forest. Walk our streets as one of us.";
+                case IRONHOLD -> "Ironhold remembers its friends. My smiths will see you well armed.";
+                case VALEMONT -> "You have been useful to the crown. Valemont rewards what is useful.";
+                case SOLENNE -> "The light has marked your deeds. Go with its blessing.";
+                case EVERGROVE -> "So. You, at least, I shall remember. The grove is open to you.";
+                case FANGMARCH -> "You are strong, and you are no liar. In Fangmarch that makes you kin!";
+                default -> "Good work out there. There are not many I would say that to.";
+            };
         }
         if (monster && men && rep < 15) {
             return pick(who, "A monster, walking in like anybody... I am watching you.", "You can talk? Hm. Do not make me regret this.", "No trouble, monster. The guard is nervous enough.");
+        }
+        if (monster && f == Faction.FANGMARCH && rep < 40) {
+            return pick(who, "A monster? Good. They fight better than men.", "Strong is strong, whatever it looks like.", "The king likes your kind. Do not disappoint him.");
+        }
+        if (f == Faction.EVERGROVE && rep < 40) {
+            return pick(who, "Your magicules are... loud. Do try to keep them in.", "A century ago this was all forest. It still is. We like it so.",
+                    "The court sorcerers sell what they make. Not cheaply.");
+        }
+        if (f == Faction.SOLENNE && rep < 40 && !monster) {
+            return pick(who, "The light keep you, traveller.", "Pilgrims lodge by the west cloister.", "The healers turn no one away. Almost no one.");
+        }
+        if (f == Faction.VALEMONT && rep < 40 && !monster) {
+            return pick(who, "The king is raising another levy. Again.", "Gold opens every door in Valemont.", "They say the monsters' forest is rich. The king says so often.");
         }
         if (monster && f == Faction.FEDERATION) {
             return pick(who, "Welcome, friend. All kinds live here.", "New to the forest? Nobody here will ask what you were before.", "You will fit in. Everyone does, sooner or later.");

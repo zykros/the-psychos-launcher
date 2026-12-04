@@ -28,6 +28,8 @@ public class Settings {
     public int roamingRaiderWeight = 5;
     /** At or below this standing with a nation, its guards attack on sight. */
     public int outlawBelow = -40;
+    /** Whether the Holy Empire of Solenne takes a player of an undead or daemon race for an outlaw from the first (its paladins attack on sight). */
+    public boolean churchHuntsUnholy = true;
     /** Below this standing, a nation's shopkeepers will not serve. */
     public int noTradeBelow = -15;
     /** Guild points needed for each rank after F: E, D, C, B, A, Special A, S, Special S. */

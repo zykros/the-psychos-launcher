@@ -53,5 +53,19 @@
   "subtitles.living_world.voice.dwarf_smith": "Dwarf speaks",
   "subtitles.living_world.voice.dwarf_guard": "Dwarf guard speaks",
   "subtitles.living_world.voice.dwarf_king": "Dwarf king speaks",
-  "subtitles.living_world.voice.orc_chief": "Horde chief speaks"
+  "subtitles.living_world.voice.orc_chief": "Horde chief speaks",
+  "subtitles.living_world.voice.vale_knight": "Knight speaks",
+  "subtitles.living_world.voice.vale_noble": "Noble speaks",
+  "subtitles.living_world.voice.vale_king": "King speaks",
+  "subtitles.living_world.voice.paladin": "Paladin speaks",
+  "subtitles.living_world.voice.priestess": "Priestess speaks",
+  "subtitles.living_world.voice.pontiff": "Pontiff speaks",
+  "subtitles.living_world.voice.elf_warden": "Elf warden speaks",
+  "subtitles.living_world.voice.elf_mage": "Elf sorcerer speaks",
+  "subtitles.living_world.voice.elf_lady": "Elf speaks",
+  "subtitles.living_world.voice.elf_emperor": "Elf emperor speaks",
+  "subtitles.living_world.voice.beast_warrior": "Beast warrior speaks",
+  "subtitles.living_world.voice.beast_hunter": "Huntress speaks",
+  "subtitles.living_world.voice.beast_trader": "Beast trader speaks",
+  "subtitles.living_world.voice.beast_king": "Beast king speaks"
 }

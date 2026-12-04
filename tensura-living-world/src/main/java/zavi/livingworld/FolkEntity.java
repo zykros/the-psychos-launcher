@@ -71,25 +71,49 @@ import java.util.List;
 public class FolkEntity extends MerchantEntity {
     /** Who it is to the eye: its picture, its size, the voice it speaks with, and the names its kind are given. */
     public enum Look {
-        HUMAN_MERCHANT(1f, "merchant", Names.MAN), HUMAN_FARMER(0.96f, "farmer", Names.WOMAN), HUMAN_INNKEEPER(1.02f, "innkeeper", Names.MAN),
-        HUMAN_GUARD(1.02f, "guard", Names.MAN), HUMAN_SWORDSMAN(1f, "swordsman", Names.MAN), HUMAN_MAGE(0.96f, "mage", Names.WOMAN),
-        HUMAN_CLERK(0.96f, "clerk", Names.WOMAN), GUILDMASTER(1.08f, "guildmaster", Names.MAN), GOBLIN(0.72f, "goblin", Names.GOBLIN),
-        HOBGOBLIN_GUARD(1.02f, "hobgoblin", Names.GOBLIN), ONI_WARRIOR(1.08f, "oni_warrior", Names.ONI_MAN), ONI_MAIDEN(0.98f, "oni_maiden", Names.ONI_WOMAN),
-        ONI_GENERAL(1.14f, "oni_general", Names.ONI_MAN), ORC_WORKER(1.2f, "orc_worker", Names.ORC), LIZARDFOLK(1.06f, "lizardfolk", Names.LIZARD),
-        DWARF_SMITH(0.82f, "dwarf_smith", Names.DWARF), DWARF_GUARD(0.84f, "dwarf_guard", Names.DWARF), DWARF_KING(0.96f, "dwarf_king", Names.DWARF);
+        HUMAN_MERCHANT(1f, "merchant", Names.MAN, Faction.BRIGHTMOOR, 0, Job.MERCHANT), HUMAN_FARMER(0.96f, "farmer", Names.WOMAN, Faction.BRIGHTMOOR, 0, Job.FARMER),
+        HUMAN_INNKEEPER(1.02f, "innkeeper", Names.MAN, Faction.BRIGHTMOOR, 0, Job.INNKEEPER), HUMAN_GUARD(1.02f, "guard", Names.MAN, Faction.BRIGHTMOOR, 1, Job.GUARD),
+        HUMAN_SWORDSMAN(1f, "swordsman", Names.MAN, Faction.BRIGHTMOOR, 1, Job.ADVENTURER), HUMAN_MAGE(0.96f, "mage", Names.WOMAN, Faction.BRIGHTMOOR, 1, Job.ADVENTURER),
+        HUMAN_CLERK(0.96f, "clerk", Names.WOMAN, Faction.BRIGHTMOOR, 0, Job.CLERK), GUILDMASTER(1.08f, "guildmaster", Names.MAN, Faction.BRIGHTMOOR, 2, Job.LEADER),
+        GOBLIN(0.72f, "goblin", Names.GOBLIN, Faction.FEDERATION, 0, Job.MERCHANT), HOBGOBLIN_GUARD(1.02f, "hobgoblin", Names.GOBLIN, Faction.FEDERATION, 1, Job.GUARD),
+        ONI_WARRIOR(1.08f, "oni_warrior", Names.ONI_MAN, Faction.FEDERATION, 1, Job.ADVENTURER), ONI_MAIDEN(0.98f, "oni_maiden", Names.ONI_WOMAN, Faction.FEDERATION, 0, Job.HEALER),
+        ONI_GENERAL(1.14f, "oni_general", Names.ONI_MAN, Faction.FEDERATION, 2, Job.LEADER), ORC_WORKER(1.2f, "orc_worker", Names.ORC, Faction.FEDERATION, 0, Job.FARMER),
+        LIZARDFOLK(1.06f, "lizardfolk", Names.LIZARD, Faction.FEDERATION, 1, Job.ADVENTURER), DWARF_SMITH(0.82f, "dwarf_smith", Names.DWARF, Faction.IRONHOLD, 0, Job.SMITH),
+        DWARF_GUARD(0.84f, "dwarf_guard", Names.DWARF, Faction.IRONHOLD, 1, Job.GUARD), DWARF_KING(0.96f, "dwarf_king", Names.DWARF, Faction.IRONHOLD, 2, Job.LEADER),
+        // (New looks go at the end: a person's look is kept with the world by its place in this list.)
+        VALE_KNIGHT(1.08f, "vale_knight", Names.MAN, Faction.VALEMONT, 1, Job.GUARD), VALE_NOBLE(1.02f, "vale_noble", Names.NOBLE, Faction.VALEMONT, 0, Job.MERCHANT),
+        VALE_KING(1.16f, "vale_king", Names.NOBLE, Faction.VALEMONT, 2, Job.LEADER),
+        PALADIN(1.1f, "paladin", Names.CLERGY_MAN, Faction.SOLENNE, 1, Job.GUARD), PRIESTESS(0.96f, "priestess", Names.CLERGY_WOMAN, Faction.SOLENNE, 0, Job.HEALER),
+        PONTIFF(1.12f, "pontiff", Names.CLERGY_MAN, Faction.SOLENNE, 2, Job.LEADER),
+        ELF_WARDEN(1.06f, "elf_warden", Names.ELF, Faction.EVERGROVE, 1, Job.GUARD), ELF_MAGE(1.06f, "elf_mage", Names.ELF, Faction.EVERGROVE, 1, Job.ADVENTURER),
+        ELF_LADY(1f, "elf_lady", Names.ELF_WOMAN, Faction.EVERGROVE, 0, Job.MERCHANT), ELF_EMPEROR(1.18f, "elf_emperor", Names.ELF, Faction.EVERGROVE, 2, Job.LEADER),
+        BEAST_WARRIOR(1.2f, "beast_warrior", Names.BEAST, Faction.FANGMARCH, 1, Job.GUARD), BEAST_HUNTER(1.04f, "beast_hunter", Names.BEAST_WOMAN, Faction.FANGMARCH, 1, Job.ADVENTURER),
+        BEAST_TRADER(0.98f, "beast_trader", Names.BEAST, Faction.FANGMARCH, 0, Job.MERCHANT), BEAST_KING(1.34f, "beast_king", Names.BEAST, Faction.FANGMARCH, 2, Job.LEADER);
 
         public final float scale;
         public final String voice;
         final String[] names;
+        /** Where one from a spawn egg belongs: its nation, its standing (0 townsfolk, 1 under arms, 2 the head of a nation) and its usual work. */
+        public final Faction nation;
+        final int tier;
+        final Job usual;
 
-        Look(float scale, String voice, String[] names) {
+        Look(float scale, String voice, String[] names, Faction nation, int tier, Job usual) {
             this.scale = scale;
             this.voice = voice;
             this.names = names;
+            this.nation = nation;
+            this.tier = tier;
+            this.usual = usual;
         }
 
         public String texture() {
             return name().toLowerCase(java.util.Locale.ROOT);
+        }
+
+        /** Fights with spells from a distance instead of a blade. */
+        public boolean casts() {
+            return this == HUMAN_MAGE || this == ELF_MAGE || this == ELF_EMPEROR || this == PONTIFF;
         }
     }
 
@@ -120,6 +144,13 @@ public class FolkEntity extends MerchantEntity {
         static final String[] ONI_WOMAN = {"Sumire", "Akane", "Tsubaki", "Kohana", "Sayo", "Mizuki", "Hotaru", "Yura"};
         static final String[] ORC = {"Dorg", "Burak", "Gorm", "Thok", "Haldo", "Murg", "Boruk", "Zorn"};
         static final String[] LIZARD = {"Ssarak", "Abiro", "Garuk", "Zeth", "Issha", "Rakoth"};
+        static final String[] NOBLE = {"Lucan", "Reynard", "Hadrian", "Gervase", "Odo", "Raimund", "Sylas", "Corentin"};
+        static final String[] CLERGY_MAN = {"Anselm", "Benedek", "Cyprian", "Ignace", "Matthis", "Severin", "Theron", "Ulric"};
+        static final String[] CLERGY_WOMAN = {"Agnesa", "Clarimond", "Elodie", "Honora", "Liora", "Maelis", "Oriel", "Verena"};
+        static final String[] ELF = {"Aelar", "Caelum", "Erevan", "Ithil", "Laethan", "Naerion", "Sorel", "Thalen", "Vaeril"};
+        static final String[] ELF_WOMAN = {"Aeris", "Ellowen", "Faelyn", "Ilyana", "Lirael", "Miriel", "Nimue", "Sylwen"};
+        static final String[] BEAST = {"Rako", "Garran", "Torgan", "Zuba", "Karth", "Bodo", "Harun", "Jasko", "Varg"};
+        static final String[] BEAST_WOMAN = {"Asha", "Kirra", "Nyra", "Sable", "Tavi", "Zella", "Rhea", "Ukka"};
         static final String[] DWARF = {"Brannoch", "Dorin", "Kaldur", "Thrain", "Garm", "Mordek", "Bofrin", "Hildur", "Vestri", "Durik"};
     }
 
@@ -209,8 +240,11 @@ public class FolkEntity extends MerchantEntity {
         return Tensura.ep(e) > power() * 8;
     }
 
+    /** Tensura's livestock and mounts kept in our places: never a guard's enemy, whatever the settings file says. */
+    private static final java.util.Set<String> KEPT = java.util.Set.of("tensura:cattledeer", "tensura:hover_lizard", "tensura:pegasus", "tensura:unicorn", "tensura:winged_cat");
+
     static boolean spared(LivingEntity e) {
-        return e instanceof FolkEntity || LivingWorld.settings().guardsSpare.contains(Registries.ENTITY_TYPE.getId(e.getType()).toString());
+        return e instanceof FolkEntity || KEPT.contains(Registries.ENTITY_TYPE.getId(e.getType()).toString()) || LivingWorld.settings().guardsSpare.contains(Registries.ENTITY_TYPE.getId(e.getType()).toString());
     }
 
     boolean enemy(LivingEntity e) {
@@ -243,7 +277,7 @@ public class FolkEntity extends MerchantEntity {
             goalSelector.add(3, new MeleeAttackGoal(this, 1.1, true) {
                 @Override
                 public boolean canStart() {
-                    return look() != Look.HUMAN_MAGE && super.canStart();
+                    return !look().casts() && super.canStart();
                 }
             });
             targetSelector.add(1, new RevengeGoal(this).setGroupRevenge());
@@ -309,27 +343,18 @@ public class FolkEntity extends MerchantEntity {
     @Override
     public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason reason, EntityData data) {
         if (reason == SpawnReason.SPAWN_EGG || reason == SpawnReason.COMMAND) {   // from an egg: somebody of this standing, at random
+            int tier = getType() == LivingWorld.LEADER ? 2 : getType() == LivingWorld.SOLDIER ? 1 : 0;
             List<Look> fits = new java.util.ArrayList<>();
             for (Look l : Look.values()) {
-                boolean head = l == Look.ONI_GENERAL || l == Look.DWARF_KING || l == Look.GUILDMASTER;
-                boolean arms = l == Look.HUMAN_GUARD || l == Look.HUMAN_SWORDSMAN || l == Look.HUMAN_MAGE || l == Look.HOBGOBLIN_GUARD || l == Look.ONI_WARRIOR || l == Look.LIZARDFOLK || l == Look.DWARF_GUARD;
-                if (getType() == LivingWorld.LEADER ? head : getType() == LivingWorld.SOLDIER ? arms : !head && !arms) {
+                if (l.tier == tier) {
                     fits.add(l);
                 }
             }
             Look look = fits.get(random.nextInt(fits.size()));
-            Job job = getType() == LivingWorld.LEADER ? Job.LEADER : getType() == LivingWorld.SOLDIER ? (look.name().endsWith("GUARD") ? Job.GUARD : Job.ADVENTURER)
-                    : switch (look) {
-                        case HUMAN_MERCHANT, GOBLIN -> Job.MERCHANT;
-                        case HUMAN_FARMER, ORC_WORKER -> Job.FARMER;
-                        case HUMAN_INNKEEPER -> Job.INNKEEPER;
-                        case HUMAN_CLERK -> Job.CLERK;
-                        case ONI_MAIDEN -> Job.HEALER;
-                        default -> Job.SMITH;
-                    };
+            Job job = look.usual;
             dataTracker.set(LOOK, look.ordinal());
             dataTracker.set(JOB, job.ordinal());
-            faction = look.name().startsWith("DWARF") ? Faction.IRONHOLD : look.name().startsWith("HUMAN") || look == Look.GUILDMASTER ? Faction.BRIGHTMOOR : Faction.FEDERATION;
+            faction = look.nation;
             temper = random.nextInt(TEMPER.length);
             String name = look.names[random.nextInt(look.names.length)];
             setCustomName(Text.literal(job.title.isEmpty() ? name : name + ", " + job.title));
@@ -429,6 +454,36 @@ public class FolkEntity extends MerchantEntity {
                     o.add(sell(s, 6, t("monster_leather_chestplate_c", 1, new ItemStack(Items.CHAINMAIL_CHESTPLATE)), 2));
                     o.add(buy(t("monster_leather_d", 1, new ItemStack(Items.LEATHER)).getItem(), 4, c, 40));
                     o.add(buy(t("spider_fang", 1, new ItemStack(Items.SPIDER_EYE)).getItem(), 4, c, 30));
+                } else if (faction == Faction.VALEMONT) {   // Valemont: arms for an army
+                    o.add(sell(s, 1, t("iron_long_sword", 1, new ItemStack(Items.IRON_SWORD)), 4));
+                    o.add(sell(s, 2, t("iron_great_sword", 1, new ItemStack(Items.IRON_AXE)), 3));
+                    o.add(sell(s, 14, t("low_magisteel_long_sword", 1, new ItemStack(Items.DIAMOND_SWORD)), 2));
+                    o.add(sell(s, 3, t("war_bow", 1, new ItemStack(Items.CROSSBOW)), 3));
+                    o.add(sell(c, 50, new ItemStack(Items.SHIELD), 4));
+                    o.add(sell(s, 2, new ItemStack(Items.IRON_CHESTPLATE), 3));
+                    o.add(buy(Items.IRON_INGOT, 8, c, 30));
+                } else if (faction == Faction.SOLENNE) {   // Solenne: silver, which the unclean cannot abide
+                    o.add(sell(s, 4, t("silver_sword", 1, new ItemStack(Items.IRON_SWORD)), 3));
+                    o.add(sell(s, 5, t("silver_long_sword", 1, new ItemStack(Items.GOLDEN_SWORD)), 3));
+                    o.add(sell(s, 9, t("silver_chestplate", 1, new ItemStack(Items.IRON_CHESTPLATE)), 2));
+                    o.add(sell(s, 6, t("silver_helmet", 1, new ItemStack(Items.IRON_HELMET)), 2));
+                    o.add(sell(s, 2, t("silver_ingot", 2, new ItemStack(Items.IRON_INGOT, 6)), 8));
+                    o.add(buy(t("raw_silver", 1, new ItemStack(Items.RAW_IRON)).getItem(), 8, c, 60));
+                } else if (faction == Faction.EVERGROVE) {   // the elves: bows, and a blade of mithril for whoever can pay
+                    o.add(sell(c, 80, t("short_bow", 1, new ItemStack(Items.BOW)), 4));
+                    o.add(sell(s, 3, t("long_bow", 1, new ItemStack(Items.BOW)), 3));
+                    o.add(sell(s, 2, t("invisible_arrow", 8, new ItemStack(Items.SPECTRAL_ARROW, 8)), 8));
+                    o.add(sell(c, 20, new ItemStack(Items.ARROW, 32), 12));
+                    o.add(sell(g, 1, t("mithril_short_sword", 1, new ItemStack(Items.DIAMOND_SWORD)), 1));
+                    o.add(buy(Items.STRING, 12, c, 25));
+                    o.add(buy(Items.FEATHER, 16, c, 20));
+                } else if (faction == Faction.FANGMARCH) {   // the beastfolk: what the hunt gives
+                    o.add(sell(c, 70, t("iron_spear", 1, new ItemStack(Items.IRON_SWORD)), 4));
+                    o.add(sell(s, 3, t("beast_horn_spear", 1, new ItemStack(Items.TRIDENT)), 2));
+                    o.add(sell(s, 9, t("monster_leather_chestplate_b", 1, new ItemStack(Items.DIAMOND_CHESTPLATE)), 2));
+                    o.add(sell(s, 2, t("monster_leather_c", 2, new ItemStack(Items.LEATHER, 8)), 6));
+                    o.add(buy(t("beast_horn", 1, new ItemStack(Items.BONE)).getItem(), 2, c, 60));
+                    o.add(buy(t("blade_tiger_tail", 1, new ItemStack(Items.RABBIT_HIDE)).getItem(), 1, s, 1));
                 } else {
                     o.add(sell(c, 60, new ItemStack(Items.IRON_SWORD), 4));
                     o.add(sell(c, 50, new ItemStack(Items.SHIELD), 4));
@@ -451,6 +506,42 @@ public class FolkEntity extends MerchantEntity {
                     o.add(sell(c, 40, new ItemStack(Items.TNT, 2), 6));
                     o.add(sell(c, 20, new ItemStack(Items.RAIL, 16), 8));
                     o.add(buy(Items.GOLD_INGOT, 4, s, 1));
+                } else if (faction == Faction.VALEMONT) {   // Valemont: luxuries, for those who can afford them
+                    o.add(sell(s, 2, new ItemStack(Items.GOLDEN_APPLE), 4));
+                    o.add(sell(s, 1, new ItemStack(Items.NAME_TAG), 4));
+                    o.add(sell(s, 1, new ItemStack(Items.SADDLE), 2));
+                    o.add(sell(s, 4, new ItemStack(Items.DIAMOND_HORSE_ARMOR), 1));
+                    o.add(sell(s, 5, t("pouch_d", 1, new ItemStack(Items.BUNDLE)), 2));
+                    o.add(sell(c, 40, new ItemStack(Items.PAINTING, 2), 6));
+                    o.add(buy(Items.GOLD_INGOT, 4, s, 1));
+                    o.add(buy(Items.EMERALD, 4, s, 1));
+                } else if (faction == Faction.SOLENNE) {   // Solenne: what pilgrims come for
+                    o.add(sell(s, 2, t("silver_apple", 1, new ItemStack(Items.GOLDEN_APPLE)), 6));
+                    o.add(sell(c, 30, t("magic_bottle", 4, new ItemStack(Items.GLASS_BOTTLE, 8)), 8));
+                    o.add(sell(c, 20, new ItemStack(Items.CANDLE, 8), 12));
+                    o.add(sell(c, 40, new ItemStack(Items.BOOK, 3), 8));
+                    o.add(sell(c, 10, new ItemStack(Items.BREAD, 6), 16));
+                    o.add(buy(Items.HONEYCOMB, 6, c, 30));
+                } else if (faction == Faction.EVERGROVE) {   // the elves: the tools of sorcery
+                    o.add(sell(s, 4, t("low_magic_staff", 1, new ItemStack(Items.BLAZE_ROD, 2)), 3));
+                    o.add(sell(s, 16, t("medium_magic_staff", 1, new ItemStack(Items.END_ROD, 4)), 1));
+                    o.add(sell(c, 70, t("low_arcane_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.SWIFTNESS)), 10));
+                    o.add(sell(s, 4, t("medium_arcane_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.STRONG_SWIFTNESS)), 5));
+                    o.add(sell(s, 3, t("low_quality_magic_crystal", 1, new ItemStack(Items.AMETHYST_SHARD, 6)), 6));
+                    o.add(sell(s, 10, t("medium_quality_magic_crystal", 1, new ItemStack(Items.LAPIS_BLOCK, 2)), 3));
+                    o.add(sell(s, 5, t("unbound_tome", 1, new ItemStack(Items.BOOK, 6)), 3));
+                    o.add(sell(s, 6, t("wind_elemental_shard", 1, new ItemStack(Items.PHANTOM_MEMBRANE, 2)), 2));
+                    o.add(sell(s, 6, t("water_elemental_shard", 1, new ItemStack(Items.PRISMARINE_CRYSTALS, 4)), 2));
+                    o.add(buy(t("magic_stone", 1, new ItemStack(Items.LAPIS_LAZULI)).getItem(), 4, s, 1));
+                } else if (faction == Faction.FANGMARCH) {   // the beastfolk: meat, hides and mounts
+                    o.add(sell(c, 40, t("blade_tiger_steak", 3, new ItemStack(Items.COOKED_BEEF, 6)), 10));
+                    o.add(sell(c, 25, t("cattledeer_steak", 4, new ItemStack(Items.COOKED_MUTTON, 6)), 12));
+                    o.add(sell(s, 3, t("monster_saddle", 1, new ItemStack(Items.SADDLE)), 2));
+                    o.add(sell(c, 50, t("giant_bat_wing", 2, new ItemStack(Items.PHANTOM_MEMBRANE)), 6));
+                    o.add(sell(c, 20, new ItemStack(Items.LEAD, 2), 8));
+                    o.add(buy(Items.BEEF, 10, c, 25));
+                    o.add(buy(Items.LEATHER, 6, c, 30));
+                    o.add(buy(Items.BONE, 16, c, 15));
                 } else {   // Brightmoor: supplies for the road
                     o.add(sell(c, 10, new ItemStack(Items.BREAD, 6), 16));
                     o.add(sell(c, 15, new ItemStack(Items.TORCH, 24), 16));
@@ -476,12 +567,19 @@ public class FolkEntity extends MerchantEntity {
                 o.add(sell(c, 6, new ItemStack(Items.BREAD, 4), 16));
                 o.add(sell(c, 20, t("hipokute_seeds", 2, new ItemStack(Items.BEETROOT_SEEDS, 8)), 8));
                 o.add(sell(c, 30, new ItemStack(Items.HAY_BLOCK, 4), 8));
+                if (faction == Faction.FANGMARCH) {   // a herder of Tensura's cattledeer
+                    o.add(sell(c, 20, t("cattledeer_beef", 4, new ItemStack(Items.BEEF, 4)), 12));
+                    o.add(sell(c, 15, t("bucket_of_cattledeer_milk", 1, new ItemStack(Items.MILK_BUCKET)), 6));
+                }
             }
             case HEALER -> {
                 o.add(sell(c, 60, t("low_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.HEALING)), 12));
                 o.add(sell(s, 3, t("high_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.STRONG_HEALING)), 6));
                 o.add(sell(s, 12, t("full_potion", 1, PotionContentsComponent.createStack(Items.POTION, Potions.STRONG_REGENERATION)), 2));
                 o.add(buy(t("hipokute_grass", 1, new ItemStack(Items.SWEET_BERRIES)).getItem(), 12, c, 40));
+                if (faction == Faction.SOLENNE) {   // the church's greatest mercy, and its dearest
+                    o.add(sell(g, 2, t("revival_elixir", 1, new ItemStack(Items.TOTEM_OF_UNDYING)), 1));
+                }
             }
             default -> {
             }
@@ -575,7 +673,7 @@ public class FolkEntity extends MerchantEntity {
         if (now && (target instanceof FolkEntity || spared(target) && !(target instanceof PlayerEntity))) {
             setTarget(null);   // a quarrel between neighbours ends there
         }
-        if (look() == Look.HUMAN_MAGE) {
+        if (look().casts()) {
             caster.tick(this, target, e -> e instanceof FolkEntity || e instanceof PlayerEntity p && !outlaw(p), 7f);
         }
         if (age % 40 == 0 && getHealth() < getMaxHealth() && !now) {

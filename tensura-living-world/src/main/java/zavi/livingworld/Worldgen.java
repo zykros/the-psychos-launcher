@@ -40,7 +40,9 @@ import static zavi.livingworld.FolkEntity.Look;
  */
 public final class Worldgen {
     public static StructureType<Coded> STRUCTURE;
-    public static StructurePieceType CAPITAL, TOWN, HOLD, CAMP, WAYSIDE;
+    public static StructurePieceType CAPITAL, TOWN, HOLD, CAMP, WAYSIDE, CITADEL, CATHEDRAL, GROVE, DEN;
+    /** Every kind of place, as its data file names it. */
+    public static final String[] KINDS = {"capital", "town", "hold", "camp", "wayside", "citadel", "cathedral", "grove", "den"};
 
     private Worldgen() {}
 
@@ -51,6 +53,10 @@ public final class Worldgen {
         HOLD = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("hold"), (StructurePieceType.Simple) Hold::new);
         CAMP = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("camp"), (StructurePieceType.Simple) Camp::new);
         WAYSIDE = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("wayside"), (StructurePieceType.Simple) Wayside::new);
+        CITADEL = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("citadel"), (StructurePieceType.Simple) Places.Citadel::new);
+        CATHEDRAL = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("cathedral"), (StructurePieceType.Simple) Places.Cathedral::new);
+        GROVE = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("grove"), (StructurePieceType.Simple) Places.Grove::new);
+        DEN = Registry.register(Registries.STRUCTURE_PIECE, LivingWorld.id("den"), (StructurePieceType.Simple) Places.Den::new);
     }
 
     /** How far a place reaches from its middle, and how uneven the ground under it may be. */
@@ -60,13 +66,17 @@ public final class Worldgen {
             case "town" -> Town.HALF;
             case "hold" -> 8;
             case "camp" -> Camp.HALF;
+            case "citadel" -> Places.Citadel.HALF;
+            case "cathedral" -> Places.Cathedral.HALF;
+            case "grove" -> Places.Grove.HALF;
+            case "den" -> Places.Den.HALF;
             default -> Wayside.HALF;
         };
     }
 
     public static int unevenness(String kind) {
         return switch (kind) {
-            case "capital", "town" -> 12;
+            case "capital", "town", "citadel", "cathedral", "grove", "den" -> 12;
             case "hold" -> 60;
             case "camp" -> 8;
             default -> 5;
@@ -79,13 +89,7 @@ public final class Worldgen {
      */
     public static Built raise(net.minecraft.server.world.ServerWorld world, String kind, int x, int y, int z) {
         long seed = world.getRandom().nextLong();
-        Built piece = switch (kind) {
-            case "capital" -> new Capital(x, y, z, seed);
-            case "town" -> new Town(x, y, z, seed);
-            case "hold" -> new Hold(x, y, z, seed);
-            case "camp" -> new Camp(x, y, z, seed);
-            default -> new Wayside(x, y, z, seed);
-        };
+        Built piece = piece(kind, x, y, z, seed);
         BlockBox box = piece.getBoundingBox();
         for (int cx = box.getMinX() >> 4; cx <= box.getMaxX() >> 4; cx++) {
             for (int cz = box.getMinZ() >> 4; cz <= box.getMaxZ() >> 4; cz++) {
@@ -94,6 +98,20 @@ public final class Worldgen {
         }
         piece.generate(world, world.getStructureAccessor(), world.getChunkManager().getChunkGenerator(), world.getRandom(), box, new ChunkPos(x >> 4, z >> 4), new BlockPos(x, y, z));
         return piece;
+    }
+
+    static Built piece(String kind, int x, int y, int z, long seed) {
+        return switch (kind) {
+            case "capital" -> new Capital(x, y, z, seed);
+            case "town" -> new Town(x, y, z, seed);
+            case "hold" -> new Hold(x, y, z, seed);
+            case "camp" -> new Camp(x, y, z, seed);
+            case "citadel" -> new Places.Citadel(x, y, z, seed);
+            case "cathedral" -> new Places.Cathedral(x, y, z, seed);
+            case "grove" -> new Places.Grove(x, y, z, seed);
+            case "den" -> new Places.Den(x, y, z, seed);
+            default -> new Wayside(x, y, z, seed);
+        };
     }
 
     /** A place made in code. Which one is in its data file. */
@@ -159,13 +177,7 @@ public final class Worldgen {
                 SEEN.merge(kind + " " + biome + (ctx.biomePredicate().test(ctx.biomeSource().getBiome(x >> 2, y >> 2, z >> 2, ctx.noiseConfig().getMultiNoiseSampler())) ? " (allowed)" : ""), 1, Integer::sum);
             }
             long seed = ctx.random().nextLong();
-            return Optional.of(new StructurePosition(new BlockPos(x, y, z), collector -> collector.addPiece(switch (kind) {
-                case "capital" -> new Capital(x, y, z, seed);
-                case "town" -> new Town(x, y, z, seed);
-                case "hold" -> new Hold(x, y, z, seed);
-                case "camp" -> new Camp(x, y, z, seed);
-                default -> new Wayside(x, y, z, seed);
-            })));
+            return Optional.of(new StructurePosition(new BlockPos(x, y, z), collector -> collector.addPiece(piece(kind, x, y, z, seed))));
         }
 
         @Override

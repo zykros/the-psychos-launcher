@@ -1,0 +1,9 @@
+{
+  "type": "living_world:folk",
+  "abilities": [],
+  "max_aura": 200,
+  "max_magicule": 600,
+  "min_aura": 200,
+  "min_magicule": 600,
+  "spiritualHealth": 60
+}

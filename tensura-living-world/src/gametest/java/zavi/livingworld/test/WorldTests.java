@@ -9,6 +9,7 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -306,5 +307,70 @@ public class WorldTests implements FabricGameTest {
             }
             ctx.complete();
         });
+    }
+
+    // The nations of 1.1.0: who is welcome where by race, how they stand with one another, and a world saved before they existed.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void theNewNations(TestContext ctx) {
+        named(() -> {
+            MinecraftServer server = ctx.getWorld().getServer();
+            check(Faction.values().length == 8 && Faction.HORDE.ordinal() == 4, "new nations go after the old ones: their place is kept with the world");
+            for (Faction a : Faction.values()) {
+                for (Faction b : Faction.values()) {
+                    check(Faction.startingRelation(a, b) == Faction.startingRelation(b, a), a + " and " + b + " should stand the same from both sides");
+                }
+            }
+            check(Faction.startingRelation(Faction.SOLENNE, Faction.FEDERATION) <= -36, "the church and the monsters' federation start as enemies");
+            check(Faction.startingRelation(Faction.FANGMARCH, Faction.FEDERATION) >= 25, "beastfolk and monsters start as friends");
+            // By race (Tensura's own race ids).
+            check(Faction.EVERGROVE.welcome("elf") > Faction.EVERGROVE.welcome("human") && Faction.EVERGROVE.welcome("enlightened_elf") == Faction.EVERGROVE.welcome("elf"), "elves are kin to the Evergrove");
+            check(Faction.FANGMARCH.welcome("beastfolk") > Faction.FANGMARCH.welcome("slime") && Faction.FANGMARCH.welcome("slime") > 0, "beastfolk are kin to Fangmarch, and it respects monsters");
+            check(Faction.SOLENNE.welcome("human") > 0 && Faction.SOLENNE.welcome("slime") < LivingWorld.settings().noTradeBelow, "the church welcomes men and will not serve a monster");
+            check(Faction.SOLENNE.welcome("slime") > LivingWorld.settings().outlawBelow, "but an ordinary monster is not attacked on sight");
+            check(Faction.SOLENNE.welcome("vampire") <= LivingWorld.settings().outlawBelow && Faction.SOLENNE.welcome("lesser_daemon") <= LivingWorld.settings().outlawBelow,
+                    "the undead and daemon-kind are hunted by the church from the first");
+            check(Faction.VALEMONT.welcome("goblin") == -30 && Faction.FEDERATION.welcome("goblin") == 15 && Faction.BRIGHTMOOR.welcome("human") == 5, "the old nations judge as they did in 1.0.0");
+            check(Faction.HORDE.welcome("orc") == -100 && Faction.IRONHOLD.welcome("") == 0, "nobody is welcome with the Horde; without Tensura nobody is judged");
+            // A world saved by 1.0.0 knew five nations: what it knew is kept, and the new nations start afresh.
+            WorldState old = new WorldState5().state;
+            NbtCompound nbt = old.writeNbt(new NbtCompound(), server.getRegistryManager());
+            int[] rel = new int[25], five = new int[5];
+            for (int i = 0; i < 25; i++) {
+                rel[i] = i / 5 == i % 5 ? 100 : -7;
+            }
+            java.util.Arrays.fill(five, 33);
+            nbt.putIntArray("relations", rel);
+            nbt.putIntArray("strength", five);
+            nbt.putIntArray("wealth", five);
+            ServerPlayerEntity p = someone(ctx, "oldtimer", 2, 2);
+            NbtCompound st = new NbtCompound();
+            st.putIntArray(p.getUuid().toString(), new int[]{11, 12, 13, 14, -100});
+            nbt.put("standing", st);
+            WorldState back = WorldState.readForTest(nbt, server.getRegistryManager());
+            check(back.relation(Faction.FEDERATION, Faction.VALEMONT) == -7 && back.strength(Faction.IRONHOLD) == 33, "what an older world knew of the first nations is kept");
+            check(back.relation(Faction.SOLENNE, Faction.VALEMONT) == Faction.startingRelation(Faction.SOLENNE, Faction.VALEMONT), "the new nations start as in a new world");
+            check(back.standing(p, Faction.BRIGHTMOOR) == 13 && back.standing(p, Faction.VALEMONT) == 14, "a player's old standings are kept");
+            check(back.standing(p, Faction.EVERGROVE) == Faction.EVERGROVE.welcome(Tensura.race(p)), "and the new nations judge them as a newcomer");
+            // Every nation's shops have goods, with or without Tensura, and its head has something to say.
+            for (Faction f : Faction.NATIONS) {
+                for (FolkEntity.Job job : new FolkEntity.Job[]{FolkEntity.Job.SMITH, FolkEntity.Job.MERCHANT, FolkEntity.Job.HEALER, FolkEntity.Job.FARMER, FolkEntity.Job.INNKEEPER}) {
+                    FolkEntity keeper = FolkEntity.make(ctx.getWorld(), FolkEntity.Look.HUMAN_MERCHANT, job, f);
+                    check(keeper.getOffers().size() >= 4, "a " + job + " of " + f + " should have at least four things to trade, not " + keeper.getOffers().size());
+                    keeper.getOffers().forEach(o -> check(!o.getSellItem().isEmpty() && !o.getOriginalFirstBuyItem().isEmpty(), "a trade of a " + job + " of " + f + " is empty"));
+                    keeper.discard();
+                }
+            }
+            for (FolkEntity.Look look : FolkEntity.Look.values()) {
+                if (look.casts()) {
+                    check(Sounds.VOICES.get(look.voice).contains("alert"), look + " fights and should have a shout");
+                }
+            }
+            ctx.complete();
+        });
+    }
+
+    /** A new world's memory (the test rewrites it as 1.0.0 would have saved it). */
+    private static final class WorldState5 {
+        final WorldState state = WorldState.readForTest(new NbtCompound(), null);
     }
 }

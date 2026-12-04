@@ -1,0 +1,12 @@
+{
+  "type": "living_world:leader",
+  "abilities": [
+    "tensura:pain_resistance",
+    "tensura:magic_sense"
+  ],
+  "max_aura": 100000,
+  "max_magicule": 150000,
+  "min_aura": 100000,
+  "min_magicule": 150000,
+  "spiritualHealth": 1000
+}

@@ -167,6 +167,150 @@
       "living_world:voice/dwarf_king/alert"
     ]
   },
+  "voice.vale_knight.greet": {
+    "subtitle": "subtitles.living_world.voice.vale_knight",
+    "sounds": [
+      "living_world:voice/vale_knight/greet"
+    ]
+  },
+  "voice.vale_knight.alert": {
+    "subtitle": "subtitles.living_world.voice.vale_knight",
+    "sounds": [
+      "living_world:voice/vale_knight/alert"
+    ]
+  },
+  "voice.vale_noble.greet": {
+    "subtitle": "subtitles.living_world.voice.vale_noble",
+    "sounds": [
+      "living_world:voice/vale_noble/greet"
+    ]
+  },
+  "voice.vale_king.greet": {
+    "subtitle": "subtitles.living_world.voice.vale_king",
+    "sounds": [
+      "living_world:voice/vale_king/greet"
+    ]
+  },
+  "voice.vale_king.alert": {
+    "subtitle": "subtitles.living_world.voice.vale_king",
+    "sounds": [
+      "living_world:voice/vale_king/alert"
+    ]
+  },
+  "voice.paladin.greet": {
+    "subtitle": "subtitles.living_world.voice.paladin",
+    "sounds": [
+      "living_world:voice/paladin/greet"
+    ]
+  },
+  "voice.paladin.alert": {
+    "subtitle": "subtitles.living_world.voice.paladin",
+    "sounds": [
+      "living_world:voice/paladin/alert"
+    ]
+  },
+  "voice.priestess.greet": {
+    "subtitle": "subtitles.living_world.voice.priestess",
+    "sounds": [
+      "living_world:voice/priestess/greet"
+    ]
+  },
+  "voice.pontiff.greet": {
+    "subtitle": "subtitles.living_world.voice.pontiff",
+    "sounds": [
+      "living_world:voice/pontiff/greet"
+    ]
+  },
+  "voice.pontiff.alert": {
+    "subtitle": "subtitles.living_world.voice.pontiff",
+    "sounds": [
+      "living_world:voice/pontiff/alert"
+    ]
+  },
+  "voice.elf_warden.greet": {
+    "subtitle": "subtitles.living_world.voice.elf_warden",
+    "sounds": [
+      "living_world:voice/elf_warden/greet"
+    ]
+  },
+  "voice.elf_warden.alert": {
+    "subtitle": "subtitles.living_world.voice.elf_warden",
+    "sounds": [
+      "living_world:voice/elf_warden/alert"
+    ]
+  },
+  "voice.elf_mage.greet": {
+    "subtitle": "subtitles.living_world.voice.elf_mage",
+    "sounds": [
+      "living_world:voice/elf_mage/greet"
+    ]
+  },
+  "voice.elf_mage.alert": {
+    "subtitle": "subtitles.living_world.voice.elf_mage",
+    "sounds": [
+      "living_world:voice/elf_mage/alert"
+    ]
+  },
+  "voice.elf_lady.greet": {
+    "subtitle": "subtitles.living_world.voice.elf_lady",
+    "sounds": [
+      "living_world:voice/elf_lady/greet"
+    ]
+  },
+  "voice.elf_emperor.greet": {
+    "subtitle": "subtitles.living_world.voice.elf_emperor",
+    "sounds": [
+      "living_world:voice/elf_emperor/greet"
+    ]
+  },
+  "voice.elf_emperor.alert": {
+    "subtitle": "subtitles.living_world.voice.elf_emperor",
+    "sounds": [
+      "living_world:voice/elf_emperor/alert"
+    ]
+  },
+  "voice.beast_warrior.greet": {
+    "subtitle": "subtitles.living_world.voice.beast_warrior",
+    "sounds": [
+      "living_world:voice/beast_warrior/greet"
+    ]
+  },
+  "voice.beast_warrior.alert": {
+    "subtitle": "subtitles.living_world.voice.beast_warrior",
+    "sounds": [
+      "living_world:voice/beast_warrior/alert"
+    ]
+  },
+  "voice.beast_hunter.greet": {
+    "subtitle": "subtitles.living_world.voice.beast_hunter",
+    "sounds": [
+      "living_world:voice/beast_hunter/greet"
+    ]
+  },
+  "voice.beast_hunter.alert": {
+    "subtitle": "subtitles.living_world.voice.beast_hunter",
+    "sounds": [
+      "living_world:voice/beast_hunter/alert"
+    ]
+  },
+  "voice.beast_trader.greet": {
+    "subtitle": "subtitles.living_world.voice.beast_trader",
+    "sounds": [
+      "living_world:voice/beast_trader/greet"
+    ]
+  },
+  "voice.beast_king.greet": {
+    "subtitle": "subtitles.living_world.voice.beast_king",
+    "sounds": [
+      "living_world:voice/beast_king/greet"
+    ]
+  },
+  "voice.beast_king.alert": {
+    "subtitle": "subtitles.living_world.voice.beast_king",
+    "sounds": [
+      "living_world:voice/beast_king/alert"
+    ]
+  },
   "voice.orc_chief.charge": {
     "subtitle": "subtitles.living_world.voice.orc_chief",
     "sounds": [

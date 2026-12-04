@@ -2,6 +2,10 @@
   "values": [
     "living_world:stormwood_capital",
     "living_world:brightmoor_town",
-    "living_world:ironhold"
+    "living_world:ironhold",
+    "living_world:valemont_citadel",
+    "living_world:solenne_cathedral",
+    "living_world:evergrove",
+    "living_world:fangmarch_den"
   ]
 }

@@ -49,9 +49,23 @@ public class Shot implements ClientModInitializer {
             new Site("ironhold", 11, List.of(new View(0, 6, 22, 180, -4, "hold-gate"), new View(0, -5, -2, 180, 40, "hold-stair"),
                     new View(0, -20, -25, 180, 8, "hold-hall"), new View(-6, -22, -40, 110, 6, "hold-forges"), new View(0, -21, -55, 180, 4, "hold-king"))),
             new Site("war_camp", 1, List.of(new View(0, 16, 22, 180, 38, "camp-from-above"), new View(0, 2.5, 11, 180, 2, "camp-inside"))),
-            new Site("wayside_camp", 1, List.of(new View(0, 5, 10, 180, 25, "wayside"))));
+            new Site("wayside_camp", 1, List.of(new View(0, 5, 10, 180, 25, "wayside"))),
+            // The seats of 1.1.0 (SHOT=new starts here). A roof of -1: take the ground from where the lowest of its people stands.
+            new Site("valemont_citadel", -1, List.of(new View(0, 50, 66, 180, 38, "citadel-from-above"), new View(0, 4, 44, 180, -4, "citadel-gate"),
+                    new View(0, 3, 14, 180, -6, "citadel-keep"), new View(0, 2.5, -17, 180, 0, "citadel-throne"), new View(-6, 3, 4, 90, 2, "citadel-barracks"),
+                    new View(6, 3, 6, 270, 2, "citadel-nobles"))),
+            new Site("solenne_cathedral", -1, List.of(new View(0, 46, 60, 180, 38, "cathedral-from-above"), new View(0, 5, 24, 180, -16, "cathedral-front"),
+                    new View(0, 2.5, -1, 180, -8, "cathedral-nave"), new View(0, 3, 12, 90, 2, "cathedral-west"), new View(0, 3, 12, 270, 2, "cathedral-east"))),
+            new Site("evergrove", -1, List.of(new View(0, 50, 60, 180, 40, "grove-from-above"), new View(0, 4, 24, 180, -18, "grove-tree"),
+                    new View(7, 12.5, 7, 135, 8, "grove-flet"), new View(-4, 3, 6, 45, 2, "grove-pool"), new View(-4, 3, -6, 225, 0, "grove-school"),
+                    new View(4, 3, -4, 300, 2, "grove-bowyer"))),
+            new Site("fangmarch_den", -1, List.of(new View(0, 46, 60, 180, 38, "den-from-above"), new View(0, 4, 34, 180, 0, "den-gate"),
+                    new View(0, 4, 12, 180, 10, "den-ring"), new View(0, 3, -12, 180, 0, "den-hall"), new View(-6, 3, 8, 60, 4, "den-herd"),
+                    new View(6, 3, 4, 270, 4, "den-mounts"))));
+    private static final int NEW = 5;
 
-    private int ticks, inWorld, site = -1, step, wait;
+    private final boolean fresh = "new".equals(System.getenv("SHOT"));
+    private int ticks, inWorld, site = fresh ? NEW : -1, step, wait;
     private BlockPos found;
     private volatile boolean busy;   // the server is still doing what was last asked of it
     private int ground;
@@ -148,6 +162,10 @@ public class Shot implements ClientModInitializer {
             server.execute(() -> {
                 ServerWorld world = server.getOverworld();
                 ground = world.getTopY(Heightmap.Type.WORLD_SURFACE, found.getX(), found.getZ()) - s.roofOverGround;
+                if (s.roofOverGround < 0) {
+                    ground = (int) Math.round(world.getEntitiesByClass(FolkEntity.class, new net.minecraft.util.math.Box(found.withY(100)).expand(40, 300, 40), f -> true)
+                            .stream().mapToDouble(f -> f.getY()).min().orElse(ground));
+                }
                 String biome = world.getBiome(found.withY(ground)).getKey().map(k -> k.getValue().toString()).orElse("?");
                 long people = world.getEntitiesByClass(FolkEntity.class, new net.minecraft.util.math.Box(found.withY(ground)).expand(60, 80, 80), f -> true).size();
                 long raiders = world.getEntitiesByClass(RaiderEntity.class, new net.minecraft.util.math.Box(found.withY(ground)).expand(40), f -> true).size();
@@ -187,9 +205,10 @@ public class Shot implements ClientModInitializer {
                     world.setBlockState(b, Blocks.WHITE_CONCRETE.getDefaultState());
                 }
                 FolkEntity.Look[] looks = FolkEntity.Look.values();
-                for (int i = 0; i < looks.length; i++) {
-                    FolkEntity f = FolkEntity.make(world, looks[i], FolkEntity.Job.VILLAGER, Faction.FEDERATION);
-                    f.refreshPositionAndAngles(stage.getX() - 21 + i * 2 + 0.5, 200, stage.getZ() + 0.5, 0, 0);
+                int first = fresh ? 18 : 0, last = fresh ? looks.length : 18;   // the eighteen of 1.0.0, or the fourteen of 1.1.0
+                for (int i = first; i < last; i++) {
+                    FolkEntity f = FolkEntity.make(world, looks[i], FolkEntity.Job.VILLAGER, looks[i].nation);
+                    f.refreshPositionAndAngles(stage.getX() - 21 + (i - first) * 2 + 0.5, 200, stage.getZ() + 0.5, 0, 0);
                     f.setAiDisabled(true);
                     f.setCustomNameVisible(false);
                     f.setBodyYaw(0);

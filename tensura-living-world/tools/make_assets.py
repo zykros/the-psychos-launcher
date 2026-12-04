@@ -216,7 +216,9 @@ def skin(name, out=None, tint=None):
     save(img, A + 'textures/entity/%s.png' % (out or name))
 
 FOLK = ['human_merchant', 'human_farmer', 'human_innkeeper', 'human_guard', 'human_swordsman', 'human_mage', 'human_clerk', 'guildmaster', 'goblin',
-        'hobgoblin_guard', 'oni_warrior', 'oni_maiden', 'oni_general', 'orc_worker', 'lizardfolk', 'dwarf_smith', 'dwarf_guard', 'dwarf_king']   # FolkEntity.Look
+        'hobgoblin_guard', 'oni_warrior', 'oni_maiden', 'oni_general', 'orc_worker', 'lizardfolk', 'dwarf_smith', 'dwarf_guard', 'dwarf_king',
+        'vale_knight', 'vale_noble', 'vale_king', 'paladin', 'priestess', 'pontiff', 'elf_warden', 'elf_mage', 'elf_lady', 'elf_emperor',
+        'beast_warrior', 'beast_hunter', 'beast_trader', 'beast_king']   # FolkEntity.Look
 for name in FOLK:
     skin(name)
 skin('orc_raider', 'orc_grunt')
@@ -258,7 +260,10 @@ SUB = {'quest_take': 'A notice is taken', 'quest_done': 'A job is paid', 'rank_u
        'chief_charge': 'Chief charges', 'chief_dazed': 'Chief reels', 'chief_roar': 'Chief roars'}   # Sounds.EFFECTS
 VOICES = {'merchant': 'Merchant', 'farmer': 'Farmer', 'innkeeper': 'Innkeeper', 'guard': 'Guard', 'swordsman': 'Swordsman', 'mage': 'Mage', 'clerk': 'Guild clerk',
           'guildmaster': 'Guild master', 'goblin': 'Goblin', 'hobgoblin': 'Hobgoblin', 'oni_warrior': 'Warrior', 'oni_maiden': 'Maiden', 'oni_general': 'Lord commander',
-          'orc_worker': 'Orc', 'lizardfolk': 'Lizardman', 'dwarf_smith': 'Dwarf', 'dwarf_guard': 'Dwarf guard', 'dwarf_king': 'Dwarf king', 'orc_chief': 'Horde chief'}
+          'orc_worker': 'Orc', 'lizardfolk': 'Lizardman', 'dwarf_smith': 'Dwarf', 'dwarf_guard': 'Dwarf guard', 'dwarf_king': 'Dwarf king', 'orc_chief': 'Horde chief',
+          'vale_knight': 'Knight', 'vale_noble': 'Noble', 'vale_king': 'King', 'paladin': 'Paladin', 'priestess': 'Priestess', 'pontiff': 'Pontiff',
+          'elf_warden': 'Elf warden', 'elf_mage': 'Elf sorcerer', 'elf_lady': 'Elf', 'elf_emperor': 'Elf emperor', 'beast_warrior': 'Beast warrior',
+          'beast_hunter': 'Huntress', 'beast_trader': 'Beast trader', 'beast_king': 'Beast king'}
 lang = {'itemGroup.living_world': 'Tensura: Living World', 'block.living_world.guild_board': 'Guild Notice Board', 'block.living_world.war_drum': 'Horde War Drum',
         'item.living_world.guild_tag': 'Guild Tag'}
 for e, title in EGGS.items():
@@ -303,6 +308,12 @@ EP = {'orc_grunt': (2400, 600, 60, []), 'orc_brute': (3500, 1500, 100, ['tensura
 for rid, (magicule, aura, spirit, skills) in EP.items():
     put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
                                               'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
+# The townspeople too, so that Tensura (its skills that read EP, its "analysis") sees a guard as a guard and a king as a king.
+# These match FolkEntity.power.
+PEOPLE_EP = {'folk': (600, 200, 60, []), 'soldier': (4000, 2000, 150, []), 'leader': (150000, 100000, 1000, ['tensura:pain_resistance', 'tensura:magic_sense'])}
+for rid, (magicule, aura, spirit, skills) in PEOPLE_EP.items():
+    put(D + 'entity_existence/%s.json' % rid, {'type': NS + ':' + rid, 'abilities': skills, 'max_aura': aura, 'max_magicule': magicule,
+                                              'min_aura': aura, 'min_magicule': magicule, 'spiritualHealth': spirit})
 orcs = [{'id': NS + ':' + rid, 'required': False} for rid in EP]
 for tag in ('monster', 'hostile_monster'):
     put(R + 'data/tensura/tags/entity_type/%s.json' % tag, {'replace': False, 'values': orcs})
@@ -320,6 +331,12 @@ WILD = sorted(set(FOREST + PLAIN + ['minecraft:savanna_plateau', 'minecraft:badl
                                     'minecraft:windswept_forest', 'minecraft:windswept_savanna', 'minecraft:grove', 'minecraft:desert']))
 OPEN = PLAIN + ['minecraft:savanna_plateau', 'minecraft:badlands', 'minecraft:desert', 'minecraft:windswept_hills', 'minecraft:windswept_savanna', 'minecraft:snowy_slopes']
 HIGH = WILD + ['minecraft:stony_peaks', 'minecraft:jagged_peaks', 'minecraft:frozen_peaks', 'minecraft:snowy_slopes', 'minecraft:windswept_gravelly_hills', 'minecraft:wooded_badlands']
+GRASS = ['minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:meadow', 'minecraft:flower_forest', 'minecraft:birch_forest']          # Valemont: rich farmland
+COLD = ['minecraft:snowy_plains', 'minecraft:snowy_taiga', 'minecraft:taiga', 'minecraft:meadow', 'minecraft:plains', 'minecraft:grove', 'minecraft:windswept_hills']   # Solenne: the cold north
+DEEP = ['minecraft:dark_forest', 'minecraft:old_growth_birch_forest', 'minecraft:old_growth_pine_taiga', 'minecraft:old_growth_spruce_taiga', 'minecraft:jungle',
+        'minecraft:sparse_jungle', 'minecraft:bamboo_jungle', 'minecraft:forest', 'minecraft:flower_forest', 'minecraft:birch_forest']   # the Evergrove: the oldest woods
+DRY = ['minecraft:savanna', 'minecraft:savanna_plateau', 'minecraft:windswept_savanna', 'minecraft:badlands', 'minecraft:wooded_badlands', 'minecraft:desert',
+       'minecraft:sparse_jungle']   # Fangmarch: the hot country
 PLACES = (  # kind, name, biomes, spacing, separation, salt, keep clear of (set, chunks)
     ('capital', 'stormwood_capital', FOREST, 44, 22, 88120301, None),
     ('town', 'brightmoor_town', PLAIN, 40, 20, 88120302, ('stormwood_capital', 12)),
@@ -327,6 +344,11 @@ PLACES = (  # kind, name, biomes, spacing, separation, salt, keep clear of (set,
     # (Open country only: in a forest the trees grow straight through a camp.)
     ('camp', 'war_camp', OPEN, 18, 8, 88120304, ('brightmoor_town', 10)),
     ('wayside', 'wayside_camp', OPEN, 14, 6, 88120305, ('war_camp', 5)),
+    # 1.1.0: the seats of four more nations. Each keeps well clear of the monsters' capital or of a town, so that no two great places crowd one another.
+    ('citadel', 'valemont_citadel', GRASS, 48, 24, 88120306, ('brightmoor_town', 14)),
+    ('cathedral', 'solenne_cathedral', COLD, 48, 24, 88120307, ('stormwood_capital', 16)),
+    ('grove', 'evergrove', DEEP, 44, 22, 88120308, ('stormwood_capital', 12)),
+    ('den', 'fangmarch_den', DRY, 44, 22, 88120309, ('brightmoor_town', 12)),
 )
 for kind, name, biomes, spacing, separation, salt, clear in PLACES:
     put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': biomes})
@@ -338,5 +360,6 @@ for kind, name, biomes, spacing, separation, salt, clear in PLACES:
     if clear:
         placement['exclusion_zone'] = {'other_set': NS + ':' + clear[0], 'chunk_count': clear[1]}
     put(W + 'structure_set/%s.json' % name, {'structures': [{'structure': NS + ':' + name, 'weight': 1}], 'placement': placement})
-put(D + 'tags/worldgen/structure/settlements.json', {'values': [NS + ':stormwood_capital', NS + ':brightmoor_town', NS + ':ironhold']})
+put(D + 'tags/worldgen/structure/settlements.json', {'values': [NS + ':stormwood_capital', NS + ':brightmoor_town', NS + ':ironhold', NS + ':valemont_citadel',
+                                                              NS + ':solenne_cathedral', NS + ':evergrove', NS + ':fangmarch_den']})
 print('assets written')

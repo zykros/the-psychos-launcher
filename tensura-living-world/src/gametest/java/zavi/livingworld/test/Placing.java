@@ -11,6 +11,7 @@ import net.minecraft.util.math.Box;
 import zavi.livingworld.Faction;
 import zavi.livingworld.FolkEntity;
 import zavi.livingworld.LivingWorld;
+import zavi.livingworld.Places;
 import zavi.livingworld.RaiderEntity;
 import zavi.livingworld.WorldState;
 import zavi.livingworld.Worldgen;
@@ -193,6 +194,93 @@ final class Placing {
         people = world.getEntitiesByClass(FolkEntity.class, box, f -> true);
         if (people.size() < 2 || people.size() > 3 || count(world, box, Blocks.CAMPFIRE) != 1) {
             return "a wayside camp should have a fire and two or three travellers, not " + people.size();
+        }
+        // The seats of the four nations of 1.1.0.
+        String wrong = seat(server, world, "valemont_citadel", 13000, Places.Citadel.HALF, Places.Citadel.PEOPLE, FolkEntity.Look.VALE_KING, Faction.VALEMONT, 8, sea, why);
+        if (wrong != null) {
+            return wrong;
+        }
+        wrong = seat(server, world, "solenne_cathedral", 15000, Places.Cathedral.HALF, Places.Cathedral.PEOPLE, FolkEntity.Look.PONTIFF, Faction.SOLENNE, 8, sea, why);
+        if (wrong != null) {
+            return wrong;
+        }
+        box = last;
+        if (count(world, box, Blocks.BELL) != 2) {
+            return "the cathedral should have a bell in each of its two towers, not " + count(world, box, Blocks.BELL);
+        }
+        if (world.getEntitiesByClass(FolkEntity.class, box, f -> f.job() == FolkEntity.Job.HEALER).size() != 2) {
+            return "the cathedral's hospice should have two healers";
+        }
+        wrong = seat(server, world, "evergrove", 17000, Places.Grove.HALF, Places.Grove.PEOPLE, FolkEntity.Look.ELF_EMPEROR, Faction.EVERGROVE, 6, sea, why);
+        if (wrong != null) {
+            return wrong;
+        }
+        box = last;
+        FolkEntity emperor = world.getEntitiesByClass(FolkEntity.class, box, f -> f.look() == FolkEntity.Look.ELF_EMPEROR).get(0);
+        double ground = world.getEntitiesByClass(FolkEntity.class, box, f -> true).stream().mapToDouble(f -> f.getY()).min().orElse(0);
+        if (Math.abs(emperor.getY() - ground - Places.Grove.FLET) > 1.5) {
+            return "the emperor should stand on his flet " + Places.Grove.FLET + " blocks up the great tree, not " + (emperor.getY() - ground);
+        }
+        // The stair round the trunk can be climbed: every step is a slab with room over it, half a block above the last.
+        BlockPos foot = BlockPos.ofFloored(lastAt.getX(), ground, lastAt.getZ());
+        for (int i = 0; i < 20; i++) {
+            BlockPos p = foot.add(Places.Grove.RING[i][0], i / 2, Places.Grove.RING[i][1]);
+            if (!(world.getBlockState(p).getBlock() instanceof net.minecraft.block.SlabBlock) || !world.getBlockState(p.up()).isAir() || !world.getBlockState(p.up(2)).isAir()) {
+                return "the great tree's stair is broken at step " + i + " (" + world.getBlockState(p) + " under " + world.getBlockState(p.up()) + ")";
+            }
+        }
+        if (!world.getBlockState(BlockPos.ofFloored(emperor.getX(), emperor.getY() - 0.5, emperor.getZ())).isOf(Blocks.BIRCH_PLANKS)) {
+            return "the emperor should have a floor under him";
+        }
+        wrong = seat(server, world, "fangmarch_den", 19000, Places.Den.HALF, Places.Den.PEOPLE, FolkEntity.Look.BEAST_KING, Faction.FANGMARCH, 8, sea, why);
+        if (wrong != null) {
+            return wrong;
+        }
+        if (count(world, last, Blocks.CAMPFIRE) < 7 || count(world, last, Blocks.SAND) < 100) {
+            return "the den should have its fires and its ring of sand";
+        }
+        return null;
+    }
+
+    private static Box last;
+    private static BlockPos lastAt;
+
+    /** One of the 1.1.0 seats: raised, with its people, one head of the right nation, its watch, shops and a guild board. */
+    private static String seat(MinecraftServer server, ServerWorld world, String name, int z, int half, int count, FolkEntity.Look head, Faction nation, int watch, int sea, String[] why) {
+        BlockPos at = raise(server, world, name, z, why);
+        if (at == null) {
+            return "no " + name + " could be raised in forty tries (" + why[0] + ")";
+        }
+        Box box = new Box(at.getX() - half, sea - 14, at.getZ() - half, at.getX() + half, 250, at.getZ() + half);
+        last = box;
+        lastAt = at;
+        List<FolkEntity> people = world.getEntitiesByClass(FolkEntity.class, box, f -> true);
+        if (people.size() != count) {
+            return name + " should have " + count + " people, not " + people.size();
+        }
+        List<FolkEntity> heads = people.stream().filter(f -> f.job() == FolkEntity.Job.LEADER).toList();
+        if (heads.size() != 1 || heads.get(0).look() != head || heads.get(0).faction() != nation || heads.get(0).getType() != LivingWorld.LEADER) {
+            return name + " should have one head, a " + head + " of " + nation;
+        }
+        if (people.stream().anyMatch(f -> f.faction() != nation)) {
+            return "everybody in " + name + " should be of " + nation;
+        }
+        if (folk(people, FolkEntity.Job.GUARD) != watch) {
+            return name + " should have a watch of " + watch + ", not " + folk(people, FolkEntity.Job.GUARD);
+        }
+        if (folk(people, FolkEntity.Job.SMITH) != 1 || folk(people, FolkEntity.Job.MERCHANT) < 1 || folk(people, FolkEntity.Job.INNKEEPER) != 1) {
+            return name + " should have a smith, a merchant and somebody who feeds travellers";
+        }
+        for (FolkEntity f : people) {
+            if (f.isTouchingWater() || f.isInsideWall()) {
+                return f.getName().getString() + " of " + name + " stands in water or in a wall, at " + f.getBlockPos().subtract(at);
+            }
+            if (f.job().sells() && f.getOffers().isEmpty()) {
+                return f.getName().getString() + " of " + name + " has nothing to sell";
+            }
+        }
+        if (count(world, box, LivingWorld.GUILD_BOARD) != 1) {
+            return name + " should have one guild board, not " + count(world, box, LivingWorld.GUILD_BOARD);
         }
         return null;
     }

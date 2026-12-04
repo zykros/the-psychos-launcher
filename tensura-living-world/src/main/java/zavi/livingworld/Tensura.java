@@ -31,6 +31,9 @@ public final class Tensura {
     /** The races a human kingdom takes for people; every other Tensura race is a monster to them. */
     static final Set<String> PEOPLE = Set.of("human", "enlightened_human", "human_saint", "divine_human", "dwarf", "enlightened_dwarf", "dwarf_saint", "divine_dwarf",
             "elf", "enlightened_elf", "elf_saint", "divine_elf");
+    /** The races the church of Solenne hunts on sight: the undead, daemon-kind and the fallen. */
+    static final Set<String> UNHOLY = Set.of("vampire", "vampire_lord", "vampire_overcomer", "divine_vampire", "wight", "wight_king", "ghoul", "spirit_skeleton", "divine_skeleton",
+            "lesser_daemon", "greater_daemon", "arch_daemon", "daemon_lord", "devil_lord", "death_oni", "wicked_oni", "demon_slime");
     private static boolean complained;
     private static Boolean present;
 
@@ -147,10 +150,20 @@ public final class Tensura {
     /** Every Tensura item and creature this mod names (read from tensura-fabric 2.0.1.3). */
     static final String[] ITEMS = {"bronze_coin", "silver_coin", "gold_coin", "cooked_spear_toro_meat", "full_potion", "hell_moth_silk", "high_magisteel_ingot", "high_potion",
             "hipokute_grass", "hipokute_seeds", "iron_katana", "kunai", "low_magisteel_ingot", "low_magisteel_katana", "low_potion", "magic_ore_shard", "magic_stone", "mithril_ingot",
-            "monster_leather_chestplate_c", "monster_leather_chestplate_d", "monster_leather_d", "pure_magisteel_ingot", "spider_fang"};
+            "monster_leather_chestplate_c", "monster_leather_chestplate_d", "monster_leather_d", "pure_magisteel_ingot", "spider_fang",
+            // Valemont
+            "iron_long_sword", "iron_great_sword", "low_magisteel_long_sword", "war_bow", "pouch_d",
+            // Solenne
+            "silver_ingot", "raw_silver", "silver_sword", "silver_long_sword", "silver_chestplate", "silver_helmet", "silver_apple", "magic_bottle", "revival_elixir",
+            // Evergrove
+            "short_bow", "long_bow", "invisible_arrow", "low_magic_staff", "medium_magic_staff", "low_arcane_potion", "medium_arcane_potion", "low_quality_magic_crystal",
+            "medium_quality_magic_crystal", "unbound_tome", "wind_elemental_shard", "water_elemental_shard", "mithril_short_sword",
+            // Fangmarch
+            "iron_spear", "beast_horn", "beast_horn_spear", "blade_tiger_steak", "blade_tiger_tail", "cattledeer_steak", "cattledeer_beef", "bucket_of_cattledeer_milk",
+            "monster_leather_c", "monster_leather_chestplate_b", "monster_saddle", "giant_bat_wing"};
     static final String[] CREATURES = {"armorsaurus", "black_spider", "blade_tiger", "charybdis", "direwolf", "dwarf", "evil_centipede", "giant_ant", "giant_bat", "goblin",
             "greater_daemon", "horned_rabbit", "hound_dog", "knight_spider", "lesser_daemon", "lizardman", "metal_slime", "orc", "orc_disaster", "orc_lord", "pegasus", "slime",
-            "tempest_serpent", "unicorn", "winged_cat"};
+            "tempest_serpent", "unicorn", "winged_cat", "cattledeer", "hover_lizard"};
 
     /**
      * Said once in the log when a server starts beside Tensura: whether everything this mod asks of it is there.

@@ -55,8 +55,8 @@ public class WorldState extends PersistentState {
             for (Faction b : Faction.values()) {
                 relations[a.ordinal()][b.ordinal()] = Faction.startingRelation(a, b);
             }
-            strength[a.ordinal()] = a == Faction.HORDE ? 40 : a == Faction.VALEMONT ? 80 : 60;
-            wealth[a.ordinal()] = a == Faction.HORDE ? 5 : a == Faction.BRIGHTMOOR || a == Faction.IRONHOLD ? 70 : 50;
+            strength[a.ordinal()] = a == Faction.HORDE ? 40 : a == Faction.VALEMONT || a == Faction.FANGMARCH ? 80 : a == Faction.SOLENNE ? 75 : 60;
+            wealth[a.ordinal()] = a == Faction.HORDE ? 5 : a == Faction.BRIGHTMOOR || a == Faction.IRONHOLD || a == Faction.VALEMONT ? 70 : a == Faction.FANGMARCH ? 35 : 50;
         }
     }
 
@@ -94,21 +94,26 @@ public class WorldState extends PersistentState {
 
     // ---- a player with the nations ----
 
-    /** Where a newcomer starts: nobody knows them, but a monster is a monster to the kingdoms of men, and kin to the federation. */
-    static int[] newcomer(boolean monster) {
+    /** Where a newcomer starts with every nation: nobody knows them, but everybody can see what race they are (see Faction.welcome). */
+    static int[] newcomer(String race) {
         int[] s = new int[F];
-        s[Faction.FEDERATION.ordinal()] = monster ? 15 : 0;
-        s[Faction.BRIGHTMOOR.ordinal()] = monster ? -5 : 5;
-        s[Faction.VALEMONT.ordinal()] = monster ? -30 : 5;
-        s[Faction.HORDE.ordinal()] = -100;
+        for (Faction f : Faction.values()) {
+            s[f.ordinal()] = f.welcome(race);
+        }
         return s;
     }
 
     private int[] of(ServerPlayerEntity player) {
-        return standing.computeIfAbsent(player.getUuid(), id -> {
+        int[] s = standing.get(player.getUuid());
+        if (s == null || s.length < F) {   // new to the world, or known from before there were so many nations: the new ones judge by race
+            int[] fresh = newcomer(Tensura.race(player));
+            if (s != null) {
+                System.arraycopy(s, 0, fresh, 0, s.length);
+            }
+            standing.put(player.getUuid(), s = fresh);
             markDirty();
-            return newcomer(Tensura.monster(player));
-        });
+        }
+        return s;
     }
 
     public int standing(ServerPlayerEntity player, Faction f) {
@@ -181,6 +186,10 @@ public class WorldState extends PersistentState {
             esteem(by, Faction.BRIGHTMOOR, 8, "a war camp broken");
             esteem(by, Faction.FEDERATION, 6, "a war camp broken");
             esteem(by, Faction.IRONHOLD, 4, "a war camp broken");
+            esteem(by, Faction.FANGMARCH, 5, "a war camp broken");
+            esteem(by, Faction.VALEMONT, 4, "a war camp broken");
+            esteem(by, Faction.SOLENNE, 4, "a war camp broken");
+            esteem(by, Faction.EVERGROVE, 3, "a war camp broken");
         }
     }
 
@@ -259,7 +268,7 @@ public class WorldState extends PersistentState {
 
     /** Something between two nations: trade draws them together, an incident pushes them apart. Who gains is theirs, not the player's. */
     void event(MinecraftServer server, Random random) {
-        Faction[] all = {Faction.FEDERATION, Faction.IRONHOLD, Faction.BRIGHTMOOR, Faction.VALEMONT};
+        Faction[] all = Faction.NATIONS;
         Faction a = all[random.nextInt(all.length)], b = all[random.nextInt(all.length)];
         if (a == b) {
             grow(a, random.nextInt(5) - 2, random.nextInt(7) - 3);   // a good or a bad harvest
@@ -306,17 +315,19 @@ public class WorldState extends PersistentState {
         WorldState s = new WorldState();
         s.day = nbt.contains("day") ? nbt.getLong("day") : -1;
         int[] rel = nbt.getIntArray("relations"), might = nbt.getIntArray("strength"), gold = nbt.getIntArray("wealth");
-        if (rel.length == F * F && might.length == F && gold.length == F) {
-            for (int i = 0; i < F * F; i++) {
-                s.relations[i / F][i % F] = rel[i];
+        // A world from before a nation was added has shorter lists: what it knew is kept, and the new nations start as a new world's do.
+        int was = might.length;
+        if (was > 0 && was <= F && rel.length == was * was && gold.length == was) {
+            for (int i = 0; i < was * was; i++) {
+                s.relations[i / was][i % was] = rel[i];
             }
-            System.arraycopy(might, 0, s.strength, 0, F);
-            System.arraycopy(gold, 0, s.wealth, 0, F);
+            System.arraycopy(might, 0, s.strength, 0, was);
+            System.arraycopy(gold, 0, s.wealth, 0, was);
         }
         NbtCompound standing = nbt.getCompound("standing");
         for (String key : standing.getKeys()) {
             int[] v = standing.getIntArray(key);
-            if (v.length == F) {
+            if (v.length > 0 && v.length <= F) {
                 try {
                     s.standing.put(UUID.fromString(key), v);
                 } catch (IllegalArgumentException ignored) {
