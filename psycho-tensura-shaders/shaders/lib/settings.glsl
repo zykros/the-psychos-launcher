@@ -79,3 +79,4 @@ const vec4 colortex2ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 #define MAT_LAVA 5
 #define MAT_WATER 20
 #define MAT_PRELIT 30
+#define MAT_BEAM 31

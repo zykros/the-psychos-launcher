@@ -29,7 +29,7 @@ Everything can be switched off or tuned in Options → Video Settings → Shader
 
 ## Installing
 
-1. Download `PsychoTensuraShaders-1.2.0.zip` from `release/`.
+1. Download `PsychoTensuraShaders-1.2.1.zip` from `release/`.
 2. Put the zip, as it is, in the game folder's `shaderpacks` folder. For the whole server: put it in the shared pack's `shaderpacks` folder and The Psychos launcher gives it to every player on their next Play.
 3. In the game: Options → Video Settings → Shader Packs, pick it, Apply. Each player picks it once.
 
@@ -57,6 +57,7 @@ Not tried, and the owner's to say:
 ## Versions
 
 - **1.2.0**: the sky creatures are animated: Venice turned each drawing into a short flying loop, and the sky plays its frames, instead of squeezing one still picture. They bob, tilt, and sometimes fly in twos or threes, and no longer stand still when a server's day does not move. Also: a beam (beacon, Psycho Token) is laid over the sky behind it and is never darker than it; in the Soft style creatures get a thin soft shadow round them ("Creature edges") and firmer shading, so a phantom the colour of the dusk does not melt into it; far water no longer mirrors the bright horizon as a white band.
+- **1.2.1**: fixes a mistake of 1.2.0: creatures that a mod draws in the see-through way (Tensura's Beast Gnome and many others) came out pale, washed over with the sky's colour, as if half-transparent. They are solid and their own colour again, and are lit like other creatures. Seen with the real Tensura in the test game.
 
 - **1.1.0**: a new **Style** setting (options, Look). **Soft** is now the default and is tuned to sit close to Solas: smooth light, soft shadows, a pale periwinkle sky that melts into a milky horizon, soft cotton clouds, pink hazy sunsets, a darker night, no ink lines. **Anime** is the look of 1.0: ink outlines, banded light, deep blue sky, painted clouds. Stars, constellations and the sky creatures are in both. `release/near-solas.jpg` shows Solas (left) beside the Soft style (right). It was matched by eye from pictures of the same scenes; none of Solas's code is used.
 

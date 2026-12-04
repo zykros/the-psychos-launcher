@@ -4,7 +4,12 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/util.glsl"
 
-// Drawn after the solid world is lit, so these light themselves.
+// A creature some mod draws in the see-through way (many of Tensura's are, though nothing of them is see-through).
+#ifdef GB_ENTITY_CLEAR
+#define GB_TRANSLUCENT
+#endif
+
+// These light themselves.
 #if defined GB_WATER || defined GB_PARTICLE || defined GB_WEATHER || defined GB_TRANSLUCENT
 #define FORWARD
 #endif
@@ -120,7 +125,7 @@ void main() {
     if (col.a < 0.01) discard;
     gl_FragData[0] = vec4(toLinear(col.rgb) * 2.2, col.a);
     gl_FragData[1] = vec4(encodeNormal(vec3(0.0, 1.0, 0.0)), 1.0, 1.0);
-    gl_FragData[2] = vec4(0.0, 0.0, 0.0, float(MAT_PRELIT) / 255.0);
+    gl_FragData[2] = vec4(0.0, 0.0, 0.0, float(MAT_BEAM) / 255.0);
 }
 
 #elif defined FORWARD
@@ -146,13 +151,18 @@ void main() {
     if (col.a < 0.004) discard;
     initAtmos();
     float glow = 0.0;
+    int how = MAT_PLANT;
+#ifdef GB_ENTITY_CLEAR
+    col.rgb = mix(col.rgb, entityColor.rgb, entityColor.a);   // the red of a blow
+    how = MAT_ENTITY;
+#endif
 #if defined GB_PARTICLE
     // Sparks and flames carry their own light.
     glow = smoothstep(0.90, 0.99, lmcoord.x) * 0.5;
     // So do fire-coloured ones wherever they are: a spark over lava must not look like soot.
     if (col.r > 0.7 && col.r > col.b * 1.6) glow = max(glow, 0.45);
 #endif
-    vec3 lit = lightScene(toLinear(col.rgb), n, lmcoord, playerPos, MAT_PLANT, glow, dither(gl_FragCoord.xy));
+    vec3 lit = lightScene(toLinear(col.rgb), n, lmcoord, playerPos, how, glow, dither(gl_FragCoord.xy));
     lit = applyFog(lit, playerPos);
     gl_FragData[0] = vec4(lit, col.a);
     gl_FragData[1] = vec4(encodeNormal(n), lmcoord);
