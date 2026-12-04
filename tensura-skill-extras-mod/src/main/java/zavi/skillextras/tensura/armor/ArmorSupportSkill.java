@@ -53,9 +53,9 @@ public class ArmorSupportSkill extends Skill {
         return super.canInteractSkill(instance, entity);
     }
 
-    /** What a second of it costs this armour: a quarter less once mastered. */
+    /** What a second of it costs this armour: a share of its maximum magicules, a quarter less once mastered. */
     public double cost(ManasSkillInstance instance, LivingEntity entity) {
-        return settings().magiculeCost * (instance.isMastered(entity) ? 0.75 : 1.0);
+        return ArmorEnergy.share(entity, settings().magiculeCostPercent) * (instance.isMastered(entity) ? 0.75 : 1.0);
     }
 
     @Override

@@ -14,6 +14,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import zavi.skillextras.ArmorLink;
 import zavi.skillextras.Config;
@@ -48,6 +50,10 @@ public class ArmorRace extends DefaultRace {
         this.form = form;
         this.body = body(settings());
         this.applyDefaultAttributeModifiers();
+        // The armour's own plate: what its wearer's armour is a share of.
+        Config.ArmorForm f = settings();
+        this.addAttributeModifier(Attributes.ARMOR, DEFAULT_RACE_ID, f.ownArmor, AttributeModifier.Operation.ADD_VALUE);
+        this.addAttributeModifier(Attributes.ARMOR_TOUGHNESS, DEFAULT_RACE_ID, f.ownToughness, AttributeModifier.Operation.ADD_VALUE);
     }
 
     public String form() {
@@ -192,7 +198,7 @@ public class ArmorRace extends DefaultRace {
             armor.displayClientMessage(Component.translatable("tensura_skill_extras.armor.look_at_player").withStyle(ChatFormatting.RED), true);
             return;
         }
-        if (ArmorEnergy.magicule(armor) <= settings().magiculeDrain) {
+        if (ArmorEnergy.magicule(armor) <= ArmorEnergy.share(armor, settings().magiculeDrainPercent)) {
             armor.displayClientMessage(Component.translatable("tensura_skill_extras.armor.no_magicules").withStyle(ChatFormatting.RED), true);
             return;
         }

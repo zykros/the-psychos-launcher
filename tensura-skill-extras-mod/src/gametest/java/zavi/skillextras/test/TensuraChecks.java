@@ -242,6 +242,7 @@ final class TensuraChecks {
         check(zavi.skillextras.tensura.armor.ArmorEnergy.armorRace(p).isPresent(), "and is known as one");
         check(p.getMaxHealth() == health + 10, "it has 10 more health than a human: " + p.getMaxHealth());
         check(near(p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), resist + 0.3), "is hard to knock back");
+        check(p.getAttributeValue(Attributes.ARMOR) == 12, "has 12 armour of its own, which its wearer's is a share of: " + p.getAttributeValue(Attributes.ARMOR));
         check(near(p.getAttributeValue(Attributes.MOVEMENT_SPEED), 0.09), "and is slow: " + p.getAttributeValue(Attributes.MOVEMENT_SPEED));
         check(SkillAPI.getSkillsFrom(p).getSkill(io.github.manasmods.tensura.registry.skill.IntrinsicSkills.BODY_ARMOR.get()).isPresent(), "born with Body Armor");
         var race = (io.github.manasmods.tensura.race.TensuraRace) form("living_armor");
@@ -271,7 +272,8 @@ final class TensuraChecks {
 
         check(io.github.manasmods.tensura.race.RaceHelper.evolveRace(p, form("guardian_armor"), true, false), "it evolves into a Guardian");
         check(raceOf(p).getRace() == form("guardian_armor"), "and is one");
-        check(p.getMaxHealth() == health + 20, "with a Guardian's body: " + p.getMaxHealth());
+        check(p.getMaxHealth() == health + 20 && p.getAttributeValue(Attributes.ARMOR) == 20 && p.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 8,
+                "with a Guardian's body: " + p.getMaxHealth() + " health, " + p.getAttributeValue(Attributes.ARMOR) + " armour");
         check(raceOf(p).getTag().getInt("wornSeconds") == 20 * 60, "its time worn carries over");
         check(SkillAPI.getSkillsFrom(p).getSkill(io.github.manasmods.tensura.registry.skill.ResistanceSkills.PHYSICAL_ATTACK_RESISTANCE.get()).isPresent(), "and a Guardian's resistance");
         check(!io.github.manasmods.tensura.race.RaceHelper.evolveRace(p, form("berserker_armor"), true, false), "a Guardian cannot jump to the other branch");
@@ -296,9 +298,10 @@ final class TensuraChecks {
 
         check(zavi.skillextras.ArmorLink.equip(armor, wearer, race.worn()), "worn");
         var link = zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID());
-        check(wearer.getAttributeValue(Attributes.ARMOR) == 6 && wearer.getMaxHealth() == 24, "the wearer has a Living Armor's armour and health");
+        check(wearer.getAttributeValue(Attributes.ARMOR) == 6 && wearer.getMaxHealth() == 24.5, "the wearer has half the armour's 12 armour and 15% of its 30 health: "
+                + wearer.getAttributeValue(Attributes.ARMOR) + ", " + wearer.getMaxHealth());
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
-        check(mine.getMagicule() == 7, "a second costs the armour 5 magicules: " + mine.getMagicule());
+        check(mine.getMagicule() == 9, "a second costs the armour 0.3% of its 1000 magicules: " + mine.getMagicule());
         check(near(mine.getAura(), 25) && near(theirs.getAura(), 75), "100 aura between a pool of 100 and one of 300: " + mine.getAura() + " and " + theirs.getAura());
         check(raceOf(armor).getTag().getInt("wornSeconds") == 1 && raceOf(armor).getTag().getInt("timesWorn") == 1, "one second worn and one wearing are counted");
 
@@ -306,25 +309,37 @@ final class TensuraChecks {
         mine.setAura(0);
         theirs.setAura(400);
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
-        check(mine.getMagicule() == 2, "another 5 magicules: " + mine.getMagicule());
+        check(mine.getMagicule() == 6, "another 3 magicules: " + mine.getMagicule());
         check(near(mine.getAura(), 75) && near(theirs.getAura(), 325), "300 that fits is shared, 100 over stays: " + mine.getAura() + " and " + theirs.getAura());
         check(mine.getAura() <= 100, "the armour is not filled past its own maximum");
 
         // Out of magicules: the wearer pays, three times over, and is told.
         EnergyHelper.setMaxMagicule(wearer, 1000);
         theirs.setMagicule(40);
+        mine.setMagicule(2);
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
         check(zavi.skillextras.ArmorLink.worn(armor.getUUID()), "the armour has run dry but is still worn");
-        check(mine.getMagicule() == 2 && theirs.getMagicule() == 25, "its wearer paid 15 for its 5: armour " + mine.getMagicule() + ", wearer " + theirs.getMagicule());
+        check(mine.getMagicule() == 2 && theirs.getMagicule() == 31, "its wearer paid 9 for its 3: armour " + mine.getMagicule() + ", wearer " + theirs.getMagicule());
         check(link.wearerPaying, "and that is known");
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
-        check(theirs.getMagicule() == 10, "and again: " + theirs.getMagicule());
+        check(theirs.getMagicule() == 22, "and again: " + theirs.getMagicule());
+        theirs.setMagicule(5);
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
         check(!zavi.skillextras.ArmorLink.worn(armor.getUUID()), "when the wearer cannot pay either, it falls off");
-        check(mine.getMagicule() == 2 && theirs.getMagicule() == 10 && armor.isAlive() && wearer.isAlive(), "nobody is emptied or hurt: " + mine.getMagicule() + ", " + theirs.getMagicule());
+        check(mine.getMagicule() == 2 && theirs.getMagicule() == 5 && armor.isAlive() && wearer.isAlive(), "nobody is emptied or hurt: " + mine.getMagicule() + ", " + theirs.getMagicule());
+
+        // Unworn, an armour gets its magicules back by the share: half a percent of its maximum a second.
+        zavi.skillextras.tensura.armor.ArmorEnergy.recover(armor);
+        check(mine.getMagicule() == 7, "resting gives the armour 0.5% of its 1000 back: " + mine.getMagicule());
+        mine.setMagicule(998);
+        zavi.skillextras.tensura.armor.ArmorEnergy.recover(armor);
+        check(mine.getMagicule() == 1000, "never past its maximum");
+        theirs.setMagicule(5);
+        zavi.skillextras.tensura.armor.ArmorEnergy.recover(wearer);
+        check(theirs.getMagicule() == 5, "and only an armour rests so");
         check(wearer.getAttributeValue(Attributes.ARMOR) == 0 && !armor.isSpectator(), "and both are as before");
 
-        // A Berserker also burns 5 of the shared aura a second.
+        // A Berserker also burns half a percent of its wearer's aura a second.
         RaceAPI.getRaceFrom(armor).setRace(form("berserker_armor"), false);
         EnergyHelper.setMaxAura(armor, 100);
         EnergyHelper.setMaxMagicule(armor, 1000);
@@ -333,8 +348,8 @@ final class TensuraChecks {
         theirs.setAura(300);
         check(zavi.skillextras.ArmorLink.equip(armor, wearer, zavi.skillextras.tensura.armor.ArmorEnergy.armorRace(armor).orElseThrow().worn()), "worn as a Berserker");
         zavi.skillextras.tensura.armor.ArmorEnergy.second(zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID()));
-        check(near(mine.getAura() + theirs.getAura(), 395), "5 aura burnt between them: " + (mine.getAura() + theirs.getAura()));
-        check(mine.getMagicule() == 980, "and 20 magicules: " + mine.getMagicule());
+        check(near(mine.getAura() + theirs.getAura(), 398.5), "1.5 aura (0.5% of the wearer's 300) burnt between them: " + (mine.getAura() + theirs.getAura()));
+        check(mine.getMagicule() == 996, "and 0.4% of its magicules: " + mine.getMagicule());
 
         // Stop being a Living Armor while worn: it falls off.
         RaceAPI.getRaceFrom(armor).setRace(TensuraRaces.HUMAN.get(), false);
@@ -389,11 +404,12 @@ final class TensuraChecks {
         RaceAPI.getRaceFrom(armor).setRace(TensuraRaces.HUMAN.get(), false);
         zavi.skillextras.tensura.armor.ArmorSkills.check(armor);
         check(all.values().stream().noneMatch(s -> skills.getSkill(s.get()).isPresent()), "someone who is not an armour keeps none of them");
+        check(zavi.skillextras.tensura.armor.ArmorSkills.ARTS.values().stream().noneMatch(a -> skills.getSkill(a.get()).isPresent()), "nor any art");
         armor.discard();
         ctx.succeed();
     }
 
-    /** Switched on and worn, the skills do their good and cost magicules; the wearer pays 3 times over when the armour cannot; then they switch off. */
+    /** Switched on and worn, the skills do their good and cost a share of the armour's magicules; the wearer pays 3 times over when the armour cannot; then they switch off. */
     static void armorSkillsUsed(GameTestHelper ctx) {
         ServerPlayer armor = armorPlayer(ctx, "Helper", 7, 3, 3);
         ServerPlayer wearer = armorPlayer(ctx, "Helped", 8, 4, 4);
@@ -407,19 +423,20 @@ final class TensuraChecks {
         zavi.skillextras.tensura.armor.ArmorSkills.check(armor);
         Skills skills = SkillAPI.getSkillsFrom(armor);
         var all = zavi.skillextras.tensura.armor.ArmorSkills.BY_KEY;
-        check(all.values().stream().allMatch(s -> skills.getSkill(s.get()).isPresent()), "the armour has all five skills");
+        check(all.values().stream().allMatch(s -> skills.getSkill(s.get()).isPresent()), "the armour has all five support skills");
         EnergyHelper.setMaxAura(wearer, 1000);
-        EnergyHelper.setMaxMagicule(wearer, 1000);
+        EnergyHelper.setMaxMagicule(wearer, 100000);
         mine.setAura(0);
         theirs.setAura(0);
-        mine.setMagicule(1000);
-        theirs.setMagicule(1000);
+        mine.setMagicule(10000);
+        theirs.setMagicule(100000);
 
         check(zavi.skillextras.ArmorLink.equip(armor, wearer, zavi.skillextras.tensura.armor.ArmorEnergy.armorRace(armor).orElseThrow().worn()), "worn");
         var link = zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID());
         double speed = wearer.getAttributeValue(Attributes.MOVEMENT_SPEED);
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
-        check(mine.getMagicule() == 995 && wearer.getAttributeValue(Attributes.ARMOR) == 6, "with nothing switched on, only the wearing is paid for, and only the form helps");
+        check(mine.getMagicule() == 9850 && wearer.getAttributeValue(Attributes.ARMOR) == 6,
+                "with nothing switched on, only the wearing is paid for (0.3% of 50000), and only the form helps: " + mine.getMagicule());
 
         for (String key : java.util.List.of("reinforce", "mend", "overdrive", "soul_bond", "aegis")) {
             ManasSkillInstance skill = skills.getSkill(all.get(key).get()).get();
@@ -428,44 +445,127 @@ final class TensuraChecks {
         }
         wearer.setHealth(10f);
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
-        check(mine.getMagicule() == 995 - 55, "all five on cost 5 + 5 + 10 + 15 + 8 + 12 a second: " + mine.getMagicule());
-        check(wearer.getAttributeValue(Attributes.ARMOR) == 10 && wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 2, "Reinforce: 4 more armour and 2 toughness: " + wearer.getAttributeValue(Attributes.ARMOR));
-        check(wearer.getHealth() == 11f, "Mend: one health back: " + wearer.getHealth());
+        check(near(mine.getMagicule(), 9850 - 650), "all five on cost 0.3 + 0.1 + 0.2 + 0.3 + 0.15 + 0.25 percent a second: " + mine.getMagicule());
+        check(near(wearer.getAttributeValue(Attributes.ARMOR), 9.6) && wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 0,
+                "Reinforce: 30% more of the armour's 12 armour: " + wearer.getAttributeValue(Attributes.ARMOR));
+        check(near(wearer.getHealth(), 10.9), "Mend: 3% of the armour's 30 health back: " + wearer.getHealth());
         check(near(wearer.getAttributeValue(Attributes.MOVEMENT_SPEED), speed / 0.95 * 1.10), "Overdrive: 15% faster, less the armour's 5%: " + wearer.getAttributeValue(Attributes.MOVEMENT_SPEED) + " from " + speed);
         check(near(mine.getAura() + theirs.getAura(), 20), "Soul Bond: 2% of the wearer's 1000 aura, shared between them: " + (mine.getAura() + theirs.getAura()));
-        // The armour runs dry: the wearer pays 3 x 55 a second.
-        mine.setMagicule(30);
-        theirs.setMagicule(400);
+        // The armour runs dry: the wearer pays 3 x 650 a second.
+        mine.setMagicule(100);
+        theirs.setMagicule(5000);
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
-        check(mine.getMagicule() == 30 && theirs.getMagicule() == 400 - 165, "the wearer pays three times the armour's 55: " + theirs.getMagicule());
-        check(link.wearerPaying && wearer.getAttributeValue(Attributes.ARMOR) == 10, "and still has the skills' good");
-        // Now the wearer cannot pay for the skills either (165 > 100): they switch off, and the wearing alone (3 x 5) is paid.
-        theirs.setMagicule(100);
+        check(mine.getMagicule() == 100 && near(theirs.getMagicule(), 5000 - 1950), "the wearer pays three times the armour's 650: " + theirs.getMagicule());
+        check(link.wearerPaying && near(wearer.getAttributeValue(Attributes.ARMOR), 9.6), "and still has the skills' good");
+        // Now the wearer cannot pay for the skills either: they switch off, and the wearer pays for the wearing alone (3 x 150).
+        theirs.setMagicule(1000);
         zavi.skillextras.tensura.armor.ArmorEnergy.second(link);
         check(all.values().stream().noneMatch(s -> skills.getSkill(s.get()).get().isToggled()), "the skills switch off when neither can pay for them");
-        check(zavi.skillextras.ArmorLink.worn(armor.getUUID()) && mine.getMagicule() == 25 && theirs.getMagicule() == 100,
-                "the wearing goes on, which the armour's last magicules can still pay for: " + mine.getMagicule() + ", " + theirs.getMagicule());
-        check(!link.wearerPaying, "so the wearer is no longer paying");
-        check(wearer.getAttributeValue(Attributes.ARMOR) == 6 && wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 0, "without the skills' good");
+        check(zavi.skillextras.ArmorLink.worn(armor.getUUID()) && mine.getMagicule() == 100 && near(theirs.getMagicule(), 550),
+                "the wearing goes on, paid for by the wearer: " + mine.getMagicule() + ", " + theirs.getMagicule());
+        check(wearer.getAttributeValue(Attributes.ARMOR) == 6, "without the skills' good");
         zavi.skillextras.ArmorLink.takeOff(wearer);
 
-        // Aegis, on a zombie (a simulated player cannot be hurt): part of each blow does not land.
+        // Aegis, on a zombie (a simulated player cannot be hurt): part of each blow does not land, and the armour takes its share half as hard again.
         ManasSkillInstance aegis = skills.getSkill(all.get("aegis").get()).get();
         aegis.setToggled(true);
-        mine.setMagicule(1000);
+        mine.setMagicule(10000);
         Zombie zombie = ctx.spawn(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
         zombie.setNoAi(true);
         check(zavi.skillextras.ArmorLink.equip(armor, zombie, zavi.skillextras.tensura.armor.ArmorEnergy.armorRace(armor).orElseThrow().worn()), "worn by a zombie");
-        zavi.skillextras.tensura.armor.ArmorEnergy.second(zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID()));
-        check(mine.getMagicule() == 1000 - 17, "the wearing and Aegis cost 5 + 12: " + mine.getMagicule());
+        var worn = zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID());
+        zavi.skillextras.tensura.armor.ArmorEnergy.second(worn);
+        check(near(mine.getMagicule(), 10000 - 275), "the wearing and Aegis cost 0.3 + 0.25 percent: " + mine.getMagicule());
         float had = zombie.getHealth(), plate = armor.getHealth();
         zombie.invulnerableTime = 0;
         zombie.hurt(ctx.getLevel().damageSources().magic(), 10f);
-        check(near(had - zombie.getHealth(), 6.5) && near(plate - armor.getHealth(), 2), "Aegis: of a blow of 10, 1.5 does not land and the armour takes its 2: wearer lost "
+        check(near(had - zombie.getHealth(), 6.5) && near(plate - armor.getHealth(), 3), "Aegis: of a blow of 10, 1.5 does not land and the armour takes its 2 as 3: wearer lost "
                 + (had - zombie.getHealth()) + ", armour " + (plate - armor.getHealth()));
+        zavi.skillextras.tensura.armor.ArmorEnergy.second(worn);
+        check(raceOf(armor).getTag().getInt("damageTaken") == 3, "and what it took for its wearer is counted: " + raceOf(armor).getTag().getInt("damageTaken"));
         zavi.skillextras.ArmorLink.takeOff(zombie);
         armor.discard();
         wearer.discard();
+        ctx.succeed();
+    }
+
+    /** The arts: learnt each by its own mark, usable only from inside a wearer, paid for by the share, with their waits. */
+    static void armorArtsUsed(GameTestHelper ctx) {
+        ServerPlayer armor = armorPlayer(ctx, "Caster", 9, 3, 3);
+        RaceAPI.getRaceFrom(armor).setRace(form("living_armor"), false);
+        Skills skills = SkillAPI.getSkillsFrom(armor);
+        var arts = zavi.skillextras.tensura.armor.ArmorSkills.ARTS;
+        check(arts.size() == 6, "six arts registered");
+        EnergyHelper.setMaxAura(armor, 500);
+        EnergyHelper.setMaxMagicule(armor, 500);
+        var tag = raceOf(armor).getOrCreateTag();
+        tag.putInt("wornSeconds", 0);
+        tag.putInt("timesWorn", 0);
+        tag.putInt("damageTaken", 0);
+        zavi.skillextras.tensura.armor.ArmorSkills.check(armor);
+        check(arts.values().stream().noneMatch(a -> skills.getSkill(a.get()).isPresent()), "a new armour has none of them");
+        tag.putInt("timesWorn", 1);
+        zavi.skillextras.tensura.armor.ArmorSkills.check(armor);
+        check(skills.getSkill(arts.get("transfusion").get()).isPresent(), "the first wearing brings Blood Transfusion");
+        check(skills.getSkill(arts.get("empower").get()).isEmpty() && skills.getSkill(arts.get("purge").get()).isEmpty(), "and nothing else yet");
+        EnergyHelper.setMaxAura(armor, 10000);
+        EnergyHelper.setMaxMagicule(armor, 10000);
+        zavi.skillextras.tensura.armor.ArmorSkills.check(armor);
+        check(skills.getSkill(arts.get("empower").get()).isPresent() && skills.getSkill(arts.get("aura_burst").get()).isPresent(), "EP brings Empower (5000) and Aura Burst (20000)");
+        tag.putInt("wornSeconds", 15 * 60);
+        tag.putInt("damageTaken", 499);
+        tag.putInt("timesWorn", 24);
+        zavi.skillextras.tensura.armor.ArmorSkills.check(armor);
+        check(skills.getSkill(arts.get("bulwark").get()).isPresent(), "fifteen minutes worn bring Bulwark");
+        check(skills.getSkill(arts.get("retribution").get()).isEmpty() && skills.getSkill(arts.get("purge").get()).isEmpty(), "499 damage and 24 wearings are not enough");
+        tag.putInt("damageTaken", 500);
+        tag.putInt("timesWorn", 25);
+        zavi.skillextras.tensura.armor.ArmorSkills.check(armor);
+        check(arts.values().stream().allMatch(a -> skills.getSkill(a.get()).isPresent()), "500 damage taken bring Retribution, 25 wearings Purge: all six");
+
+        ManasSkillInstance bulwark = skills.getSkill(arts.get("bulwark").get()).get();
+        ManasSkillInstance blood = skills.getSkill(arts.get("transfusion").get()).get();
+        IExistence mine = TensuraStorages.getExistenceFrom(armor);
+        mine.setMagicule(10000);
+
+        // Unworn: pressing it does nothing and costs nothing.
+        bulwark.onPressed(armor, 0, 0);
+        check(mine.getMagicule() == 10000 && !bulwark.onCoolDown(0), "an art pressed by an armour nobody wears does nothing");
+
+        Zombie wearer = ctx.spawn(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
+        wearer.setNoAi(true);
+        check(zavi.skillextras.ArmorLink.equip(armor, wearer, zavi.skillextras.tensura.armor.ArmorEnergy.armorRace(armor).orElseThrow().worn()), "worn");
+        var link = zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID());
+        int now = ctx.getLevel().getServer().getTickCount();
+        check(armor.isSpectator() && bulwark.canActivateSkill(armor, 0) && bulwark.canInteractSkill(armor),
+                "a worn armour is a spectator, and its arts let it use them all the same");
+        check(!skills.getSkill(TensuraHook.AURA_PRESSURE.get()).isPresent(), "(it has no other skill to compare with here)");
+
+        bulwark.onPressed(armor, 0, 0);
+        check(link.arts.bulwark(now), "Bulwark, pressed from inside, is up");
+        check(near(mine.getMagicule(), 10000 - 400), "for 4% of the armour's magicules: " + mine.getMagicule());
+        check(bulwark.onCoolDown(0) && bulwark.getCoolDown(0) == 30, "and must wait 30 seconds: " + bulwark.getCoolDown(0));
+
+        wearer.setHealth(8f);
+        float plate = armor.getHealth();
+        check(blood.onHeld(armor, 0, 0), "Blood Transfusion, held");
+        check(near(plate - armor.getHealth(), armor.getMaxHealth() * 0.05) && near(wearer.getHealth(), 8 + armor.getMaxHealth() * 0.05),
+                "a twentieth of the armour's health goes to the wearer: armour lost " + (plate - armor.getHealth()) + ", wearer has " + wearer.getHealth());
+        check(near(mine.getMagicule(), 10000 - 400 - 10), "for 0.1% a second: " + mine.getMagicule());
+        check(blood.onHeld(armor, 7, 0) && near(wearer.getHealth(), 8 + armor.getMaxHealth() * 0.05), "nothing more until the next second");
+        wearer.setHealth(wearer.getMaxHealth());
+        check(!blood.onHeld(armor, 20, 0), "and it stops by itself when the wearer is whole");
+        blood.onRelease(armor, 21, 0, 0);
+        check(blood.onCoolDown(0), "letting go starts its wait");
+
+        // Out of magicules, wearer too: the art is refused and nothing happens.
+        ManasSkillInstance burst = skills.getSkill(arts.get("aura_burst").get()).get();
+        mine.setMagicule(5);
+        TensuraStorages.getExistenceFrom(wearer).setMagicule(0.5);
+        burst.onPressed(armor, 0, 0);
+        check(!burst.onCoolDown(0) && link.arts.combos.isEmpty(), "an art neither can pay for is not used");
+        zavi.skillextras.ArmorLink.takeOff(wearer);
+        armor.discard();
         ctx.succeed();
     }
 

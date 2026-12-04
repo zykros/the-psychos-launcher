@@ -83,14 +83,20 @@ public class SkillExtrasTests implements FabricGameTest {
         odd = tidy(odd);
         check(odd.pressureStartRadius == 1 && odd.pressureMaxRadius == 64 && odd.pressureGrowSeconds == 0.5 && odd.auraRegenPercent == 0,
                 "hand-edited nonsense is brought back within limits");
-        check(odd.configVersion == 3, "and the file is marked as the current version");
+        check(odd.configVersion == 4, "and the file is marked as the current version");
         // A file written by 1.0.0 (no version in it): the old, faster pace gives way to the new one; other choices are kept.
         Config old = read("{\"pressureGrowSeconds\": 10.0, \"pressureStopSeconds\": 8.0, \"pressureMaxRadius\": 20.0, \"auraRegenBonus\": 1.0}");
         check(old.pressureGrowSeconds == 30.0 && old.pressureStopSeconds == 15.0, "a 1.0.0 file gets the slower pace: " + old.pressureGrowSeconds + ", " + old.pressureStopSeconds);
         check(old.pressureMaxRadius == 20.0, "and keeps what else was set: " + old.pressureMaxRadius);
         // A file from this version keeps the pace its owner chose.
         Config mine = read("{\"configVersion\": 2, \"pressureGrowSeconds\": 12.0}");
-        check(mine.livingArmor.wearerArmor == 6 && mine.fortressArmor.savesWearersLife && mine.aegis.needWornMinutes == 30, "and gets the Living Armor's numbers, which it did not have");
+        check(mine.livingArmor.armorPercent == 50 && mine.fortressArmor.savesWearersLife && mine.aegis.needWornMinutes == 30, "and gets the Living Armor's numbers, which it did not have");
+        // A 1.3.0 file had the forms and skills as plain numbers under other names: they are replaced, not read as nothing.
+        Config before = read("{\"configVersion\": 3, \"armorRange\": 7.0, \"livingArmor\": {\"wearerArmor\": 6.0, \"magiculeDrain\": 5.0, \"ownHealth\": 10.0}, \"reinforce\": {\"magiculeCost\": 5.0}}");
+        check(before.livingArmor.armorPercent == 50 && before.livingArmor.magiculeDrainPercent == 0.3 && before.livingArmor.ownArmor == 12,
+                "a 1.3.0 file gets the percentages: " + before.livingArmor.armorPercent + ", " + before.livingArmor.magiculeDrainPercent);
+        check(before.reinforce.magiculeCostPercent == 0.1 && before.transfusion.amount == 5 && before.armorHitMultiplier == 1.5, "and the new skills and rules");
+        check(before.armorRange == 7.0, "and keeps what else was set");
         check(mine.pressureGrowSeconds == 12.0, "a current file keeps its own pace: " + mine.pressureGrowSeconds);
         ctx.succeed();
     }
@@ -262,6 +268,20 @@ public class SkillExtrasTests implements FabricGameTest {
         return true;
     }
 
+    /** Gives a stand-in armour a body: what its wearer gets is a share of this. */
+    private static void body(ServerPlayer armor, double armour, double toughness, double health, double attack, double knockback) {
+        armor.getAttribute(Attributes.ARMOR).setBaseValue(armour);
+        armor.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(toughness);
+        armor.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        armor.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attack);
+        armor.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(knockback);
+        armor.setHealth(armor.getMaxHealth());
+    }
+
+    private static boolean marked(LivingEntity wearer, net.minecraft.resources.ResourceLocation marker) {
+        return wearer.getAttribute(Attributes.ARMOR).getModifier(marker) != null;
+    }
+
     private static zavi.skillextras.ArmorLink.Form form(String id) {
         return zavi.skillextras.ArmorLink.Form.of(id, new Config().armorForms().get(id));
     }
@@ -271,26 +291,34 @@ public class SkillExtrasTests implements FabricGameTest {
     public void armorIsWornAndTakenOff(GameTestHelper ctx) {
         floor(ctx);
         ServerPlayer armor = person(ctx, "Plate", 1, 3, 3);
+        body(armor, 20, 8, 40, 1, 0.5);   // a Guardian's own body
         Zombie wearer = still(ctx, EntityType.ZOMBIE, 4, 4);
         double armour = wearer.getAttributeValue(Attributes.ARMOR), health = wearer.getMaxHealth(), speed = speed(wearer);
         double resist = wearer.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
         check(wear(armor, wearer, "guardian_armor"), "the armour can be put on");
         check(zavi.skillextras.ArmorLink.worn(armor.getUUID()) && zavi.skillextras.ArmorLink.linkOfWearer(wearer.getUUID()) != null, "both ends know of it");
         check(armor.isSpectator() && armor.getCamera() == wearer, "the armour rides inside, seeing through its wearer");
-        check(wearer.getAttributeValue(Attributes.ARMOR) == armour + 10, "wearer has 10 more armour: " + wearer.getAttributeValue(Attributes.ARMOR));
-        check(wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 4, "and 4 toughness");
-        check(wearer.getMaxHealth() == health + 8, "and 8 more health: " + wearer.getMaxHealth());
-        check(Math.abs(wearer.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) - (resist + 0.2)) < 1e-9, "and is harder to knock back");
+        check(wearer.getAttributeValue(Attributes.ARMOR) == armour + 10, "wearer has half the armour's 20 armour: " + wearer.getAttributeValue(Attributes.ARMOR));
+        check(wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 4, "and half its 8 toughness");
+        check(wearer.getMaxHealth() == health + 8, "and a fifth of its 40 health: " + wearer.getMaxHealth());
+        check(Math.abs(wearer.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) - (resist + 0.2)) < 1e-9, "and two fifths of its footing");
+        check(marked(wearer, zavi.skillextras.ArmorLink.look("guardian_armor")) && !marked(wearer, zavi.skillextras.ArmorLink.look("living_armor")),
+                "the wearer is marked as wearing a Guardian, for every player's game to draw");
         check(Math.abs(speed(wearer) - speed * 0.9) < 1e-9, "but is a tenth slower: " + speed(wearer) + " of " + speed);
         check(!zavi.skillextras.ArmorLink.equip(person(ctx, "Second", 2, 5, 5), wearer, form("living_armor")), "nobody wears two armours");
         check(!zavi.skillextras.ArmorLink.equip(armor, still(ctx, EntityType.ZOMBIE, 6, 6), form("living_armor")), "and an armour is worn by one at a time");
 
+        ctx.runAfterDelay(5, () -> {
+            check(wearer.getAttributeValue(Attributes.ARMOR) == armour + 10, "five ticks on, the same armour (not added twice): " + wearer.getAttributeValue(Attributes.ARMOR));
+            armor.getAttribute(Attributes.ARMOR).setBaseValue(40);   // the armour grows stronger
+        });
         ctx.runAfterDelay(10, () -> {
             check(zavi.skillextras.ArmorLink.worn(armor.getUUID()), "still worn ten ticks on");
-            check(wearer.getAttributeValue(Attributes.ARMOR) == armour + 10, "with the same armour (not added twice): " + wearer.getAttributeValue(Attributes.ARMOR));
+            check(wearer.getAttributeValue(Attributes.ARMOR) == armour + 20, "a stronger armour gives more: half of 40 now: " + wearer.getAttributeValue(Attributes.ARMOR));
             check(zavi.skillextras.ArmorLink.takeOff(wearer), "the wearer can take it off");
             check(wearer.getAttributeValue(Attributes.ARMOR) == armour && wearer.getMaxHealth() == health && speed(wearer) == speed
                     && wearer.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 0, "taken off, the wearer is as before");
+            check(!marked(wearer, zavi.skillextras.ArmorLink.look("guardian_armor")), "and no longer marked");
             check(!armor.isSpectator() && armor.getCamera() == armor, "and the armour is itself again, in the mode it was in");
             check(armor.getTags().stream().noneMatch(t -> t.startsWith("tensura_skill_extras_worn_")), "with no note left on it");
             check(armor.distanceTo(wearer) < 0.01, "standing where its wearer stands");
@@ -311,7 +339,7 @@ public class SkillExtrasTests implements FabricGameTest {
         wearer.hurt(ctx.getLevel().damageSources().magic(), 8f);
         float lost = before - wearer.getHealth(), taken = mine - armor.getHealth();
         check(taken > 0, "the armour took some of the blow: " + taken);
-        check(Math.abs(lost - taken) < 1e-3 && Math.abs(lost + taken - 8f) < 1e-3, "half each of a blow of 8 for a Fortress: wearer " + lost + ", armour " + taken);
+check(Math.abs(lost - 4f) < 1e-3 && Math.abs(taken - 6f) < 1e-3, "of a blow of 8 a Fortress takes half, and takes it half as hard again: wearer " + lost + ", armour " + taken);
 
         ctx.runAfterDelay(12, () -> {
             armor.setHealth(6f);
@@ -351,7 +379,7 @@ public class SkillExtrasTests implements FabricGameTest {
         Pig bitten = still(ctx, EntityType.PIG, 4, 6);
         double health = biter.getMaxHealth();
         check(wear(rage, biter, "berserker_armor"), "berserker on");
-        check(biter.getMaxHealth() == health - 8, "a Berserker takes 8 of its wearer's health: " + biter.getMaxHealth());
+        check(Math.abs(biter.getMaxHealth() - health * 0.6) < 1e-6, "a Berserker takes two fifths of its wearer's health: " + biter.getMaxHealth());
         check(biter.getHealth() <= biter.getMaxHealth(), "and their health comes down with it");
         biter.setHealth(4f);
         bitten.hurt(ctx.getLevel().damageSources().mobAttack(biter), 6f);
@@ -369,6 +397,7 @@ public class SkillExtrasTests implements FabricGameTest {
     public void armorMustBeAccepted(GameTestHelper ctx) {
         floor(ctx);
         ServerPlayer armor = person(ctx, "Asker", 7, 3, 3);
+        body(armor, 12, 0, 30, 1, 0.3);
         ServerPlayer asked = person(ctx, "Asked", 8, 4, 4);
         ServerPlayer far = person(ctx, "Faraway", 9, 4, 4);
         far.setPos(far.getX() + 40, far.getY(), far.getZ());
@@ -396,6 +425,144 @@ public class SkillExtrasTests implements FabricGameTest {
             check(!zavi.skillextras.ArmorLink.worn(armor.getUUID()), "so nothing is worn");
             ctx.succeed();
         });
+    }
+
+    /** The six arts, one after another on one wearing, and the two combos that come of doing them in the right order. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void armorArtsAndCombos(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer armor = person(ctx, "Artist", 10, 3, 3);
+        body(armor, 20, 0, 40, 4, 0);
+        Zombie wearer = still(ctx, EntityType.ZOMBIE, 4, 4);
+        Zombie foe = still(ctx, EntityType.ZOMBIE, 5, 4);
+        check(wear(armor, wearer, "living_armor"), "worn");
+        var link = zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID());
+        var arts = link.arts;
+        int now = ctx.getLevel().getServer().getTickCount();
+
+        // Blood Transfusion: the armour's health for the wearer's.
+        wearer.setHealth(wearer.getMaxHealth());   // wearing the armour raised it
+        check(!zavi.skillextras.ArmorArts.transfuse(link, 0.05, 1.0), "a wearer in full health needs no blood");
+        wearer.setHealth(10f);
+        check(zavi.skillextras.ArmorArts.transfuse(link, 0.05, 1.0), "a hurt one is given it");
+        check(armor.getHealth() == 38f && wearer.getHealth() == 12f, "5% of the armour's 40 health goes to the wearer: armour " + armor.getHealth() + ", wearer " + wearer.getHealth());
+        zavi.skillextras.ArmorLink.refresh(link);
+        check(marked(wearer, zavi.skillextras.ArmorLink.lit("red")), "and the armour is lit red");
+        armor.setHealth(5f);
+        check(!zavi.skillextras.ArmorArts.transfuse(link, 0.05, 1.0) && armor.getHealth() == 5f, "an armour near breaking gives no more");
+        armor.setHealth(40f);
+
+        // Empower: it is the wearer's own next blow that carries it.
+        float before = foe.getHealth();
+        zavi.skillextras.ArmorArts.empower(link, 9, 120);
+        check(arts.empowered(now) && foe.getHealth() == before, "empowered, and nothing happens until the wearer strikes");
+        foe.invulnerableTime = 0;
+        foe.hurt(ctx.getLevel().damageSources().mobAttack(wearer), 1f);
+        check(before - foe.getHealth() > 7f, "the wearer's blow lands with the armour's strength behind it: " + (before - foe.getHealth()));
+        check(!arts.empowered(now), "and that spends it");
+        float after = foe.getHealth();
+        foe.invulnerableTime = 0;
+        foe.hurt(ctx.getLevel().damageSources().mobAttack(wearer), 1f);
+        check(after - foe.getHealth() < 2f, "the next blow is an ordinary one: " + (after - foe.getHealth()));
+
+        // Retribution, then Bulwark: an Iron Maiden.
+        zavi.skillextras.ArmorArts.retribution(link, 0.3, 120);
+        float foeHad = foe.getHealth();
+        wearer.setHealth(wearer.getMaxHealth());
+        wearer.invulnerableTime = 0;
+        wearer.hurt(ctx.getLevel().damageSources().mobAttack(foe), 10f);
+        float thrown = foeHad - foe.getHealth();
+        check(thrown > 0.5f, "whoever strikes the wearer takes part of it back: " + thrown);
+        check(arts.combos.isEmpty(), "no combo yet");
+        zavi.skillextras.ArmorArts.bulwark(link, 100);
+        check(arts.combos.equals(java.util.List.of("iron_maiden")) && arts.ironMaiden(now), "Retribution then Bulwark is an Iron Maiden: " + arts.combos);
+        float wearerHad = wearer.getHealth(), plate = armor.getHealth();
+        foeHad = foe.getHealth();
+        wearer.invulnerableTime = 0;
+        wearer.hurt(ctx.getLevel().damageSources().mobAttack(foe), 10f);
+        check(Math.abs(wearer.getHealth() - wearerHad) < 1e-3, "behind a Bulwark the wearer loses nothing: " + (wearerHad - wearer.getHealth()));
+        check(plate - armor.getHealth() > 3f, "the armour takes all of it, and harder: " + (plate - armor.getHealth()));
+        check(foeHad - foe.getHealth() > thrown * 1.5f, "and an Iron Maiden throws back twice as much: " + (foeHad - foe.getHealth()) + " after " + thrown);
+
+        // Bulwark, then Aura Burst: a Fortress Nova.
+        Pig bystander = still(ctx, EntityType.PIG, 7, 7);    // further than the burst's own reach, inside a nova's
+        float pigHad = bystander.getHealth();
+        var hit = zavi.skillextras.ArmorArts.auraBurst(link, 3.0, 2.0, 0.6, 60);
+        check(arts.combos.equals(java.util.List.of("iron_maiden", "fortress_nova")), "Bulwark then Aura Burst is a Fortress Nova: " + arts.combos);
+        check(hit.contains(foe) && hit.contains(bystander) && !hit.contains(wearer), "it reaches twice as far, and spares the wearer: " + hit.size());
+        check(pigHad - bystander.getHealth() > 1f, "and hurts what it reaches");
+        ctx.runAfterDelay(3, () -> {
+            check(Pressure.slowOf(foe) == 1.0 && Pressure.slowOf(bystander) == 1.0, "what a Fortress Nova hits is held still: " + Pressure.slowOf(foe));
+            check(wearer.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(Pressure.MODIFIER) == null, "the wearer is not");
+            check(marked(wearer, zavi.skillextras.ArmorLink.lit("violet")), "and the armour is lit violet");
+        });
+        ctx.runAfterDelay(50, () -> {
+            check(Pressure.slowOf(foe) > 0 && Pressure.slowOf(foe) < 1.0, "then only slowed: " + Pressure.slowOf(foe));
+            check(!marked(wearer, zavi.skillextras.ArmorLink.lit("violet")), "and the light has gone out");
+        });
+        ctx.runAfterDelay(75, () -> {
+            check(Pressure.slowOf(foe) == 0, "and then let go");
+            zavi.skillextras.ArmorLink.takeOff(wearer);
+            check(!marked(wearer, zavi.skillextras.ArmorLink.lit("blue")) && !marked(wearer, zavi.skillextras.ArmorLink.look("living_armor")), "taken off, no marks are left");
+            ctx.succeed();
+        });
+    }
+
+    /** Empower, landed by the wearer, then Blood Transfusion is a Vampiric Edge; Purge cleans the wearer; an art used too late is no combo. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void armorVampiricEdgeAndPurge(GameTestHelper ctx) {
+        floor(ctx);
+        ServerPlayer armor = person(ctx, "Leech", 11, 3, 3);
+        body(armor, 20, 0, 40, 4, 0);
+        Zombie wearer = still(ctx, EntityType.ZOMBIE, 4, 4);
+        Zombie foe = still(ctx, EntityType.ZOMBIE, 5, 4);
+        check(wear(armor, wearer, "living_armor"), "worn");
+        var link = zavi.skillextras.ArmorLink.linkOfArmor(armor.getUUID());
+        int now = ctx.getLevel().getServer().getTickCount();
+
+        wearer.setHealth(10f);
+        zavi.skillextras.ArmorArts.empower(link, 5, 120);
+        check(zavi.skillextras.ArmorArts.transfuse(link, 0.05, 1.0) && link.arts.combos.isEmpty() && armor.getHealth() == 38f,
+                "an Empower that has not landed makes no combo: the blood is paid for");
+        foe.invulnerableTime = 0;
+        foe.hurt(ctx.getLevel().damageSources().mobAttack(wearer), 1f);
+        check(zavi.skillextras.ArmorArts.transfuse(link, 0.05, 1.0), "landed, then blood");
+        check(link.arts.combos.equals(java.util.List.of("vampiric_edge")) && link.arts.vampiric(now), "is a Vampiric Edge: " + link.arts.combos);
+        check(armor.getHealth() == 38f && wearer.getHealth() == 14f, "which heals the wearer at no cost to the armour: armour " + armor.getHealth() + ", wearer " + wearer.getHealth());
+
+        wearer.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 600));
+        wearer.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600));
+        wearer.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 600));
+        check(zavi.skillextras.ArmorArts.purge(link, 0.3, 80) == 2, "Purge takes off the two harmful effects");
+        check(wearer.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE) && !wearer.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "and leaves the good one");
+        double slowed = speed(wearer);
+        zavi.skillextras.ArmorLink.refresh(link);
+        check(speed(wearer) > slowed * 1.25, "and the wearer is faster for a moment: " + speed(wearer) + " from " + slowed);
+
+        // Bulwark, a long wait, then Aura Burst: too late for a Fortress Nova.
+        zavi.skillextras.ArmorArts.bulwark(link, 400);
+        ctx.runAfterDelay(120, () -> {
+            zavi.skillextras.ArmorArts.auraBurst(link, 3.0, 0, 0.6, 20);
+            check(link.arts.combos.equals(java.util.List.of("vampiric_edge")), "an art used more than five seconds after the other is no combo: " + link.arts.combos);
+            check(Math.abs(speed(wearer) - slowed) < slowed * 0.05, "and Purge's speed has worn off: " + speed(wearer));
+            zavi.skillextras.ArmorLink.takeOff(wearer);
+            ctx.succeed();
+        });
+    }
+
+    /** Every sound the mod names has its recording, and every form its four pictures. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void armorFilesAreThere(GameTestHelper ctx) {
+        for (String name : zavi.skillextras.Sounds.NAMES) {
+            check(Config.class.getResource("/assets/tensura_skill_extras/sounds/armor/" + name + ".ogg") != null, "the sound " + name + " has a recording");
+        }
+        for (String form : zavi.skillextras.ArmorLink.FORMS) {
+            for (String sheet : java.util.List.of("_1", "_2", "_glow_1", "_glow_2")) {
+                check(Config.class.getResource("/assets/tensura_skill_extras/textures/models/living_armor/" + form + sheet + ".png") != null, form + sheet + " is painted");
+            }
+        }
+        check(zavi.skillextras.ArmorLink.FORMS.equals(new java.util.ArrayList<>(new Config().armorForms().keySet())), "the forms are the settings' forms");
+        ctx.succeed();
     }
 
     private static float[] scale(Entity display) {

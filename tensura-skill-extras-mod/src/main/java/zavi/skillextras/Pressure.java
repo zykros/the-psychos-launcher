@@ -62,6 +62,11 @@ public final class Pressure {
      * slow is how much speed is taken: 0 none, 1 all of it. Returns those it weighed on.
      */
     public static List<LivingEntity> apply(LivingEntity user, double radius, double slow) {
+        return apply(user, radius, slow, e -> true);
+    }
+
+    /** The same, sparing whoever "whom" turns away. */
+    public static List<LivingEntity> apply(LivingEntity user, double radius, double slow, java.util.function.Predicate<LivingEntity> whom) {
         List<LivingEntity> pressed = new ArrayList<>();
         if (!(user.level() instanceof ServerLevel world)) {
             return pressed;
@@ -70,7 +75,7 @@ public final class Pressure {
         double stepped = slow >= 1 ? 1 : Math.floor(slow / STEP) * STEP;
         Vec3 middle = user.position();
         int now = world.getServer().getTickCount();
-        for (LivingEntity target : world.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(middle, radius * 2, radius * 2, radius * 2), e -> feels(e, user))) {
+        for (LivingEntity target : world.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(middle, radius * 2, radius * 2, radius * 2), e -> feels(e, user) && whom.test(e))) {
             if (target.distanceToSqr(middle) > radius * radius) {
                 continue;
             }

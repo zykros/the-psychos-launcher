@@ -3,6 +3,7 @@ package zavi.skillextras.tensura.armor;
 import dev.architectury.registry.registries.RegistrySupplier;
 import io.github.manasmods.manascore.race.api.ManasRaceInstance;
 import io.github.manasmods.manascore.race.api.RaceAPI;
+import io.github.manasmods.manascore.skill.api.ManasSkill;
 import io.github.manasmods.manascore.skill.api.ManasSkillInstance;
 import io.github.manasmods.manascore.skill.api.SkillAPI;
 import io.github.manasmods.manascore.skill.api.Skills;
@@ -34,8 +35,11 @@ import java.util.Optional;
  */
 public final class ArmorSkills {
     static final String TIMES_WORN = "timesWorn";
+    static final String DAMAGE_TAKEN = "damageTaken";
     private static final int EVERY_TICKS = 60;
     public static final Map<String, RegistrySupplier<ArmorSupportSkill>> BY_KEY = new LinkedHashMap<>();
+    /** The arts: the skills an armour uses with a key from inside its wearer. */
+    public static final Map<String, RegistrySupplier<ArmorActiveSkill>> ARTS = new LinkedHashMap<>();
     private static boolean broken;
 
     private ArmorSkills() {}
@@ -43,6 +47,9 @@ public final class ArmorSkills {
     public static void init() {
         for (String key : Config.get().armorSkills().keySet()) {
             BY_KEY.put(key, SkillRegistry.SKILLS.register(SkillExtras.id("armor_" + key), () -> new ArmorSupportSkill(key)));
+        }
+        for (String key : Config.get().armorArts().keySet()) {
+            ARTS.put(key, SkillRegistry.SKILLS.register(SkillExtras.id("armor_" + key), () -> new ArmorActiveSkill(key)));
         }
         ArmorLink.progress = ArmorSkills::progress;
     }
@@ -65,6 +72,15 @@ public final class ArmorSkills {
         return race.getTag() == null ? 0 : race.getTag().getInt(TIMES_WORN);
     }
 
+    static int damageTaken(ManasRaceInstance race) {
+        return race.getTag() == null ? 0 : race.getTag().getInt(DAMAGE_TAKEN);
+    }
+
+    /** Whether an armour with this EP, worn this often and this long, having taken this much for its wearers, has earned the art. */
+    static boolean earned(Config.ArmorArt a, double ep, int timesWorn, int wornSeconds, int damageTaken) {
+        return ep >= a.needEP && timesWorn >= a.needTimesWorn && wornSeconds >= a.needWornMinutes * 60 && damageTaken >= a.needDamageTaken;
+    }
+
     /** Whether an armour with this EP, worn this often and this long, has earned the skill. */
     static boolean earned(Config.ArmorSkill s, double ep, int timesWorn, int wornSeconds) {
         return ep >= s.needEP && timesWorn >= s.needTimesWorn && wornSeconds >= s.needWornMinutes * 60;
@@ -78,26 +94,44 @@ public final class ArmorSkills {
         Optional<ArmorRace> armor = ArmorEnergy.armorRace(player);
         Skills skills = SkillAPI.getSkillsFrom(player);
         if (armor.isEmpty()) {
-            for (RegistrySupplier<ArmorSupportSkill> skill : BY_KEY.values()) {
-                if (skills.getSkill(skill.get()).isPresent()) {
-                    skills.forgetSkill(skill.get());
+            for (ManasSkill skill : all()) {
+                if (skills.getSkill(skill).isPresent()) {
+                    skills.forgetSkill(skill);
                 }
             }
             return;
         }
         ManasRaceInstance race = RaceAPI.getRaceFrom(player).getRace().get();
         double ep = EnergyHelper.getBaseMaxEP(player);
+        int times = timesWorn(race), seconds = ArmorRace.wornSeconds(race), taken = damageTaken(race);
         for (RegistrySupplier<ArmorSupportSkill> supplier : BY_KEY.values()) {
-            ArmorSupportSkill skill = supplier.get();
-            if (skills.getSkill(skill).isPresent() || !earned(skill.settings(), ep, timesWorn(race), ArmorRace.wornSeconds(race))) {
-                continue;
+            if (earned(supplier.get().settings(), ep, times, seconds)) {
+                learn(player, skills, race, supplier.get());
             }
-            TensuraSkillInstance instance = new TensuraSkillInstance(skill);
-            instance.getOrCreateTag().putBoolean("NoMagiculeCost", true);   // as a race's own skills are given
-            if (SkillHelper.learnSkill(player, instance)) {
-                race.addIntrinsicSkill(skill);
-                race.markDirty();
+        }
+        for (RegistrySupplier<ArmorActiveSkill> supplier : ARTS.values()) {
+            if (earned(supplier.get().settings(), ep, times, seconds, taken)) {
+                learn(player, skills, race, supplier.get());
             }
+        }
+    }
+
+    private static List<ManasSkill> all() {
+        List<ManasSkill> all = new ArrayList<>();
+        BY_KEY.values().forEach(s -> all.add(s.get()));
+        ARTS.values().forEach(s -> all.add(s.get()));
+        return all;
+    }
+
+    private static void learn(ServerPlayer player, Skills skills, ManasRaceInstance race, ManasSkill skill) {
+        if (skills.getSkill(skill).isPresent()) {
+            return;
+        }
+        TensuraSkillInstance instance = new TensuraSkillInstance(skill);
+        instance.getOrCreateTag().putBoolean("NoMagiculeCost", true);   // as a race's own skills are given
+        if (SkillHelper.learnSkill(player, instance)) {
+            race.addIntrinsicSkill(skill);
+            race.markDirty();
         }
     }
 
@@ -124,17 +158,25 @@ public final class ArmorSkills {
         Skills skills = SkillAPI.getSkillsFrom(player);
         long ep = Math.round(EnergyHelper.getBaseMaxEP(player));
         int times = timesWorn(race), minutes = ArmorRace.wornSeconds(race) / 60;
-        lines.add(Component.translatable("tensura_skill_extras.armor.progress", ep, times, minutes).withStyle(ChatFormatting.AQUA));
+        lines.add(Component.translatable("tensura_skill_extras.armor.progress", ep, times, minutes, damageTaken(race)).withStyle(ChatFormatting.AQUA));
         for (RegistrySupplier<ArmorSupportSkill> supplier : BY_KEY.values()) {
-            ArmorSupportSkill skill = supplier.get();
-            Config.ArmorSkill s = skill.settings();
-            Component need = s.needEP > 0 ? Component.translatable("tensura_skill_extras.armor.need.ep", Math.round(s.needEP))
-                    : s.needTimesWorn > 0 ? Component.translatable("tensura_skill_extras.armor.need.times", s.needTimesWorn)
-                    : Component.translatable("tensura_skill_extras.armor.need.minutes", Math.round(s.needWornMinutes));
-            boolean has = skills.getSkill(skill).isPresent();
-            lines.add(Component.literal(has ? " ✔ " : " ✘ ").append(skill.getName()).append(": ").append(need)
-                    .withStyle(has ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            Config.ArmorSkill s = supplier.get().settings();
+            lines.add(line(skills, supplier.get(), s.needEP, s.needTimesWorn, s.needWornMinutes, 0));
+        }
+        for (RegistrySupplier<ArmorActiveSkill> supplier : ARTS.values()) {
+            Config.ArmorArt a = supplier.get().settings();
+            lines.add(line(skills, supplier.get(), a.needEP, a.needTimesWorn, a.needWornMinutes, a.needDamageTaken));
         }
         return lines;
+    }
+
+    private static Component line(Skills skills, ManasSkill skill, double ep, int times, double minutes, double damage) {
+        Component need = ep > 0 ? Component.translatable("tensura_skill_extras.armor.need.ep", Math.round(ep))
+                : times > 0 ? Component.translatable("tensura_skill_extras.armor.need.times", times)
+                : damage > 0 ? Component.translatable("tensura_skill_extras.armor.need.damage", Math.round(damage))
+                : Component.translatable("tensura_skill_extras.armor.need.minutes", Math.round(minutes));
+        boolean has = skills.getSkill(skill).isPresent();
+        return Component.literal(has ? " \u2714 " : " \u2718 ").append(skill.getName()).append(": ").append(need)
+                .withStyle(has ? ChatFormatting.GREEN : ChatFormatting.GRAY);
     }
 }

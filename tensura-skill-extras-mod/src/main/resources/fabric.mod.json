@@ -10,7 +10,7 @@
   "environment": "*",
   "entrypoints": {
     "main": ["zavi.skillextras.SkillExtras"],
-    "client": ["zavi.skillextras.LateStart"],
+    "client": ["zavi.skillextras.LateStart", "zavi.skillextras.client.SkillExtrasClient"],
     "server": ["zavi.skillextras.LateStart"]
   },
   "depends": {

@@ -14,15 +14,16 @@ A slime gets both skills by itself: within a few seconds of joining, or of becom
 
 A suit of armour with a soul and nobody inside. It is on Tensura's own race selection screen, beside Slime, Harpy and the rest (the last one in the list: step back twice from the first race). ![the Living Armor on the race selection screen](release/living-armor-preview.png)
 
-On its own it is tough, heavy and slow, hard to knock back, with little Aura and a deep well of Magicules. It is born with Tensura's Body Armor. What it is for is being worn.
+On its own it is tough, heavy and slow, hard to knock back, with armour of its own, little Aura and a deep well of Magicules. It is born with Tensura's Body Armor. What it is for is being worn.
 
 **Being worn.** Look at a player within 5 blocks and press Tensura's **race ability key**. They get a message with **[YES]** and **[NO]** to click, and 30 seconds to answer; nobody is ever worn on without saying yes. Once worn:
 
 - You ride inside them: unseen, untouchable, seeing what they see, going where they go. **Sneak to step out** (or `/livingarmor leave`). The wearer can throw you off with **[Take off]** or `/livingarmor remove`.
-- The wearer gets your form's bonuses and its downsides (table below).
-- **You pay Magicules every second**, and get none back by yourself while worn. When you cannot pay, **your wearer pays instead, three times over**, and is told. When neither can, your skills switch off, and if even the wearing cannot be paid for you fall off. Nobody is hurt or emptied by it.
+- **The wearer wears you, and everyone sees it**: your form's armour is drawn over them, its eyes and seams faintly alight and slowly breathing. ![the six forms on a wearer, and the red aura of a Blood Transfusion; the lower row is under Solas Shader](release/living-armor-forms.png)
+- **What the wearer gets is a share of your own body**: so much of your armour, toughness, health, attack and footing. A stronger armour (better gear, Tensura's buffs, a higher form) gives more. Each form's shares and downsides are in the table below.
+- **You pay Magicules every second**, a share of your maximum, and get none back by yourself while worn. When you cannot pay, **your wearer pays instead, three times over**, and is told. When neither can, your skills switch off, and if even the wearing cannot be paid for you fall off. Nobody is hurt or emptied by it. Unworn, you get half a percent of your maximum back every second.
 - **You share Aura**: every second your two pools are put together and dealt back out, so both of you are as full as each other.
-- **You share blows**: part of every hit on the wearer lands on you instead. Beaten down to two hearts you **break**: you fall off and must rest a minute before you can be worn again.
+- **You share blows, and take them harder**: part of every hit on the wearer is taken off it and lands on you instead, half as hard again. Beaten down to two hearts you **break**: you fall off and must rest a minute before you can be worn again.
 - It ends if either of you dies, leaves, changes dimension, or you stop being a Living Armor.
 
 **The forms.** Everyone starts as a Living Armor and then chooses a branch in Tensura's Evolution screen:
@@ -33,28 +34,45 @@ Living Armor ──┬── Guardian Armor ── Fortress Armor ──┐
                └── Cursed Armor ──── Berserker Armor ─┘
 ```
 
-| Form | The wearer gets | The price | Magicules a second | To evolve into it |
-| --- | --- | --- | --- | --- |
-| Living Armor | +6 armour, +4 health | 5% slower; you take 20% of every hit | 5 | the starting form |
-| Guardian Armor | +10 armour, +4 toughness, +8 health, harder to knock back | 10% slower; you take 35% | 10 | 10,000 EP and 20 minutes worn |
-| Fortress Armor | +16 armour, +8 toughness, +16 health, very hard to knock back, and **a blow that would kill them breaks you instead** | 20% slower, jumps 20% lower; you take 50% | 20 | 100,000 EP and 60 minutes worn |
-| Cursed Armor | +3 attack, 10% faster attacks, +4 armour | the wearer has 4 less health; you take only 10% | 10 | 10,000 EP and 20 minutes worn |
-| Berserker Armor | +7 attack, 20% faster attacks, 10% faster on foot, healed by 10% of the damage they deal | the wearer has 8 less health and burns 5 Aura a second; you take only 10% | 20 | 100,000 EP and 60 minutes worn |
-| Sovereign Armor | the Fortress's defence and life-saving with the Cursed's attack, and no price in health | 10% slower; you take 30% | 40 | 1,000,000 EP, 180 minutes worn, and an awakening (true demon lord or true hero) |
+| Form | Its own body | The wearer gets, of that body | The price | Magicules a second | To evolve into it |
+| --- | --- | --- | --- | --- | --- |
+| Living Armor | 30 health, 12 armour | 50% of its armour and toughness, 15% of its health | 5% slower; you take 20% of every hit | 0.3% | the starting form |
+| Guardian Armor | 40 health, 20 armour, 8 toughness | 50% of armour and toughness, 20% of health, 40% of footing | 10% slower; you take 35% | 0.3% | 10,000 EP and 20 minutes worn |
+| Fortress Armor | 80 health, 26 armour, 12 toughness | 60% of armour, 65% of toughness, 20% of health, 75% of footing, and **a blow that would kill them breaks you instead** | 20% slower, jumps 20% lower; you take 50% | 0.4% | 100,000 EP and 60 minutes worn |
+| Cursed Armor | 30 health, 10 armour, 6 attack | 40% of armour, 50% of attack, 10% faster attacks | the wearer has a fifth less health; you take only 10% | 0.3% | 10,000 EP and 20 minutes worn |
+| Berserker Armor | 50 health, 12 armour, 10 attack | 35% of armour, 70% of attack, 20% faster attacks, 10% faster on foot, healed by 10% of the damage they deal | the wearer has two fifths less health and burns 0.5% of their Aura a second; you take only 10% | 0.4% | 100,000 EP and 60 minutes worn |
+| Sovereign Armor | 140 health, 30 armour, 12 toughness, 8 attack | 55% of armour, 65% of toughness, 12% of health, 40% of attack, 75% of footing, 10% faster attacks, and its life-saving | 10% slower; you take 30% | 0.5% | 1,000,000 EP, 180 minutes worn, and an awakening (true demon lord or true hero) |
 
-"Minutes worn" is counted over the armour's whole life and carries through its evolutions.
+"Magicules a second" is a share of the armour's own maximum. Whatever share of a hit you take, you take it half as hard again. "Minutes worn" is counted over the armour's whole life and carries through its evolutions.
 
-**The skills.** Only a Living Armor has these, and it is not born with them: each is learnt along the way, within a few seconds of reaching its mark. Each is a switch in Tensura's skill screen. While it is on and you are worn it helps your wearer and costs Magicules every second, on top of the wearing; unworn it costs nothing. A mastered skill costs a quarter less. `/livingarmor progress` shows how far along you are.
+**The arts: skills you use from inside your wearer.** Put one in a skill slot in Tensura's skill screen and press that slot's key while worn (unworn, it only tells you it needs a wearer). Each lights your armour in its own colour for everyone to see, has its own sound, costs a share of your maximum Magicules (your wearer pays three times over if you cannot), and then must wait.
+
+| Art | What it does | Colour | Magicules | Wait | Learnt by |
+| --- | --- | --- | --- | --- | --- |
+| **Blood Transfusion** (hold) | every second you give up 5% of your own health and your wearer is healed by it; it stops when they are whole or you are nearly broken | red | 0.1% a second | 5 s | being worn once |
+| **Empower** | your wearer's next blow within 6 seconds does extra damage: three times your own attack, and throws its target back. It is theirs to land | gold | 2% | 12 s | 5,000 EP |
+| **Bulwark** | for 5 seconds you take every hit for your wearer | blue | 4% | 30 s | 15 minutes worn |
+| **Aura Burst** | everything within 6 blocks of your wearer, but their own side, is thrown back, hurt (1.5 times your attack) and slowed for 3 seconds | violet | 4% | 20 s | 20,000 EP |
+| **Retribution** | for 6 seconds whoever strikes your wearer takes 30% of the blow back | orange | 3% | 25 s | taking 500 damage for your wearers |
+| **Purge** | your wearer's harmful effects and flames are stripped away, and for 4 seconds they are 30% faster | white | 3% | 30 s | being put on 25 times |
+
+**Combos.** Use the second within 5 seconds of the first and both of you see "Combo!":
+
+- **Bulwark, then Aura Burst: Fortress Nova.** The burst reaches twice as far and holds still everything it hits for two seconds.
+- **Retribution, then Bulwark: Iron Maiden.** While the Bulwark lasts, twice as much of each blow is thrown back, and the Retribution lasts as long as it.
+- **Empower, landed by your wearer, then Blood Transfusion: Vampiric Edge.** For four seconds the transfusion heals your wearer and costs you no health. It only opens if your wearer really lands the empowered blow.
+
+**The support skills.** Five switches in Tensura's skill screen. While one is on and you are worn it helps your wearer and costs a share of your Magicules every second, on top of the wearing; unworn it costs nothing. They are learnt along the way too.
 
 | Skill | While on and worn | Magicules a second | Learnt by |
 | --- | --- | --- | --- |
-| Reinforce | the wearer has 4 more armour and 2 more toughness | 5 | reaching 2,000 EP |
-| Mend | the wearer gets 1 health back every second | 10 | reaching 10,000 EP |
-| Overdrive | the wearer is 15% faster on foot and attacks 15% faster | 15 | reaching 50,000 EP |
-| Soul Bond | the wearer gets 2% of their maximum Aura back every second | 8 | being put on 10 times |
-| Aegis | 15% of every hit on the wearer does not land at all | 12 | spending 30 minutes worn in all |
+| Reinforce | the wearer gets a further 30% of your armour and toughness | 0.1% | reaching 2,000 EP |
+| Mend | the wearer gets back 3% of your maximum health every second | 0.2% | reaching 10,000 EP |
+| Overdrive | the wearer is 15% faster on foot and attacks 15% faster | 0.3% | reaching 50,000 EP |
+| Soul Bond | the wearer gets 2% of their maximum Aura back every second | 0.15% | being put on 10 times |
+| Aegis | 15% of every hit on the wearer does not land at all | 0.25% | spending 30 minutes worn in all |
 
-A wearing counts as "put on" once it has lasted a second. Somebody who stops being a Living Armor loses these skills within a few seconds.
+A mastered skill or art costs a quarter less. A wearing counts as "put on" once it has lasted a second. `/livingarmor progress` shows how far along you are. Somebody who stops being a Living Armor loses all of these within a few seconds.
 
 To give the race by hand: `/tensura edit race <player> set tensura_skill_extras:living_armor true`.
 
@@ -72,7 +90,7 @@ It needs Tensura: Reincarnated and Fabric API, which the pack already has. It wa
 
 ## Settings
 
-`config/tensura_skill_extras.json` in the server folder is created the first time the server starts with the mod. Edit it and restart the server. A file made by version 1.0.0 is brought up to date by itself: it gets the slower pace, and the old cost and bonus settings are replaced by the ones below.
+`config/tensura_skill_extras.json` in the server folder is created the first time the server starts with the mod. Edit it and restart the server. An older version's file is brought up to date by itself. Version 1.4.0 made everything the Living Armor gives and costs a percentage, so a 1.3.0 file's forms and skills, which were plain numbers, are replaced by the new ones below (anything else you set is kept).
 
 | Setting | Meaning |
 | --- | --- |
@@ -91,15 +109,21 @@ It needs Tensura: Reincarnated and Fabric API, which the pack already has. It wa
 | `armorRequestSeconds` | How long that player has to answer. |
 | `armorBreakHealth` | The armour breaks when the blows it takes for its wearer leave it at this much health or less (4 is two hearts). |
 | `armorBreakCooldownSeconds` | How long a broken armour must rest. |
+| `armorHitMultiplier` | A worn armour takes its share of each hit this many times over (1.5: half as hard again). |
 | `armorWearerPaysTimes` | How many times over the wearer pays when the armour is out of Magicules (3). |
-| `livingArmor`, `guardianArmor`, `fortressArmor`, `cursedArmor`, `berserkerArmor`, `sovereignArmor` | One block of numbers for each form: what the wearer gets (`wearerArmor`, `wearerToughness`, `wearerHealth`, `wearerKnockbackResistance`, `wearerAttack`, and the percentages `wearerAttackSpeedPercent`, `wearerSpeedPercent`, `wearerJumpPercent`, `wearerLifestealPercent`; a minus is a downside), `savesWearersLife`, what it costs (`damageSharePercent`, `magiculeDrain`, `wearerAuraDrain`), the form's own body (`minAura`, `maxAura`, `minMagicule`, `maxMagicule`, `ownHealth`, `ownAttack`, `ownSpeed`, `ownKnockbackResistance`) and what evolving into it takes (`evolveEP`, `evolveWornMinutes`). |
-| `reinforce`, `mend`, `overdrive`, `soulBond`, `aegis` | One block for each skill: `magiculeCost` a second, how it is learnt (`needEP`, `needTimesWorn`, `needWornMinutes`; 0 means not needed) and how much it does (`amount`, and `amount2` for the second number of Reinforce and Overdrive). |
+| `armorRestPercent` | An armour that is not worn gets this percentage of its maximum Magicules back every second (0.5). |
+| `armorComboSeconds` | How soon the second art must follow the first for a combo (5). |
+| `livingArmor`, `guardianArmor`, `fortressArmor`, `cursedArmor`, `berserkerArmor`, `sovereignArmor` | One block for each form. What the wearer gets, as percentages of the armour's own body: `armorPercent`, `toughnessPercent`, `healthPercent`, `attackPercent`, `knockbackPercent`. What wearing does to the wearer's own numbers (a minus is a downside): `wearerHealthPercent`, `wearerAttackSpeedPercent`, `wearerSpeedPercent`, `wearerJumpPercent`, `wearerLifestealPercent`, `savesWearersLife`. What it costs: `damageSharePercent`, `magiculeDrainPercent` (of the armour's maximum, a second), `wearerAuraDrainPercent`. The form's own body: `minAura`, `maxAura`, `minMagicule`, `maxMagicule`, `ownHealth`, `ownArmor`, `ownToughness`, `ownAttack`, `ownSpeed`, `ownKnockbackResistance`. What evolving into it takes: `evolveEP`, `evolveWornMinutes`. |
+| `reinforce`, `mend`, `overdrive`, `soulBond`, `aegis` | One block for each support skill: `magiculeCostPercent` a second, how it is learnt (`needEP`, `needTimesWorn`, `needWornMinutes`; 0 means not needed) and how much it does (`amount`, and `amount2` for the second number of Reinforce and Overdrive). |
+| `transfusion`, `empower`, `bulwark`, `auraBurst`, `retribution`, `purge` | One block for each art: `magiculeCostPercent` a use (a second, for Blood Transfusion), `cooldownSeconds`, how it is learnt (`needEP`, `needTimesWorn`, `needWornMinutes`, `needDamageTaken`), and what it does (`amount`, `amount2`, `seconds`: in the order the table above gives them). |
 | `armorAddedToRaceList` | Set by the mod once it has added the Living Armor to Tensura's race lists (`config/tensura/reincarnation_config`). To take the race off the selection screen, remove it from the lists there; the mod will not put it back. |
 
 ## Good to know
 
 - While worn, a Living Armor is in the game's spectator mode with its view set to the wearer; that is what makes it unseen and untouchable. It is put back in the mode it was in when the wearing ends, and when it next joins if the server stopped without warning.
 - A blow that kills the wearer outright is not shared (there is nothing left to give back), except by the forms that save a life.
+- The wearer does not see the armour on themselves in first person (the game does not draw your own body), and the armour player sees it only in third person (F5). Everyone else sees it.
+- Aura Burst and a Fortress Nova spare the wearer's own team (the game's teams); other players near are hit.
 - The body stats of a form are read when the server starts: after changing them in the settings, restart.
 
 - Aura Pressure stops movement, not fighting: a monster held still can still hit whoever stands next to it.

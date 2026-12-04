@@ -46,6 +46,7 @@ public class SkillExtras implements ModInitializer {
             AuraVisual.clear();
             ArmorLink.clear(server);
         });
+        Sounds.register();
         ArmorLink.register();
         ArmorCommand.register();
         ServerEntityEvents.ENTITY_LOAD.register(AuraVisual::onLoad);

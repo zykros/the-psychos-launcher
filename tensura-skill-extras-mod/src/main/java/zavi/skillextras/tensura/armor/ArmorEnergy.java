@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import zavi.skillextras.ArmorLink;
 import zavi.skillextras.Config;
 import zavi.skillextras.SkillExtras;
@@ -28,7 +29,7 @@ import java.util.Optional;
  * being worn:
  *
  * - the armour pays magicules for being worn and for each support skill
- *   it has switched on. When it cannot, its wearer pays instead, three
+ *   it has switched on, each a share of its own maximum. When it cannot, its wearer pays instead, three
  *   times over; when neither can, the skills switch off, and if even the
  *   wearing cannot be paid for the armour falls off;
  * - the switched-on skills do their good to the wearer (see ArmorSkills);
@@ -38,7 +39,9 @@ import java.util.Optional;
  * - a form with a price in the wearer's aura takes it from that shared pool;
  * - the armour's time worn and times worn are counted, for its evolutions
  *   and its skills;
- * - a worn armour's own magicule regeneration is stopped (see rest).
+ * - a worn armour's own magicule regeneration is stopped (see rest), and an
+ *   unworn one gets a share of its maximum back every second (see recover);
+ * - the health it has lost to its wearer's blows is counted, for one of its arts.
  *
  * Magicules are taken by setting the number, never with Tensura's
  * drainEnergy, which kills whoever it empties, and nobody is taken down
@@ -56,7 +59,11 @@ public final class ArmorEnergy {
         }
         try {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                rest(player, ArmorLink.worn(player.getUUID()) && !ArmorLink.linkOfArmor(player.getUUID()).free);
+                boolean worn = ArmorLink.worn(player.getUUID()) && !ArmorLink.linkOfArmor(player.getUUID()).free;
+                rest(player, worn);
+                if (!worn) {
+                    recover(player);
+                }
             }
             for (ArmorLink.Link link : ArmorLink.links()) {
                 if (link.free) {
@@ -88,6 +95,44 @@ public final class ArmorEnergy {
         }
     }
 
+    /** This percentage of the creature's maximum magicules. */
+    public static double share(LivingEntity entity, double percent) {
+        return EnergyHelper.getMaxMagicule(entity) * percent / 100.0;
+    }
+
+    /**
+     * Takes this many magicules for something the armour does: from the armour if it has them, else from
+     * its wearer, so many times over. False if neither could pay (and then nothing was taken).
+     */
+    public static boolean charge(ArmorLink.Link link, double cost) {
+        IExistence mine = TensuraStorages.getExistenceFrom(link.armor), theirs = TensuraStorages.getExistenceFrom(link.wearer);
+        Boolean wearerPaid = pay(mine, theirs, cost, Config.get().armorWearerPaysTimes);
+        if (wearerPaid == null) {
+            return false;
+        }
+        mine.markDirty();
+        theirs.markDirty();
+        return true;
+    }
+
+    /**
+     * An armour that is not being worn gets a share of its maximum magicules back every second. Wearing
+     * costs a share of the maximum too, and what the world gives back by itself is a fixed trickle,
+     * which would leave a strong armour empty for hours after one wearing.
+     */
+    public static void recover(ServerPlayer player) {
+        double percent = Config.get().armorRestPercent;
+        if (percent <= 0 || !player.isAlive() || armorRace(player).isEmpty()) {
+            return;
+        }
+        IExistence mine = TensuraStorages.getExistenceFrom(player);
+        double max = EnergyHelper.getMaxMagicule(player);
+        if (mine.getMagicule() < max) {
+            mine.setMagicule(Math.min(max, mine.getMagicule() + max * percent / 100.0));
+            mine.markDirty();
+        }
+    }
+
     static double magicule(LivingEntity entity) {
         return TensuraStorages.getExistenceFrom(entity).getMagicule();
     }
@@ -113,7 +158,8 @@ public final class ArmorEnergy {
 
         // What this second costs: being worn, and every support skill that is switched on.
         List<ManasSkillInstance> skills = ArmorSkills.switchedOn(armor);
-        double cost = form.magiculeDrain;
+        double drain = share(armor, form.magiculeDrainPercent);
+        double cost = drain;
         for (ManasSkillInstance skill : skills) {
             cost += ((ArmorSupportSkill) skill.getSkill()).cost(skill, armor);
         }
@@ -127,7 +173,7 @@ public final class ArmorEnergy {
             SkillAPI.getSkillsFrom(armor).markDirty();
             skills = List.of();
             say(link, "tensura_skill_extras.armor.skills_off");
-            wearerPays = pay(mine, theirs, form.magiculeDrain, config.armorWearerPaysTimes);
+            wearerPays = pay(mine, theirs, drain, config.armorWearerPaysTimes);
         }
         if (wearerPays == null) {
             ArmorLink.unequip(armor.getUUID(), ArmorLink.End.OUT_OF_MAGICULES);
@@ -147,10 +193,13 @@ public final class ArmorEnergy {
             ArmorSupportSkill s = (ArmorSupportSkill) skill.getSkill();
             Config.ArmorSkill n = s.settings();
             switch (s.key()) {
-                case "reinforce" -> { armour += n.amount; toughness += n.amount2; }
+                case "reinforce" -> {
+                    armour += armor.getAttributeValue(Attributes.ARMOR) * n.amount / 100.0;
+                    toughness += armor.getAttributeValue(Attributes.ARMOR_TOUGHNESS) * n.amount2 / 100.0;
+                }
                 case "overdrive" -> { speed += n.amount / 100.0; attackSpeed += n.amount2 / 100.0; }
                 case "aegis" -> negate += n.amount / 100.0;
-                case "mend" -> link.wearer.heal((float) n.amount);
+                case "mend" -> link.wearer.heal((float) (armor.getMaxHealth() * n.amount / 100.0));
                 case "soul_bond" -> {
                     if (theirs.getAura() < theirMax) {
                         theirs.setAura(Math.min(theirMax, theirs.getAura() + theirMax * n.amount / 100.0));
@@ -175,7 +224,7 @@ public final class ArmorEnergy {
         if (myMax > 0 && theirMax > 0) {
             // Aura above a maximum is left with its owner: only what fits is pooled.
             double myOver = Math.max(0, mine.getAura() - myMax), theirOver = Math.max(0, theirs.getAura() - theirMax);
-            double pool = Math.max(0, mine.getAura() - myOver + theirs.getAura() - theirOver - form.wearerAuraDrain);
+            double pool = Math.max(0, mine.getAura() - myOver + theirs.getAura() - theirOver - theirMax * form.wearerAuraDrainPercent / 100.0);
             double full = pool / (myMax + theirMax);
             mine.setAura(myMax * full + myOver);
             theirs.setAura(theirMax * full + theirOver);
@@ -188,6 +237,11 @@ public final class ArmorEnergy {
         if (!link.counted) {
             link.counted = true;
             instance.getOrCreateTag().putInt(ArmorSkills.TIMES_WORN, ArmorSkills.timesWorn(instance) + 1);
+        }
+        int taken = (int) link.bruised;
+        if (taken > 0) {
+            link.bruised -= taken;
+            instance.getOrCreateTag().putInt(ArmorSkills.DAMAGE_TAKEN, ArmorSkills.damageTaken(instance) + taken);
         }
         instance.markDirty();
         mine.markDirty();

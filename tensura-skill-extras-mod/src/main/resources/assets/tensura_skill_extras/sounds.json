@@ -1,0 +1,50 @@
+{
+  "armor.transfusion": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.transfusion",
+    "sounds": [
+      "tensura_skill_extras:armor/transfusion"
+    ]
+  },
+  "armor.empower": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.empower",
+    "sounds": [
+      "tensura_skill_extras:armor/empower"
+    ]
+  },
+  "armor.bulwark": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.bulwark",
+    "sounds": [
+      "tensura_skill_extras:armor/bulwark"
+    ]
+  },
+  "armor.aura_burst": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.aura_burst",
+    "sounds": [
+      "tensura_skill_extras:armor/aura_burst"
+    ]
+  },
+  "armor.retribution": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.retribution",
+    "sounds": [
+      "tensura_skill_extras:armor/retribution"
+    ]
+  },
+  "armor.purge": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.purge",
+    "sounds": [
+      "tensura_skill_extras:armor/purge"
+    ]
+  },
+  "armor.combo": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.combo",
+    "sounds": [
+      "tensura_skill_extras:armor/combo"
+    ]
+  },
+  "armor.empower_hit": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.empower_hit",
+    "sounds": [
+      "tensura_skill_extras:armor/empower_hit"
+    ]
+  }
+}
