@@ -18,10 +18,13 @@ import java.util.Map;
  * that every file is there).
  */
 public final class Sounds {
-    public static final List<String> NAMES = List.of("transfusion", "empower", "bulwark", "aura_burst", "retribution", "purge", "combo", "empower_hit");
+    public static final List<String> NAMES = List.of("transfusion", "empower", "bulwark", "aura_burst", "retribution", "purge", "combo", "empower_hit",
+            "duel_strike", "duel_drain", "duel_guard", "duel_fail");
     private static final Map<String, SoundEvent> ALL = new LinkedHashMap<>();
     /** The sound of each art, by the art's name. */
     public static final Map<String, SoundEvent> ART = new LinkedHashMap<>();
+    /** The sounds of a possession battle, by name. */
+    public static final Map<String, SoundEvent> DUEL = new LinkedHashMap<>();
     public static SoundEvent COMBO, EMPOWER_HIT;
 
     private Sounds() {}
@@ -33,6 +36,9 @@ public final class Sounds {
         }
         COMBO = ALL.get("combo");
         EMPOWER_HIT = ALL.get("empower_hit");
+        for (String duel : NAMES.subList(8, 12)) {
+            DUEL.put(duel, ALL.get(duel));
+        }
         for (String art : NAMES.subList(0, 6)) {
             ART.put(art, ALL.get(art));
         }

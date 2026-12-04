@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "living_world:leader",
+      "required": false
+    },
+    {
+      "id": "living_world:legend",
+      "required": false
+    },
+    {
+      "id": "living_world:villain",
+      "required": false
+    },
+    {
+      "id": "living_world:orc_chief",
+      "required": false
+    }
+  ]
+}

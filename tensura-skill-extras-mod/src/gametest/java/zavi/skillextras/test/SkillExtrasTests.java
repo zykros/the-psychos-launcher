@@ -487,6 +487,7 @@ check(Math.abs(lost - 4f) < 1e-3 && Math.abs(taken - 6f) < 1e-3, "of a blow of 8
         // Bulwark, then Aura Burst: a Fortress Nova.
         Pig bystander = still(ctx, EntityType.PIG, 7, 7);    // further than the burst's own reach, inside a nova's
         float pigHad = bystander.getHealth();
+        Vec3 foeStood = foe.position();
         var hit = zavi.skillextras.ArmorArts.auraBurst(link, 3.0, 2.0, 0.6, 60);
         check(arts.combos.equals(java.util.List.of("iron_maiden", "fortress_nova")), "Bulwark then Aura Burst is a Fortress Nova: " + arts.combos);
         check(hit.contains(foe) && hit.contains(bystander) && !hit.contains(wearer), "it reaches twice as far, and spares the wearer: " + hit.size());
@@ -495,6 +496,9 @@ check(Math.abs(lost - 4f) < 1e-3 && Math.abs(taken - 6f) < 1e-3, "of a blow of 8
             check(Pressure.slowOf(foe) == 1.0 && Pressure.slowOf(bystander) == 1.0, "what a Fortress Nova hits is held still: " + Pressure.slowOf(foe));
             check(wearer.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(Pressure.MODIFIER) == null, "the wearer is not");
             check(marked(wearer, zavi.skillextras.ArmorLink.lit("violet")), "and the armour is lit violet");
+            // the burst throws the foe back, now and then right out of the slowing's reach: stand it where it was for what follows
+            foe.setDeltaMovement(Vec3.ZERO);
+            foe.setPos(foeStood.x, foeStood.y, foeStood.z);
         });
         ctx.runAfterDelay(50, () -> {
             check(Pressure.slowOf(foe) > 0 && Pressure.slowOf(foe) < 1.0, "then only slowed: " + Pressure.slowOf(foe));
@@ -569,6 +573,126 @@ check(Math.abs(lost - 4f) < 1e-3 && Math.abs(taken - 6f) < 1e-3, "of a blow of 8
         }
         check(Config.class.getResource("/assets/tensura_skill_extras/textures/models/living_armor/light.png") == null, "no plain white sheet is left");
         check(zavi.skillextras.ArmorLink.FORMS.equals(new java.util.ArrayList<>(new Config().armorForms().keySet())), "the forms are the settings' forms");
+        ctx.succeed();
+    }
+
+    /** Random numbers that are whatever the test says: 0.5 makes every blow its plain size, 0 makes a Possess work and 0.99 fail. */
+    private static final class Dice extends net.minecraft.world.level.levelgen.LegacyRandomSource {
+        double next = 0.5;
+
+        Dice() {
+            super(0L);
+        }
+
+        @Override
+        public double nextDouble() {
+            return next;
+        }
+    }
+
+    private static final class Ends implements zavi.skillextras.PossessionDuel.Outcome {
+        int won, lost, fled;
+
+        @Override
+        public void won(ServerPlayer player, LivingEntity mob) {
+            won++;
+        }
+
+        @Override
+        public void lost(ServerPlayer player, LivingEntity mob, boolean gaveUp) {
+            lost++;
+            if (gaveUp) {
+                fled++;
+            }
+        }
+    }
+
+    private static boolean about(double a, double b) {
+        return Math.abs(a - b) < 0.01;
+    }
+
+    /** A possession battle, move by move, with the dice fixed. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void possessionBattle(GameTestHelper ctx) {
+        floor(ctx);
+        var D = zavi.skillextras.PossessionDuel.class;
+        ServerPlayer player = person(ctx, "Duellist", 61, 2, 2);
+        Zombie mob = ctx.spawn(EntityType.ZOMBIE, new BlockPos(4, 2, 2));
+        Dice dice = new Dice();
+        Ends ends = new Ends();
+        var duel = zavi.skillextras.PossessionDuel.start(player, mob, 1.0, dice, ends);
+        check(duel != null && zavi.skillextras.PossessionDuel.in(player) && zavi.skillextras.PossessionDuel.in(mob), "a battle begins");
+        check(zavi.skillextras.PossessionDuel.start(player, mob, 1.0, dice, ends) == null, "and not a second one on top of it");
+        check(mob.isNoAi(), "the mob stands still for it");
+        check(about(duel.will, 100) && about(duel.foeWill, 100) && about(duel.chance(), 0.15), "an unhurt equal starts at full will, 15% to possess: " + duel.chance());
+        float had = mob.getHealth();
+        mob.hurt(ctx.getLevel().damageSources().generic(), 5f);
+        check(mob.getHealth() == had, "nothing from outside hurts the mob meanwhile");
+
+        check(zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.STRIKE), "a move is taken");
+        check(about(duel.foeWill, 78) && about(duel.will, 84), "Soul Strike takes 22, the mob answers with 16: " + duel.foeWill + " " + duel.will);
+        zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.GUARD);
+        check(about(duel.foeWill, 78) && about(duel.will, 76), "Guard halves its blow: " + duel.will);
+        zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.DRAIN);
+        check(about(duel.foeWill, 66) && about(duel.will, 66), "Drain takes 12 and gives 6 back, and the guard is over: " + duel.foeWill + " " + duel.will);
+        check(duel.chance() > 0.4, "the chance has grown as its will fell: " + duel.chance());
+        dice.next = 0.99;
+        zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.POSSESS);
+        check(duel.end == zavi.skillextras.PossessionDuel.End.NONE && ends.won == 0 && duel.will < 66, "a failed Possess costs the turn");
+        dice.next = 0.0;
+        zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.POSSESS);
+        check(duel.end == zavi.skillextras.PossessionDuel.End.WON && ends.won == 1 && ends.lost == 0, "a Possess that works wins it, once");
+        check(!mob.isNoAi() && !zavi.skillextras.PossessionDuel.in(mob) && !zavi.skillextras.PossessionDuel.in(player), "and the mob is let go");
+        check(!zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.STRIKE), "no move after the end");
+        mob.invulnerableTime = 0;
+        mob.hurt(ctx.getLevel().damageSources().generic(), 5f);
+        check(mob.getHealth() < had, "and can be hurt again");
+
+        // a mob with twice the player's EP, already beaten to half its health
+        mob.setHealth(mob.getMaxHealth() / 2);
+        dice.next = 0.5;
+        var hard = zavi.skillextras.PossessionDuel.start(player, mob, 2.0, dice, ends);
+        check(about(hard.foeWill, 50), "a mob at half health starts with half its will: " + hard.foeWill);
+        check(about(hard.chance(), (1 - 0.85 * 0.5) / 2), "twice the EP halves the chance: " + hard.chance());
+        mob.setHealth(mob.getMaxHealth());
+        var fresh = new zavi.skillextras.PossessionDuel.Duel[1];
+        zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.STRIKE);
+        check(about(hard.foeWill, 50 - 22 / Math.sqrt(2)) && about(hard.will, 100 - 16 * Math.sqrt(2)), "and it is hit less and hits harder: " + hard.foeWill + " " + hard.will);
+        for (int i = 0; i < 4 && hard.end == zavi.skillextras.PossessionDuel.End.NONE; i++) {
+            zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.GUARD);
+        }
+        check(hard.end == zavi.skillextras.PossessionDuel.End.NONE, "guarding holds out a while");
+        dice.next = 0.99;
+        while (hard.end == zavi.skillextras.PossessionDuel.End.NONE && hard.turns < 40) {
+            zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.POSSESS);
+        }
+        check(hard.end == zavi.skillextras.PossessionDuel.End.LOST && ends.lost == 1 && ends.fled == 0, "the player's will running out loses it: " + hard.end);
+        check(!mob.isNoAi(), "the mob is let go after a loss too");
+
+        // no will left: Possess always works, whatever the dice
+        dice.next = 0.5;
+        var worn = zavi.skillextras.PossessionDuel.start(player, mob, 0.6, dice, ends);
+        while (worn.foeWill > 0 && worn.turns < 40) {
+            zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.STRIKE);
+        }
+        dice.next = 0.999;
+        check(worn.end == zavi.skillextras.PossessionDuel.End.NONE && worn.chance() == 1.0, "a mob with no will left cannot resist");
+        zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.POSSESS);
+        check(worn.end == zavi.skillextras.PossessionDuel.End.WON && ends.won == 2, "and is possessed");
+
+        // giving up, running out of time, and the mob dying under it
+        var left = zavi.skillextras.PossessionDuel.start(player, mob, 1.0, dice, ends);
+        zavi.skillextras.PossessionDuel.act(player, zavi.skillextras.PossessionDuel.Move.FLEE);
+        check(left.end == zavi.skillextras.PossessionDuel.End.FLED && ends.lost == 2 && ends.fled == 1, "giving up counts as a loss");
+        dice.next = 0.5;
+        var slow = zavi.skillextras.PossessionDuel.start(player, mob, 1.0, dice, ends);
+        slow.deadline = 0;
+        zavi.skillextras.PossessionDuel.tick(ctx.getLevel().getServer());
+        check(slow.turns == 1 && about(slow.will, 92), "out of time, Guard is chosen: " + slow.will);
+        mob.discard();
+        zavi.skillextras.PossessionDuel.tick(ctx.getLevel().getServer());
+        check(slow.end == zavi.skillextras.PossessionDuel.End.BROKEN && ends.lost == 2 && ends.won == 2 && !zavi.skillextras.PossessionDuel.in(player),
+                "a battle whose mob is gone just stops, at no cost");
         ctx.succeed();
     }
 

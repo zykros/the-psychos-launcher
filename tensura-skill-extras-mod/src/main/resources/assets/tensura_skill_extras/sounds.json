@@ -46,5 +46,29 @@
     "sounds": [
       "tensura_skill_extras:armor/empower_hit"
     ]
+  },
+  "armor.duel_strike": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.duel_strike",
+    "sounds": [
+      "tensura_skill_extras:armor/duel_strike"
+    ]
+  },
+  "armor.duel_drain": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.duel_drain",
+    "sounds": [
+      "tensura_skill_extras:armor/duel_drain"
+    ]
+  },
+  "armor.duel_guard": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.duel_guard",
+    "sounds": [
+      "tensura_skill_extras:armor/duel_guard"
+    ]
+  },
+  "armor.duel_fail": {
+    "subtitle": "subtitles.tensura_skill_extras.armor.duel_fail",
+    "sounds": [
+      "tensura_skill_extras:armor/duel_fail"
+    ]
   }
 }

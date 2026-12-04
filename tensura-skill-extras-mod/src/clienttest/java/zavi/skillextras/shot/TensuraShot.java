@@ -134,6 +134,51 @@ final class TensuraShot {
                 + " held=" + SkillAPI.getSkillsFrom(player).getHeldSkills().size());
     }
 
+    /** For SHOT=duel: a Lesser Daemon with Possession in slot 1, and a Tensura direwolf of the same EP in front of it. */
+    static LivingEntity becomeDaemon(ServerPlayer player) {
+        boolean set = RaceAPI.getRaceFrom(player).setRace(TensuraRaces.LESSER_DAEMON.get(), false);
+        var possession = io.github.manasmods.tensura.registry.skill.IntrinsicSkills.POSSESSION.get();
+        Skills skills = SkillAPI.getSkillsFrom(player);
+        if (skills.getSkill(possession).isEmpty()) {
+            io.github.manasmods.tensura.ability.SkillHelper.learnSkill(player, new io.github.manasmods.tensura.ability.TensuraSkillInstance(possession));
+        }
+        TensuraStorages.getAbilityFrom(player).setAbilitySlot(0, possession, 0);
+        TensuraStorages.getAbilityFrom(player).markDirty();
+        EnergyHelper.setMaxAura(player, 1000);
+        EnergyHelper.setMaxMagicule(player, 7000);
+        TensuraStorages.getExistenceFrom(player).setAura(1000);
+        TensuraStorages.getExistenceFrom(player).setMagicule(7000);
+        LivingEntity wolf = (LivingEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                .get(net.minecraft.resources.ResourceLocation.parse("tensura:direwolf")).create(player.level());
+        wolf.setPos(player.getX(), player.getY(), player.getZ() + 3);
+        wolf.setYRot(180f);
+        wolf.setYHeadRot(180f);
+        ((net.minecraft.world.entity.Mob) wolf).setNoAi(true);
+        player.level().addFreshEntity(wolf);
+        EnergyHelper.setMaxAura(wolf, 1000);
+        EnergyHelper.setMaxMagicule(wolf, 7000);
+        TensuraStorages.getExistenceFrom(wolf).setAura(1000);
+        TensuraStorages.getExistenceFrom(wolf).setMagicule(7000);
+        say("daemon=" + set + " hasPossession=" + skills.getSkill(possession).isPresent());
+        return wolf;
+    }
+
+    static void rested(ServerPlayer player) {
+        SkillAPI.getSkillsFrom(player).getSkill(io.github.manasmods.tensura.registry.skill.IntrinsicSkills.POSSESSION.get()).ifPresent(i -> i.setCoolDowns(0));
+    }
+
+    static void duelReport(ServerPlayer player, LivingEntity wolf, String when) {
+        var duel = zavi.skillextras.PossessionDuel.of(player);
+        var energy = TensuraStorages.getExistenceFrom(player);
+        say(when + ": spirit=" + energy.isSpiritualForm() + " duel=" + (duel == null ? "none" : "will " + Math.round(duel.will) + " foe " + Math.round(duel.foeWill)
+                + " turns " + duel.turns) + " magicule=" + Math.round(energy.getMagicule()) + " spiritHealth=" + Math.round(energy.getSpiritualHealth())
+                + " wolfAlive=" + wolf.isAlive() + " cooldown=" + SkillAPI.getSkillsFrom(player)
+                .getSkill(io.github.manasmods.tensura.registry.skill.IntrinsicSkills.POSSESSION.get()).map(i -> i.getCoolDown(0)).orElse(-1)
+                + " maxHealth=" + player.getMaxHealth() + " at=" + player.position() + " yaw=" + Math.round(player.getYRot()) + " pitch=" + Math.round(player.getXRot())
+                + " wolfAt=" + wolf.position() + " sees=" + player.hasLineOfSight(wolf) + " noPhysics=" + wolf.noPhysics
+                + " aimed=" + io.github.manasmods.tensura.util.ObjectSelectionHelper.getTargetingEntity(player, 5.0, false));
+    }
+
     private static void say(String line) {
         zavi.skillextras.SkillExtras.LOG.info("[shot] {}", line);
     }

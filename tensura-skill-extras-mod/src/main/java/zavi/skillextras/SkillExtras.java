@@ -40,14 +40,18 @@ public class SkillExtras implements ModInitializer {
             Pressure.tick(server);
             AuraVisual.tick(server);
             ArmorLink.tick(server);
+            PossessionDuel.tick(server);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             Pressure.clear(server);
             AuraVisual.clear();
             ArmorLink.clear(server);
+            PossessionDuel.clear();
         });
         Sounds.register();
         ArmorLink.register();
+        DuelNet.register();
+        PossessionDuel.register();
         ArmorCommand.register();
         ServerEntityEvents.ENTITY_LOAD.register(AuraVisual::onLoad);
     }

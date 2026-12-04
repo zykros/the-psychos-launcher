@@ -81,4 +81,11 @@ public class TensuraTests implements FabricGameTest {
             TensuraChecks.armorArtsUsed(ctx);
         }
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tensura")
+    public void possessionByEp(GameTestHelper ctx) {
+        if (!missing(ctx)) {
+            TensuraChecks.possessionByEp(ctx);
+        }
+    }
 }

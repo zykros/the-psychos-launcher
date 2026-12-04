@@ -601,6 +601,102 @@ final class TensuraChecks {
         ctx.succeed();
     }
 
+    private static void ep(net.minecraft.world.entity.LivingEntity who, double aura, double magicule) {
+        EnergyHelper.setMaxAura(who, aura);
+        EnergyHelper.setMaxMagicule(who, magicule);
+        IExistence energy = TensuraStorages.getExistenceFrom(who);
+        energy.setAura(aura);
+        energy.setMagicule(magicule);
+    }
+
+    /** Possession: weak mobs at once, near-equals and stronger by a battle, the far stronger and bosses never. */
+    static void possessionByEp(GameTestHelper ctx) {
+        var P = zavi.skillextras.tensura.Possession.class;
+        ServerPlayer daemon = armorPlayer(ctx, "Daemon", 40, 2, 2);
+        check(RaceAPI.getRaceFrom(daemon).setRace(TensuraRaces.LESSER_DAEMON.get(), false), "could not make the test player a lesser daemon");
+        ep(daemon, 1000, 7000);
+        var skill = io.github.manasmods.tensura.registry.skill.IntrinsicSkills.POSSESSION.get();
+        Skills skills = SkillAPI.getSkillsFrom(daemon);
+        if (skills.getSkill(skill).isEmpty()) {
+            io.github.manasmods.tensura.ability.SkillHelper.learnSkill(daemon, new io.github.manasmods.tensura.ability.TensuraSkillInstance(skill));
+        }
+        check(skills.getSkill(skill).isPresent(), "the daemon has Possession");
+        skills.getSkill(skill).get().setCoolDowns(0);
+        zavi.skillextras.tensura.Possession.second();
+        var settings = io.github.manasmods.tensura.ability.skill.intrinsic.PossessionSkill.CONFIG;
+        check(settings.epMultiplier == 2.0, "Tensura's quarter is raised to the top of our range: " + settings.epMultiplier);
+        var event = io.github.manasmods.tensura.event.TensuraEntityEvents.POSSESSION_EVENT;
+        IExistence mine = TensuraStorages.getExistenceFrom(daemon);
+
+        net.minecraft.world.entity.LivingEntity wolf = mob(ctx, "tensura:direwolf");
+        wolf.setPos(daemon.getX() + 2, daemon.getY(), daemon.getZ());
+        ctx.getLevel().addFreshEntity(wolf);
+
+        // 3,000 EP against 8,000: under half, possessed at once. Tensura's own quarter would have refused it.
+        ep(wolf, 500, 2500);
+        check(!io.github.manasmods.tensura.ability.skill.intrinsic.PossessionSkill.canPossess(wolf, daemon, skill, settings.resistanceMultiplier, settings.hpMultiplier,
+                settings.shpMultiplier, 0.25, true), "Tensura's quarter rule refused a 3,000 EP wolf");
+        check(io.github.manasmods.tensura.ability.skill.intrinsic.PossessionSkill.canPossess(wolf, daemon, skill, settings.resistanceMultiplier, settings.hpMultiplier,
+                settings.shpMultiplier, settings.epMultiplier, true), "now Tensura lets it through");
+        check(zavi.skillextras.tensura.Possession.band(wolf, daemon) == zavi.skillextras.tensura.Possession.Band.INSTANT
+                && !event.invoker().possess(wolf, daemon).isFalse() && !zavi.skillextras.PossessionDuel.in(daemon), "and so do we, with no battle");
+
+        // 17,000 EP: over twice ours. Never, however hurt or drained.
+        ep(wolf, 1000, 16000);
+        wolf.setHealth(wolf.getMaxHealth() * 0.05f);
+        TensuraStorages.getExistenceFrom(wolf).setMagicule(10);
+        check(zavi.skillextras.tensura.Possession.band(wolf, daemon) == zavi.skillextras.tensura.Possession.Band.TOO_STRONG
+                && event.invoker().possess(wolf, daemon).isFalse() && !zavi.skillextras.PossessionDuel.in(daemon), "a mob with over twice the EP is refused, however hurt");
+        wolf.setHealth(wolf.getMaxHealth());
+
+        // a boss with next to no EP is still a boss; an ordinary game's mob is still easy
+        net.minecraft.world.entity.LivingEntity boss = mob(ctx, "tensura:orc_lord");
+        ep(boss, 10, 10);
+        check(zavi.skillextras.tensura.Possession.band(boss, daemon) == zavi.skillextras.tensura.Possession.Band.BOSS && event.invoker().possess(boss, daemon).isFalse(),
+                "a boss is never possessed");
+        check(zavi.skillextras.tensura.Possession.band(EntityType.ZOMBIE.create(ctx.getLevel()), daemon) == zavi.skillextras.tensura.Possession.Band.INSTANT,
+                "a zombie is possessed at once");
+
+        // 8,000 EP: an equal. Pressing Possession starts a battle instead; giving up costs a fifth and locks the skill.
+        ep(wolf, 1000, 7000);
+        mine.setSpiritualForm(true);
+        mine.setSpiritualHealth(daemon.getAttributeValue(TensuraAttributes.MAX_SPIRITUAL_HEALTH));
+        double spirit = mine.getSpiritualHealth();
+        check(zavi.skillextras.tensura.Possession.band(wolf, daemon) == zavi.skillextras.tensura.Possession.Band.DUEL, "an equal is fought for");
+        check(event.invoker().possess(wolf, daemon).isFalse(), "the possession itself does not happen yet");
+        var duel = zavi.skillextras.PossessionDuel.of(daemon);
+        check(duel != null && Math.abs(duel.ratio - 1.0) < 0.01, "a battle has begun, at even odds");
+        zavi.skillextras.PossessionDuel.act(daemon, zavi.skillextras.PossessionDuel.Move.FLEE);
+        check(near(mine.getMagicule(), 7000 - 1400), "losing costs 20% of the greatest magicules: " + mine.getMagicule());
+        check(spirit > 1 && mine.getSpiritualHealth() < spirit && mine.getSpiritualHealth() >= 1, "and of spiritual health, never all: " + spirit + " to " + mine.getSpiritualHealth());
+        check(skills.getSkill(skill).get().onCoolDown(0), "and Possession is spent for a while");
+        check(wolf.isAlive() && mine.isSpiritualForm(), "the wolf lives and the daemon is still out of its body");
+        mine.setMagicule(0.5);
+        zavi.skillextras.PossessionDuel.start(daemon, wolf, 1.0, daemon.getRandom(), zavi.skillextras.tensura.Possession.OUTCOME);
+        zavi.skillextras.PossessionDuel.act(daemon, zavi.skillextras.PossessionDuel.Move.FLEE);
+        check(mine.getMagicule() == 0.5, "someone with next to no magicules is not taken to nothing");
+
+        // and a battle won really possesses, by Tensura's own hand
+        ep(daemon, 1000, 7000);
+        net.minecraft.util.RandomSource sure = new net.minecraft.world.level.levelgen.LegacyRandomSource(0L) {
+            @Override
+            public double nextDouble() {
+                return 0;
+            }
+        };
+        check(zavi.skillextras.PossessionDuel.start(daemon, wolf, 1.0, sure, zavi.skillextras.tensura.Possession.OUTCOME) != null, "a second battle begins");
+        zavi.skillextras.PossessionDuel.act(daemon, zavi.skillextras.PossessionDuel.Move.POSSESS);
+        check(!mine.isSpiritualForm(), "the winner is in a body again");
+        check(!wolf.isAlive() || wolf.isRemoved(), "and the wolf's own soul is gone");
+        check(daemon.distanceTo(wolf) < 1.5, "the daemon stands where the wolf stood");
+        ctx.succeed();
+    }
+
+    private static net.minecraft.world.entity.LivingEntity mob(GameTestHelper ctx, String id) {
+        return (net.minecraft.world.entity.LivingEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                .get(net.minecraft.resources.ResourceLocation.parse(id)).create(ctx.getLevel());
+    }
+
     private static boolean near(double a, double b) {
         return Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
     }

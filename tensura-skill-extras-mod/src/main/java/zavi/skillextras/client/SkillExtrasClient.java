@@ -12,7 +12,8 @@ import zavi.skillextras.SkillExtras;
 
 /**
  * The part of the mod that only a player's own game runs: it draws a
- * Living Armor on whoever is wearing one (LivingArmorLayer).
+ * Living Armor on whoever is wearing one (LivingArmorLayer), and shows
+ * the screen of a possession battle (DuelScreen).
  *
  * The armour is the game's own armour shape, made a little fatter than
  * real armour so that it sits over whatever its wearer has on, and fatter
@@ -29,6 +30,14 @@ public class SkillExtrasClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(OUTER, () -> LayerDefinition.create(HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.08f)), 64, 32));
         EntityModelLayerRegistry.registerModelLayer(INNER, () -> LayerDefinition.create(HumanoidArmorModel.createBodyLayer(new CubeDeformation(0.58f)), 64, 32));
         EntityModelLayerRegistry.registerModelLayer(AURA, () -> LayerDefinition.create(HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.6f)), 64, 32));
+        // A possession battle: the server says how it stands, and this game shows the screen.
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(zavi.skillextras.DuelNet.State.TYPE, (state, context) -> {
+            if (context.client().screen instanceof DuelScreen open) {
+                open.update(state);
+            } else if (state.end() == 0) {
+                context.client().setScreen(new DuelScreen(state));
+            }
+        });
         // On everything shaped like a person: players, and the zombies and husks the tests and pictures dress.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer.getModel() instanceof HumanoidModel) {

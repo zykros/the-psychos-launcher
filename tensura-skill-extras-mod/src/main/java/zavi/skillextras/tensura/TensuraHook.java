@@ -39,6 +39,7 @@ public final class TensuraHook {
         zavi.skillextras.tensura.armor.ArmorSkills.init();
         ServerTickEvents.END_SERVER_TICK.register(zavi.skillextras.tensura.armor.ArmorSkills::tick);
         ServerTickEvents.END_SERVER_TICK.register(zavi.skillextras.tensura.armor.ArmorEnergy::tick);
+        Possession.init();
         SkillExtras.LOG.info("Tensura Skill Extras: Energy Regeneration and Aura Pressure are registered, for slimes only, and the Living Armor race with its five evolutions.");
     }
 
@@ -50,6 +51,7 @@ public final class TensuraHook {
             return;
         }
         try {
+            Possession.second();
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 EnergyRegenerationSkill.second(player);
             }

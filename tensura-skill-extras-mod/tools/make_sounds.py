@@ -30,6 +30,10 @@ SOUNDS = {
     "retribution": ("sharp metal spikes snapping out with a menacing crackling energy, short aggressive magical sting", 1.2),
     "purge": ("a clean bright chime sweep, purifying holy magic washing away, sparkling, short", 1.4),
     "combo": ("a triumphant powerful anime combo impact, layered metallic hit with a rising magical flourish, short", 1.5),
+    "duel_strike": ("a sharp ghostly spirit slash with a dark magical whoosh and impact, anime soul attack, very short", 0.9),
+    "duel_drain": ("an eerie draining suction of spirit energy being pulled away, dark magical siphon, short", 1.2),
+    "duel_guard": ("a soft resonant magical barrier forming, a glassy shimmering shield tone, short", 1.0),
+    "duel_fail": ("a spell fizzling out and being repelled, a dull magical thud and dissipating hiss, short", 1.0),
     "empower_hit": ("a massive heavy sword impact with a burst of energy, crunchy anime critical hit, very short", 0.9),
 }
 

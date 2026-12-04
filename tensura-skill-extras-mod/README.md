@@ -76,6 +76,33 @@ A mastered skill or art costs a quarter less. A wearing counts as "put on" once 
 
 To give the race by hand: `/tensura edit race <player> set tensura_skill_extras:living_armor true`.
 
+## Possession battles
+
+For the daemon races' **Possession** (and the Possession magic). In Tensura itself a mob can only be possessed when it is nearly dead or has under a quarter of your EP, which in practice means the ordinary game's mobs. With this mod, what happens when you press Possession at a mob depends on its EP against yours:
+
+| The mob's EP | What happens |
+| --- | --- |
+| under half of yours | possessed at once, as before |
+| from half up to twice yours | **a battle of wills**, in turns |
+| over twice yours, or a boss | cannot be possessed |
+
+It works on Tensura's mobs and on any other mod's mobs that Tensura gives EP to. Bosses are whatever Tensura and the mods themselves mark as bosses or as not possessable. Spirits and daemons still cannot be possessed (Tensura: they have no body to take), and possessing another player or going back to your own body follow Tensura's own rules.
+
+![The battle screen](release/possession-battle.png)
+
+**The battle.** You and the mob each have a Will of 100. The mob stands still and nothing from outside can hurt either of you. Each turn you pick one of four moves, then the mob strikes back. You have 10 seconds to pick, or Guard is picked for you.
+
+- **Soul Strike**: wears the mob's Will down.
+- **Drain**: a smaller blow that gives half of it back to your Will.
+- **Guard**: halves the mob's next blow.
+- **Possess**: the attempt. The button shows its chance. It grows as the mob's Will falls and is lower the more EP the mob has against yours. A mob with no Will left cannot resist.
+
+A mob you hurt first starts with that much less Will (at half health, half its Will), so beating it down before you try still helps. An equal mob is an even fight; one with twice your EP hits hard and resists hard.
+
+**Winning** possesses the mob exactly as Tensura's Possession does. **Losing** (your Will runs out, or you give up with Esc pressed twice) throws you back, costs 20% of your greatest magicules and spiritual health (never your last), turns the mob on you, and Possession cannot be used for 60 seconds. If the mob dies or you are parted, the battle just stops at no cost.
+
+Good to know: Tensura writes "Ability activation failed." in chat as the battle begins (that is its own message for a possession that did not happen yet), and being out of your body drains magicules the whole time, as always in Tensura, so a long battle is costly.
+
 ## Installing
 
 Unlike Psycho Tokens, **every player needs this mod**, not just the server, because Tensura lists its skills on each player's own game. The Psychos launcher's sync does that for you:
@@ -115,6 +142,11 @@ Version 1.4.1 fixes the worn armour showing as a plain white figure in some game
 | `armorWearerPaysTimes` | How many times over the wearer pays when the armour is out of Magicules (3). |
 | `armorRestPercent` | An armour that is not worn gets this percentage of its maximum Magicules back every second (0.5). |
 | `armorComboSeconds` | How soon the second art must follow the first for a combo (5). |
+| `possessionInstantBelow` | A mob with under this many times your EP is possessed at once (0.5). |
+| `possessionBattleUpTo` | A mob with up to this many times your EP is fought for in a battle; stronger ones cannot be possessed (2). 0 switches all of this off and leaves Tensura's own rule. |
+| `possessionTurnSeconds` | Time to choose a move before Guard is chosen for you (10). |
+| `possessionLossPercent` | What losing a battle costs, as a percentage of greatest Magicules and spiritual health (20). |
+| `possessionCooldownSeconds` | How long Possession is locked after a lost battle (60). |
 | `livingArmor`, `guardianArmor`, `fortressArmor`, `cursedArmor`, `berserkerArmor`, `sovereignArmor` | One block for each form. What the wearer gets, as percentages of the armour's own body: `armorPercent`, `toughnessPercent`, `healthPercent`, `attackPercent`, `knockbackPercent`. What wearing does to the wearer's own numbers (a minus is a downside): `wearerHealthPercent`, `wearerAttackSpeedPercent`, `wearerSpeedPercent`, `wearerJumpPercent`, `wearerLifestealPercent`, `savesWearersLife`. What it costs: `damageSharePercent`, `magiculeDrainPercent` (of the armour's maximum, a second), `wearerAuraDrainPercent`. The form's own body: `minAura`, `maxAura`, `minMagicule`, `maxMagicule`, `ownHealth`, `ownArmor`, `ownToughness`, `ownAttack`, `ownSpeed`, `ownKnockbackResistance`. What evolving into it takes: `evolveEP`, `evolveWornMinutes`. |
 | `reinforce`, `mend`, `overdrive`, `soulBond`, `aegis` | One block for each support skill: `magiculeCostPercent` a second, how it is learnt (`needEP`, `needTimesWorn`, `needWornMinutes`; 0 means not needed) and how much it does (`amount`, and `amount2` for the second number of Reinforce and Overdrive). |
 | `transfusion`, `empower`, `bulwark`, `auraBurst`, `retribution`, `purge` | One block for each art: `magiculeCostPercent` a use (a second, for Blood Transfusion), `cooldownSeconds`, how it is learnt (`needEP`, `needTimesWorn`, `needWornMinutes`, `needDamageTaken`), and what it does (`amount`, `amount2`, `seconds`: in the order the table above gives them). |

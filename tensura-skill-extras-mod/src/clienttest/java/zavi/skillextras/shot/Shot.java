@@ -66,10 +66,17 @@ public class Shot implements ClientModInitializer {
             races(client);
             return;
         }
+        MinecraftServer server = client.getSingleplayerServer();
+        if ("duel".equals(System.getenv("SHOT"))) {
+            if (client.screen != null && inWorld < 150) {
+                client.setScreen(null);
+            }
+            duel(client, server);
+            return;
+        }
         if (client.screen != null) {
             client.setScreen(null);
         }
-        MinecraftServer server = client.getSingleplayerServer();
         if ("tensura".equals(System.getenv("SHOT"))) {
             tensura(client, server);
             return;
@@ -194,6 +201,87 @@ public class Shot implements ClientModInitializer {
             client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
         } else if (inWorld == real + 350) {
             client.stop();
+        }
+    }
+
+    /**
+     * SHOT=duel, with Tensura: the player is a Lesser Daemon facing a direwolf of its own EP. Tensura's
+     * own key for skill slot 1 is pressed as a finger would press it: once to leave the body, once more at
+     * the wolf, which must start a battle and open its screen. The buttons are then clicked with the mouse
+     * the screen is given. The first battle is given up (Esc twice); the second is won.
+     */
+    private void duel(Minecraft client, MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        if (inWorld > 60 && inWorld % 20 == 0 && watched != null) {
+            server.execute(() -> TensuraShot.duelReport(player, watched, "t" + inWorld));
+        }
+        // beside the wolf and away from the body just left: Possession aimed at one's own body simply goes back into it
+        Runnable face = () -> server.execute(() -> player.teleportTo(server.overworld(), floor.getX() + 3.5, floor.getY() + 1, floor.getZ() + 3.5, 90f, 12f));
+        Runnable aim = () -> server.execute(() -> player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, watched.getBoundingBox().getCenter()));
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 60 -> server.execute(() -> {
+                for (var e : server.overworld().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(floor).inflate(40), e -> !(e instanceof ServerPlayer))) {
+                    e.discard();
+                }
+                user = null;
+                player.setGameMode(GameType.SURVIVAL);
+                player.teleportTo(server.overworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0f, 12f);
+                watched = TensuraShot.becomeDaemon(player);
+            });
+            case 100, 150, 400 -> TensuraShot.slotKey(true);
+            case 104, 154, 404 -> TensuraShot.slotKey(false);
+            case 125, 375 -> face.run();
+            case 138, 388 -> aim.run();
+            case 200 -> picture(client, "duel-1-begins");
+            case 205 -> click(client, 0);
+            case 235 -> picture(client, "duel-2-after-strike");
+            case 240 -> click(client, 1);
+            case 255 -> click(client, 2);
+            case 285 -> picture(client, "duel-3-after-drain-and-guard");
+            case 290 -> {
+                if (client.screen != null) {
+                    client.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                }
+            }
+            case 300 -> picture(client, "duel-4-asked-to-give-up");
+            case 305 -> {
+                if (client.screen != null) {
+                    client.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                }
+            }
+            case 320 -> picture(client, "duel-5-gave-up");
+            case 370 -> server.execute(() -> TensuraShot.rested(player));
+            case 440 -> server.execute(() -> {
+                var d = zavi.skillextras.PossessionDuel.of(player);
+                if (d != null) {
+                    d.foeWill = 0;
+                }
+            });
+            case 465 -> picture(client, "duel-6-no-will-left");
+            case 470 -> click(client, 3);
+            case 485 -> picture(client, "duel-7-won");
+            case 540 -> {
+                client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            }
+            case 570 -> picture(client, "duel-8-in-the-wolfs-body");
+            case 580 -> client.stop();
+            default -> {}
+        }
+    }
+
+    /** Clicks a battle move with the mouse, where its button is on the screen. */
+    private static void click(Minecraft client, int move) {
+        if (client.screen == null) {
+            zavi.skillextras.SkillExtras.LOG.info("[shot] no screen to click move {}", move);
+            return;
+        }
+        int seen = 0;
+        for (var child : client.screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.Button button && seen++ == move) {
+                boolean took = client.screen.mouseClicked(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0, 0);
+                zavi.skillextras.SkillExtras.LOG.info("[shot] clicked move {} ({}): {}", move, button.getMessage().getString(), took);
+            }
         }
     }
 

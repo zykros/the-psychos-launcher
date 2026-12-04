@@ -72,6 +72,20 @@ public class Config {
     public double armorWearerPaysTimes = 3.0;
     /** An armour that is not being worn gets this percentage of its maximum magicules back every second (worn, it gets none). */
     public double armorRestPercent = 0.5;
+    /**
+     * Possession (the daemons' skill and the magic). The mob's EP is measured against the player's: a mob under
+     * possessionInstantBelow times the player's is possessed at once; one up to possessionBattleUpTo times is fought
+     * for in a battle of wills, in turns; anything stronger, and any boss, cannot be possessed.
+     * possessionBattleUpTo 0 switches all of this off and leaves Tensura's own rule (a quarter, or nearly dead).
+     */
+    public double possessionInstantBelow = 0.5;
+    public double possessionBattleUpTo = 2.0;
+    /** How long the player has to choose a move; after that, Guard is chosen. */
+    public double possessionTurnSeconds = 10;
+    /** Losing a battle costs this percentage of the player's greatest magicules and spiritual health (never the last of either). */
+    public double possessionLossPercent = 20;
+    /** And Possession cannot be used again for this many seconds. */
+    public int possessionCooldownSeconds = 60;
     /** Two of the armour's skills make a combo when the second is used within this many seconds of the first. */
     public double armorComboSeconds = 5.0;
     /** Set once the race has been added to Tensura's race selection lists, so that removing it there by hand sticks. */
@@ -408,6 +422,11 @@ public class Config {
         armorHitMultiplier = clamp(armorHitMultiplier, 0, 100);
         armorRestPercent = clamp(armorRestPercent, 0, 100);
         armorComboSeconds = clamp(armorComboSeconds, 0, 600);
+        possessionBattleUpTo = clamp(possessionBattleUpTo, 0, 100);
+        possessionInstantBelow = clamp(possessionInstantBelow, 0, 100);
+        possessionTurnSeconds = clamp(possessionTurnSeconds, 2, 600);
+        possessionLossPercent = clamp(possessionLossPercent, 0, 100);
+        possessionCooldownSeconds = (int) clamp(possessionCooldownSeconds, 0, 86400);
         if (transfusion == null) transfusion = fresh.transfusion;
         if (empower == null) empower = fresh.empower;
         if (bulwark == null) bulwark = fresh.bulwark;
