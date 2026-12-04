@@ -52,6 +52,32 @@ final class Placing {
         return null;
     }
 
+    /**
+     * A place as world generation records it (the /place command builds one without recording it): its start is worked
+     * out and written into its chunks, nothing is built. Returns its middle at y 0, or null if no spot would do.
+     */
+    static BlockPos recorded(ServerWorld world, String name, int z) {
+        var structure = world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.STRUCTURE).get(zavi.livingworld.LivingWorld.id(name));
+        var generator = world.getChunkManager().getChunkGenerator();
+        for (int n = 0; n < 40 && structure != null; n++) {
+            net.minecraft.util.math.ChunkPos at = new net.minecraft.util.math.ChunkPos((3000 + n * 240) >> 4, z >> 4);
+            var start = structure.createStructureStart(world.getRegistryManager(), generator, generator.getBiomeSource(), world.getChunkManager().getNoiseConfig(),
+                    world.getStructureTemplateManager(), world.getSeed(), at, 0, world, biome -> true);
+            if (!start.hasChildren()) {
+                continue;
+            }
+            world.getChunk(at.x, at.z).setStructureStart(structure, start);
+            var box = start.getBoundingBox();
+            for (int cx = box.getMinX() >> 4; cx <= box.getMaxX() >> 4; cx++) {
+                for (int cz = box.getMinZ() >> 4; cz <= box.getMaxZ() >> 4; cz++) {
+                    world.getChunk(cx, cz).addStructureReference(structure, at.toLong());
+                }
+            }
+            return new BlockPos(at.getCenterX(), 0, at.getCenterZ());
+        }
+        return null;
+    }
+
     private static int count(ServerWorld world, Box box, Block block) {
         int n = 0;
         for (BlockPos p : BlockPos.iterate((int) box.minX, (int) box.minY, (int) box.minZ, (int) box.maxX, (int) box.maxY, (int) box.maxZ)) {

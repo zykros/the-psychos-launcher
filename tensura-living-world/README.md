@@ -4,7 +4,7 @@ A Fabric mod for Minecraft 1.21.1 that puts nations, towns, people, a guild and 
 
 **Every player needs this jar** (it adds creatures, blocks and an item).
 
-This is **milestone 2** (version 1.1.0: four more nations with their seats) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
+This is **milestone 3** (version 1.2.0: roads, and the people who travel them) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
 
 ## What Tensura already has, and what this adds
 
@@ -73,6 +73,29 @@ All are rare and far apart, never in water, and only on ground level enough to b
 
 Monsters do not appear by themselves inside a town's walls.
 
+## The roads (new in 1.2.0)
+
+![The roads](release/roads.png)
+
+**Roads now join the nations' places, and people travel them.**
+
+- **How a road comes to be.** When a player first comes near a place, the world notices it, looks for the nearest places of the other kinds (as `/locate` does, without building them; this takes about fifteen seconds and may cause a few short hitches, once per place), and joins it to the nearest three within 2,400 blocks. A way that is mostly sea, or crosses deep ocean, gets no road. The log says which roads were made and which were refused.
+- **How it is laid.** Gate to gate, bending a little as a real road does, going round a place's wall rather than through it. It follows the ground as it is. It is laid a chunk at a time, when that chunk is loaded, **in worlds you already have as well as new ones**. Trees in its way are felled and boughs over it cut back. **Only natural ground is paved**: a column with anything built on it is left alone, so a road will not go through your house (it will stop at one side and start again at the other).
+- **What it is made of**: the mod's own blocks, drawn for it at 64 pixels: **trodden road** across country, **cobbled road** by a gate and over rock, **flagstone road** on sand, and over water a bridge of **bridge planks** with **bridge rails** on **road posts**. A **waylamp** stands every 64 blocks, a **milestone** every 320 (with a sign giving the distance and direction to both ends), and a signpost by each gate says where each road goes. All eight blocks can be crafted and built with.
+- **Walking on a road is about a fifth faster** than on the ground beside it, for players and everybody else.
+- `/guild roads` lists the roads out of the nearest known place, who is on them, and which are dangerous. Townspeople will tell you about their roads too.
+
+**Who is on the road.** Every minute, on a road with nobody on it, somebody may set out:
+
+- **A caravan**: a merchant of that nation, two guards and a beast of burden on a lead (a donkey; the dwarves load a mule; Fangmarch drives Tensura's cattledeer where Tensura is installed). The merchant **trades on the road**, so a nation's Tensura goods come to you. When it arrives, both nations grow a little richer and sometimes a little friendlier.
+- **A patrol**: three soldiers who ride to the middle of the road and home again. A patrolled road is half as dangerous.
+- **Pilgrims**, on roads to the cathedral of Solenne, and **parties of adventurers**, on roads to and from Brightmoor.
+- **Enemies send patrols, never caravans.** If two nations fall out (and they do, by themselves), trade between them stops.
+
+They travel **whether or not anyone is watching**: a party nobody is near is just a place along its road, moving a few blocks a second. When you come within about 70 blocks it becomes real people walking the road; when you leave, they go back to being a place on it.
+
+**Danger.** A road that passes within 300 blocks of a living war camp of the Horde is dangerous: each minute a caravan or pilgrims on it have a one in ten chance of being waylaid (one in a hundred on other roads). If nobody is near, half the time the party is simply lost: the nation is poorer, the camp is stronger, and the news says which camp is blamed. **If you are near, the raiders really come** (or beasts: Tensura's giant ants or spiders where it is installed). Kill some of them and, if the party's leader lives, that nation thanks you (+5 standing), pays you in coin, and the guild adds 2 points if you are a member. **Breaking the war camp makes the road safe.**
+
 ## The people
 
 Thirty-two kinds (fourteen new in 1.1.0: Valemont's knight, noble and king; Solenne's paladin, priestess and pontiff; Evergrove's warden, mage, lady and emperor; Fangmarch's warrior, hunter, trader and king), each with its own look (drawn by Venice, wrapped onto the game's own body shape), its own name, and a few words of spoken Japanese (ElevenLabs stock voices) when greeted.
@@ -127,15 +150,21 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 | `rankPoints` | 10, 30, 70, 150, 300, 600, 1200, 2500 | points for each rank after F |
 | `rankFoe` | 0, 1000, 3000, 6000, 10000, 100000, 400000, 1000000 | the EP of the foe each rank wants slain |
 | `churchHuntsUnholy` | true | whether Solenne treats undead and daemon-kind players as outlaws from the start |
+| `roads` | true | whether roads are laid and travelled at all |
+| `roadReach` | 2400 | how far apart two places may be and still get a road |
+| `roadsPerPlace` | 3 | how many roads a place builds to its nearest neighbours |
+| `roadLamps` | true | whether roads have waylamps |
+| `mostTravellers` | 12 | the most parties on all roads at once (0: none) |
+| `ambushChance` | 0.1 | each minute, the chance a caravan near a war camp is waylaid |
 | `guardsSpare` | Tensura's peaceful folk | creatures guards never attack |
 
 ## What was tested, and what was not
 
-**Tested on a test server (9 automatic tests, all passing):** every kind of person and raider exists with its picture, voice and files; EP and race are read through Tensura's names (against a stand-in with the same names); standing moves, echoes to friends and enemies, and survives a restart; a world saved by 1.0.0 (five nations) loads into 1.1.0 (eight) with nothing lost; each race's welcome; every nation's shops have goods; guild work is taken, done, paid, and rank stops without proof; the brute's shield; a camp falling with its chief and ending with its drum; all nine places raised and their people, heads, watch, shops, boards, chests, bells, stair and fires counted, with nobody standing in a wall.
+**Tested on a test server (11 automatic tests, all passing).** New in 1.2.0: a road is worked out the same every time, starts and ends at the gates, goes round the places it joins and has no gaps; it is laid in the mod's blocks, cobbled by a gate and earth beyond; a block somebody placed in its way is left alone, a tree is felled, water gets a railed bridge; lamps, a milestone and a signpost with the right words; places, roads and travellers survive a restart; a place is joined only to what lies within reach; a place the game generated is noticed by someone near it. Travellers: an unwatched caravan arrives after a fitting time and both nations grow richer; a patrol turns at the middle and comes home; enemies send only patrols; a lost caravan weakens its nation and strengthens the camp; a caravan in the flesh is a merchant with goods, two guards and a donkey on a lead; raiders come for the merchant; a player who kills them is thanked, paid and noted by the guild; **the caravan really walks its stretch of road and arrives**; a traveller left over from before a restart is removed. Older tests cover the people, standing, guild, camps, the nine places and the eight nations.
 
-**Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: **all 62 items, 27 creatures, EP and races**. That check runs on every server start and writes one line to the log beginning `Tensura check:`; if a Tensura update ever renames something, that line says what is missing. Also seen there: Tensura gives our people EP from the mod's files (as read back from Tensura: a townsperson 800, a soldier 6,000, a head of a nation 250,000, the Horde's raiders 2,700 to 22,000), so killing them feeds Tensura's own growth rules; and Tensura's own goblins, dwarves, unicorn, pegasus, cattledeer and hover lizards really took their places in the capital, Ironhold, Evergrove and the den.
+**Run with the real Tensura (2.0.1.3) on a test server:** the mod started beside it, and its start-up check found every Tensura name it uses: **all 62 items, 27 creatures, EP and races**. That check runs on every server start and writes one line to the log beginning `Tensura check:`. Also seen there: Tensura gives our people EP from the mod's files (as read back: a townsperson 800, a soldier 6,000, a head of a nation 250,000, the Horde's raiders 2,700 to 22,000); Tensura's goblins, dwarves, unicorn, pegasus, cattledeer and hover lizards took their places in the capital, Ironhold, Evergrove and the den; **a Fangmarch caravan led a Tensura cattledeer on its lead, and five of Tensura's giant ants came at it.**
 
-**Seen in a real game, in pictures** (an ordinary new world, no other mods): the game itself placed all nine kinds of place, the four new ones each with its full count of people; each from above and from the ground (the citadel's keep, throne, drill yard and houses; the cathedral's front, nave, hospice and stall; Evergrove's tree, platform, pool, school and bowyer; the den's gate, ring, hall and pens); every kind of person and raider in a line.
+**Seen in a real game, in pictures** (an ordinary new world, no other mods): the game placed all nine kinds of place. For 1.2.0: standing by a citadel, the world noticed it, surveyed for 14 seconds and laid three roads (to a capital 333 blocks off, a town 416 and Ironhold 626); the signposts by the gate, the cobbles by the wall, the trodden road across fields and through birch forest, a bridge with joined rails and a lamp over a bay, a caravan of Valemont walking the road (in two runs it moved 11 and 3 blocks in 5 seconds), and raiders running at it. When I followed the road to the capital, the capital was surveyed in its turn and built two more roads.
 
 **Not seen or not tried:**
 
@@ -146,23 +175,30 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 - Ordinary trees grow on the capital's lawns, and a place on a slope is cut into the hillside on one side. Both are how the game beds a building into its ground.
 - **The voices by ear.** Every line was read back by a machine and matched; I cannot hear how they sound.
 - Shaders and resource packs.
+- **A long journey.** A caravan was watched for a few seconds, not for a whole road. If its leader makes no headway for 15 seconds (a cliff, a hole) the party is moved 12 blocks on, which should get it past most things; how often that happens on mountains is unknown. A road goes straight up whatever slope lies in its way: on steep ground it will be a staircase of single blocks, and on a cliff it will simply have a cliff in it.
+- **A real player** meeting travellers, trading with a caravan, or fighting off an ambush. The fight's outcome was tested with a stand-in player.
+- **How busy the roads feel.** The numbers (one party a road, a one in four chance each minute) are my guess.
+- **The hitch while a place is surveyed** was not measured on a big modded server. Each of the six looks took under a second here.
+- **A war camp can stand right beside another place** (in the picture world one was 60 blocks from the citadel's wall), which makes every road out of that place dangerous until the camp is broken. That may be more than you want; say so and I will keep camps further off.
+- I cannot hear, so nothing new was added for the ear in this version.
 - **The prices of Tensura's goods are my guesses.** I know what the items are, not what they are worth to a player in your pack. Tell me what is too cheap or too dear.
 - **Tensura's animals inside the new places, over time.** They were seen arriving, not living there: whether a pegasus stays in its paddock or a hover lizard in its pen for days is untried.
 - The citadel in the picture world stood on a hill, and the ground outside its south wall rose nearly as high as the wall.
 
 ## Roadmap: what the design asks for that is not built yet
 
-In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch.)
+In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers.)
 
-1. **Roads** between places, with caravans, patrols and encounters that really travel them.
-2. **War that is fought**: armies that march, sieges, towns that change hands, refugees. Today nations only move in standing and in the news, and only the Horde holds ground.
-3. **Legendary characters**: rare, persistent, one of each in a world. Under our own names unless you say otherwise.
-4. **Monster ecology**: territories for Tensura's own monsters with a leader whose death changes the territory, and evolution over time.
-5. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
-6. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
-7. **Training and unarmed combat** tied to Tensura's skills.
-8. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
-9. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
+1. **War that is fought**: armies that march, sieges, towns that change hands, refugees. Today nations only move in standing and in the news, and only the Horde holds ground.
+2. **Legendary characters**: rare, persistent, one of each in a world. Under our own names unless you say otherwise.
+3. **Monster ecology**: territories for Tensura's own monsters with a leader whose death changes the territory, and evolution over time.
+4. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
+5. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.
+6. **Training and unarmed combat** tied to Tensura's skills.
+7. **Dungeons, and the hundred-floor labyrinth** (the design itself says: later).
+8. **Smaller settlements** (hamlets, farms, watchtowers, shrines) and bigger capitals.
+
+Also offered, not built: **each nation's buildings in blocks of its own** (the places are still built of the game's blocks; the roads are the first thing made of ours). Caravans that can be robbed, and escort work for the guild, belong to the economy and guild items above.
 
 ## Building it
 

@@ -162,6 +162,9 @@ public class FolkEntity extends MerchantEntity {
     private BlockPos home, work, meet;
     private int temper, restock, lastWord = -400, lastStruck = -100, safeUntil;
     private boolean fighting;
+    /** On the road: the party it travels with (0: none; see Travel), and whether it leads it. */
+    private int journey;
+    private boolean leads;
     public final Caster caster = new Caster();
 
     public FolkEntity(EntityType<? extends FolkEntity> type, World world) {
@@ -226,6 +229,46 @@ public class FolkEntity extends MerchantEntity {
         setPositionTarget(work != null ? work : getBlockPos(), 48);
     }
 
+    /** Sends it out on the roads as one of a party. */
+    public void journey(int party, boolean leads) {
+        this.journey = party;
+        this.leads = leads;
+    }
+
+    public int journey() {
+        return journey;
+    }
+
+    /** On the road: the leader follows the road, the others follow the leader. */
+    class Journey extends Goal {
+        private int wait;
+
+        Journey() {
+            setControls(EnumSet.of(Control.MOVE));
+        }
+
+        @Override
+        public boolean canStart() {
+            return journey != 0 && getTarget() == null && !hasCustomer();
+        }
+
+        @Override
+        public void tick() {
+            if (--wait > 0 || getServer() == null) {
+                return;
+            }
+            wait = 5;
+            WorldState state = WorldState.of(getServer());
+            Travel.Party party = Travel.party(state, journey);
+            double[] to = party == null ? null : Travel.next(FolkEntity.this, party, leads, state);
+            if (to == null) {
+                getNavigation().stop();
+            } else {
+                getNavigation().startMovingTo(to[0], to[1], to[2], to[3]);
+            }
+        }
+    }
+
     private boolean soldier() {
         return getType() != LivingWorld.FOLK;
     }
@@ -284,6 +327,7 @@ public class FolkEntity extends MerchantEntity {
             targetSelector.add(2, new ActiveTargetGoal<>(this, MobEntity.class, 5, true, false, e -> enemy(e) && !beyondMe(e)));
             targetSelector.add(3, new ActiveTargetGoal<>(this, PlayerEntity.class, 10, true, false, this::outlaw));
         }
+        goalSelector.add(3, new Journey());
         goalSelector.add(4, new Routine());
         goalSelector.add(5, new WanderAroundFarGoal(this, 0.6) {
             @Override
@@ -670,6 +714,10 @@ public class FolkEntity extends MerchantEntity {
             }
         }
         fighting = now;
+        if (journey != 0 && age % 100 == 50 && !Travel.LIVE.contains(getUuid())) {
+            discard();   // its party is gone (see Travel)
+            return;
+        }
         if (now && (target instanceof FolkEntity || spared(target) && !(target instanceof PlayerEntity))) {
             setTarget(null);   // a quarrel between neighbours ends there
         }
@@ -707,6 +755,8 @@ public class FolkEntity extends MerchantEntity {
         nbt.putString("Faction", faction.id);
         nbt.putInt("Temper", temper);
         nbt.putInt("Restock", restock);
+        nbt.putInt("Journey", journey);
+        nbt.putBoolean("Leads", leads);
         for (Object[] spot : new Object[][]{{"Home", home}, {"Work", work}, {"Meet", meet}}) {
             if (spot[1] != null) {
                 nbt.putLong((String) spot[0], ((BlockPos) spot[1]).asLong());
@@ -723,6 +773,8 @@ public class FolkEntity extends MerchantEntity {
         faction = f != null ? f : Faction.BRIGHTMOOR;
         temper = Math.floorMod(nbt.getInt("Temper"), TEMPER.length);
         restock = nbt.getInt("Restock");
+        journey = nbt.getInt("Journey");
+        leads = nbt.getBoolean("Leads");
         home = nbt.contains("Home") ? BlockPos.fromLong(nbt.getLong("Home")) : null;
         work = nbt.contains("Work") ? BlockPos.fromLong(nbt.getLong("Work")) : null;
         meet = nbt.contains("Meet") ? BlockPos.fromLong(nbt.getLong("Meet")) : null;

@@ -455,6 +455,37 @@ public final class Guild {
         }
     }
 
+    /** The roads out of the nearest place the world knows of, and who is on them. */
+    public static void roads(ServerPlayerEntity player) {
+        WorldState state = WorldState.of(player.getServer());
+        Roads.Place here = Roads.nearest(state, player.getBlockPos(), 1e9);
+        if (here == null || player.getWorld() != player.getServer().getOverworld()) {
+            player.sendMessage(Text.literal("No place of the nations is known yet. Roads are laid from a place once somebody has been to it.").formatted(Formatting.GRAY), false);
+            return;
+        }
+        int far = (int) Math.hypot(here.x - player.getX(), here.z - player.getZ());
+        player.sendMessage(Text.literal("— Roads from " + Roads.title(here.kind) + " —").formatted(Formatting.GOLD, Formatting.BOLD), false);
+        player.sendMessage(Text.literal("  Its south gate is at " + here.x + ", " + here.gateZ() + (far > 80 ? " (" + far + " blocks " + Roads.compass(here.x - player.getX(), here.z - player.getZ()) + " of you)." : "."))
+                .formatted(Formatting.GRAY), false);
+        List<Roads.Road> roads = Roads.of(state, here);
+        if (roads.isEmpty()) {
+            player.sendMessage(Text.literal(here.searched ? "  No road leaves it: no other place lies near enough, or the sea is in the way." : "  The surveyors are still out: ask again in a minute.")
+                    .formatted(Formatting.GRAY), false);
+        }
+        for (Roads.Road r : roads) {
+            int[] end = Roads.farEnd(r, here);
+            StringBuilder line = new StringBuilder("  To " + Roads.title(end[0]) + ": " + (int) Math.hypot(end[1] - here.x, end[2] - here.z) + " blocks " + Roads.compass(end[1] - here.x, end[2] - here.z) + ".");
+            for (Travel.Party p : state.parties) {
+                if (p.road == r.id) {
+                    line.append(" ").append(p.kind.title).append(" of the ").append(p.nation.title).append(" is on it.");
+                }
+            }
+            BlockPos camp = state.nearestActiveCamp(new BlockPos((int) r.x(r.length() / 2.0), 64, (int) r.z(r.length() / 2.0)), 400);
+            player.sendMessage(Text.literal(line.toString()).setStyle(Style.EMPTY.withColor(Roads.nation(end[0]).colour))
+                    .append(Text.literal(camp != null ? " Dangerous: a war camp of the Horde lies near it." : "").formatted(Formatting.RED)), false);
+        }
+    }
+
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(CommandManager.literal("guild")
                 .executes(c -> {
@@ -466,6 +497,10 @@ public final class Guild {
                         .executes(c -> take(c.getSource().getPlayerOrThrow(), IntegerArgumentType.getInteger(c, "notice")) ? 1 : 0)))
                 .then(CommandManager.literal("abandon").executes(c -> {
                     abandon(c.getSource().getPlayerOrThrow());
+                    return 1;
+                }))
+                .then(CommandManager.literal("roads").executes(c -> {
+                    roads(c.getSource().getPlayerOrThrow());
                     return 1;
                 }))
                 .then(CommandManager.literal("nations").executes(c -> {

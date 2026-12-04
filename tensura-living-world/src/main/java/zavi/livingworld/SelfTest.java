@@ -64,6 +64,27 @@ final class SelfTest {
                     }
                     LivingWorld.LOG.info("[selftest] {} raised: {}", kind, who);
                 }
+                // On the road: a Fangmarch caravan (its beast of burden should be Tensura's cattledeer), and beasts falling on it (Tensura's own).
+                WorldState state = WorldState.of(server);
+                Roads.Road lane = new Roads.Road(990001, Roads.kind("den"), at.getX() + 0.0, at.getZ() - 40.0, Roads.kind("capital"), at.getX() + 0.0, at.getZ() - 120.0);
+                world.getChunk(at.getX() >> 4, (at.getZ() - 40) >> 4);
+                state.roads.add(lane);
+                Travel.Party party = Travel.start(state, lane, Travel.Kind.CARAVAN, false);
+                party.pinned = true;
+                party.quiet = 1 << 20;
+                Travel.show(world, state, party);
+                Travel.waylay(world, state, lane, party, false);
+                Map<String, Integer> who = new TreeMap<>();
+                for (java.util.List<java.util.UUID> ids : java.util.List.of(party.bodies, party.foes)) {
+                    for (java.util.UUID id : ids) {
+                        Entity e = world.getEntity(id);
+                        who.merge((ids == party.foes ? "foe " : "") + (e == null ? "missing" : Registries.ENTITY_TYPE.getId(e.getType()).toString()
+                                + (e instanceof net.minecraft.entity.mob.MobEntity m && m.getLeashHolder() != null ? " (on a lead)" : "")), 1, Integer::sum);
+                    }
+                }
+                LivingWorld.LOG.info("[selftest] a Fangmarch caravan, waylaid by beasts: {}", who);
+                Travel.end(world, state, party);
+                state.roads.remove(lane);
             }
         } catch (RuntimeException | LinkageError e) {
             LivingWorld.LOG.error("[selftest] failed", e);

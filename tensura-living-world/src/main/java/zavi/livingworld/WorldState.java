@@ -46,6 +46,13 @@ public class WorldState extends PersistentState {
     public final Map<UUID, Guild.Member> members = new HashMap<>();
     public final Map<Long, Guild.Board> boards = new HashMap<>();
     public final List<String> news = new ArrayList<>();
+    /** The places of the nations a player has come near or the world has heard of, the roads between them, and who is on those roads. */
+    public final Map<Long, Roads.Place> places = new java.util.LinkedHashMap<>();
+    public final List<Roads.Road> roads = new ArrayList<>();
+    public final List<Travel.Party> parties = new ArrayList<>();
+    /** Which roads cross each chunk (worked out from the roads, not kept). */
+    final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<List<Roads.Road>> roadChunks = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    int lastId;
     long day = -1;
 
     static final Type<WorldState> TYPE = new Type<>(WorldState::new, WorldState::read, null);
@@ -139,6 +146,23 @@ public class WorldState extends PersistentState {
         String was = Faction.standing(before), is = Faction.standing(s[f.ordinal()]);
         player.sendMessage(Text.literal(f.title + ": " + (by > 0 ? "+" : "") + by + " (" + why + ")" + (was.equals(is) ? "" : ". You are now: " + is))
                 .formatted(by > 0 ? Formatting.GREEN : Formatting.RED), !was.equals(is) ? false : true);
+    }
+
+    // ---- roads ----
+
+    void index(Roads.Road road) {
+        for (long chunk : road.chunks.keySet()) {
+            roadChunks.computeIfAbsent(chunk, k -> new ArrayList<>()).add(road);
+        }
+    }
+
+    public Roads.Road road(int id) {
+        for (Roads.Road r : roads) {
+            if (r.id == id) {
+                return r;
+            }
+        }
+        return null;
     }
 
     // ---- war camps ----
@@ -350,6 +374,8 @@ public class WorldState extends PersistentState {
             s.news.add(news.getString(i));
         }
         Guild.read(s, nbt.getCompound("guild"));
+        Roads.read(s, nbt.getCompound("roads"));
+        Travel.read(s, nbt.getList("travellers", Travel.listType()));
         return s;
     }
 
@@ -381,6 +407,8 @@ public class WorldState extends PersistentState {
         news.forEach(n -> told.add(NbtString.of(n)));
         nbt.put("news", told);
         nbt.put("guild", Guild.write(this));
+        nbt.put("roads", Roads.write(this));
+        nbt.put("travellers", Travel.write(this));
         return nbt;
     }
 }

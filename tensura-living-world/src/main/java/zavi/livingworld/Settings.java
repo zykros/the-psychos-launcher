@@ -30,6 +30,18 @@ public class Settings {
     public int outlawBelow = -40;
     /** Whether the Holy Empire of Solenne takes a player of an undead or daemon race for an outlaw from the first (its paladins attack on sight). */
     public boolean churchHuntsUnholy = true;
+    /** Whether roads are laid between the nations' places, and travelled. */
+    public boolean roads = true;
+    /** How far apart, in blocks, two places may be and still be joined by a road. */
+    public int roadReach = 2400;
+    /** How many roads a place builds to its nearest neighbours. */
+    public int roadsPerPlace = 3;
+    /** Whether roads have a lamp every 64 blocks. */
+    public boolean roadLamps = true;
+    /** The most parties (caravans, patrols, pilgrims, adventurers) on all the roads at once; 0 for none. */
+    public int mostTravellers = 12;
+    /** Each minute, the chance that a caravan or pilgrims on a road passing a war camp are waylaid (a tenth of it on other roads). */
+    public double ambushChance = 0.1;
     /** Below this standing, a nation's shopkeepers will not serve. */
     public int noTradeBelow = -15;
     /** Guild points needed for each rank after F: E, D, C, B, A, Special A, S, Special S. */
@@ -66,6 +78,10 @@ public class Settings {
             s.campMostRaiders = Math.max(3, Math.min(40, s.campMostRaiders));
             s.rivalPartyChance = Math.max(0, Math.min(1, s.rivalPartyChance));
             s.worldEventChance = Math.max(0, Math.min(1, s.worldEventChance));
+            s.roadReach = Math.max(300, Math.min(6000, s.roadReach));
+            s.roadsPerPlace = Math.max(0, Math.min(6, s.roadsPerPlace));
+            s.mostTravellers = Math.max(0, Math.min(64, s.mostTravellers));
+            s.ambushChance = Math.max(0, Math.min(1, s.ambushChance));
             Files.createDirectories(p.getParent());
             Files.writeString(p, GSON.toJson(s), StandardCharsets.UTF_8);
             return s;

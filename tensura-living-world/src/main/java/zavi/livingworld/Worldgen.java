@@ -125,6 +125,10 @@ public final class Worldgen {
         /** Set by the picture run only: which biome each good spot lay in. */
         public static java.util.Map<String, Integer> SEEN;
 
+        public String kind() {
+            return kind;
+        }
+
         public Coded(Config config, String kind) {
             super(config);
             this.kind = kind;

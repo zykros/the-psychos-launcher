@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "living_world:block/trodden_road",
+        "y": 0
+      },
+      {
+        "model": "living_world:block/trodden_road",
+        "y": 90
+      },
+      {
+        "model": "living_world:block/trodden_road",
+        "y": 180
+      },
+      {
+        "model": "living_world:block/trodden_road",
+        "y": 270
+      }
+    ]
+  }
+}
