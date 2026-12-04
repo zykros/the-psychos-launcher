@@ -302,14 +302,21 @@ for tag in ('monster', 'hostile_monster'):
 # ---- where each kind of place may stand, and how far apart ----
 # Distances are in chunks (16 blocks). The great places are rare and far from one another on purpose.
 W = D + 'worldgen/'
-FOREST = ['minecraft:forest', 'minecraft:flower_forest', 'minecraft:birch_forest', 'minecraft:cherry_grove']
-PLAIN = ['minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:meadow', 'minecraft:savanna']
+# The game refuses most spots itself (water under a wall, ground too broken: about three in four of them), so the
+# figures here are how far apart the spots it TRIES are; what stands in the world is a good deal rarer. Measured in
+# the picture run, which logs how far away the nearest of each really is.
+FOREST = ['minecraft:forest', 'minecraft:flower_forest', 'minecraft:birch_forest', 'minecraft:old_growth_birch_forest', 'minecraft:cherry_grove', 'minecraft:meadow',
+          'minecraft:taiga', 'minecraft:old_growth_pine_taiga', 'minecraft:old_growth_spruce_taiga']
+PLAIN = ['minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:savanna', 'minecraft:snowy_plains', 'minecraft:meadow']
+WILD = sorted(set(FOREST + PLAIN + ['minecraft:savanna_plateau', 'minecraft:badlands', 'minecraft:snowy_taiga', 'minecraft:dark_forest', 'minecraft:windswept_hills',
+                                    'minecraft:windswept_forest', 'minecraft:windswept_savanna', 'minecraft:grove', 'minecraft:desert']))
+HIGH = WILD + ['minecraft:stony_peaks', 'minecraft:jagged_peaks', 'minecraft:frozen_peaks', 'minecraft:snowy_slopes', 'minecraft:windswept_gravelly_hills', 'minecraft:wooded_badlands']
 PLACES = (  # kind, name, biomes, spacing, separation, salt, keep clear of (set, chunks)
-    ('capital', 'stormwood_capital', FOREST, 80, 40, 88120301, None),
-    ('town', 'brightmoor_town', PLAIN, 64, 32, 88120302, ('stormwood_capital', 12)),
-    ('hold', 'ironhold', ['#minecraft:is_mountain', '#minecraft:is_hill'], 72, 36, 88120303, None),
-    ('camp', 'war_camp', FOREST + PLAIN + ['minecraft:taiga', 'minecraft:snowy_plains', 'minecraft:badlands', 'minecraft:savanna_plateau'], 28, 12, 88120304, ('brightmoor_town', 10)),
-    ('wayside', 'wayside_camp', FOREST + PLAIN + ['minecraft:taiga', 'minecraft:snowy_plains'], 20, 8, 88120305, ('war_camp', 5)),
+    ('capital', 'stormwood_capital', FOREST, 44, 22, 88120301, None),
+    ('town', 'brightmoor_town', PLAIN, 40, 20, 88120302, ('stormwood_capital', 12)),
+    ('hold', 'ironhold', HIGH, 36, 18, 88120303, None),
+    ('camp', 'war_camp', WILD, 22, 10, 88120304, ('brightmoor_town', 10)),
+    ('wayside', 'wayside_camp', WILD, 16, 7, 88120305, ('war_camp', 5)),
 )
 for kind, name, biomes, spacing, separation, salt, clear in PLACES:
     put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': biomes})

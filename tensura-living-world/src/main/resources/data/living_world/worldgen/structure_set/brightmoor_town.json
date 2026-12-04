@@ -7,8 +7,8 @@
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 64,
-    "separation": 32,
+    "spacing": 40,
+    "separation": 20,
     "salt": 88120302,
     "exclusion_zone": {
       "other_set": "living_world:stormwood_capital",

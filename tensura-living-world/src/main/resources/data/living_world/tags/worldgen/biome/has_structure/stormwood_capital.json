@@ -3,6 +3,11 @@
     "minecraft:forest",
     "minecraft:flower_forest",
     "minecraft:birch_forest",
-    "minecraft:cherry_grove"
+    "minecraft:old_growth_birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:meadow",
+    "minecraft:taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga"
   ]
 }

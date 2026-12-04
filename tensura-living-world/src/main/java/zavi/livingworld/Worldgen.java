@@ -104,6 +104,9 @@ public final class Worldgen {
         /** Why spots were refused or taken, counted since the game started: water, too uneven, too shallow, taken. (For the picture run's log.) */
         public static final java.util.concurrent.atomic.AtomicIntegerArray TALLY = new java.util.concurrent.atomic.AtomicIntegerArray(4);
 
+        /** Set by the picture run only: which biome each good spot lay in. */
+        public static java.util.Map<String, Integer> SEEN;
+
         public Coded(Config config, String kind) {
             super(config);
             this.kind = kind;
@@ -113,28 +116,44 @@ public final class Worldgen {
         protected Optional<StructurePosition> getStructurePosition(Context ctx) {
             ChunkPos chunk = ctx.chunkPos();
             int x = chunk.getCenterX(), z = chunk.getCenterZ(), half = half(kind);
-            int lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE, sum = 0, n = 0;
+            int sea = ctx.chunkGenerator().getSeaLevel();
+            int lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE, sum = 0, n = 0, wet = 0;
             for (int sx = -1; sx <= 1; sx++) {
                 for (int sz = -1; sz <= 1; sz++) {
                     int h = ctx.chunkGenerator().getHeight(x + sx * half, z + sz * half, Heightmap.Type.WORLD_SURFACE_WG, ctx.world(), ctx.noiseConfig());
+                    if (h <= sea) {
+                        wet++;   // water here (a river's bend, a pond, the shore)
+                        continue;
+                    }
                     lowest = Math.min(lowest, h);
                     highest = Math.max(highest, h);
                     sum += h;
                     n++;
                 }
             }
-            // Never in the water, and never on ground too broken to build on.
-            if (lowest <= ctx.chunkGenerator().getSeaLevel() || highest - lowest > unevenness(kind)) {
-                TALLY.incrementAndGet(lowest <= ctx.chunkGenerator().getSeaLevel() ? 0 : 1);
+            int centre = ctx.chunkGenerator().getHeight(x, z, Heightmap.Type.WORLD_SURFACE_WG, ctx.world(), ctx.noiseConfig());
+            // Never in the water: the middle must be dry land, and at most one edge may touch a bank (its walls are then
+            // footed down to the bed). A camp or a hold's gate is small enough to ask for dry land everywhere.
+            if (centre <= sea + 1 || wet > (half >= 20 ? 1 : 0)) {
+                TALLY.incrementAndGet(0);
                 return Optional.empty();
             }
-            int centre = ctx.chunkGenerator().getHeight(x, z, Heightmap.Type.WORLD_SURFACE_WG, ctx.world(), ctx.noiseConfig());
-            int y = "hold".equals(kind) ? centre : Math.round(sum / (float) n);
-            if ("hold".equals(kind) && y - Hold.DEPTH - 6 < ctx.chunkGenerator().getMinimumY() + 8) {
+            // And never on ground too broken to build on.
+            if (highest - lowest > unevenness(kind)) {
+                TALLY.incrementAndGet(1);
+                return Optional.empty();
+            }
+            int y = "hold".equals(kind) ? centre : Math.max(sea + 2, Math.round(sum / (float) n));
+            // Ironhold is dug under high ground: hills and mountains, wherever they are.
+            if ("hold".equals(kind) && (y < sea + 27 || y - Hold.DEPTH - 6 < ctx.chunkGenerator().getMinimumY() + 8)) {
                 TALLY.incrementAndGet(2);
                 return Optional.empty();
             }
             TALLY.incrementAndGet(3);
+            if (SEEN != null) {
+                String biome = ctx.biomeSource().getBiome(x >> 2, y >> 2, z >> 2, ctx.noiseConfig().getMultiNoiseSampler()).getKey().map(k -> k.getValue().getPath()).orElse("?");
+                SEEN.merge(kind + " " + biome + (ctx.biomePredicate().test(ctx.biomeSource().getBiome(x >> 2, y >> 2, z >> 2, ctx.noiseConfig().getMultiNoiseSampler())) ? " (allowed)" : ""), 1, Integer::sum);
+            }
             long seed = ctx.random().nextLong();
             return Optional.of(new StructurePosition(new BlockPos(x, y, z), collector -> collector.addPiece(switch (kind) {
                 case "capital" -> new Capital(x, y, z, seed);

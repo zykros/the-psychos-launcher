@@ -7,8 +7,8 @@
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 28,
-    "separation": 12,
+    "spacing": 22,
+    "separation": 10,
     "salt": 88120304,
     "exclusion_zone": {
       "other_set": "living_world:brightmoor_town",

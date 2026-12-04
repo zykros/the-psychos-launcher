@@ -114,6 +114,9 @@ public class Shot implements ClientModInitializer {
             busy = true;
             server.execute(() -> {
                 try {
+                if (zavi.livingworld.Worldgen.Coded.SEEN == null) {
+                    zavi.livingworld.Worldgen.Coded.SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+                }
                 ServerWorld world = server.getOverworld();
                 RegistryEntry<Structure> entry = world.getRegistryManager().get(RegistryKeys.STRUCTURE).getEntry(RegistryKey.of(RegistryKeys.STRUCTURE, LivingWorld.id(s.structure))).orElseThrow();
                 long began = System.currentTimeMillis();
@@ -121,6 +124,7 @@ public class Shot implements ClientModInitializer {
                 found = at == null ? null : at.getFirst();
                 LivingWorld.LOG.info("[shot] nearest {}: {} ({} ms)", s.structure, found == null ? "none within 12 rings" : found.getX() + ", " + found.getZ()
                         + ", " + (int) Math.sqrt(found.getSquaredDistance(0, found.getY(), 0)) + " blocks from the middle of the world", System.currentTimeMillis() - began);
+                LivingWorld.LOG.info("[shot] good spots by biome: {}", new java.util.TreeMap<>(zavi.livingworld.Worldgen.Coded.SEEN));
                 LivingWorld.LOG.info("[shot] spots so far: {} in water, {} too uneven, {} too shallow, {} good", zavi.livingworld.Worldgen.Coded.TALLY.get(0),
                         zavi.livingworld.Worldgen.Coded.TALLY.get(1), zavi.livingworld.Worldgen.Coded.TALLY.get(2), zavi.livingworld.Worldgen.Coded.TALLY.get(3));
                 if (found != null) {
