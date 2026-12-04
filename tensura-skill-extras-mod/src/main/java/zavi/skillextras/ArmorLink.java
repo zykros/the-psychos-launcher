@@ -52,15 +52,38 @@ import java.util.UUID;
  */
 public final class ArmorLink {
     public static final ResourceLocation MODIFIER = SkillExtras.id("living_armor");
+    /** A second modifier for the one attribute (maximum health) that is both added to and scaled. */
+    public static final ResourceLocation SCALING = SkillExtras.id("living_armor_scaling");
+    /** The forms, and the colours an art can light the armour in. The names are part of the markers below. */
+    public static final List<String> FORMS = List.of("living_armor", "guardian_armor", "fortress_armor", "cursed_armor", "berserker_armor", "sovereign_armor");
+    public static final List<String> COLOURS = List.of("red", "gold", "blue", "violet", "orange", "white");
+
+    /**
+     * Markers on the wearer's armour attribute, worth nothing, that say which form is worn and which
+     * colour it is lit in. The game sends a creature's armour attribute, modifiers and all, to everyone
+     * who can see it; that is how each player's game knows to draw the armour (client/LivingArmorLayer).
+     * Nothing about the armour player itself reaches anyone: a spectator is not sent to other players.
+     */
+    public static ResourceLocation look(String form) {
+        return SkillExtras.id("look_" + form);
+    }
+
+    public static ResourceLocation lit(String colour) {
+        return SkillExtras.id("fx_" + colour);
+    }
     private static final String MODE_TAG = "tensura_skill_extras_worn_";
     private static final Vector3f STEEL = new Vector3f(0.62f, 0.72f, 0.85f);
 
-    /** What one form of the armour does for (and to) its wearer. Percentages are given as fractions: 0.1 is 10%. */
-    public record Form(String id, double armor, double toughness, double health, double knockbackResistance, double attack,
-                       double attackSpeed, double speed, double jump, double lifesteal, double share, boolean savesLife) {
+    /**
+     * What one form of the armour does for (and to) its wearer, all as fractions (0.1 is 10%). The first
+     * five are shares of the armour player's own armour, toughness, maximum health, attack and knockback
+     * resistance; the next four change the wearer's own maximum health, attack speed, speed and jump.
+     */
+    public record Form(String id, double armor, double toughness, double health, double attack, double knockbackResistance,
+                       double wearerHealth, double attackSpeed, double speed, double jump, double lifesteal, double share, boolean savesLife) {
         public static Form of(String id, Config.ArmorForm f) {
-            return new Form(id, f.wearerArmor, f.wearerToughness, f.wearerHealth, f.wearerKnockbackResistance, f.wearerAttack,
-                    f.wearerAttackSpeedPercent / 100.0, f.wearerSpeedPercent / 100.0, f.wearerJumpPercent / 100.0,
+            return new Form(id, f.armorPercent / 100.0, f.toughnessPercent / 100.0, f.healthPercent / 100.0, f.attackPercent / 100.0, f.knockbackPercent / 100.0,
+                    f.wearerHealthPercent / 100.0, f.wearerAttackSpeedPercent / 100.0, f.wearerSpeedPercent / 100.0, f.wearerJumpPercent / 100.0,
                     f.wearerLifestealPercent / 100.0, f.damageSharePercent / 100.0, f.savesWearersLife);
         }
     }
@@ -86,6 +109,12 @@ public final class ArmorLink {
         public Boost boost = Boost.NONE;
         /** Notes for whoever counts the wearing and its cost (ArmorEnergy): counted once, and whether the wearer is paying. */
         public boolean counted, wearerPaying;
+        /** Health the armour has lost to blows meant for its wearer and not yet counted (ArmorEnergy counts it). */
+        public double bruised;
+        /** The wearer's health as a blow began, to measure what the blow really took. */
+        float healthBefore = -1;
+        /** What its arts are doing just now (ArmorArts). */
+        public final ArmorArts.State arts = new ArmorArts.State();
         /** A wearing that is not charged for or counted: the tests' and the picture client's, whose armour is no Living Armor. */
         public boolean free;
 
@@ -108,6 +137,13 @@ public final class ArmorLink {
     private ArmorLink() {}
 
     static void register() {
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            Link link = byWearer.get(entity.getUUID());
+            if (link != null && !sharing) {
+                link.healthBefore = entity.getHealth() + entity.getAbsorptionAmount();
+            }
+            return true;
+        });
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> afterDamage(entity, source.getEntity(), taken));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> !savedByArmor(entity));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> leaving(handler.player));
@@ -307,6 +343,7 @@ public final class ArmorLink {
                     || link.age > 2 && armor.getCamera() != wearer) {
                 unequip(armor.getUUID(), End.LEFT);   // sneaking lets go of the view, which is how the armour leaves
             } else {
+                ArmorArts.tick(link, now);
                 renew(link);
                 if (link.age % 10 == 0) {
                     puff(link, 3);
@@ -315,46 +352,83 @@ public final class ArmorLink {
         }
     }
 
-    /** Sets what the wearer gets from the armour for this tick. */
+    /** Sets what the wearer gets from the armour for this tick: shares of the armour's own body as it is now. */
     private static void renew(Link link) {
         Form f = link.form;
         Boost b = link.boost;
-        set(link.wearer, Attributes.ARMOR, f.armor() + b.armor(), Operation.ADD_VALUE);
-        set(link.wearer, Attributes.ARMOR_TOUGHNESS, f.toughness() + b.toughness(), Operation.ADD_VALUE);
-        set(link.wearer, Attributes.MAX_HEALTH, f.health(), Operation.ADD_VALUE);
-        set(link.wearer, Attributes.KNOCKBACK_RESISTANCE, f.knockbackResistance(), Operation.ADD_VALUE);
-        set(link.wearer, Attributes.ATTACK_DAMAGE, f.attack(), Operation.ADD_VALUE);
-        set(link.wearer, Attributes.ATTACK_SPEED, f.attackSpeed() + b.attackSpeed(), Operation.ADD_MULTIPLIED_TOTAL);
-        set(link.wearer, Attributes.MOVEMENT_SPEED, f.speed() + b.speed(), Operation.ADD_MULTIPLIED_TOTAL);
-        set(link.wearer, Attributes.JUMP_STRENGTH, f.jump(), Operation.ADD_MULTIPLIED_TOTAL);
-        if (link.wearer.getHealth() > link.wearer.getMaxHealth()) {
-            link.wearer.setHealth(link.wearer.getMaxHealth());   // a form that lowers the wearer's health
+        ServerPlayer a = link.armor;
+        LivingEntity w = link.wearer;
+        set(w, Attributes.ARMOR, MODIFIER, rounded(a.getAttributeValue(Attributes.ARMOR) * f.armor() + b.armor()), Operation.ADD_VALUE);
+        set(w, Attributes.ARMOR_TOUGHNESS, MODIFIER, rounded(a.getAttributeValue(Attributes.ARMOR_TOUGHNESS) * f.toughness() + b.toughness()), Operation.ADD_VALUE);
+        set(w, Attributes.MAX_HEALTH, MODIFIER, rounded(a.getMaxHealth() * f.health()), Operation.ADD_VALUE);
+        set(w, Attributes.MAX_HEALTH, SCALING, f.wearerHealth(), Operation.ADD_MULTIPLIED_TOTAL);
+        set(w, Attributes.KNOCKBACK_RESISTANCE, MODIFIER, rounded(a.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) * f.knockbackResistance()), Operation.ADD_VALUE);
+        set(w, Attributes.ATTACK_DAMAGE, MODIFIER, rounded(a.getAttributeValue(Attributes.ATTACK_DAMAGE) * f.attack()), Operation.ADD_VALUE);
+        set(w, Attributes.ATTACK_SPEED, MODIFIER, f.attackSpeed() + b.attackSpeed(), Operation.ADD_MULTIPLIED_TOTAL);
+        set(w, Attributes.MOVEMENT_SPEED, MODIFIER, f.speed() + b.speed() + link.arts.speed(now(link)), Operation.ADD_MULTIPLIED_TOTAL);
+        set(w, Attributes.JUMP_STRENGTH, MODIFIER, f.jump(), Operation.ADD_MULTIPLIED_TOTAL);
+        if (w.getHealth() > w.getMaxHealth()) {
+            w.setHealth(w.getMaxHealth());   // a form that lowers the wearer's health
+        }
+        String colour = link.arts.colour(now(link));
+        AttributeInstance armour = w.getAttribute(Attributes.ARMOR);
+        if (armour != null) {
+            for (String form : FORMS) {
+                mark(armour, look(form), form.equals(f.id()));
+            }
+            for (String c : COLOURS) {
+                mark(armour, lit(c), c.equals(colour));
+            }
+        }
+    }
+
+    private static int now(Link link) {
+        return link.armor.server.getTickCount();
+    }
+
+    /** To a hundredth, so a number that wobbles in its last decimals is not sent to every player every tick. */
+    private static double rounded(double value) {
+        return Math.round(value * 100.0) / 100.0;
+    }
+
+    private static void mark(AttributeInstance instance, ResourceLocation id, boolean on) {
+        boolean has = instance.getModifier(id) != null;
+        if (on && !has) {
+            instance.addTransientModifier(new AttributeModifier(id, 0, Operation.ADD_VALUE));
+        } else if (!on && has) {
+            instance.removeModifier(id);
         }
     }
 
     private static void strip(LivingEntity wearer) {
         for (Holder<Attribute> attribute : List.of(Attributes.ARMOR, Attributes.ARMOR_TOUGHNESS, Attributes.MAX_HEALTH, Attributes.KNOCKBACK_RESISTANCE,
                 Attributes.ATTACK_DAMAGE, Attributes.ATTACK_SPEED, Attributes.MOVEMENT_SPEED, Attributes.JUMP_STRENGTH)) {
-            set(wearer, attribute, 0, Operation.ADD_VALUE);
+            set(wearer, attribute, MODIFIER, 0, Operation.ADD_VALUE);
+        }
+        set(wearer, Attributes.MAX_HEALTH, SCALING, 0, Operation.ADD_VALUE);
+        AttributeInstance armour = wearer.getAttribute(Attributes.ARMOR);
+        if (armour != null) {
+            FORMS.forEach(form -> mark(armour, look(form), false));
+            COLOURS.forEach(colour -> mark(armour, lit(colour), false));
         }
         if (wearer.getHealth() > wearer.getMaxHealth()) {
             wearer.setHealth(wearer.getMaxHealth());
         }
     }
 
-    private static void set(LivingEntity entity, Holder<Attribute> attribute, double amount, Operation how) {
+    private static void set(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id, double amount, Operation how) {
         AttributeInstance instance = entity.getAttribute(attribute);
         if (instance == null) {
             return;
         }
-        AttributeModifier now = instance.getModifier(MODIFIER);
+        AttributeModifier has = instance.getModifier(id);
         if (amount == 0) {
-            if (now != null) {
-                instance.removeModifier(MODIFIER);
+            if (has != null) {
+                instance.removeModifier(id);
             }
-        } else if (now == null || now.amount() != amount || now.operation() != how) {
-            instance.removeModifier(MODIFIER);
-            instance.addTransientModifier(new AttributeModifier(MODIFIER, amount, how));
+        } else if (has == null || has.amount() != amount || has.operation() != how) {
+            instance.removeModifier(id);
+            instance.addTransientModifier(new AttributeModifier(id, amount, how));
         }
     }
 
@@ -375,25 +449,46 @@ public final class ArmorLink {
         }
         if (by instanceof LivingEntity attacker) {
             Link link = byWearer.get(attacker.getUUID());
-            if (link != null && link.form.lifesteal() > 0 && attacker.isAlive()) {
-                attacker.heal((float) (taken * link.form.lifesteal()));
+            if (link != null && attacker.isAlive()) {
+                if (link.form.lifesteal() > 0) {
+                    attacker.heal((float) (taken * link.form.lifesteal()));
+                }
+                sharing = true;
+                try {
+                    ArmorArts.wearerStruck(link, hurt, now(link));   // an Empower waiting for this blow
+                } finally {
+                    sharing = false;
+                }
             }
         }
         Link link = byWearer.get(hurt.getUUID());
         if (link == null || !hurt.isAlive()) {
             return;
         }
-        double negate = Math.max(0, Math.min(1, link.boost.negate()));
-        float share = (float) (taken * Math.min(link.form.share(), 1 - negate));
-        float back = share + (float) (taken * negate);
-        if (back <= 0) {
+        int now = now(link);
+        // What the blow really took, measured: the figure handed to this event is not the health lost once
+        // the wearer has armour on (and other mods change how armour counts).
+        if (link.healthBefore >= 0) {
+            taken = Math.max(0, link.healthBefore - (hurt.getHealth() + hurt.getAbsorptionAmount()));
+            link.healthBefore = -1;
+        }
+        if (taken <= 0) {
             return;
         }
+        double negate = Math.max(0, Math.min(1, link.boost.negate()));
+        double portion = link.arts.bulwark(now) ? 1 : link.form.share();   // a Bulwark takes it all
+        float share = (float) (taken * Math.min(portion, 1 - negate));
+        float back = share + (float) (taken * negate);
         sharing = true;
         try {
-            hurt.setHealth(Math.min(hurt.getMaxHealth(), hurt.getHealth() + back));
-            if (share > 0) {
-                bruise(link, share);
+            if (back > 0) {
+                hurt.setHealth(Math.min(hurt.getMaxHealth(), hurt.getHealth() + back));
+            }
+            if (by instanceof LivingEntity attacker && attacker != hurt) {
+                ArmorArts.wearerHurt(link, attacker, taken, now);   // a Retribution
+            }
+            if (share > 0 && byArmor.get(link.armor.getUUID()) == link) {
+                bruise(link, (float) (share * Config.get().armorHitMultiplier));
             }
         } finally {
             sharing = false;
@@ -401,9 +496,10 @@ public final class ArmorLink {
     }
 
     /** Takes this much health from the armour; it breaks rather than die of it. */
-    private static void bruise(Link link, float amount) {
+    static void bruise(Link link, float amount) {
         float floor = (float) Math.min(Config.get().armorBreakHealth, link.armor.getMaxHealth());
         float left = link.armor.getHealth() - amount;
+        link.bruised += Math.min(amount, Math.max(0, link.armor.getHealth() - floor));
         if (left <= floor) {
             link.armor.setHealth(Math.max(1f, Math.min(floor, link.armor.getHealth())));
             unequip(link.armor.getUUID(), End.BROKEN);

@@ -155,6 +155,13 @@ def armor_icons():
         "overdrive": ((255, 120, 70), ["...#.", "..##.", ".####", "..##.", ".#..."]),       # a bolt: speed
         "soul_bond": ((120, 200, 255), [".#.#.", "#####", "#####", ".###.", "..#.."]),     # a heart: shared aura
         "aegis": ((200, 130, 255), ["#####", "#...#", "#...#", ".#.#.", "..#.."]),         # a shield: blows turned
+        # the arts, used with a key from inside the wearer
+        "transfusion": ((255, 40, 40), ["..#..", ".###.", "#####", "#####", ".###."]),     # a drop of blood
+        "empower": ((255, 205, 60), ["..#..", ".###.", "#.#.#", "..#..", "..#.."]),         # an arrow up: a harder blow
+        "bulwark": ((70, 150, 255), ["#####", "#####", "#####", ".###.", "..#.."]),         # a full shield
+        "aura_burst": ((190, 100, 255), ["#.#.#", ".###.", "#####", ".###.", "#.#.#"]),     # a burst
+        "retribution": ((255, 130, 30), ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]),     # crossed: struck back
+        "purge": ((240, 245, 255), ["..#..", "#.#.#", ".###.", "#.#.#", "..#.."]),          # a spark: made clean
     }
     for name, (colour, sign) in signs.items():
         icon = Image.new("RGBA", (32, 32), (14, 18, 40, 255))

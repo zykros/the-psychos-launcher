@@ -125,33 +125,75 @@ public class Shot implements ClientModInitializer {
     }
 
     /**
-     * SHOT=armor, with Tensura: the player becomes a Living Armor and is worn by a cow (the wearing itself,
-     * as answering yes starts it; only the asking needs a second player). The real server then runs it:
-     * the view moves into the wearer, magicules drain, a skill is learnt and used. The game's sneak key is
-     * then pressed, which is how an armour steps out. See TensuraShot.
+     * SHOT=armor, with Tensura: a husk stands in for the wearer (only the asking needs a second player).
+     * First the look: each of the six forms is put on the husk in turn and photographed from the front,
+     * the game's own third-person view of whoever the player is riding inside. Then the real thing: the
+     * player becomes a Living Armor, is worn by the wounded husk, and Tensura's own key for skill slot 1
+     * is held down, as a player's finger would hold it, with Blood Transfusion in that slot. A [shot]
+     * line a second says what the server saw. Then the sneak key, which is how an armour steps out.
      */
     private void armor(Minecraft client, MinecraftServer server) {
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-        final int on = 160;
-        if (inWorld > 100 && inWorld <= on + 420 && inWorld % 40 == 0) {
-            server.execute(() -> TensuraShot.armorReport(player, watched, "t" + inWorld));
+        java.util.List<String> forms = zavi.skillextras.ArmorLink.FORMS;
+        final int look = 120, each = 50, real = look + each * forms.size() + 40;
+        if (inWorld >= look && inWorld < look + each * forms.size()) {
+            int i = (inWorld - look) / each, at = (inWorld - look) % each;
+            if (at == 0) {
+                server.execute(() -> {
+                    zavi.skillextras.ArmorLink.takeOff(user);
+                    Config.ArmorForm numbers = Config.get().armorForms().get(forms.get(i));
+                    player.teleportTo(user.getX() + 1.5, user.getY(), user.getZ());
+                    zavi.skillextras.ArmorLink.equip(player, user, zavi.skillextras.ArmorLink.Form.of(forms.get(i), numbers));
+                    zavi.skillextras.ArmorLink.linkOfArmor(player.getUUID()).free = true;
+                    if (i == 3) {
+                        server.overworld().setDayTime(18000);   // the last three by night, to see their light
+                    }
+                });
+            } else if (at == 40) {
+                picture(client, "form-" + (i + 1) + "-" + forms.get(i));
+            }
+            return;
         }
-        switch (inWorld) {
-            case 20 -> server.execute(() -> setUp(server));
-            case 60 -> server.execute(() -> {
-                user.discard();
-                user = null;
+        if (inWorld > real && inWorld <= real + 340 && inWorld % 20 == 0) {
+            server.execute(() -> TensuraShot.artReport(player, user, "t" + (inWorld - real)));
+        }
+        if (inWorld == 20) {
+            server.execute(() -> setUp(server));
+        } else if (inWorld == 60) {
+            server.execute(() -> {
                 player.setGameMode(GameType.SURVIVAL);
-                player.teleportTo(server.overworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0f, 10f);
-                TensuraShot.becomeArmor(player);
+                player.teleportTo(server.overworld(), floor.getX() + 1.5, floor.getY() + 1, floor.getZ() + 0.5, 0f, 10f);
             });
-            case on -> server.execute(() -> TensuraShot.wear(player, watched));
-            case on + 100 -> picture(client, "armor-1-from-inside");
-            case on + 240 -> client.options.keyShift.setDown(true);
-            case on + 250 -> client.options.keyShift.setDown(false);
-            case on + 300 -> picture(client, "armor-2-stepped-out");
-            case on + 430 -> client.stop();
-            default -> { }
+        } else if (inWorld == 90) {
+            client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        } else if (inWorld == real - 30) {
+            server.execute(() -> {
+                zavi.skillextras.ArmorLink.takeOff(user);
+                server.overworld().setDayTime(6000);
+                TensuraShot.becomeArmorWithBlood(player);
+            });
+        } else if (inWorld == real) {
+            server.execute(() -> TensuraShot.wearHurt(player, user));
+        } else if (inWorld == real + 60) {
+            TensuraShot.slotKey(true);
+        } else if (inWorld == real + 110) {
+            picture(client, "art-1-blood-transfusion");
+        } else if (inWorld == real + 115) {
+            server.execute(() -> server.overworld().setDayTime(18000));
+        } else if (inWorld == real + 165) {
+            picture(client, "art-2-blood-transfusion-night");
+        } else if (inWorld == real + 200) {
+            TensuraShot.slotKey(false);
+        } else if (inWorld == real + 240) {
+            picture(client, "art-3-after");
+        } else if (inWorld == real + 260) {
+            client.options.keyShift.setDown(true);
+        } else if (inWorld == real + 270) {
+            client.options.keyShift.setDown(false);
+        } else if (inWorld == real + 330) {
+            client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        } else if (inWorld == real + 350) {
+            client.stop();
         }
     }
 

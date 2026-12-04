@@ -94,6 +94,46 @@ final class TensuraShot {
                 + " timesWorn=" + race.map(r -> r.getTag() == null ? 0 : r.getTag().getInt("timesWorn")).orElse(-1));
     }
 
+    /** The player becomes a Living Armor that has been worn once, so it knows Blood Transfusion, and puts it in skill slot 1. */
+    static void becomeArmorWithBlood(ServerPlayer player) {
+        RaceAPI.getRaceFrom(player).setRace(zavi.skillextras.tensura.armor.ArmorRaces.base(), false);
+        EnergyHelper.setMaxAura(player, 300);
+        EnergyHelper.setMaxMagicule(player, 2000);
+        TensuraStorages.getExistenceFrom(player).setAura(300);
+        TensuraStorages.getExistenceFrom(player).setMagicule(2000);
+        RaceAPI.getRaceFrom(player).getRace().get().getOrCreateTag().putInt("timesWorn", 1);
+        zavi.skillextras.tensura.armor.ArmorSkills.check(player);
+        var blood = zavi.skillextras.tensura.armor.ArmorSkills.ARTS.get("transfusion").get();
+        TensuraStorages.getAbilityFrom(player).setAbilitySlot(0, blood, 0);
+        TensuraStorages.getAbilityFrom(player).markDirty();
+        say("armour: race=" + RaceAPI.getRaceFrom(player).getRace().map(r -> r.getRaceId().toString()).orElse("none")
+                + " ownArmour=" + player.getAttributeValue(Attributes.ARMOR) + " ownHealth=" + player.getMaxHealth()
+                + " knowsBlood=" + SkillAPI.getSkillsFrom(player).getSkill(blood).isPresent());
+    }
+
+    /** The husk is hurt, and puts the armour on. */
+    static void wearHurt(ServerPlayer player, LivingEntity wearer) {
+        player.teleportTo(wearer.getX() + 1.5, wearer.getY(), wearer.getZ());
+        boolean worn = zavi.skillextras.ArmorLink.equip(player, wearer, zavi.skillextras.tensura.armor.ArmorEnergy.armorRace(player).orElseThrow().worn());
+        wearer.setHealth(4f);
+        say("worn=" + worn + " huskArmour=" + wearer.getAttributeValue(Attributes.ARMOR) + " huskMaxHealth=" + wearer.getMaxHealth());
+    }
+
+    /** Holds down, or lets go of, Tensura's own key for skill slot 1, as a finger on the keyboard does. */
+    static void slotKey(boolean down) {
+        io.github.manasmods.tensura.client.TensuraKeybinds.ACTIVATE_SLOT_1.setDown(down);
+        say("slot 1 key " + (down ? "down" : "up"));
+    }
+
+    static void artReport(ServerPlayer player, LivingEntity wearer, String when) {
+        var link = zavi.skillextras.ArmorLink.linkOfArmor(player.getUUID());
+        boolean red = wearer.getAttribute(Attributes.ARMOR).getModifier(zavi.skillextras.ArmorLink.lit("red")) != null;
+        say(when + ": worn=" + (link != null) + " mode=" + player.gameMode.getGameModeForPlayer().getName()
+                + " armourHealth=" + Math.round(player.getHealth() * 10) / 10.0 + " huskHealth=" + Math.round(wearer.getHealth() * 10) / 10.0
+                + " magicule=" + Math.round(TensuraStorages.getExistenceFrom(player).getMagicule()) + " litRed=" + red
+                + " held=" + SkillAPI.getSkillsFrom(player).getHeldSkills().size());
+    }
+
     private static void say(String line) {
         zavi.skillextras.SkillExtras.LOG.info("[shot] {}", line);
     }
