@@ -1,6 +1,6 @@
 # The Psychos: working notes
 
-Notes for whoever (or whichever Claude session) works on this repository next. Six separate projects live here:
+Notes for whoever (or whichever Claude session) works on this repository next. Seven separate projects live here:
 
 - **The launcher** (repository root): a Windows program, written in Go.
 - **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
@@ -8,6 +8,7 @@ Notes for whoever (or whichever Claude session) works on this repository next. S
 - **Tensura Skill Extras** (`tensura-skill-extras-mod/`): a Fabric add-on for Tensura: Reincarnated, with two skills only slimes have and the Living Armor race. See its section below.
 - **Psycho Tensura Decor** (`psycho-tensura-decor/`): a Fabric mod of building and furniture blocks. See its section below.
 - **Tensura: Living World** (`tensura-living-world/`): a Fabric mod that puts nations, towns, people, a guild and orc war camps into the Overworld, on top of Tensura. See its section below.
+- **Psycho Tensura Shaders** (`psycho-tensura-shaders/`): an anime-look shader pack for Iris. Not a mod. See its section below.
 
 They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer jar of each of the five mods that the pack already has, by reading each one's `release/latest.json` on GitHub (the `ownMods` table in `psychotokens.go`; since launcher 0.32.0, before that only Psycho Tokens; Living World since 0.33.0). A new mod of the owner's needs a row in that table. A mod the pack does not have yet is not offered: it is first added by its direct link.
 
@@ -265,6 +266,19 @@ To release: bump `mod_version`, run `./release.sh`, update the README, commit an
 - `SelfTest` (runs only when the server's JVM has `-Dliving_world.selftest`; pass it through `JAVA_TOOL_OPTIONS` when running the Skill Extras project's tests with this jar in its `build/gametest/mods`) logs `[selftest]` lines: the EP Tensura gives each of our creatures, and who really arrived in a raised capital, hold, grove and den. That is how the 1.1.0 jar was checked beside the real Tensura ("Tensura check: all 62 items, 27 creatures, EP and races found"). Take the jar out of that folder afterwards.
 - Picture client: `SHOT=new` photographs only the four seats of 1.1.0 and its fourteen people (`release/nations.png`, `release/newcomers.png`). A site with a roof of -1 takes its ground from the lowest of its people.
 - The voice misread four of the 1.1.0 lines at first (a dropped phrase, `まそ` heard as another word); they were reworded and all were transcribed back again.
+
+## Psycho Tensura Shaders (the shader pack)
+
+`psycho-tensura-shaders/`, made in 1.0.0 at the owner's request ("anime style shader pack to make scenes like tensura slime and beautiful lighting", "better than solas", then a night sky "filled with stars and beautiful references of anime", then "mythical creatures fly around in the sky, non interactable"). A zip for the `shaderpacks` folder, loaded by Iris; the launcher's sync already carries that folder to players, and each picks the pack once in the game. See its README for what it does and **what was never tried: speed (there is no graphics card here), anything moving, the pack's other mods, other makers' graphics cards**.
+
+- `shaders/program/*.glsl` is the code, `shaders/lib/` what they share. The small `.vsh`/`.fsh` files in `shaders/`, `world-1` (Nether) and `world1` (End) are written by `tools/make_programs.py`; a new program is a row there.
+- How a frame is made: the solid world writes what each surface is into three pictures (colour; normal and light levels; glow and a material number, `MAT_...` in `lib/settings.glsl`), `deferred` lights it, paints the sky and inks the outlines, see-through things light themselves (`FORWARD` in `gbuffers.glsl`), `composite` paints water and measures the light shafts, `composite1` to `3` add shafts, glow and colour, `final` smooths edges.
+- **A switch a player can turn must be tested with `#ifdef`, alone on its line.** Iris does not see an option used only inside `#if defined A && ...` ("Invalid pack option" in the log) and it then vanishes from the options screen.
+- **Never raise a number that can be negative to a power** (`pow` of a negative is no number at all, and the glow then smears one bad pixel into a white column): clamp first.
+- The star pictures (`tools/make_constellations.py`) and the sky creatures (`tools/make_creatures.py`, drawn by Venice on magenta, facing left, wings up; flapped by squeezing the picture above the body) are **our own shapes: no show's logo, character or name**, though the owner asked for references to particular anime, and was told so. Creatures are timed by `worldTime` and `worldDay` so all players see the same one; with the daylight cycle stopped they stand still.
+- Blocks that glow or sway are named in `shaders/block.properties`, the owner's mods' blocks included, by names not checked against those mods.
+- Pictures: `shot/shoot.sh` starts a game with Sodium and Iris (software drawing, about a minute to start) that makes its own ordinary world and obeys `shot/run/script.txt`, reloading the pack and running the script again whenever that file changes, so one running game serves many tries (`Shot.java` lists the script's words; `pack <name>` changes to another pack, which is how it was compared with Solas). Look in `shot/run/logs/latest.log` for Iris's complaints after a change. Peaceful difficulty: no hostile mobs appear.
+- To release: `version=` in `shaders/pack.properties`, `./release.sh`, README, commit, push. The launcher does **not** offer this pack's updates (its update check only knows mods); the direct link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-shaders/release/PsychoTensuraShaders-X.Y.Z.zip`.
 
 ## The cloud environment
 
