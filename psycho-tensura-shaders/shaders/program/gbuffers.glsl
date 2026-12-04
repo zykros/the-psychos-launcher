@@ -118,7 +118,7 @@ void main() {
 void main() {
     vec4 col = texture(gtexture, texcoord) * glcolor;
     if (col.a < 0.01) discard;
-    gl_FragData[0] = vec4(toLinear(col.rgb) * 3.0, col.a);
+    gl_FragData[0] = vec4(toLinear(col.rgb) * 1.7, col.a);
     gl_FragData[1] = vec4(encodeNormal(vec3(0.0, 1.0, 0.0)), 1.0, 1.0);
     gl_FragData[2] = vec4(0.0, 0.0, 0.0, float(MAT_PRELIT) / 255.0);
 }

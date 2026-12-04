@@ -15,7 +15,7 @@ Solas Shader (left) and this pack (right), the same spot at the same time:
 - **A painted sky**: flat-toned cumulus clouds in three tones, pink and orange at sunset, grey in rain.
 - **A night sky full of stars**: four layers of twinkling stars, a pink and blue river of stars, shooting stars, a large moon with its phases.
 - **Star pictures**: four constellations each night, a different four every night, out of twelve: a slime, a whirl, a throwing star, a great blade, a butterfly, a straw hat, a dragon coiling through stars, a curved sword, a magic circle, a pair of wings, an apple, a crescent holding a star. They are our own drawings that anime fans will know the feel of; no show's logo or character is copied.
-- **Creatures in the sky**: now and then a serpent dragon, a winged dragon, a phoenix, a sky whale, a pegasus or a griffin crosses the sky, far away. They are pictures in the sky only: nothing can reach, hit or be hurt by them. They follow the world's clock, so everyone on the server sees the same one at the same time.
+- **Creatures in the sky**: now and then a serpent dragon, a winged dragon, a phoenix, a sky whale, a pegasus or a griffin crosses the sky. They are LARGE (the whale and the serpent dragon fill a good part of the sky) and pass in front of the clouds. They are pictures in the sky only: nothing can reach, hit or be hurt by them. They follow the world's clock, so everyone on the server sees the same one at the same time. How often they come and how big they are can be set in the pack's options (Sky: "Creature size").
 - **Water**: clear in the shallows, deep blue further out, a white foam line at the shore, sparkles on the sun's path, the sky and the land mirrored in it.
 - **Glow**: lava, lanterns, torches, glowstone and glowing eyes bleed light; a dreamy haze softens bright scenes; shafts of sunlight.
 - **Plants and leaves sway** in the wind, more in rain.
@@ -25,7 +25,7 @@ Everything can be switched off or tuned in Options → Video Settings → Shader
 
 ## Installing
 
-1. Download `PsychoTensuraShaders-1.0.0.zip` from `release/`.
+1. Download `PsychoTensuraShaders-1.0.1.zip` from `release/`.
 2. Put the zip, as it is, in the game folder's `shaderpacks` folder. For the whole server: put it in the shared pack's `shaderpacks` folder and The Psychos launcher gives it to every player on their next Play.
 3. In the game: Options → Video Settings → Shader Packs, pick it, Apply. Each player picks it once.
 
@@ -49,3 +49,8 @@ Not tried, and the owner's to say:
 - `tools/make_constellations.py` writes the star pictures; `tools/make_creatures.py` has Venice draw the creatures and builds `shaders/textures/creatures.png`.
 - `shot/` is a small game with Iris that photographs the pack by a script (`shot/shoot.sh`, see `Shot.java`); it reloads the pack whenever `shot/run/script.txt` changes.
 - To release: change `version=` in `shaders/pack.properties`, run `./release.sh`, update this file, commit and push.
+
+## Versions
+
+- **1.0.1**: clouds redone after the owner's picture of them (no more stripes near the horizon, no thin threads, crisp puffy edges instead of blur); the flying creatures are about three times larger, fly in front of the clouds, and have a size setting; the glow round very bright things (such as the Psycho Token's beam) is narrower, so a beam no longer turns into a wide pale column.
+- **1.0.0**: the first version.

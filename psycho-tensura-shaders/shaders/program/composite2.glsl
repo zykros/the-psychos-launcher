@@ -26,7 +26,7 @@ vec3 glowTile(float lod, vec2 corner) {
             if (any(isnan(s)) || any(isinf(s))) s = vec3(0.0);
             float l = luma(s);
             // Everything bright glows softly; what is brighter than white glows fully.
-            s *= smoothstep(0.5, 2.6, l);
+            s *= smoothstep(0.9, 3.0, l);
             sum += min(s, vec3(24.0)) * w;
             total += w;
         }

@@ -32,6 +32,7 @@ option.CONSTELLATIONS.comment=Four star pictures in the night sky, a different f
 option.SKY_CREATURES=Creatures in the sky
 option.SKY_CREATURES.comment=A dragon, a phoenix, a sky whale and others cross the sky now and then. Pictures only: they cannot be reached or touched.
 option.CREATURE_RATE=How often creatures come
+option.CREATURE_SCALE=Creature size
 option.WATER_REFLECTIONS=Reflections in water
 option.WATER_FOAM=Foam at the shore
 option.WATER_WAVES=Wave height
