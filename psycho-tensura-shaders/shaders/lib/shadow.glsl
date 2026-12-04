@@ -30,7 +30,11 @@ vec3 shadowAt(vec3 playerPos, vec3 n, float jitter, int taps) {
     clip.z += shadowProjection[2].z * off.z;
     vec3 sp = warpShadow(clip) * 0.5 + 0.5;
     sp.z -= 0.00012;
+#ifdef SOFT
+    float spread = SHADOW_SOFTNESS * 2.6 / float(shadowMapResolution);
+#else
     float spread = SHADOW_SOFTNESS * 1.3 / float(shadowMapResolution);
+#endif
     float angle = jitter * 6.2831853;
     float open = 0.0;
     for (int i = 0; i < taps; i++) {
@@ -39,8 +43,12 @@ vec3 shadowAt(vec3 playerPos, vec3 n, float jitter, int taps) {
         open += texture(shadowtex1, vec3(sp.xy + vec2(cos(a), sin(a)) * r * spread, sp.z));
     }
     open /= float(taps);
+#ifdef SOFT
+    open = open * open * (3.0 - 2.0 * open);
+#else
     // A crisp edge, as if cut from paper.
     open = smoothstep(0.30, 0.70, open);
+#endif
     vec3 vis = vec3(open);
     if (open > 0.0) {
         float clear = texture(shadowtex0, sp);

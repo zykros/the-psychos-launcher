@@ -24,12 +24,20 @@ void main() {
     glow /= 5.5;
     col += glow * 0.30 * BLOOM_STRENGTH;
     // The soft haze of a painted background: lighten the picture by its own blur.
+#ifdef SOFT
+    vec3 hazy = glow * 0.22 * SOFT_GLOW;
+#else
     vec3 hazy = glow * 0.55 * SOFT_GLOW;
+#endif
     col = col + hazy * (1.0 - saturate(luma(col) * 0.5));
 #endif
 
     float cave = 1.0 - smoothstep(0.0, 0.6, float(eyeBrightnessSmooth.y) / 240.0);
+#ifdef SOFT
+    col *= 0.95 * BRIGHTNESS * (1.0 + cave * 0.5);
+#else
     col *= 0.60 * BRIGHTNESS * (1.0 + cave * 0.5);
+#endif
 
     // Keeps colour in the highlights instead of washing them to white.
     float l = luma(col);
@@ -39,10 +47,19 @@ void main() {
 
     col = pow(max(col, 0.0), vec3(1.0 / 2.2));
     // A gentle curve, richer colour, cool shadows and warm lights.
+#ifdef SOFT
+    // Gentle and pastel: shadows lifted toward lavender, no hard contrast.
+    col = mix(col, col * col * (3.0 - 2.0 * col), 0.24);
+    float grey = luma(col);
+    col = mix(vec3(grey), col, 1.24 * SATURATION);
+    col = mix(col, vec3(1.0) - (vec3(1.0) - col) * (vec3(1.0) - vec3(0.022, 0.020, 0.045)), 1.0 - grey);
+    col += vec3(0.010, 0.002, -0.006) * grey;
+#else
     col = mix(col, col * col * (3.0 - 2.0 * col), 0.30);
     float grey = luma(col);
     col = mix(vec3(grey), col, 1.22 * SATURATION);
     col += vec3(-0.012, 0.0, 0.022) * (1.0 - grey) + vec3(0.012, 0.004, -0.012) * grey;
+#endif
 #ifdef VIGNETTE
     vec2 c = uv - 0.5;
     col *= 1.0 - dot(c, c) * 0.28;

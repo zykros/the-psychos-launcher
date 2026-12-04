@@ -39,15 +39,18 @@ void main() {
         vec3 n = decodeNormal(g.xy);
         vec3 base = toLinear(albedo);
         col = lightScene(base, n, g.zw, playerPos, mat, info.r, jitter);
+#ifndef SOFT
 #ifdef RIM_LIGHT
         if (mat == MAT_ENTITY) {
             float rim = pow(1.0 - saturate(dot(n, -dir)), 3.0) * smoothstep(-0.1, 0.4, dot(n, lightDirW));
             col += base * (lightCol + ambientCol) * smoothstep(0.35, 0.45, rim) * 0.5 * g.w;
         }
 #endif
+#endif
         col = applyFog(col, playerPos);
     }
 
+#ifndef SOFT
 #ifdef OUTLINES
     // An ink line wherever depth breaks: the raw depth runs straight along any flat
     // surface, so what is left over when the neighbours are averaged is an edge.
@@ -86,6 +89,7 @@ void main() {
         ink = ink * ink * 0.35 * (ambientCol + lightCol * 0.35 + 0.05);
         col = mix(col, ink, edge * OUTLINE_STRENGTH);
     }
+#endif
 #endif
 
     gl_FragData[0] = vec4(col, 1.0);

@@ -3,10 +3,14 @@
 vec3 lightScene(vec3 albedo, vec3 n, vec2 lm, vec3 playerPos, int mat, float emissive, float jitter) {
     bool soft = mat == MAT_PLANT || mat == MAT_LEAVES;
     float ndl = dot(n, lightDirW);
+    // Smooth light, a little wrapped round so that no face is flat black.
+    float diff = saturate(ndl * 0.92 + 0.08);
+#ifndef SOFT
 #ifdef CEL_SHADING
-    float diff = smoothstep(0.0, 0.10, ndl) * mix(0.84, 1.0, smoothstep(0.50, 0.58, ndl));
+    diff = smoothstep(0.0, 0.10, ndl) * mix(0.84, 1.0, smoothstep(0.50, 0.58, ndl));
 #else
-    float diff = max(ndl, 0.0);
+    diff = max(ndl, 0.0);
+#endif
 #endif
     if (soft) diff = mix(0.78, 1.0, smoothstep(-0.2, 0.6, ndl));
     if (mat == MAT_HAND) diff = max(diff, 0.6);
@@ -15,7 +19,7 @@ vec3 lightScene(vec3 albedo, vec3 n, vec2 lm, vec3 playerPos, int mat, float emi
 #if !defined NETHER && !defined END
     if (diff > 0.0 && lm.y > 0.02) {
         vec3 vis = mat == MAT_HAND ? vec3(smoothstep(0.3, 0.8, float(eyeBrightnessSmooth.y) / 240.0))
-                                   : shadowAt(playerPos, soft ? mix(n, lightDirW, 0.5) : n, jitter, 6);
+                                   : shadowAt(playerPos, soft ? mix(n, lightDirW, 0.5) : n, jitter, SHADOW_TAPS);
         sun = lightCol * diff * vis * smoothstep(0.02, 0.25, lm.y);
     }
 #endif
