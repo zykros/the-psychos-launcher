@@ -132,9 +132,9 @@ public final class Worldgen {
                 }
             }
             int centre = ctx.chunkGenerator().getHeight(x, z, Heightmap.Type.WORLD_SURFACE_WG, ctx.world(), ctx.noiseConfig());
-            // Never in the water: the middle must be dry land, and at most one edge may touch a bank (its walls are then
+            // Never in the water: the middle must be dry land, and at most two of the eight points round it may touch a bank (its walls are then
             // footed down to the bed). A camp or a hold's gate is small enough to ask for dry land everywhere.
-            if (centre <= sea + 1 || wet > (half >= 20 ? 1 : 0)) {
+            if (centre <= sea || wet > (half >= 20 ? 2 : 0)) {
                 TALLY.incrementAndGet(0);
                 return Optional.empty();
             }
@@ -143,7 +143,7 @@ public final class Worldgen {
                 TALLY.incrementAndGet(1);
                 return Optional.empty();
             }
-            int y = "hold".equals(kind) ? centre : Math.max(sea + 2, Math.round(sum / (float) n));
+            int y = "hold".equals(kind) ? centre : Math.max(sea + 1, Math.round(sum / (float) n));
             // Ironhold is dug under high ground: hills and mountains, wherever they are.
             if ("hold".equals(kind) && (y < sea + 27 || y - Hold.DEPTH - 6 < ctx.chunkGenerator().getMinimumY() + 8)) {
                 TALLY.incrementAndGet(2);
