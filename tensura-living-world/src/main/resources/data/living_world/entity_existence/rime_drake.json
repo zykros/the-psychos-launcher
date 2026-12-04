@@ -1,0 +1,13 @@
+{
+  "type": "living_world:rime_drake",
+  "abilities": [
+    "tensura:ice_breath",
+    "tensura:scale_armor",
+    "tensura:sense_heat_source"
+  ],
+  "max_aura": 80000,
+  "max_magicule": 100000,
+  "min_aura": 80000,
+  "min_magicule": 100000,
+  "spiritualHealth": 2200
+}

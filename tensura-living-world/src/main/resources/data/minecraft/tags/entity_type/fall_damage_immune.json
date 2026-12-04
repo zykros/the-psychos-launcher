@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "living_world:wisp",
+    "living_world:hex_crow",
+    "living_world:gazer",
+    "living_world:storm_roc"
+  ]
+}

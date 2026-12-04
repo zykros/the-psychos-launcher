@@ -1,0 +1,13 @@
+{
+  "type": "living_world:hollow_magus",
+  "abilities": [
+    "tensura:magic_sense",
+    "tensura:chant_annulment",
+    "tensura:mana_manipulation"
+  ],
+  "max_aura": 12000,
+  "max_magicule": 48000,
+  "min_aura": 12000,
+  "min_magicule": 48000,
+  "spiritualHealth": 1200
+}

@@ -4,7 +4,7 @@ A Fabric mod for Minecraft 1.21.1 that puts nations, towns, people, a guild and 
 
 **Every player needs this jar** (it adds creatures, blocks and an item).
 
-This is **milestone 8** (version 1.7.0: twelve voiced villains who hold the Labyrinth's halls; 1.6.0 was the hundred-floor Labyrinth and the dungeons) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
+This is **milestone 9** (version 1.8.0: seventeen wild creatures for the Overworld, from a grave wisp to a weeping giant, each with skills, sounds and its own strength in Tensura's eyes; 1.7.0 was the twelve voiced villains of the Labyrinth's halls) of a much larger design. What is in it is listed first; what is planned and not yet built is at the end, so nobody goes looking for something that is not there.
 
 ## What Tensura already has, and what this adds
 
@@ -145,6 +145,62 @@ Without Tensura the war is fought all the same, with none of the above.
 `/labyrinth` tells you how deep you have been and where you may start. `/labyrinth enter <floor>` does the same as the gate's stone (you must stand at a gate). For whoever runs the server: `/labyrinth enter <1-100>` works anywhere, and `/labyrinth leave` takes you out.
 
 **One thing you will see once:** because the mod adds a dimension, a single-player world that already exists shows the game's own warning the first time it is opened with this version ("Worlds using Experimental Settings are not supported"). Choose "I know what I'm doing!". A server does not ask. (Tensura adds dimensions too, so the pack's worlds have very likely been through this already.)
+
+## The wild creatures (new in 1.8.0)
+
+![The seventeen wild creatures](release/wild.png)
+
+Seventeen new creatures live in the Overworld, small to enormous, weak to very strong. They are the mod's own: familiar *kinds* of anime monster (the walking dead of a tomb kingdom, curses born of ill feeling, great beasts) under our own names and looks. None is a creature or character from any show.
+
+**Weak** (anywhere, from the first night):
+
+| Creature | What it is | Skills | EP beside Tensura |
+| --- | --- | --- | --- |
+| **Grave Wisp** | a floating skull in blue flame, the size of a lantern | throws a bolt of cold fire; blinks to another spot | 800 |
+| **Bone Hound** | a skeletal wolf, in packs of 2 to 4 | pounces; howls, which makes its pack faster and stronger | 1,500 |
+| **Thornling** | a walking man-eating flower (by day) | spits poison thorns; roots you to the spot | 1,000 |
+| **Hex Crow** | a three-eyed crow (by day) | dives; caws a curse that weakens you | 1,200 |
+| **Gloom Maw** | a squat grinning thing with too many eyes; it talks | lashes its tongue and drags you in; spits | 2,500 |
+
+**Middling** (from 300 blocks out from where the world began):
+
+| Creature | What it is | Skills | EP |
+| --- | --- | --- | --- |
+| **Thousand-Leg Crawler** | a centipede four blocks long | burrows and comes up under you; spits poison | 12,000 |
+| **Mire Lantern** | a swamp angler with a glowing lure | its light pulls you in; sweeps its tail | 15,000 |
+| **Mask Widow** | a giant spider with a white mask for a face; it talks | webs the ground; pounces; its gaze stops whoever looks at it | 18,000 |
+| **Gazer** | a floating eye with eye-stalks | a long beam; the stopping gaze; bolts | 22,000 |
+| **Stitched Brute** | a sewn-together giant; it talks | slams the ground; charges | 25,000 |
+| **Deathguard** | an undead knight with a tower shield; it talks | shield bash; raises two Bone Hounds; slam | 40,000 |
+
+**Strong** (from 800 blocks out; rare):
+
+| Creature | What it is | Skills | EP |
+| --- | --- | --- | --- |
+| **Hollow Magus** | a crowned skeleton sorcerer; it talks | fireball that bursts; raises Grave Wisps; three rings of withering; blinks | 60,000 |
+| **Soulreaver Stag** | a spectral stag with antlers of flame | charges; drains life through a tether you can break by running; rings | 90,000 |
+| **Storm Roc** | a giant bird (by day, mountains) | dives; calls three lightning strikes; gusts that throw you | 120,000 |
+| **Rime Drake** | a frost dragon (cold lands) | a fan of freezing breath; tail sweep; pounce | 180,000 |
+| **Dune Devourer** | a sand worm (deserts, badlands) | burrows and erupts under you; inhales and drags you in; slam | 220,000 |
+| **Sorrow Colossus** | a weeping giant six blocks tall; it talks | slams; rains five blows round you; three rings | 300,000 |
+
+How they work:
+
+- **Every skill is drawn before it lands**: a ring or line of coloured dust on the ground, or a bolt you can see coming. Step out of the mark and it misses. The gaze only catches someone looking at the creature: look away.
+- **Fixed strength.** Nothing here grows with the player. A weak one is weak for everybody.
+- **Where they live**: each kind has its own lands (the drake in snow, the worm in desert, the lantern in swamp, the widow in dark forest, and so on). The undead and the curses come out in the dark; the beasts and the plant by day. None appears within about 100 blocks of a town, and none on Peaceful.
+- **Six of them speak**, in Japanese (a few words when they see you, when they use a skill, when they die). All have their own idle, hurt, death and skill sounds.
+- **Town guards fight them**, as they fight any monster.
+- **Spawn eggs** for all seventeen are in the mod's creative tab.
+
+### What the wild creatures take from Tensura
+
+- **EP**, from the table above (each kind has its own `entity_existence` file), so Tensura pays out EP for the kill by its own rules and its skills that read EP see a wisp as a wisp and a colossus as a calamity.
+- **Tensura skills** each is born knowing (poison, paralysis, sticky steel thread, drain, ice breath, lightning manipulation and so on, all Tensura's own common, extra and intrinsic skills).
+- **Magicules.** Beside Tensura a creature pays for each skill out of its own magicules (20, 150 or 800 by strength) and gets a little back over time; one that has run dry can only bite.
+- **Soul damage.** The Hollow Magus, the Soulreaver Stag and the Sorrow Colossus strike the soul as well as the body, by Tensura's own method.
+- **Drops**: plain things always (bones, feathers, string, a diamond or two from the great ones), and sometimes one of Tensura's goods: magic stones and magic crystals of three qualities, monster leather, sticky thread, elemental shards, low magisteel. Without Tensura that drop is a bone, an emerald or a diamond.
+- They are in Tensura's `monster` and `hostile_monster` lists.
 
 ## The villains of the halls (new in 1.7.0)
 
@@ -311,12 +367,32 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 | `territoryReturnDays` | 6 | game days a leaderless ground waits for a new leader |
 | `labyrinthResetDays` | 3 | game days a floor nobody visits waits before it is built afresh (0: never) |
 | `labyrinthSparesLives` | true | dying in the Labyrinth or a vault throws you out alive instead of killing you |
+| `wildCreatures` | 1.0 | how many of the wild creatures of 1.8.0 appear (0.5: half as many; 0: none) |
+| `wildMidFrom` | 300 | how far from where the world began (blocks) the middling wild creatures start to appear |
+| `wildStrongFrom` | 800 | the same for the strong ones |
 | `villainsMatchChallengers` | true | beside Tensura, a villain rises to meet a challenger with more EP than it has |
 | `guardsSpare` | Tensura's peaceful folk | creatures guards never attack |
 
 ## What was tested, and what was not
 
-**Tested on a test server (18 automatic tests, all passing).** New in 1.7.0, the villains: all twelve have their picture, their eight spoken lines and their great skill's sound; **every move of every villain, and every great skill, was run against an enemy standing still**: each lands, none lands without warning, none hurts another villain standing beside; a villain speaks when first struck, at half health and dying; one blow of 100,000 takes 8% of its health and no more; walls and falls do not hurt it; left unable to reach its enemy it goes to them; how far it rises for a given EP; the Count's blows reach the soul and the Warlord's do not; a hall's villain is the one drawn for it, changes from one building to the next, and all twelve turn up; floor 100 has three different ones.
+**Tested on a test server (19 automatic tests, all passing).** New in 1.8.0, the wild creatures: all seventeen have their model, picture, glow picture, four sounds, Tensura EP file and drops (and three spoken lines each for the six that speak); **every skill of every creature was run against an iron golem** and was seen to be cast and marked first; the Gazer's stare, the Devourer's burrowing, soul strikes and the magicule price of a skill were each checked.
+
+**The wild creatures beside the real Tensura (2.0.1.3):** the start-up check found everything ("all 72 items, 27 creatures, 6 labyrinth blocks, EP, races, magicules, aura and skills found"). Tensura gave each creature the EP its file names (from about 800 for a Grave Wisp to about 300,000 for the Sorrow Colossus), each learnt its Tensura skills, and a skill really took magicules from the creature that used it.
+
+**Seen in pictures for 1.8.0** (a real game, without Tensura): each of the seventeen from the front, the side and above (`release/wild.png`), and two skills marked on the ground. **A night in an ordinary forest 1,500 blocks out: bone hounds, hex crows, a thornling and grave wisps appeared by themselves**, 4 to 7 of them among about 65 of the game's own monsters.
+
+**All 18 spoken lines were transcribed back** by a machine and say what they were meant to (two were reworded until they did).
+
+**Not seen or not tried (1.8.0):**
+
+- **Nobody has fought one.** How strong each is, how often each uses a skill, and whether the big ones are fair, are guesses.
+- **How many appear.** One night in one forest was watched; they were few beside the game's own monsters. The strong ones (from 800 blocks out), deserts, snow, swamps and the sea shore were not watched at all. The `wildCreatures` setting turns the number up or down.
+- **Moving.** Seen standing in stills only. Their movement (legs, wings, tails, jaws) is done in code, because Venice draws pictures and cannot make a 3D animation; I have never seen it play.
+- **Soul strikes and a real fight beside Tensura**: the pieces were each seen working; a whole fight with a player was not. Tensura did not change their health or attack in the one look I had; it may over a longer time.
+- **I cannot hear.** The 68 sounds and 18 lines exist and the lines say the right words; whether they sound good is yours to say.
+- **Looks**: they are built of boxes like the game's own creatures. The Stitched Brute and the Sorrow Colossus stand a little crooked; say so if any looks off and I will reshape it.
+
+**Earlier.** New in 1.7.0, the villains: all twelve have their picture, their eight spoken lines and their great skill's sound; **every move of every villain, and every great skill, was run against an enemy standing still**: each lands, none lands without warning, none hurts another villain standing beside; a villain speaks when first struck, at half health and dying; one blow of 100,000 takes 8% of its health and no more; walls and falls do not hurt it; left unable to reach its enemy it goes to them; how far it rises for a given EP; the Count's blows reach the soul and the Warlord's do not; a hall's villain is the one drawn for it, changes from one building to the next, and all twelve turn up; floor 100 has three different ones.
 
 **The villains beside the real Tensura (2.0.1.3):** the tenth floor's villain had EP 525,000 and the hundredth's three 1,650,000 each; a villain learnt all three of its Tensura skills; **a real soul strike of 120 took a soul of 1,000 down to 880**, by Tensura's own method.
 
@@ -416,7 +492,7 @@ Four kinds of raider, each fought differently. **None grows with the player**: a
 
 ## Roadmap: what the design asks for that is not built yet
 
-In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends; 1.5.0 monster territories; 1.6.0 the Labyrinth and dungeons; 1.7.0 the villains of its halls.)
+In the order I would build it. Say which matters most. (Done so far: 1.0.0 the first three nations, the guild and the Horde; 1.1.0 Valemont, Solenne, Evergrove and Fangmarch; 1.2.0 roads and travellers; 1.3.0 war; 1.4.0 legends; 1.5.0 monster territories; 1.6.0 the Labyrinth and dungeons; 1.7.0 the villains of its halls; 1.8.0 the wild creatures.)
 
 1. **A fuller guild**: escort, delivery and rescue work, parties of adventurers you can meet in the field and hire, exams for a rank.
 2. **Economy**: prices that move with supply, regional scarcity, caravans that can be robbed.

@@ -878,6 +878,178 @@ public class WorldTests implements FabricGameTest {
         });
     }
 
+    // The wild creatures of 1.8.0: every kind has its model, pictures, sounds and Tensura files, and every skill of every kind
+    // warns before it lands, does what it is for to an enemy that stands still, and spares its own kind standing beside it.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    public void wildCreaturesHaveSkills(TestContext ctx) {
+        named(() -> {
+            ServerWorld world = ctx.getWorld();
+            zavi.livingworld.WildEntity.Kind[] all = zavi.livingworld.WildEntity.Kind.values();
+            check(all.length >= 15, "there should be at least fifteen wild creatures, not " + all.length);
+            int weak = 0, strong = 0, fliers = 0, speakers = 0;
+            for (zavi.livingworld.WildEntity.Kind k : all) {
+                weak += k.tier == 0 ? 1 : 0;
+                strong += k.tier == 2 ? 1 : 0;
+                fliers += k.fly ? 1 : 0;
+                speakers += k.voice ? 1 : 0;
+                check(zavi.livingworld.WildEntity.TYPES.get(k) != null && k.skills.length >= 2 && k.knows.length >= 1, k.id + " is not whole");
+                for (String file : new String[]{"/assets/living_world/wild/" + k.id + ".json", "/assets/living_world/textures/entity/wild/" + k.id + ".png",
+                        "/data/living_world/entity_existence/" + k.id + ".json", "/data/living_world/loot_table/entities/" + k.id + ".json",
+                        "/assets/living_world/models/item/" + k.id + "_spawn_egg.json"}) {
+                    check(LivingWorld.class.getResource(file) != null, k.id + " has no " + file);
+                }
+                for (String moment : new String[]{"idle", "hurt", "death", "skill"}) {
+                    check(zavi.livingworld.Sounds.effect("wild_" + k.id + "_" + moment) != null, k.id + " has no " + moment + " sound");
+                }
+                if (k.voice) {
+                    for (String moment : new String[]{"alert", "skill", "death"}) {
+                        check(zavi.livingworld.Sounds.voice("wild_" + k.id, moment) != null
+                                && LivingWorld.class.getResource("/assets/living_world/sounds/voice/wild_" + k.id + "/" + moment + ".ogg") != null, k.id + " has no line for " + moment);
+                    }
+                }
+                check(Registries.ITEM.containsId(LivingWorld.id(k.id + "_spawn_egg")), k.id + " has no spawn egg");
+                if (k.raises != null) {
+                    check(zavi.livingworld.WildEntity.Kind.of(k.raises).id.equals(k.raises), k.id + " raises something unknown");
+                }
+            }
+            check(weak >= 4 && strong >= 4 && fliers >= 3 && speakers >= 5, "weak " + weak + ", strong " + strong + ", fliers " + fliers + ", speakers " + speakers);
+            java.util.Set<zavi.livingworld.WildEntity.Skill> used = java.util.EnumSet.noneOf(zavi.livingworld.WildEntity.Skill.class);
+            StringBuilder wrong = new StringBuilder();
+            for (zavi.livingworld.WildEntity.Kind k : all) {
+                for (zavi.livingworld.WildEntity.Skill skill : k.skills) {
+                    used.add(skill);
+                    zavi.livingworld.WildEntity e = ctx.spawnEntity(zavi.livingworld.WildEntity.TYPES.get(k), 2, 1, 2);
+                    e.setAiDisabled(true);
+                    zavi.livingworld.WildEntity friend = ctx.spawnEntity(zavi.livingworld.WildEntity.TYPES.get(k), 4, 1, 4);
+                    friend.setAiDisabled(true);
+                    MobEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, 3, 1, 6);
+                    golem.setAiDisabled(true);
+                    Vec3d look = e.getEyePos().subtract(golem.getEyePos());   // the golem looks straight at it (a gaze only catches one who does)
+                    golem.setYaw((float) (Math.atan2(look.z, look.x) * 180 / Math.PI) - 90);
+                    golem.setPitch((float) (-Math.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)) * 180 / Math.PI));
+                    golem.setHeadYaw(golem.getYaw());
+                    e.setTarget(golem);
+                    float before = golem.getHealth(), friendBefore = friend.getHealth();
+                    Vec3d stood = e.getPos();
+                    e.cast(skill, golem);
+                    check(e.lastCast == skill && e.stance() != zavi.livingworld.WildEntity.NONE, k.id + " does not show that it is doing something");
+                    float atOnce = golem.getHealth();
+                    boolean leapt = false, tugged = false;
+                    for (int t = 0; t < 110; t++) {
+                        golem.timeUntilRegen = 0;
+                        e.tickForTest();
+                        leapt |= e.getVelocity().y > 0.3;
+                        tugged |= golem.getVelocity().horizontalLengthSquared() > 0.01;
+                    }
+                    String what = k.id + " " + skill;
+                    if (atOnce < before) {
+                        wrong.append(what).append(" lands with no warning; ");
+                    }
+                    switch (skill) {
+                        case POUNCE -> {
+                            if (!leapt) {
+                                wrong.append(what).append(" never left the ground; ");
+                            }
+                        }
+                        case HOWL -> {
+                            if (!friend.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SPEED)) {
+                                wrong.append(what).append(" did nothing for its pack; ");
+                            }
+                        }
+                        case CURSE -> {
+                            if (!golem.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.WEAKNESS)) {
+                                wrong.append(what).append(" weakened nobody; ");
+                            }
+                        }
+                        case RAISE -> {
+                            if (world.getEntitiesByClass(zavi.livingworld.WildEntity.class, e.getBoundingBox().expand(8), r -> r.getCommandTags().contains(zavi.livingworld.WildEntity.RAISED)
+                                    && r.kind().id.equals(k.raises)).size() != 2) {
+                                wrong.append(what).append(" did not call up two of its servants; ");
+                            }
+                        }
+                        case LURE -> {
+                            if (!tugged) {
+                                wrong.append(what).append(" drew nobody in; ");
+                            }
+                        }
+                        default -> {
+                            if (golem.getHealth() >= before) {
+                                wrong.append(what).append(" never hurt its enemy; ");
+                            }
+                        }
+                    }
+                    if (skill == zavi.livingworld.WildEntity.Skill.GAZE && !golem.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS)) {
+                        wrong.append(what).append(" did not blind one who looked; ");
+                    }
+                    if (skill == zavi.livingworld.WildEntity.Skill.BURROW && (e.stance() == zavi.livingworld.WildEntity.BURROWED || e.squaredDistanceTo(golem) > 4 + k.width * k.width)) {
+                        wrong.append(what).append(" did not come up under its enemy; ");
+                    }
+                    if ((skill == zavi.livingworld.WildEntity.Skill.CHARGE || skill == zavi.livingworld.WildEntity.Skill.DIVE) && e.getPos().squaredDistanceTo(stood) < 4) {
+                        wrong.append(what).append(" did not move; ");
+                    }
+                    if (friend.getHealth() < friendBefore) {
+                        wrong.append(what).append(" hurt its own kind; ");
+                    }
+                    if (e.marked() != 0) {
+                        wrong.append(what).append(" left something hanging; ");
+                    }
+                    world.getEntitiesByClass(zavi.livingworld.WildEntity.class, golem.getBoundingBox().expand(30), w -> true).forEach(net.minecraft.entity.Entity::discard);
+                    world.getEntitiesByClass(net.minecraft.entity.LightningEntity.class, golem.getBoundingBox().expand(30), w -> true).forEach(net.minecraft.entity.Entity::discard);
+                    golem.discard();
+                }
+            }
+            check(wrong.length() == 0, wrong.toString());
+            check(used.size() == zavi.livingworld.WildEntity.Skill.values().length, "a skill nobody has: " + used);
+            // A gaze does nothing to one who looks away.
+            zavi.livingworld.WildEntity gazer = ctx.spawnEntity(zavi.livingworld.WildEntity.TYPES.get(zavi.livingworld.WildEntity.Kind.GAZER), 2, 1, 2);
+            gazer.setAiDisabled(true);
+            MobEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, 3, 1, 6);
+            golem.setAiDisabled(true);
+            Vec3d away = golem.getEyePos().subtract(gazer.getEyePos());
+            golem.setYaw((float) (Math.atan2(away.z, away.x) * 180 / Math.PI) - 90);
+            golem.setHeadYaw(golem.getYaw());
+            gazer.cast(zavi.livingworld.WildEntity.Skill.GAZE, golem);
+            for (int t = 0; t < 40; t++) {
+                gazer.tickForTest();
+            }
+            check(!golem.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS), "a gaze caught one who was looking away");
+            gazer.discard();
+            // What a sorcerer calls up leaves nothing; a burrowed creature cannot be struck.
+            zavi.livingworld.WildEntity worm = ctx.spawnEntity(zavi.livingworld.WildEntity.TYPES.get(zavi.livingworld.WildEntity.Kind.CRAWLER), 2, 1, 2);
+            worm.setAiDisabled(true);
+            worm.cast(zavi.livingworld.WildEntity.Skill.BURROW, golem);
+            check(worm.stance() == zavi.livingworld.WildEntity.BURROWED && !worm.damage(world.getDamageSources().generic(), 10), "a burrowed creature was struck");
+            worm.discard();
+            // Beside Tensura: a skill is paid for in magicules, and a creature without them only bites; the soul-eaters' blows reach the soul.
+            String fake = FakeTensura.class.getName();
+            Tensura.pretend(fake, fake + "$Energy", fake + "$Area", fake + "$Skills");
+            Tensura.harm = fake;
+            try {
+                for (zavi.livingworld.WildEntity.Kind k : new zavi.livingworld.WildEntity.Kind[]{zavi.livingworld.WildEntity.Kind.SOUL_STAG, zavi.livingworld.WildEntity.Kind.RIME_DRAKE}) {
+                    FakeTensura.SOUL.remove(golem.getUuid());
+                    zavi.livingworld.WildEntity striker = ctx.spawnEntity(zavi.livingworld.WildEntity.TYPES.get(k), 2, 1, 2);
+                    striker.setAiDisabled(true);
+                    golem.setHealth(golem.getMaxHealth());
+                    striker.cast(k.soul ? zavi.livingworld.WildEntity.Skill.NOVA : zavi.livingworld.WildEntity.Skill.TAIL, golem);
+                    for (int t = 0; t < 60; t++) {
+                        golem.timeUntilRegen = 0;
+                        striker.tickForTest();
+                    }
+                    Float took = FakeTensura.SOUL.get(golem.getUuid());
+                    check(k.soul ? took != null && striker.soulStruck > 0 : took == null, k.id + " and the soul: " + took);
+                    striker.discard();
+                }
+                check(zavi.livingworld.WildEntity.Kind.WISP.cost() < zavi.livingworld.WildEntity.Kind.GAZER.cost() && zavi.livingworld.WildEntity.Kind.GAZER.cost() < zavi.livingworld.WildEntity.Kind.RIME_DRAKE.cost(),
+                        "a stronger creature's skill should cost more magicules");
+            } finally {
+                Tensura.pretend(null, null, null, null);
+                Tensura.harm = "io.github.manasmods.tensura.damage.TensuraDamageHelper";
+            }
+            golem.discard();
+            ctx.complete();
+        });
+    }
+
     // The villains of the halls: every one of the twelve, every one of its moves, lands on an enemy that stands still for it,
     // spares another villain standing beside, and each speaks when it should.
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)

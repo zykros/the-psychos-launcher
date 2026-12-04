@@ -1,0 +1,11 @@
+{
+  "type": "living_world:gloom_maw",
+  "abilities": [
+    "tensura:corrosion"
+  ],
+  "max_aura": 700,
+  "max_magicule": 1800,
+  "min_aura": 700,
+  "min_magicule": 1800,
+  "spiritualHealth": 90
+}

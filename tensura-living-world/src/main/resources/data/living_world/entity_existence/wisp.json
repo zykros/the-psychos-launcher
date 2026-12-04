@@ -1,0 +1,11 @@
+{
+  "type": "living_world:wisp",
+  "abilities": [
+    "tensura:magic_sense"
+  ],
+  "max_aura": 200,
+  "max_magicule": 600,
+  "min_aura": 200,
+  "min_magicule": 600,
+  "spiritualHealth": 40
+}

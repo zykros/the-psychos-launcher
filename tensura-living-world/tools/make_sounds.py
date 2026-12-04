@@ -155,6 +155,59 @@ EFFECTS.update({
     'siege_fall': ('a great wooden castle gate crashing down, one heavy bell toll, distant shouting', 3.5),
 })
 
+# ---- the wild creatures of 1.8.0 (WildEntity.Kind). Six of them have words; all have an idle, hurt, death and skill sound. ----
+VOICES.update({
+    'wild_deathguard': 'pNInz6obpgDQGcFmaJgB',       # Adam: dominant
+    'wild_hollow_magus': 'pqHfZKP75CvOlQylNhV4',     # Bill: old, wise
+    'wild_gloom_maw': 'N2lVS1w4EtoT3dr4eOWO',        # Callum: husky
+    'wild_mask_widow': 'pFZP5JQG7iQjIQuC4Bku',       # Lily: velvety
+    'wild_sorrow_colossus': 'nPczCjzI2devNBz1zQrb',  # Brian: deep
+    'wild_stitched_brute': 'CwhRBWXzGAHq8TQ4Fs17',   # Roger: resonant
+})
+LINES.update({
+    'wild_deathguard': {'alert': ('[low guttural growl] いのちを… よこせ。', 'Your life... give it to me.'),
+                        'skill': ('[roaring] したがえ！', 'Obey!'),
+                        'death': ('[fading, weary] やっと… ねむれる…', 'At last... I can sleep...')},
+    'wild_hollow_magus': {'alert': ('[cold, amused] ほう… いきものか。めずらしい。', 'Oh... a living thing. How rare.'),
+                          'skill': ('[commanding] やみに、のまれよ。', 'Be swallowed by the dark.'),
+                          'death': ('[disbelieving] ばかな… わたしの えいえんが…', 'Impossible... my eternity...')},
+    'wild_gloom_maw': {'alert': ('[creepy childish giggle] ねえ… あそぼう？ あそぼうよ。', 'Hey... play with me? Let us play.'),
+                       'skill': ('[sing-song, gleeful] いただきまーす。', 'Time to eat.'),
+                       'death': ('[whimpering] いたい… いたいよ…', 'It hurts... it hurts...')},
+    'wild_mask_widow': {'alert': ('[whispering sweetly] きれいな かおね。わたしに、ちょうだい。', 'What a pretty face. Give it to me.'),
+                        'skill': ('[soft laugh] うごかないで。すぐ すむわ。', 'Hold still. It will be over soon.'),
+                        'death': ('[shrieking] わたしの かおが！', 'My face!')},
+    'wild_sorrow_colossus': {'alert': ('[sobbing, very deep and slow] かなしい… かなしい…', 'So sad... so sad...'),
+                             'skill': ('[wailing] みんな… ないて。', 'Everyone... weep.'),
+                             'death': ('[long relieved sigh] ああ… しずかだ…', 'Ah... it is quiet...')},
+    'wild_stitched_brute': {'alert': ('[slow, dull, heavy] おまえ… こわす。', 'You... break.'),
+                            'skill': ('[bellowing] つぶれろ！', 'Be crushed!'),
+                            'death': ('[confused, fading] あれ… ばらばらだ…', 'Huh... I am in pieces...')},
+})
+WILD = {  # kind: (idle, hurt, death, skill)
+    'wisp': ('a small ghostly whisper and a soft crackle of spirit flame', 'a short thin ghostly shriek', 'a small flame snuffed out with a fading ghostly sigh', 'a quick fizzing magic bolt of cold fire being thrown'),
+    'bone_hound': ('a dry rattling growl of a skeletal dog, bones clicking', 'a hollow bony yelp', 'a skeletal dog collapsing into a clattering heap of bones', 'an eerie hollow wolf howl echoing as if from inside a skull'),
+    'thornling': ('a small plant creature rustling its leaves and chittering', 'a squeaky plant creature squeal with leaves tearing', 'a plant creature wilting with a wet crunch and falling leaves', 'a sharp spit of thorns, several quick woody darts'),
+    'hex_crow': ('a harsh crow caw with an unnatural echoing second voice', 'a startled distorted crow squawk', 'a crow shrieking and a burst of feathers', 'three ominous echoing caws, a dark magic hum beneath'),
+    'gloom_maw': ('wet gurgling breathing and lips smacking of a small fat monster', 'a wet squelching monster squeal', 'a fat blob monster bursting with a wet pop and deflating', 'a long wet tongue lashing out like a whip with a slurp'),
+    'deathguard': ('heavy armour creaking and a deep hollow undead breath', 'a heavy blow clanging on thick plate armour with a low undead grunt', 'a huge suit of armour collapsing to the ground in pieces, a last hollow groan', 'a massive iron shield slammed into the ground with a deep boom'),
+    'hollow_magus': ('bones softly clattering and a cold magical hum', 'dry bones cracking with a hiss of escaping magic', 'a skeleton crumbling to dust with a fading magical whine', 'dark magic charging up and firing with a deep whoosh'),
+    'stitched_brute': ('slow heavy wet breathing of a huge lumbering creature', 'a dull thud on dead flesh with a low moan', 'a huge body tearing apart at its seams and thudding down in pieces', 'two giant fists slamming the ground with an earth-shaking thud'),
+    'crawler': ('many insect legs skittering quickly over stone with a low chitter', 'a giant insect hissing screech', 'a giant centipede shrieking and curling up with shell cracking', 'a giant insect bursting out of the earth with a shower of soil'),
+    'gazer': ('a low wet pulsing hum and a slimy blink of a huge eye', 'a wet squelch and a warbling alien cry', 'a huge eyeball bursting wetly with a descending alien wail', 'an eerie rising magical beam charging and firing with a piercing hum'),
+    'mask_widow': ('a giant spider tapping its legs softly and a faint womanly hum', 'a sharp hiss and porcelain being chipped', 'a giant spider screeching and a porcelain mask shattering', 'sticky spider silk shot out with a wet whip crack'),
+    'mire_lantern': ('a deep swampy croaking gurgle and bubbling water', 'a deep wet bellow of a swamp beast', 'a big swamp beast groaning and sinking into mud with bubbles', 'huge jaws snapping shut with a wet crunch'),
+    'soul_stag': ('a ghostly stag snorting with an echoing spectral shimmer', 'a ghostly animal cry echoing', 'a spectral beast dissolving with a long fading ethereal cry', 'ghostly hooves charging at speed with a rising spectral wail'),
+    'sorrow_colossus': ('a giant weeping with slow deep distant sobs', 'a deep stone-like groan of a giant in pain', 'a stone giant falling slowly to its knees and crashing down, a last deep sigh', 'a giant hand slamming down with a thunderous crash and falling rubble'),
+    'rime_drake': ('a dragon breathing slowly with a low rumbling growl and crackling frost', 'a pained dragon roar', 'a dragon giving a long dying roar and crashing down with shattering ice', 'a dragon breathing a roaring blast of freezing wind and ice shards'),
+    'dune_devourer': ('deep rumbling of something enormous moving under sand', 'a colossal worm bellowing, deep and wet', 'a giant worm giving a long deep death bellow and thudding into sand', 'a giant worm erupting out of the sand with a roar and a rain of grit'),
+    'storm_roc': ('a giant bird of prey screeching far above with distant thunder', 'a giant bird shrieking in pain', 'a giant bird falling with a last screech and a thunderclap', 'a sharp lightning strike crack with a giant eagle scream'),
+}
+SECONDS = (2.0, 0.8, 2.2, 1.8)
+for _kind, _prompts in WILD.items():
+    for _moment, _prompt, _secs in zip(('idle', 'hurt', 'death', 'skill'), _prompts, SECONDS):
+        EFFECTS['wild_%s_%s' % (_kind, _moment)] = (_prompt, _secs)
+
 def post(url, body):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=180) as r:

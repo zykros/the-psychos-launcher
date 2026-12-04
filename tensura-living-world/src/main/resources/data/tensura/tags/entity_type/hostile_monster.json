@@ -20,6 +20,74 @@
     {
       "id": "living_world:villain",
       "required": false
+    },
+    {
+      "id": "living_world:wisp",
+      "required": false
+    },
+    {
+      "id": "living_world:bone_hound",
+      "required": false
+    },
+    {
+      "id": "living_world:thornling",
+      "required": false
+    },
+    {
+      "id": "living_world:hex_crow",
+      "required": false
+    },
+    {
+      "id": "living_world:gloom_maw",
+      "required": false
+    },
+    {
+      "id": "living_world:crawler",
+      "required": false
+    },
+    {
+      "id": "living_world:mask_widow",
+      "required": false
+    },
+    {
+      "id": "living_world:gazer",
+      "required": false
+    },
+    {
+      "id": "living_world:mire_lantern",
+      "required": false
+    },
+    {
+      "id": "living_world:stitched_brute",
+      "required": false
+    },
+    {
+      "id": "living_world:deathguard",
+      "required": false
+    },
+    {
+      "id": "living_world:hollow_magus",
+      "required": false
+    },
+    {
+      "id": "living_world:soul_stag",
+      "required": false
+    },
+    {
+      "id": "living_world:storm_roc",
+      "required": false
+    },
+    {
+      "id": "living_world:rime_drake",
+      "required": false
+    },
+    {
+      "id": "living_world:dune_devourer",
+      "required": false
+    },
+    {
+      "id": "living_world:sorrow_colossus",
+      "required": false
     }
   ]
 }

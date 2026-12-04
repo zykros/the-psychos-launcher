@@ -413,6 +413,114 @@
       "living_world:voice/orc_chief/death"
     ]
   },
+  "voice.wild_deathguard.alert": {
+    "subtitle": "subtitles.living_world.voice.wild_deathguard",
+    "sounds": [
+      "living_world:voice/wild_deathguard/alert"
+    ]
+  },
+  "voice.wild_deathguard.skill": {
+    "subtitle": "subtitles.living_world.voice.wild_deathguard",
+    "sounds": [
+      "living_world:voice/wild_deathguard/skill"
+    ]
+  },
+  "voice.wild_deathguard.death": {
+    "subtitle": "subtitles.living_world.voice.wild_deathguard",
+    "sounds": [
+      "living_world:voice/wild_deathguard/death"
+    ]
+  },
+  "voice.wild_hollow_magus.alert": {
+    "subtitle": "subtitles.living_world.voice.wild_hollow_magus",
+    "sounds": [
+      "living_world:voice/wild_hollow_magus/alert"
+    ]
+  },
+  "voice.wild_hollow_magus.skill": {
+    "subtitle": "subtitles.living_world.voice.wild_hollow_magus",
+    "sounds": [
+      "living_world:voice/wild_hollow_magus/skill"
+    ]
+  },
+  "voice.wild_hollow_magus.death": {
+    "subtitle": "subtitles.living_world.voice.wild_hollow_magus",
+    "sounds": [
+      "living_world:voice/wild_hollow_magus/death"
+    ]
+  },
+  "voice.wild_gloom_maw.alert": {
+    "subtitle": "subtitles.living_world.voice.wild_gloom_maw",
+    "sounds": [
+      "living_world:voice/wild_gloom_maw/alert"
+    ]
+  },
+  "voice.wild_gloom_maw.skill": {
+    "subtitle": "subtitles.living_world.voice.wild_gloom_maw",
+    "sounds": [
+      "living_world:voice/wild_gloom_maw/skill"
+    ]
+  },
+  "voice.wild_gloom_maw.death": {
+    "subtitle": "subtitles.living_world.voice.wild_gloom_maw",
+    "sounds": [
+      "living_world:voice/wild_gloom_maw/death"
+    ]
+  },
+  "voice.wild_mask_widow.alert": {
+    "subtitle": "subtitles.living_world.voice.wild_mask_widow",
+    "sounds": [
+      "living_world:voice/wild_mask_widow/alert"
+    ]
+  },
+  "voice.wild_mask_widow.skill": {
+    "subtitle": "subtitles.living_world.voice.wild_mask_widow",
+    "sounds": [
+      "living_world:voice/wild_mask_widow/skill"
+    ]
+  },
+  "voice.wild_mask_widow.death": {
+    "subtitle": "subtitles.living_world.voice.wild_mask_widow",
+    "sounds": [
+      "living_world:voice/wild_mask_widow/death"
+    ]
+  },
+  "voice.wild_sorrow_colossus.alert": {
+    "subtitle": "subtitles.living_world.voice.wild_sorrow_colossus",
+    "sounds": [
+      "living_world:voice/wild_sorrow_colossus/alert"
+    ]
+  },
+  "voice.wild_sorrow_colossus.skill": {
+    "subtitle": "subtitles.living_world.voice.wild_sorrow_colossus",
+    "sounds": [
+      "living_world:voice/wild_sorrow_colossus/skill"
+    ]
+  },
+  "voice.wild_sorrow_colossus.death": {
+    "subtitle": "subtitles.living_world.voice.wild_sorrow_colossus",
+    "sounds": [
+      "living_world:voice/wild_sorrow_colossus/death"
+    ]
+  },
+  "voice.wild_stitched_brute.alert": {
+    "subtitle": "subtitles.living_world.voice.wild_stitched_brute",
+    "sounds": [
+      "living_world:voice/wild_stitched_brute/alert"
+    ]
+  },
+  "voice.wild_stitched_brute.skill": {
+    "subtitle": "subtitles.living_world.voice.wild_stitched_brute",
+    "sounds": [
+      "living_world:voice/wild_stitched_brute/skill"
+    ]
+  },
+  "voice.wild_stitched_brute.death": {
+    "subtitle": "subtitles.living_world.voice.wild_stitched_brute",
+    "sounds": [
+      "living_world:voice/wild_stitched_brute/death"
+    ]
+  },
   "voice.sword_saint.greet": {
     "subtitle": "subtitles.living_world.voice.sword_saint",
     "sounds": [
@@ -1227,6 +1335,414 @@
     "subtitle": "subtitles.living_world.sfx.siege_fall",
     "sounds": [
       "living_world:sfx/siege_fall"
+    ]
+  },
+  "sfx.wild_wisp_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_wisp_idle",
+    "sounds": [
+      "living_world:sfx/wild_wisp_idle"
+    ]
+  },
+  "sfx.wild_wisp_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_wisp_hurt",
+    "sounds": [
+      "living_world:sfx/wild_wisp_hurt"
+    ]
+  },
+  "sfx.wild_wisp_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_wisp_death",
+    "sounds": [
+      "living_world:sfx/wild_wisp_death"
+    ]
+  },
+  "sfx.wild_wisp_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_wisp_skill",
+    "sounds": [
+      "living_world:sfx/wild_wisp_skill"
+    ]
+  },
+  "sfx.wild_bone_hound_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_bone_hound_idle",
+    "sounds": [
+      "living_world:sfx/wild_bone_hound_idle"
+    ]
+  },
+  "sfx.wild_bone_hound_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_bone_hound_hurt",
+    "sounds": [
+      "living_world:sfx/wild_bone_hound_hurt"
+    ]
+  },
+  "sfx.wild_bone_hound_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_bone_hound_death",
+    "sounds": [
+      "living_world:sfx/wild_bone_hound_death"
+    ]
+  },
+  "sfx.wild_bone_hound_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_bone_hound_skill",
+    "sounds": [
+      "living_world:sfx/wild_bone_hound_skill"
+    ]
+  },
+  "sfx.wild_thornling_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_thornling_idle",
+    "sounds": [
+      "living_world:sfx/wild_thornling_idle"
+    ]
+  },
+  "sfx.wild_thornling_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_thornling_hurt",
+    "sounds": [
+      "living_world:sfx/wild_thornling_hurt"
+    ]
+  },
+  "sfx.wild_thornling_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_thornling_death",
+    "sounds": [
+      "living_world:sfx/wild_thornling_death"
+    ]
+  },
+  "sfx.wild_thornling_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_thornling_skill",
+    "sounds": [
+      "living_world:sfx/wild_thornling_skill"
+    ]
+  },
+  "sfx.wild_hex_crow_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_hex_crow_idle",
+    "sounds": [
+      "living_world:sfx/wild_hex_crow_idle"
+    ]
+  },
+  "sfx.wild_hex_crow_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_hex_crow_hurt",
+    "sounds": [
+      "living_world:sfx/wild_hex_crow_hurt"
+    ]
+  },
+  "sfx.wild_hex_crow_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_hex_crow_death",
+    "sounds": [
+      "living_world:sfx/wild_hex_crow_death"
+    ]
+  },
+  "sfx.wild_hex_crow_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_hex_crow_skill",
+    "sounds": [
+      "living_world:sfx/wild_hex_crow_skill"
+    ]
+  },
+  "sfx.wild_gloom_maw_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_gloom_maw_idle",
+    "sounds": [
+      "living_world:sfx/wild_gloom_maw_idle"
+    ]
+  },
+  "sfx.wild_gloom_maw_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_gloom_maw_hurt",
+    "sounds": [
+      "living_world:sfx/wild_gloom_maw_hurt"
+    ]
+  },
+  "sfx.wild_gloom_maw_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_gloom_maw_death",
+    "sounds": [
+      "living_world:sfx/wild_gloom_maw_death"
+    ]
+  },
+  "sfx.wild_gloom_maw_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_gloom_maw_skill",
+    "sounds": [
+      "living_world:sfx/wild_gloom_maw_skill"
+    ]
+  },
+  "sfx.wild_deathguard_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_deathguard_idle",
+    "sounds": [
+      "living_world:sfx/wild_deathguard_idle"
+    ]
+  },
+  "sfx.wild_deathguard_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_deathguard_hurt",
+    "sounds": [
+      "living_world:sfx/wild_deathguard_hurt"
+    ]
+  },
+  "sfx.wild_deathguard_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_deathguard_death",
+    "sounds": [
+      "living_world:sfx/wild_deathguard_death"
+    ]
+  },
+  "sfx.wild_deathguard_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_deathguard_skill",
+    "sounds": [
+      "living_world:sfx/wild_deathguard_skill"
+    ]
+  },
+  "sfx.wild_hollow_magus_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_hollow_magus_idle",
+    "sounds": [
+      "living_world:sfx/wild_hollow_magus_idle"
+    ]
+  },
+  "sfx.wild_hollow_magus_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_hollow_magus_hurt",
+    "sounds": [
+      "living_world:sfx/wild_hollow_magus_hurt"
+    ]
+  },
+  "sfx.wild_hollow_magus_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_hollow_magus_death",
+    "sounds": [
+      "living_world:sfx/wild_hollow_magus_death"
+    ]
+  },
+  "sfx.wild_hollow_magus_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_hollow_magus_skill",
+    "sounds": [
+      "living_world:sfx/wild_hollow_magus_skill"
+    ]
+  },
+  "sfx.wild_stitched_brute_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_stitched_brute_idle",
+    "sounds": [
+      "living_world:sfx/wild_stitched_brute_idle"
+    ]
+  },
+  "sfx.wild_stitched_brute_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_stitched_brute_hurt",
+    "sounds": [
+      "living_world:sfx/wild_stitched_brute_hurt"
+    ]
+  },
+  "sfx.wild_stitched_brute_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_stitched_brute_death",
+    "sounds": [
+      "living_world:sfx/wild_stitched_brute_death"
+    ]
+  },
+  "sfx.wild_stitched_brute_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_stitched_brute_skill",
+    "sounds": [
+      "living_world:sfx/wild_stitched_brute_skill"
+    ]
+  },
+  "sfx.wild_crawler_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_crawler_idle",
+    "sounds": [
+      "living_world:sfx/wild_crawler_idle"
+    ]
+  },
+  "sfx.wild_crawler_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_crawler_hurt",
+    "sounds": [
+      "living_world:sfx/wild_crawler_hurt"
+    ]
+  },
+  "sfx.wild_crawler_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_crawler_death",
+    "sounds": [
+      "living_world:sfx/wild_crawler_death"
+    ]
+  },
+  "sfx.wild_crawler_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_crawler_skill",
+    "sounds": [
+      "living_world:sfx/wild_crawler_skill"
+    ]
+  },
+  "sfx.wild_gazer_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_gazer_idle",
+    "sounds": [
+      "living_world:sfx/wild_gazer_idle"
+    ]
+  },
+  "sfx.wild_gazer_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_gazer_hurt",
+    "sounds": [
+      "living_world:sfx/wild_gazer_hurt"
+    ]
+  },
+  "sfx.wild_gazer_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_gazer_death",
+    "sounds": [
+      "living_world:sfx/wild_gazer_death"
+    ]
+  },
+  "sfx.wild_gazer_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_gazer_skill",
+    "sounds": [
+      "living_world:sfx/wild_gazer_skill"
+    ]
+  },
+  "sfx.wild_mask_widow_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_mask_widow_idle",
+    "sounds": [
+      "living_world:sfx/wild_mask_widow_idle"
+    ]
+  },
+  "sfx.wild_mask_widow_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_mask_widow_hurt",
+    "sounds": [
+      "living_world:sfx/wild_mask_widow_hurt"
+    ]
+  },
+  "sfx.wild_mask_widow_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_mask_widow_death",
+    "sounds": [
+      "living_world:sfx/wild_mask_widow_death"
+    ]
+  },
+  "sfx.wild_mask_widow_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_mask_widow_skill",
+    "sounds": [
+      "living_world:sfx/wild_mask_widow_skill"
+    ]
+  },
+  "sfx.wild_mire_lantern_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_mire_lantern_idle",
+    "sounds": [
+      "living_world:sfx/wild_mire_lantern_idle"
+    ]
+  },
+  "sfx.wild_mire_lantern_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_mire_lantern_hurt",
+    "sounds": [
+      "living_world:sfx/wild_mire_lantern_hurt"
+    ]
+  },
+  "sfx.wild_mire_lantern_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_mire_lantern_death",
+    "sounds": [
+      "living_world:sfx/wild_mire_lantern_death"
+    ]
+  },
+  "sfx.wild_mire_lantern_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_mire_lantern_skill",
+    "sounds": [
+      "living_world:sfx/wild_mire_lantern_skill"
+    ]
+  },
+  "sfx.wild_soul_stag_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_soul_stag_idle",
+    "sounds": [
+      "living_world:sfx/wild_soul_stag_idle"
+    ]
+  },
+  "sfx.wild_soul_stag_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_soul_stag_hurt",
+    "sounds": [
+      "living_world:sfx/wild_soul_stag_hurt"
+    ]
+  },
+  "sfx.wild_soul_stag_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_soul_stag_death",
+    "sounds": [
+      "living_world:sfx/wild_soul_stag_death"
+    ]
+  },
+  "sfx.wild_soul_stag_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_soul_stag_skill",
+    "sounds": [
+      "living_world:sfx/wild_soul_stag_skill"
+    ]
+  },
+  "sfx.wild_sorrow_colossus_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_sorrow_colossus_idle",
+    "sounds": [
+      "living_world:sfx/wild_sorrow_colossus_idle"
+    ]
+  },
+  "sfx.wild_sorrow_colossus_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_sorrow_colossus_hurt",
+    "sounds": [
+      "living_world:sfx/wild_sorrow_colossus_hurt"
+    ]
+  },
+  "sfx.wild_sorrow_colossus_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_sorrow_colossus_death",
+    "sounds": [
+      "living_world:sfx/wild_sorrow_colossus_death"
+    ]
+  },
+  "sfx.wild_sorrow_colossus_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_sorrow_colossus_skill",
+    "sounds": [
+      "living_world:sfx/wild_sorrow_colossus_skill"
+    ]
+  },
+  "sfx.wild_rime_drake_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_rime_drake_idle",
+    "sounds": [
+      "living_world:sfx/wild_rime_drake_idle"
+    ]
+  },
+  "sfx.wild_rime_drake_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_rime_drake_hurt",
+    "sounds": [
+      "living_world:sfx/wild_rime_drake_hurt"
+    ]
+  },
+  "sfx.wild_rime_drake_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_rime_drake_death",
+    "sounds": [
+      "living_world:sfx/wild_rime_drake_death"
+    ]
+  },
+  "sfx.wild_rime_drake_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_rime_drake_skill",
+    "sounds": [
+      "living_world:sfx/wild_rime_drake_skill"
+    ]
+  },
+  "sfx.wild_dune_devourer_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_dune_devourer_idle",
+    "sounds": [
+      "living_world:sfx/wild_dune_devourer_idle"
+    ]
+  },
+  "sfx.wild_dune_devourer_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_dune_devourer_hurt",
+    "sounds": [
+      "living_world:sfx/wild_dune_devourer_hurt"
+    ]
+  },
+  "sfx.wild_dune_devourer_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_dune_devourer_death",
+    "sounds": [
+      "living_world:sfx/wild_dune_devourer_death"
+    ]
+  },
+  "sfx.wild_dune_devourer_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_dune_devourer_skill",
+    "sounds": [
+      "living_world:sfx/wild_dune_devourer_skill"
+    ]
+  },
+  "sfx.wild_storm_roc_idle": {
+    "subtitle": "subtitles.living_world.sfx.wild_storm_roc_idle",
+    "sounds": [
+      "living_world:sfx/wild_storm_roc_idle"
+    ]
+  },
+  "sfx.wild_storm_roc_hurt": {
+    "subtitle": "subtitles.living_world.sfx.wild_storm_roc_hurt",
+    "sounds": [
+      "living_world:sfx/wild_storm_roc_hurt"
+    ]
+  },
+  "sfx.wild_storm_roc_death": {
+    "subtitle": "subtitles.living_world.sfx.wild_storm_roc_death",
+    "sounds": [
+      "living_world:sfx/wild_storm_roc_death"
+    ]
+  },
+  "sfx.wild_storm_roc_skill": {
+    "subtitle": "subtitles.living_world.sfx.wild_storm_roc_skill",
+    "sounds": [
+      "living_world:sfx/wild_storm_roc_skill"
     ]
   },
   "sfx.saint_flash": {
