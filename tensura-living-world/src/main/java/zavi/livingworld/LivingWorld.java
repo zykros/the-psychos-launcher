@@ -122,6 +122,7 @@ public class LivingWorld implements ModInitializer {
         Guild.register();
         ServerLivingEntityEvents.AFTER_DEATH.register(Guild::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(WorldState::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> LOG.info(Tensura.report()));
         if (settings.roamingRaiderWeight > 0) {   // raiding parties on the move, away from any camp
             var wild = BiomeSelectors.foundInOverworld().and(BiomeSelectors.tag(BiomeTags.IS_FOREST).or(BiomeSelectors.tag(BiomeTags.IS_TAIGA))
                     .or(BiomeSelectors.tag(BiomeTags.IS_SAVANNA)).or(BiomeSelectors.tag(BiomeTags.IS_BADLANDS))

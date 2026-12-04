@@ -116,6 +116,10 @@ public final class Worldgen {
         protected Optional<StructurePosition> getStructurePosition(Context ctx) {
             ChunkPos chunk = ctx.chunkPos();
             int x = chunk.getCenterX(), z = chunk.getCenterZ(), half = half(kind);
+            // No war camp where a new world's players first set foot (the middle of the world, give or take).
+            if ("camp".equals(kind) && (long) x * x + (long) z * z < 400L * 400L) {
+                return Optional.empty();
+            }
             int sea = ctx.chunkGenerator().getSeaLevel();
             int lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE, sum = 0, n = 0, wet = 0;
             for (int sx = -1; sx <= 1; sx++) {

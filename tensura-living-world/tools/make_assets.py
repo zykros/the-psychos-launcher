@@ -202,6 +202,14 @@ def skin(name, out=None, tint=None):
     side(front.cut(-1, 20, 0, 32, 1, 12), back.cut(0, 20, 1, 32, 1, 12), 8, 20, 4, 12)
     place(speckled(average(front.cut(-4, 20, 0, 21, 4, 1)), 4, 4, rnd, 0.06), 4, 16)
     place(speckled(average(front.cut(-4, 31, 0, 32, 4, 1)), 4, 4, rnd, 0.06), 8, 16)
+    # Background colour that strayed in at an edge of the drawing (a strip on top of a head) takes the colour of the hair.
+    bg, hair = front.im.getpixel((2, 2)), average(crown)
+    px = img.load()
+    for y in range(40 * K):
+        for x in range(64 * K):
+            c = px[x, y]
+            if c[3] and abs(c[0] - bg[0]) + abs(c[1] - bg[1]) + abs(c[2] - bg[2]) < 150:
+                px[x, y] = shade(hair, 1 + (rnd.random() - 0.5) * 0.1)[:3] + (255,)
     if tint:
         r, g, b, a = img.split()
         img = Image.merge('RGBA', (r.point(lambda v: int(v * tint[0])), g.point(lambda v: int(v * tint[1])), b.point(lambda v: int(v * tint[2])), a))
@@ -310,13 +318,15 @@ FOREST = ['minecraft:forest', 'minecraft:flower_forest', 'minecraft:birch_forest
 PLAIN = ['minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:savanna', 'minecraft:snowy_plains', 'minecraft:meadow']
 WILD = sorted(set(FOREST + PLAIN + ['minecraft:savanna_plateau', 'minecraft:badlands', 'minecraft:snowy_taiga', 'minecraft:dark_forest', 'minecraft:windswept_hills',
                                     'minecraft:windswept_forest', 'minecraft:windswept_savanna', 'minecraft:grove', 'minecraft:desert']))
+OPEN = PLAIN + ['minecraft:savanna_plateau', 'minecraft:badlands', 'minecraft:desert', 'minecraft:windswept_hills', 'minecraft:windswept_savanna', 'minecraft:snowy_slopes']
 HIGH = WILD + ['minecraft:stony_peaks', 'minecraft:jagged_peaks', 'minecraft:frozen_peaks', 'minecraft:snowy_slopes', 'minecraft:windswept_gravelly_hills', 'minecraft:wooded_badlands']
 PLACES = (  # kind, name, biomes, spacing, separation, salt, keep clear of (set, chunks)
     ('capital', 'stormwood_capital', FOREST, 44, 22, 88120301, None),
     ('town', 'brightmoor_town', PLAIN, 40, 20, 88120302, ('stormwood_capital', 12)),
     ('hold', 'ironhold', HIGH, 36, 18, 88120303, None),
-    ('camp', 'war_camp', WILD, 22, 10, 88120304, ('brightmoor_town', 10)),
-    ('wayside', 'wayside_camp', WILD, 16, 7, 88120305, ('war_camp', 5)),
+    # (Open country only: in a forest the trees grow straight through a camp.)
+    ('camp', 'war_camp', OPEN, 18, 8, 88120304, ('brightmoor_town', 10)),
+    ('wayside', 'wayside_camp', OPEN, 14, 6, 88120305, ('war_camp', 5)),
 )
 for kind, name, biomes, spacing, separation, salt, clear in PLACES:
     put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': biomes})

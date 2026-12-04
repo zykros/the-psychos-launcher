@@ -143,4 +143,45 @@ public final class Tensura {
             return null;
         }
     }
+
+    /** Every Tensura item and creature this mod names (read from tensura-fabric 2.0.1.3). */
+    static final String[] ITEMS = {"bronze_coin", "silver_coin", "gold_coin", "cooked_spear_toro_meat", "full_potion", "hell_moth_silk", "high_magisteel_ingot", "high_potion",
+            "hipokute_grass", "hipokute_seeds", "iron_katana", "kunai", "low_magisteel_ingot", "low_magisteel_katana", "low_potion", "magic_ore_shard", "magic_stone", "mithril_ingot",
+            "monster_leather_chestplate_c", "monster_leather_chestplate_d", "monster_leather_d", "pure_magisteel_ingot", "spider_fang"};
+    static final String[] CREATURES = {"armorsaurus", "black_spider", "blade_tiger", "charybdis", "direwolf", "dwarf", "evil_centipede", "giant_ant", "giant_bat", "goblin",
+            "greater_daemon", "horned_rabbit", "hound_dog", "knight_spider", "lesser_daemon", "lizardman", "metal_slime", "orc", "orc_disaster", "orc_lord", "pegasus", "slime",
+            "tempest_serpent", "unicorn", "winged_cat"};
+
+    /**
+     * Said once in the log when a server starts beside Tensura: whether everything this mod asks of it is there.
+     * A Tensura update that renames something shows up here as a name, instead of as a shop quietly selling iron.
+     */
+    public static String report() {
+        if (!present()) {
+            return "Tensura is not on this server: coins are emeralds, goods are the plain game's";
+        }
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String id : ITEMS) {
+            if (!Registries.ITEM.containsId(Identifier.of("tensura", id))) {
+                missing.add("item " + id);
+            }
+        }
+        for (String id : CREATURES) {
+            if (!Registries.ENTITY_TYPE.containsId(Identifier.of("tensura", id))) {
+                missing.add("creature " + id);
+            }
+        }
+        try {
+            Class.forName(STORAGES).getMethod("getExistenceFrom", LivingEntity.class).getReturnType().getMethod("getEP");
+        } catch (ReflectiveOperationException | LinkageError e) {
+            missing.add("EP (" + e + ")");
+        }
+        try {
+            Class.forName(RACES).getMethod("getRaceFrom", LivingEntity.class).getReturnType().getMethod("getRace");
+        } catch (ReflectiveOperationException | LinkageError e) {
+            missing.add("races (" + e + ")");
+        }
+        return missing.isEmpty() ? "Tensura check: all " + ITEMS.length + " items, " + CREATURES.length + " creatures, EP and races found"
+                : "Tensura check: NOT FOUND in this Tensura (the plain game's stand-in is used instead): " + String.join(", ", missing);
+    }
 }
