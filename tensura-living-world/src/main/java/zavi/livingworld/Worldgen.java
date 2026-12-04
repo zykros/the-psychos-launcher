@@ -101,6 +101,8 @@ public final class Worldgen {
         public static final MapCodec<Coded> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(configCodecBuilder(i),
                 Codec.STRING.fieldOf("kind").forGetter(s -> s.kind)).apply(i, Coded::new));
         private final String kind;
+        /** Why spots were refused or taken, counted since the game started: water, too uneven, too shallow, taken. (For the picture run's log.) */
+        public static final java.util.concurrent.atomic.AtomicIntegerArray TALLY = new java.util.concurrent.atomic.AtomicIntegerArray(4);
 
         public Coded(Config config, String kind) {
             super(config);
@@ -123,13 +125,16 @@ public final class Worldgen {
             }
             // Never in the water, and never on ground too broken to build on.
             if (lowest <= ctx.chunkGenerator().getSeaLevel() || highest - lowest > unevenness(kind)) {
+                TALLY.incrementAndGet(lowest <= ctx.chunkGenerator().getSeaLevel() ? 0 : 1);
                 return Optional.empty();
             }
             int centre = ctx.chunkGenerator().getHeight(x, z, Heightmap.Type.WORLD_SURFACE_WG, ctx.world(), ctx.noiseConfig());
             int y = "hold".equals(kind) ? centre : Math.round(sum / (float) n);
             if ("hold".equals(kind) && y - Hold.DEPTH - 6 < ctx.chunkGenerator().getMinimumY() + 8) {
+                TALLY.incrementAndGet(2);
                 return Optional.empty();
             }
+            TALLY.incrementAndGet(3);
             long seed = ctx.random().nextLong();
             return Optional.of(new StructurePosition(new BlockPos(x, y, z), collector -> collector.addPiece(switch (kind) {
                 case "capital" -> new Capital(x, y, z, seed);

@@ -121,6 +121,8 @@ public class Shot implements ClientModInitializer {
                 found = at == null ? null : at.getFirst();
                 LivingWorld.LOG.info("[shot] nearest {}: {} ({} ms)", s.structure, found == null ? "none within 12 rings" : found.getX() + ", " + found.getZ()
                         + ", " + (int) Math.sqrt(found.getSquaredDistance(0, found.getY(), 0)) + " blocks from the middle of the world", System.currentTimeMillis() - began);
+                LivingWorld.LOG.info("[shot] spots so far: {} in water, {} too uneven, {} too shallow, {} good", zavi.livingworld.Worldgen.Coded.TALLY.get(0),
+                        zavi.livingworld.Worldgen.Coded.TALLY.get(1), zavi.livingworld.Worldgen.Coded.TALLY.get(2), zavi.livingworld.Worldgen.Coded.TALLY.get(3));
                 if (found != null) {
                     found = new BlockPos((found.getX() >> 4 << 4) + 8, 0, (found.getZ() >> 4 << 4) + 8);
                     player(server).teleport(world, found.getX() + 0.5, 180, found.getZ() + 0.5, 180f, 90f);
