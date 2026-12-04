@@ -33,6 +33,18 @@ final class Talk {
         if (rep < -14) {
             return pick(who, "I have nothing to say to you.", "We have heard about you. Keep walking.", "Do your business and leave.");
         }
+        if (who.journey() != 0) {   // met on the road
+            Travel.Party party = Travel.party(state, who.journey());
+            String bound = party == null ? "" : Travel.bound(state, party);
+            if (!bound.isEmpty()) {
+                return switch (party.kind) {
+                    case CARAVAN -> pick(who, "We are bound for " + bound + ". I sell on the road too, if you have coin.", "Goods for " + bound + ". Seen any raiders on the way?");
+                    case PATROL -> pick(who, "Road patrol. Home is " + bound + ".", "Keep to the road and you will be safe enough. We are riding back to " + bound + ".");
+                    case PILGRIMS -> pick(who, "We walk to " + bound + ", to pray. Walk with us a while.", "The light guides our feet to " + bound + ".");
+                    default -> pick(who, "There is work at " + bound + ", they say. We mean to get there first.", "On our way to " + bound + ". The road is the dull part.");
+                };
+            }
+        }
         // One time in three, news that is really true: where the nearest war camp is, or how the nations are getting on.
         int roll = who.getRandom().nextInt(6);
         if (roll == 0) {
@@ -40,6 +52,12 @@ final class Talk {
             if (camp != null) {
                 return "There is an orc war camp to the " + direction(who.getBlockPos(), camp) + ". " + (who.job().fights() ? "Its chief is the one to kill: the rest scatter without him."
                         : "The guild has a notice up about it. I just want it gone.");
+            }
+        } else if (roll == 2 && who.journey() == 0) {
+            Roads.Place here = Roads.nearest(state, who.getBlockPos(), 120);
+            String road = here == null ? null : Roads.word(state, here, who.getRandom());
+            if (road != null) {
+                return road;
             }
         } else if (roll == 1) {
             Faction other = Faction.NATIONS[who.getRandom().nextInt(Faction.NATIONS.length)];

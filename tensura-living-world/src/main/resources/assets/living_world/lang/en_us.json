@@ -67,5 +67,13 @@
   "subtitles.living_world.voice.beast_warrior": "Beast warrior speaks",
   "subtitles.living_world.voice.beast_hunter": "Huntress speaks",
   "subtitles.living_world.voice.beast_trader": "Beast trader speaks",
-  "subtitles.living_world.voice.beast_king": "Beast king speaks"
+  "subtitles.living_world.voice.beast_king": "Beast king speaks",
+  "block.living_world.trodden_road": "Trodden Road",
+  "block.living_world.cobbled_road": "Cobbled Road",
+  "block.living_world.flagstone_road": "Flagstone Road",
+  "block.living_world.bridge_planks": "Bridge Planks",
+  "block.living_world.bridge_rail": "Bridge Rail",
+  "block.living_world.road_post": "Road Post",
+  "block.living_world.waylamp": "Waylamp",
+  "block.living_world.milestone": "Milestone"
 }

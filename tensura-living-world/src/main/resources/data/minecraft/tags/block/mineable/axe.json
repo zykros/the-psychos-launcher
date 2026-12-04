@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "living_world:guild_board",
-    "living_world:war_drum"
+    "living_world:war_drum",
+    "living_world:bridge_planks",
+    "living_world:bridge_rail",
+    "living_world:road_post",
+    "living_world:waylamp"
   ]
 }

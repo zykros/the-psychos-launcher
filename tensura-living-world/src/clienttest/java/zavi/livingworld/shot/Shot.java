@@ -64,8 +64,8 @@ public class Shot implements ClientModInitializer {
                     new View(6, 3, 4, 270, 4, "den-mounts"))));
     private static final int NEW = 5;
 
-    private final boolean fresh = "new".equals(System.getenv("SHOT"));
-    private int ticks, inWorld, site = fresh ? NEW : -1, step, wait;
+    private final boolean fresh = "new".equals(System.getenv("SHOT")), roadsOnly = "roads".equals(System.getenv("SHOT"));
+    private int ticks, inWorld, site = fresh || roadsOnly ? NEW : -1, step, wait;
     private BlockPos found;
     private volatile boolean busy;   // the server is still doing what was last asked of it
     private int ground;
@@ -112,6 +112,10 @@ public class Shot implements ClientModInitializer {
         if ("people".equals(System.getenv("SHOT")) && site < SITES.size()) {
             site = SITES.size();
             step = 0;
+        }
+        if (roadsOnly && site == NEW + 1) {
+            roads(client, server);
+            return;
         }
         if (site >= SITES.size()) {
             people(client, server);
@@ -253,6 +257,149 @@ public class Shot implements ClientModInitializer {
             }
             case 5 -> picture(client, "people-close");
             case 6 -> wait = 20;
+            default -> client.scheduleStop();
+        }
+    }
+
+    private int roadStep, roadWaits, shotAt;
+    private zavi.livingworld.Roads.Road road;
+    private zavi.livingworld.Travel.Party caravan;
+    private final List<Integer> along = new ArrayList<>();
+
+    private static float yaw(double dx, double dz) {
+        return (float) Math.toDegrees(Math.atan2(-dx, dz));
+    }
+
+    /** Stands the player over a step of the road, a little back from it, looking along it (or back along it). */
+    private void over(MinecraftServer server, int i, double back, double up, boolean reversed, float pitch) {
+        ServerWorld world = server.getOverworld();
+        int j = Math.min(road.length() - 1, i + 8), h = Math.max(0, i - 8);
+        double ux = road.x(j) - road.x(h), uz = road.z(j) - road.z(h), len = Math.max(0.01, Math.hypot(ux, uz));
+        double x = road.x(i) - ux / len * back, z = road.z(i) - uz / len * back;
+        world.getChunk((int) x >> 4, (int) z >> 4);
+        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(road.x(i)), (int) Math.floor(road.z(i)));
+        player(server).teleport(world, x + 0.5, y + up, z + 0.5, yaw(reversed ? -ux : ux, reversed ? -uz : uz) + (back < 0 ? 180 : 0), pitch);
+    }
+
+    /**
+     * SHOT=roads. After the citadel: waits for the world to find the citadel (the player is near it), survey its
+     * neighbours and lay its roads; then photographs the gate's signposts, the road at several steps, a bridge if the
+     * road crosses water, a caravan walking it, and raiders falling on the caravan.
+     */
+    private void roads(MinecraftClient client, MinecraftServer server) {
+        ServerWorld world = server.getOverworld();
+        zavi.livingworld.WorldState state = zavi.livingworld.WorldState.of(server);
+        switch (roadStep) {
+            case 0 -> {
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    p.changeGameMode(GameMode.CREATIVE);
+                    p.getAbilities().flying = true;
+                    p.sendAbilitiesUpdate();
+                    p.teleport(world, found.getX() + 0.5, ground + 12, found.getZ() + 40.5, 180f, 20f);
+                });
+                roadStep = 1;
+                wait = 40;
+            }
+            case 1 -> {
+                zavi.livingworld.Roads.Place here = zavi.livingworld.Roads.nearest(state, found, 200);
+                if ((here == null || !here.searched) && ++roadWaits < 150) {
+                    wait = 20;
+                    return;
+                }
+                LivingWorld.LOG.info("[shot] after {} s: the citadel is {}; {} places known, {} roads", roadWaits, here == null ? "not found" : here.searched ? "surveyed" : "not surveyed yet",
+                        state.places.size(), state.roads.size());
+                for (zavi.livingworld.Roads.Place pl : state.places.values()) {
+                    LivingWorld.LOG.info("[shot] place: {} at {}, {} (visited {})", zavi.livingworld.Roads.title(pl.kind), pl.x, pl.z, pl.visited);
+                }
+                for (zavi.livingworld.Roads.Road r : state.roads) {
+                    LivingWorld.LOG.info("[shot] road {}: {} to {}, {} steps", r.id, zavi.livingworld.Roads.title(r.kindA), zavi.livingworld.Roads.title(r.kindB), r.length());
+                    road = road == null || r.length() < road.length() ? r : road;
+                }
+                if (road == null) {
+                    client.scheduleStop();
+                    return;
+                }
+                // Where the road first meets water, by what the world's maker says of the ground (nothing need be built to ask).
+                var gen = world.getChunkManager().getChunkGenerator();
+                int wet = -1;
+                for (int i = 60; i < road.length() - 60 && wet < 0; i += 6) {
+                    if (gen.getHeight((int) road.x(i), (int) road.z(i), Heightmap.Type.OCEAN_FLOOR_WG, world, world.getChunkManager().getNoiseConfig()) < gen.getSeaLevel() - 1) {
+                        wet = i;
+                    }
+                }
+                LivingWorld.LOG.info("[shot] the road first meets water at step {}", wet);
+                along.addAll(List.of(26, 70, 150, 260, 420));
+                if (wet > 0) {
+                    along.add(wet - 10);
+                    along.add(wet + 4);
+                }
+                along.add(road.length() - 60);
+                along.removeIf(i -> i < 0 || i >= road.length() - 20);
+                roadStep = 2;
+            }
+            case 2 -> {   // the signposts, from outside the gate looking back at it
+                server.execute(() -> {
+                    int gz = road.az + zavi.livingworld.Worldgen.half("citadel") + 9;
+                    player(server).teleport(world, road.ax + 4.5, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, road.ax + 4, gz) + 2.2, gz + 0.5, 180f, 14f);
+                });
+                wait = 100;
+                roadStep = 3;
+            }
+            case 3 -> {
+                picture(client, "road-signposts");
+                roadStep = 4;
+            }
+            case 4 -> {
+                if (shotAt >= along.size()) {
+                    roadStep = 6;
+                    return;
+                }
+                int i = along.get(shotAt);
+                server.execute(() -> over(server, i, 10, 5, false, 20f));
+                wait = 110;
+                roadStep = 5;
+            }
+            case 5 -> {
+                int i = along.get(shotAt);
+                int[] g = zavi.livingworld.Roads.ground(world, (int) Math.floor(road.x(i)), (int) Math.floor(road.z(i)));
+                LivingWorld.LOG.info("[shot] step {} of the road: {} at y {} (kind {}), laid in {} chunks so far", i, world.getBlockState(new BlockPos((int) Math.floor(road.x(i)), g[0] + (g[1] == 1 ? 1 : 0),
+                        (int) Math.floor(road.z(i)))).getBlock().getName().getString(), g[0], g[1], road.paved.size());
+                picture(client, "road-step-" + i);
+                shotAt++;
+                roadStep = 4;
+            }
+            case 6 -> {   // a caravan sets out
+                server.execute(() -> {
+                    caravan = zavi.livingworld.Travel.start(state, road, zavi.livingworld.Travel.Kind.CARAVAN, false);
+                    caravan.at = 60;
+                    caravan.quiet = 1 << 20;
+                    over(server, 70, -2, 1.6, false, 10f);
+                });
+                wait = 90;
+                roadStep = 7;
+            }
+            case 7 -> {
+                LivingWorld.LOG.info("[shot] the caravan: shown {}, {} bodies, at step {}", caravan.shown, caravan.bodies.size(), caravan.at);
+                picture(client, "road-caravan");
+                wait = 100;
+                roadStep = 8;
+            }
+            case 8 -> {
+                LivingWorld.LOG.info("[shot] five seconds on the caravan is at step {}", caravan.at);
+                server.execute(() -> {
+                    over(server, (int) caravan.at + 8, -2, 3, false, 18f);
+                    zavi.livingworld.Travel.waylay(world, state, road, caravan, true);
+                });
+                wait = 50;
+                roadStep = 9;
+            }
+            case 9 -> {
+                LivingWorld.LOG.info("[shot] waylaid: {} foes", caravan.foes.size());
+                picture(client, "road-ambush");
+                wait = 20;
+                roadStep = 10;
+            }
             default -> client.scheduleStop();
         }
     }

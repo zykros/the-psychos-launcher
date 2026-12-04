@@ -245,7 +245,63 @@ for b in ('guild_board', 'war_drum'):
     put(A + 'blockstates/%s.json' % b, {'variants': {'': {'model': '%s:block/%s' % (NS, b)}}})
     put(A + 'models/item/%s.json' % b, {'parent': '%s:block/%s' % (NS, b)})
     put(D + 'loot_table/blocks/%s.json' % b, table('minecraft:block', (1, [entry(NS + ':' + b)])))
-put(R + 'data/minecraft/tags/block/mineable/axe.json', {'replace': False, 'values': [NS + ':guild_board', NS + ':war_drum']})
+# ---- the roads' own blocks (1.2.0): every picture is a Venice drawing at 64 pixels ----
+ROADS = {'trodden_road': 'Trodden Road', 'cobbled_road': 'Cobbled Road', 'flagstone_road': 'Flagstone Road', 'bridge_planks': 'Bridge Planks', 'bridge_rail': 'Bridge Rail',
+         'road_post': 'Road Post', 'waylamp': 'Waylamp', 'milestone': 'Milestone'}
+for name in ('trodden_road', 'cobbled_road', 'flagstone_road', 'bridge_planks', 'milestone', 'waylamp', 'road_post'):
+    t = tile(name)
+    if name == 'trodden_road':   # the drawing came out the colour of sand: earth is browner and duller
+        from PIL import ImageEnhance
+        t = ImageEnhance.Color(t).enhance(0.72)
+        t = Image.merge('RGBA', [c.point(lambda v, k=k: int(v * k)) for c, k in zip(t.split(), (0.80, 0.74, 0.70, 1))])
+    save(t, A + 'textures/block/%s.png' % name)
+for name in ('trodden_road', 'cobbled_road', 'flagstone_road'):   # turned four ways by where it lies, so a road does not look stamped
+    put(A + 'models/block/%s.json' % name, {'parent': 'minecraft:block/cube_all', 'textures': {'all': '%s:block/%s' % (NS, name)}})
+    put(A + 'blockstates/%s.json' % name, {'variants': {'': [{'model': '%s:block/%s' % (NS, name), 'y': y} for y in (0, 90, 180, 270)]}})
+put(A + 'models/block/bridge_planks.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + ':block/bridge_planks'}})
+put(A + 'blockstates/bridge_planks.json', {'variants': {'': {'model': NS + ':block/bridge_planks'}}})
+for part in ('post', 'side', 'inventory'):
+    put(A + 'models/block/bridge_rail_%s.json' % part, {'parent': 'minecraft:block/fence_' + part, 'textures': {'texture': NS + ':block/bridge_planks'}})
+put(A + 'blockstates/bridge_rail.json', {'multipart': [{'apply': {'model': NS + ':block/bridge_rail_post'}}] + [
+    {'when': {side: 'true'}, 'apply': {'model': NS + ':block/bridge_rail_side', 'y': y, 'uvlock': True}} for side, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))]})
+
+def box(x0, y0, z0, x1, y1, z1, side, top):
+    """A box of a model, its four sides showing one whole picture and its ends another."""
+    faces = {f: {'texture': '#' + side, 'uv': [0, 0, 16, 16]} for f in ('north', 'south', 'east', 'west')}
+    faces['up'] = {'texture': '#' + top, 'uv': [x0, z0, x1, z1]}
+    faces['down'] = {'texture': '#' + top, 'uv': [x0, z0, x1, z1]}
+    return {'from': [x0, y0, z0], 'to': [x1, y1, z1], 'faces': faces}
+
+put(A + 'models/block/road_post.json', {'parent': 'minecraft:block/block', 'textures': {'particle': NS + ':block/road_post', 'side': NS + ':block/road_post'},
+                                        'elements': [box(5, 0, 5, 11, 16, 11, 'side', 'side')]})
+put(A + 'models/block/waylamp.json', {'parent': 'minecraft:block/block', 'textures': {'particle': NS + ':block/waylamp', 'lamp': NS + ':block/waylamp', 'wood': NS + ':block/road_post'},
+                                      'elements': [box(5, 0, 5, 11, 2, 11, 'wood', 'wood'), box(3, 2, 3, 13, 12, 13, 'lamp', 'wood'), box(2, 12, 2, 14, 14, 14, 'wood', 'wood')]})
+put(A + 'models/block/milestone.json', {'parent': 'minecraft:block/block', 'textures': {'particle': NS + ':block/milestone', 'stone': NS + ':block/milestone'},
+                                        'elements': [box(2, 0, 2, 14, 16, 14, 'stone', 'stone')]})
+for name in ('road_post', 'waylamp', 'milestone'):
+    put(A + 'blockstates/%s.json' % name, {'variants': {'': {'model': '%s:block/%s' % (NS, name)}}})
+for name in ROADS:
+    put(A + 'models/item/%s.json' % name, {'parent': '%s:block/%s' % (NS, 'bridge_rail_inventory' if name == 'bridge_rail' else name)})
+    put(D + 'loot_table/blocks/%s.json' % name, table('minecraft:block', (1, [entry(NS + ':' + name)])))
+put(R + 'data/minecraft/tags/block/mineable/axe.json', {'replace': False, 'values': [NS + ':' + b for b in ('guild_board', 'war_drum', 'bridge_planks', 'bridge_rail', 'road_post', 'waylamp')]})
+put(R + 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + ':' + b for b in ('cobbled_road', 'flagstone_road', 'milestone')]})
+put(R + 'data/minecraft/tags/block/mineable/shovel.json', {'replace': False, 'values': [NS + ':trodden_road']})
+put(R + 'data/minecraft/tags/block/wooden_fences.json', {'replace': False, 'values': [NS + ':bridge_rail']})
+put(R + 'data/minecraft/tags/item/wooden_fences.json', {'replace': False, 'values': [NS + ':bridge_rail']})
+
+def shapeless(name, count, *things):
+    put(D + 'recipe/%s.json' % name, {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [{'item': t} for t in things],
+                                      'result': {'id': NS + ':' + name, 'count': count}})
+
+shapeless('trodden_road', 4, 'minecraft:dirt', 'minecraft:dirt', 'minecraft:gravel', 'minecraft:gravel')
+shapeless('cobbled_road', 4, 'minecraft:cobblestone', 'minecraft:cobblestone', 'minecraft:gravel', 'minecraft:gravel')
+shapeless('flagstone_road', 4, 'minecraft:sandstone', 'minecraft:sandstone', 'minecraft:sand', 'minecraft:sand')
+shapeless('bridge_planks', 4, 'minecraft:spruce_planks', 'minecraft:spruce_planks', 'minecraft:spruce_planks', 'minecraft:iron_nugget')
+shapeless('bridge_rail', 3, NS + ':bridge_planks', 'minecraft:stick', 'minecraft:stick')
+shapeless('road_post', 4, NS + ':bridge_planks', NS + ':bridge_planks')
+shapeless('waylamp', 1, NS + ':road_post', 'minecraft:lantern')
+put(D + 'recipe/milestone.json', {'type': 'minecraft:stonecutting', 'ingredient': {'item': 'minecraft:stone'}, 'result': {'id': NS + ':milestone', 'count': 1}})
+
 put(A + 'models/item/guild_tag.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + ':item/guild_tag'}})
 EGGS = {'folk': 'Townsperson', 'soldier': 'Soldier', 'leader': 'Leader', 'orc_grunt': 'Horde Grunt', 'orc_brute': 'Horde Brute', 'orc_shaman': 'Horde Shaman', 'orc_chief': 'Horde Chief'}
 for e in EGGS:
@@ -273,6 +329,8 @@ for s, text in SUB.items():
     lang['subtitles.living_world.sfx.' + s] = text
 for v, text in VOICES.items():
     lang['subtitles.living_world.voice.' + v] = text + ' speaks'
+for name, title in ROADS.items():
+    lang['block.living_world.' + name] = title
 put(A + 'lang/en_us.json', lang)
 
 # ---- drops and chests (vanilla things only: a loot file that names a missing mod's item is thrown away whole;

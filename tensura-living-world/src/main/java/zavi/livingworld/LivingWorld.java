@@ -50,6 +50,8 @@ public class LivingWorld implements ModInitializer {
     public static EntityType<FolkEntity> FOLK, SOLDIER, LEADER;
     public static EntityType<RaiderEntity> GRUNT, BRUTE, SHAMAN, CHIEF;
     public static Block GUILD_BOARD, WAR_DRUM;
+    /** What the roads are made of (see Roads). Walking is a little faster on the three road surfaces. */
+    public static Block TRODDEN_ROAD, COBBLED_ROAD, FLAGSTONE_ROAD, BRIDGE_PLANKS, BRIDGE_RAIL, ROAD_POST, WAYLAMP, MILESTONE;
     public static Item GUILD_TAG;
 
     public static Identifier id(String path) {
@@ -91,6 +93,14 @@ public class LivingWorld implements ModInitializer {
 
         GUILD_BOARD = block("guild_board", new Blocks2.GuildBoard(AbstractBlock.Settings.create().mapColor(MapColor.OAK_TAN).strength(2.5f, 6.0f).sounds(BlockSoundGroup.WOOD).burnable()));
         WAR_DRUM = block("war_drum", new Blocks2.WarDrum(AbstractBlock.Settings.create().mapColor(MapColor.SPRUCE_BROWN).strength(6.0f, 6.0f).sounds(BlockSoundGroup.WOOD).ticksRandomly()));
+        TRODDEN_ROAD = block("trodden_road", new Block(AbstractBlock.Settings.create().mapColor(MapColor.DIRT_BROWN).strength(0.8f).sounds(BlockSoundGroup.GRAVEL).velocityMultiplier(1.08f)));
+        COBBLED_ROAD = block("cobbled_road", new Block(AbstractBlock.Settings.create().mapColor(MapColor.STONE_GRAY).strength(2.0f, 6.0f).requiresTool().sounds(BlockSoundGroup.STONE).velocityMultiplier(1.08f)));
+        FLAGSTONE_ROAD = block("flagstone_road", new Block(AbstractBlock.Settings.create().mapColor(MapColor.PALE_YELLOW).strength(1.2f, 4.0f).requiresTool().sounds(BlockSoundGroup.STONE).velocityMultiplier(1.08f)));
+        BRIDGE_PLANKS = block("bridge_planks", new Block(AbstractBlock.Settings.create().mapColor(MapColor.SPRUCE_BROWN).strength(2.0f, 3.0f).sounds(BlockSoundGroup.WOOD).burnable()));
+        BRIDGE_RAIL = block("bridge_rail", new net.minecraft.block.FenceBlock(AbstractBlock.Settings.create().mapColor(MapColor.SPRUCE_BROWN).strength(2.0f, 3.0f).sounds(BlockSoundGroup.WOOD).burnable()));
+        ROAD_POST = block("road_post", new Blocks2.Shaped(AbstractBlock.Settings.create().mapColor(MapColor.SPRUCE_BROWN).strength(2.0f, 3.0f).sounds(BlockSoundGroup.WOOD).burnable().nonOpaque(), 5, 0, 5, 11, 16, 11));
+        WAYLAMP = block("waylamp", new Blocks2.Shaped(AbstractBlock.Settings.create().mapColor(MapColor.ORANGE).strength(1.0f).sounds(BlockSoundGroup.LANTERN).luminance(s -> 15).nonOpaque(), 3, 0, 3, 13, 14, 13));
+        MILESTONE = block("milestone", new Blocks2.Shaped(AbstractBlock.Settings.create().mapColor(MapColor.STONE_GRAY).strength(2.0f, 6.0f).requiresTool().sounds(BlockSoundGroup.STONE).nonOpaque(), 2, 0, 2, 14, 16, 14));
         GUILD_TAG = item("guild_tag", new Item(new Item.Settings().maxCount(1)) {
             @Override
             public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
@@ -113,6 +123,9 @@ public class LivingWorld implements ModInitializer {
                     entries.add(GUILD_TAG);
                     entries.add(GUILD_BOARD.asItem());
                     entries.add(WAR_DRUM.asItem());
+                    for (Block road : new Block[]{TRODDEN_ROAD, COBBLED_ROAD, FLAGSTONE_ROAD, BRIDGE_PLANKS, BRIDGE_RAIL, ROAD_POST, WAYLAMP, MILESTONE}) {
+                        entries.add(road.asItem());
+                    }
                     for (String egg : eggs) {
                         entries.add(Registries.ITEM.get(id(egg + "_spawn_egg")));
                     }
@@ -122,6 +135,11 @@ public class LivingWorld implements ModInitializer {
         Guild.register();
         ServerLivingEntityEvents.AFTER_DEATH.register(Guild::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(WorldState::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Roads::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Travel::tick);
+        ServerLivingEntityEvents.AFTER_DEATH.register(Travel::onDeath);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> Roads.loaded(world, chunk.getPos()));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Travel.loaded(entity));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> LOG.info(Tensura.report()));
         if (System.getProperty("living_world.selftest") != null) {   // (see SelfTest: a look at what the real Tensura makes of us)
             SelfTest.register();

@@ -17,6 +17,21 @@ import net.minecraft.world.World;
 public final class Blocks2 {
     private Blocks2() {}
 
+    /** A block that is not a whole cube: a post, a lamp, a milestone. Its outline is what a player bumps into. */
+    public static class Shaped extends Block {
+        private final net.minecraft.util.shape.VoxelShape shape;
+
+        public Shaped(Settings settings, double x0, double y0, double z0, double x1, double y1, double z1) {
+            super(settings);
+            shape = Block.createCuboidShape(x0, y0, z0, x1, y1, z1);
+        }
+
+        @Override
+        protected net.minecraft.util.shape.VoxelShape getOutlineShape(BlockState state, net.minecraft.world.BlockView world, BlockPos pos, net.minecraft.block.ShapeContext context) {
+            return shape;
+        }
+    }
+
     /** A guild board: right-click it to join, to see the day's work, and to be paid (see Guild). */
     public static class GuildBoard extends Block {
         public GuildBoard(Settings settings) {

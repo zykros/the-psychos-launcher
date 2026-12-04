@@ -79,6 +79,14 @@ BLOCKS = {
     'guild_board': 'a wooden adventurer guild quest board: warm oak planks in a sturdy darker frame, with many cream paper quest notices pinned to it in neat rows, some with red wax seals and small monster sketches',
     'war_drum_side': 'the side of a crude orc war drum: dark wood staves bound with rusty iron bands and rope, with bone toggles and a red painted tusk mark',
     'war_drum_top': 'the top of a crude orc war drum seen from above: a round stretched tan hide skin laced to a dark wooden rim with rope, a red painted boar skull mark in the middle',
+    # The roads of 1.2.0.
+    'trodden_road': 'a hard-packed earth road seen from directly above: warm tan-brown trampled dirt, smooth and flat, with a few faint darker wheel ruts and small pale pebbles pressed into it, evenly spread, no grass',
+    'cobbled_road': 'an old cobbled road seen from directly above: rounded grey and warm beige river cobbles of different sizes set close together in dark earth, worn smooth, a little moss in a few joints',
+    'flagstone_road': 'a desert road seen from directly above: large irregular pale sandstone flagstones fitted together with thin sand-filled joints, sun-bleached cream and honey colours, lightly worn',
+    'bridge_planks': 'the deck of a wooden bridge seen from directly above: four broad weathered dark brown planks running left to right, with visible grain, a few knots, and a row of small dark iron nail heads near each end',
+    'milestone': 'the face of a carved grey stone road marker: a smooth weathered granite slab with a simple border groove, a carved compass star in the middle and a short carved arrow under it, a little lichen at the bottom',
+    'waylamp': 'one side panel of a roadside lantern: a warm glowing amber paper pane with a soft bright centre, held in a dark iron frame with a cross bar, the whole panel filling the picture',
+    'road_post': 'dark stained timber: the side of a squared wooden post, vertical wood grain in deep brown, with two thin black iron bands across it',
 }
 
 def draw(name, prompt, width, height):
