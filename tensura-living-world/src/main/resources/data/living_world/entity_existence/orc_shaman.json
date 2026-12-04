@@ -1,0 +1,11 @@
+{
+  "type": "living_world:orc_shaman",
+  "abilities": [
+    "tensura:magic_sense"
+  ],
+  "max_aura": 300,
+  "max_magicule": 2400,
+  "min_aura": 300,
+  "min_magicule": 2400,
+  "spiritualHealth": 60
+}

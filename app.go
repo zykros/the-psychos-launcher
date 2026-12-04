@@ -66,6 +66,10 @@ type settings struct {
 	// the switch for Discord as a whole.
 	WebhooksOff map[string]bool `json:"webhooksOff,omitempty"`
 	DiscordOff  bool            `json:"discordOff,omitempty"`
+	// Phone access: the Server tab served to the home network and
+	// Tailscale. PhoneCode is the secret in the link the phone opens.
+	PhoneOn   bool   `json:"phoneOn,omitempty"`
+	PhoneCode string `json:"phoneCode,omitempty"`
 	// The two addresses earlier versions stored; moved into Webhooks on load.
 	DiscordWebhook string `json:"discordWebhook,omitempty"`
 	CommandWebhook string `json:"commandWebhook,omitempty"`
@@ -115,6 +119,9 @@ type App struct {
 	update     updateState
 	updateBusy bool
 	updateFile string // a downloaded build waiting for a restart
+
+	phoneLn  net.Listener // the phone page, while it is on
+	phoneErr string       // why it could not be opened
 
 	windows   int  // windows currently connected
 	hadWindow bool // a window has connected at least once
@@ -877,6 +884,23 @@ func (a *App) state() map[string]any {
 }
 
 func (a *App) uiHandler(token string) http.Handler {
+	mux := a.uiMux(token)
+	// Reject requests that did not come to our own loopback address, which
+	// blocks DNS-rebinding pages from talking to the local API.
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h, _, _ := net.SplitHostPort(r.Host)
+		if h != "127.0.0.1" && h != "localhost" {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+// uiMux is the page and every endpoint behind it, for whoever holds token:
+// the window, or (through phoneHandler, which lets only part of it through)
+// a phone.
+func (a *App) uiMux(token string) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/x-icon")
@@ -1657,16 +1681,28 @@ func (a *App) uiHandler(token string) http.Handler {
 		}
 		return map[string]any{"dir": out, "files": len(pack.Files), "copied": copied}, nil
 	})
-	// Reject requests that did not come to our own loopback address, which
-	// blocks DNS-rebinding pages from talking to the local API.
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h, _, _ := net.SplitHostPort(r.Host)
-		if h != "127.0.0.1" && h != "localhost" {
-			http.Error(w, "forbidden", 403)
-			return
-		}
-		mux.ServeHTTP(w, r)
+	// Phone access is set up from the window only (phoneMay keeps a phone
+	// away from these).
+	api("phone", func(map[string]any) (any, error) { return a.phoneInfo(), nil })
+	api("phone/set", func(b map[string]any) (any, error) {
+		on, _ := b["on"].(bool)
+		a.mu.Lock()
+		a.set.PhoneOn = on
+		err := a.save()
+		a.startPhone()
+		a.mu.Unlock()
+		return a.phoneInfo(), err
 	})
+	// A new code: every phone that had the old one is shut out.
+	api("phone/new-code", func(map[string]any) (any, error) {
+		a.mu.Lock()
+		a.set.PhoneCode = newPhoneCode()
+		err := a.save()
+		a.startPhone()
+		a.mu.Unlock()
+		return a.phoneInfo(), err
+	})
+	return mux
 }
 
 func (a *App) runUI(open bool) error {
@@ -1710,6 +1746,9 @@ func (a *App) runUI(open bool) error {
 		}()
 	}
 	go http.Serve(ln, a.uiHandler(token))
+	a.mu.Lock()
+	a.startPhone()
+	a.mu.Unlock()
 	if open {
 		if restart != "takeover" {
 			a.showWindow()
@@ -1779,8 +1818,12 @@ func (a *App) windowClosed() {
 		time.Sleep(windowGrace)
 		a.mu.Lock()
 		gone := a.windows == 0
+		phone := a.phoneLn != nil
 		a.mu.Unlock()
-		if gone {
+		// With phone access on the launcher stays, unseen, so the phone
+		// still has something to talk to; opening The Psychos again
+		// brings its window back.
+		if gone && !phone {
 			a.requestQuit()
 		}
 	}()
@@ -1807,7 +1850,10 @@ func (a *App) watchWindow() {
 		if had {
 			return // from here on the open connection decides
 		}
-		if time.Since(a.started) > 3*time.Minute && !a.hosting() {
+		a.mu.Lock()
+		phone := a.phoneLn != nil
+		a.mu.Unlock()
+		if time.Since(a.started) > 3*time.Minute && !a.hosting() && !phone {
 			a.requestQuit()
 			return
 		}

@@ -1,0 +1,13 @@
+{
+  "type": "living_world:coded",
+  "kind": "citadel",
+  "biomes": "#living_world:has_structure/valemont_citadel",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  }
+}

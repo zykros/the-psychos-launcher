@@ -1,0 +1,9 @@
+{
+  "type": "living_world:soldier",
+  "abilities": [],
+  "max_aura": 2000,
+  "max_magicule": 4000,
+  "min_aura": 2000,
+  "min_magicule": 4000,
+  "spiritualHealth": 150
+}

@@ -1,0 +1,13 @@
+{
+  "type": "living_world:legend",
+  "abilities": [
+    "tensura:pain_resistance",
+    "tensura:magic_sense",
+    "tensura:thought_acceleration"
+  ],
+  "max_aura": 200000,
+  "max_magicule": 300000,
+  "min_aura": 200000,
+  "min_magicule": 300000,
+  "spiritualHealth": 4000
+}

@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "living_world:war_camp",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 18,
+    "separation": 8,
+    "salt": 88120304,
+    "exclusion_zone": {
+      "other_set": "living_world:brightmoor_town",
+      "chunk_count": 10
+    }
+  }
+}

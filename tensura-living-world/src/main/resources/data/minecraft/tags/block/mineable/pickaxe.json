@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "living_world:cobbled_road",
+    "living_world:flagstone_road",
+    "living_world:milestone"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "living_world:orc_grunt",
+      "required": false
+    },
+    {
+      "id": "living_world:orc_brute",
+      "required": false
+    },
+    {
+      "id": "living_world:orc_shaman",
+      "required": false
+    },
+    {
+      "id": "living_world:orc_chief",
+      "required": false
+    },
+    {
+      "id": "living_world:villain",
+      "required": false
+    }
+  ]
+}

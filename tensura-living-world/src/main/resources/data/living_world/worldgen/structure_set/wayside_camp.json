@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "living_world:wayside_camp",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 14,
+    "separation": 6,
+    "salt": 88120305,
+    "exclusion_zone": {
+      "other_set": "living_world:war_camp",
+      "chunk_count": 5
+    }
+  }
+}
