@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "shadershot",
+  "version": "1.0.0",
+  "name": "Shader pictures",
+  "description": "Not shipped. Opens a world under the shader pack and saves pictures by a script.",
+  "environment": "client",
+  "entrypoints": { "client": ["zavi.shadershot.Shot"] }
+}

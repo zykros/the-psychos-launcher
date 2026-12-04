@@ -1,0 +1,42 @@
+// Not shipped. A game with Sodium and Iris that loads the shader pack and saves
+// pictures of it, so the look can be checked without a person at the screen.
+plugins {
+    id 'fabric-loom' version '1.11.8'
+}
+
+version = '1.0.0'
+group = 'zavi.shadershot'
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url "https://api.modrinth.com/maven" } }
+        filter { includeGroup "maven.modrinth" }
+    }
+}
+
+loom {
+    runs {
+        clientShot {
+            client()
+            name "Client Shot"
+            runDir "run"
+            programArgs "--width", "1280", "--height", "720"
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    modLocalRuntime "maven.modrinth:sodium:mc1.21.1-0.6.13-fabric"
+    modLocalRuntime "maven.modrinth:iris:1.8.8+1.21.1-fabric"
+    // Libraries Iris carries inside its jar, which a development run does not unpack.
+    localRuntime "org.anarres:jcpp:1.4.14"
+    localRuntime "io.github.douira:glsl-transformer:2.0.1"
+    localRuntime "org.antlr:antlr4-runtime:4.13.1"
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
+java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
