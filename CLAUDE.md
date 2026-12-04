@@ -45,6 +45,7 @@ Where things are:
 | `backup.go`, `props.go`, `moreprops.go` | World backups, `server.properties` |
 | `netherreset.go` | Server view → Reset the Nether: moves the world's `DIM-1` aside and takes players out of it |
 | `discord.go` | Webhooks, one per kind of news |
+| `phone.go`, `qr.go` | Server tab → Phone: the Server tab served to a phone on the home network or Tailscale; the QR code it scans |
 | `update.go`, `window.go` | Self-update, window lifetime |
 | `tools/make_icon.py` | Icon and Windows version details |
 
@@ -58,6 +59,7 @@ Things that are easy to get wrong:
 - Reset the Nether moves `DIM-1` to `nether-before-reset` in the server folder (never deletes it) and rewrites the saved position of players who are in the Nether to the world spawn. A player file is only rewritten if decoding and re-encoding it unchanged gives back the same bytes (`playerOutOfNether`); otherwise the player is reported instead. Tested with hand-made player files only, never ones a real modded server wrote.
 - Discord has its own view on the Server tab. Each kind of news has a switch (`WebhooksOff`) and there is one for all of Discord (`DiscordOff`); everything automatic must ask `liveHook`, never `Webhooks` directly, so a switched-off kind sends nothing while its address stays saved. Send test and Post full list are the host's own request and use the saved address.
 - Reload buttons run only commands found in the server's own `help` answer, and only their reload option (`reloadCommands`, `reloadMod`); never a command name sent by the page. The `help` answer is kept out of the console view (`hushHelp`). The `help` line format (`/graves (gui|reload)`) is written from memory of Minecraft's output and tested against the stand-in only, never a real server.
+- Phone access (0.34.0, the owner's choice: home Wi-Fi plus Tailscale, the whole Server tab). A second listener on port 25590 (`phoneHandler`) serves the same page marked `<html data-phone>` and the same mux with a code of its own (`PhoneCode`, in the link's `#`). **It must never be reachable from the internet**: a request is refused unless the asking address and the `Host` asked for are both private or Tailscale's (`phoneNet`), and unless the path is the page, `state` or `server/...` (`phoneMay`; not the two that open a folder on the computer). A new endpoint outside `server/` is therefore closed to the phone by itself; one under `server/` is open to it, so think before adding one. Plain http, as the mod sharing is. **While it is on, closing the window no longer quits the launcher** (`windowClosed`), so the phone has something to talk to; Quit in the footer still does. The page hides what only works at the computer with `html[data-phone]` CSS and `onPhone` in the script. The QR codes are drawn by `qr.go` (byte mode, level M, versions 1 to 6) and were read back with a real QR reader (jsQR), from the screen too. Never tried: a real phone, a real camera, real Tailscale, Windows Firewall's prompt for the new port.
 - Mod settings only ever reads and writes files inside the server folder's `config` (`resolveConfig`). The form changes a value by replacing just its characters in the file, never by rewriting the file, so comments and layout survive; keep it that way.
 
 ### Checks before every commit
@@ -88,7 +90,7 @@ The workflow runs the tests itself and will not publish if they fail.
 
 ### What has never been run for real
 
-Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried), finding and running mods' reload commands on a real server, Reset the Nether on a real world. Say so when touching these.
+Everything is developed on Linux with stand-ins. Not yet confirmed on Windows or a real server unless the owner has said so: desktop/Start menu shortcuts, the server surviving a launcher update, teleport/give/death points/restart against a real Minecraft server, Forge and NeoForge packs, Mod settings against the files real mods write (only hand-made samples were tried), finding and running mods' reload commands on a real server, Reset the Nether on a real world, phone access from a real phone (home Wi-Fi or Tailscale). Say so when touching these.
 
 ## Psycho Tokens (the mod)
 
