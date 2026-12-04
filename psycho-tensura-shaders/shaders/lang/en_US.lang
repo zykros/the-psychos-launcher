@@ -47,3 +47,7 @@ profile.LOW=Low
 profile.MEDIUM=Medium
 profile.HIGH=High
 profile.ULTRA=Ultra
+option.STYLE=Style
+option.STYLE.comment=Soft: smooth light, soft shadows, pale hazy distance, close to Solas. Anime: ink outlines, banded light, deep blue sky and painted clouds.
+value.STYLE.0=Soft
+value.STYLE.1=Anime

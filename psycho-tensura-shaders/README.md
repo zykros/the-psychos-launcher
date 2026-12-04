@@ -2,6 +2,10 @@
 
 An anime-look shader pack for Minecraft 1.21.1 with Iris, made for The Psychos' server. It turns the game into a painted scene: ink outlines, light in clean bands, big white clouds on a deep blue sky, clear turquoise water, a soft glow over everything, and a night sky full of stars.
 
+Since 1.1.0 it has two styles, chosen in the pack's options under Look → Style. **Soft** (the default) is gentle and natural, close to Solas Shader: smooth light, soft shadows, a pale sky and hazy distance. **Anime** is the painted look described below, with ink outlines and banded light. The night sky and its creatures are the same in both.
+
+![Solas on the left, the Soft style on the right](release/near-solas.jpg)
+
 ![The pack by day, with a sky whale, at sunset, at night, over water and in the Nether](release/look.jpg)
 
 Solas Shader (left) and this pack (right), the same spot at the same time:
@@ -25,7 +29,7 @@ Everything can be switched off or tuned in Options → Video Settings → Shader
 
 ## Installing
 
-1. Download `PsychoTensuraShaders-1.0.1.zip` from `release/`.
+1. Download `PsychoTensuraShaders-1.1.0.zip` from `release/`.
 2. Put the zip, as it is, in the game folder's `shaderpacks` folder. For the whole server: put it in the shared pack's `shaderpacks` folder and The Psychos launcher gives it to every player on their next Play.
 3. In the game: Options → Video Settings → Shader Packs, pick it, Apply. Each player picks it once.
 
@@ -51,6 +55,8 @@ Not tried, and the owner's to say:
 - To release: change `version=` in `shaders/pack.properties`, run `./release.sh`, update this file, commit and push.
 
 ## Versions
+
+- **1.1.0**: a new **Style** setting (options, Look). **Soft** is now the default and is tuned to sit close to Solas: smooth light, soft shadows, a pale periwinkle sky that melts into a milky horizon, soft cotton clouds, pink hazy sunsets, a darker night, no ink lines. **Anime** is the look of 1.0: ink outlines, banded light, deep blue sky, painted clouds. Stars, constellations and the sky creatures are in both. `release/near-solas.jpg` shows Solas (left) beside the Soft style (right). It was matched by eye from pictures of the same scenes; none of Solas's code is used.
 
 - **1.0.1**: clouds redone after the owner's picture of them (no more stripes near the horizon, no thin threads, crisp puffy edges instead of blur); the flying creatures are about three times larger, fly in front of the clouds, and have a size setting; the glow round very bright things (such as the Psycho Token's beam) is narrower, so a beam no longer turns into a wide pale column.
 - **1.0.0**: the first version.

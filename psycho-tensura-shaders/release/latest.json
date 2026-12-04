@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1",
-  "file": "PsychoTensuraShaders-1.0.1.zip",
-  "sha512": "0e68f891eeb3244f4813c55ba2895af296693729f7ba17a090e353164b303aed1baabb27e7d2a90e7d9647a76b592ff0b6e43bdfa9c56a7d556a115eeb585a2e",
-  "size": 502968,
+  "version": "1.1.0",
+  "file": "PsychoTensuraShaders-1.1.0.zip",
+  "sha512": "fd5f1d0517aed111a450915bb4e520f4f4385ec0833364b78cac8e4a443dc7d9d4acc4d66d38edcfa6ed3a7870b56f4beccbffc41451dec13f11ae6f165abaf4",
+  "size": 503900,
   "minecraft": "1.21.1"
 }

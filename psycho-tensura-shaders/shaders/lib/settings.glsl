@@ -1,6 +1,11 @@
 // Everything a player can change in the shader options screen.
 // The value after a name is the default; the list in brackets is what the screen offers.
 
+#define STYLE 0                  // [0 1] 0: soft and natural, smooth light and hazy distance. 1: anime, ink lines and banded light
+#if STYLE == 0
+#define SOFT
+#endif
+
 #define OUTLINES                 // Ink lines round shapes
 #define OUTLINE_STRENGTH 0.75    // [0.25 0.5 0.75 1.0]
 #define OUTLINE_WIDTH 1.0        // [1.0 1.5 2.0]
@@ -9,6 +14,11 @@
 #define RIM_LIGHT                // A bright edge on creatures against the light
 
 #define SHADOW_SOFTNESS 1.0      // [0.5 1.0 2.0]
+#ifdef SOFT
+#define SHADOW_TAPS 10
+#else
+#define SHADOW_TAPS 6
+#endif
 #define SUN_RAYS                 // Shafts of light
 #define SUN_RAY_STRENGTH 1.0     // [0.5 0.75 1.0 1.5 2.0]
 #define HELD_LIGHT               // A torch in the hand lights the way

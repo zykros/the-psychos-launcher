@@ -27,6 +27,12 @@ void initAtmos() {
     lightCol = (sunH > 0.0 ? sunC : moonC) * handover * (1.0 - rainF * 0.9);
     vec3 amb = mix(toLinear(vec3(0.24, 0.32, 0.60)) * 1.1, toLinear(vec3(0.60, 0.72, 1.0)) * 1.25, dayF);
     amb = mix(amb, toLinear(vec3(0.70, 0.52, 0.80)) * 0.8, duskF * 0.8);
+#ifdef SOFT
+    // A bright lavender sky light: shade stays open and soft.
+    amb = mix(toLinear(vec3(0.24, 0.28, 0.52)) * 0.62, toLinear(vec3(0.72, 0.74, 1.0)) * 1.25, dayF);
+    amb = mix(amb, toLinear(vec3(0.86, 0.60, 0.84)) * 0.85, duskF * 0.8);
+    lightCol *= mix(vec3(0.65), vec3(1.30, 1.20, 1.0), dayF);
+#endif
     ambientCol = mix(amb, vec3(luma(amb)) * 0.8, rainF * 0.7);
 #endif
 }
@@ -43,8 +49,17 @@ vec3 skyGradient(vec3 d) {
     float horizon = pow(1.0 - h, 3.2);
     vec3 day = mix(toLinear(vec3(0.16, 0.42, 0.92)), toLinear(vec3(0.62, 0.86, 1.0)), horizon);
     day = mix(day, toLinear(vec3(0.86, 0.95, 1.0)), pow(1.0 - h, 14.0) * 0.6);
+#ifdef SOFT
+    // A pale periwinkle sky that melts into a milky horizon.
+    horizon = pow(1.0 - h, 2.4);
+    day = mix(toLinear(vec3(0.50, 0.54, 0.94)), toLinear(vec3(0.82, 0.80, 1.0)), horizon) * 1.7;
+    day = mix(day, toLinear(vec3(0.92, 0.89, 1.0)) * 1.9, pow(1.0 - h, 7.0) * 0.85);
+#endif
     vec3 night = mix(vec3(0.006, 0.011, 0.040), vec3(0.022, 0.055, 0.135), horizon);
     night += vec3(0.0, 0.03, 0.045) * pow(1.0 - h, 10.0);
+#ifdef SOFT
+    night *= 0.55;
+#endif
     vec3 col = mix(night, day, dayF);
 
     vec2 flat_ = normalize(d.xz + 1e-5);
@@ -55,12 +70,25 @@ vec3 skyGradient(vec3 d) {
     vec3 duskLow = mix(toLinear(vec3(0.72, 0.56, 0.82)), toLinear(vec3(1.0, 0.70, 0.26)), toSun);
     vec3 dusk = mix(duskTop, duskMid, smoothstep(0.0, 0.7, horizon));
     dusk = mix(dusk, duskLow, smoothstep(0.55, 1.0, horizon));
+#ifdef SOFT
+    // Dusk is one soft wash of pink and peach, brightest toward the sun.
+    duskTop = toLinear(vec3(0.62, 0.50, 0.80));
+    duskMid = mix(toLinear(vec3(0.86, 0.66, 0.86)), toLinear(vec3(1.0, 0.72, 0.74)), toSun);
+    duskLow = mix(toLinear(vec3(0.90, 0.76, 0.90)), toLinear(vec3(1.0, 0.86, 0.72)), toSun);
+    dusk = mix(duskTop, duskMid, smoothstep(0.0, 0.6, horizon));
+    dusk = mix(dusk, duskLow, smoothstep(0.45, 1.0, horizon));
+#endif
+#ifdef SOFT
+    dusk *= 1.8;
+#endif
     dusk *= mix(0.35, 1.0, smoothstep(-0.2, 0.05, sunH));
     col = mix(col, dusk, duskF);
 
     col = mix(col, vec3(luma(col)) * mix(0.55, 0.8, dayF), rainF * 0.85);
     // Below the horizon: a soft floor, so the world's edge is never a hard line.
+#ifndef SOFT
     col = mix(col, col * 0.75, smoothstep(0.0, -0.5, d.y));
+#endif
     return col;
 #endif
 }
@@ -73,7 +101,11 @@ vec3 sunGlow(vec3 d) {
     float s = max(dot(d, sunDirW), 0.0);
     float up = smoothstep(-0.12, 0.05, sunH) * (1.0 - rainF);
     vec3 warm = mix(toLinear(vec3(1.0, 0.45, 0.18)), toLinear(vec3(1.0, 0.92, 0.75)), smoothstep(0.0, 0.4, sunH));
+#ifdef SOFT
+    return warm * (pow(s, 3.0) * 0.22 + pow(s, 14.0) * 0.30 + pow(s, 60.0) * 0.45) * up;
+#else
     return warm * (pow(s, 6.0) * 0.20 + pow(s, 40.0) * 0.55) * up;
+#endif
 #endif
 }
 
@@ -111,6 +143,14 @@ vec4 clouds(vec3 d, float jitter, int steps) {
     lit = mix(lit, duskLit, dk);
     mid = mix(mid, duskMid, dk);
     dark = mix(dark, duskDark, dk);
+#ifdef SOFT
+    lit = mix(vec3(0.10, 0.13, 0.26), toLinear(vec3(1.0, 0.98, 0.97)) * 3.0, dayF);
+    mid = mix(vec3(0.05, 0.07, 0.16), toLinear(vec3(0.86, 0.83, 1.0)) * 2.4, dayF);
+    dark = mix(vec3(0.02, 0.03, 0.08), toLinear(vec3(0.66, 0.64, 0.92)) * 1.9, dayF);
+    lit = mix(lit, toLinear(vec3(1.0, 0.82, 0.76)) * 3.2, dk);
+    mid = mix(mid, toLinear(vec3(1.0, 0.68, 0.78)) * 2.5, dk);
+    dark = mix(dark, toLinear(vec3(0.74, 0.54, 0.84)) * 1.8, dk);
+#endif
     float grey = rainF * 0.8;
     lit = mix(lit, vec3(luma(mid)) * 0.75, grey);
     mid = mix(mid, vec3(luma(mid)) * 0.6, grey);
@@ -129,7 +169,11 @@ vec4 clouds(vec3 d, float jitter, int steps) {
         float f = cloudField(p);
         float edge = f - (cover + t * t * 0.30);
         if (edge > 0.0) {
+#ifdef SOFT
+            float a = smoothstep(0.0, 0.14, edge) * 0.5;
+#else
             float a = smoothstep(0.0, 0.03, edge);
+#endif
             // Where exactly between the last slice and this one the cloud begins: without
             // this each slice shows as a step in the shading.
             float lo = below, hi = t;
@@ -140,8 +184,14 @@ vec4 clouds(vec3 d, float jitter, int steps) {
             float at = sum.a < 0.01 ? hi : t;
             float toward = cloudShape(p + sunFlat * 0.30) - cloudShape(p);
             float tone = 0.50 + at * 0.55 + (1.0 - smoothstep(0.0, 0.10, edge)) * 0.25 - toward * 3.2;
+#ifdef SOFT
+            // Soft cotton: the tones run into one another.
+            vec3 c = mix(dark, mid, smoothstep(0.15, 0.50, tone));
+            c = mix(c, lit, smoothstep(0.42, 0.90, tone));
+#else
             vec3 c = mix(dark, mid, smoothstep(0.33, 0.38, tone));
             c = mix(c, lit, smoothstep(0.62, 0.68, tone));
+#endif
             sum.rgb += c * a * (1.0 - sum.a);
             sum.a += a * (1.0 - sum.a);
             if (sum.a > 0.97) break;
@@ -341,7 +391,11 @@ vec3 applyFog(vec3 col, vec3 playerPos) {
     return mix(col, skyGradient(d), f);
 #else
     float cave = smoothstep(0.0, 0.5, float(eyeBrightnessSmooth.y) / 240.0);
+#ifdef SOFT
+    float density = mix(0.0034, 0.0060, duskF) + rainF * 0.008;
+#else
     float density = mix(0.0016, 0.0032, duskF) + rainF * 0.008;
+#endif
     float f = 1.0 - exp(-dist * density);
     f = max(f, smoothstep(far * 0.75, far * 0.99, length(playerPos.xz)));
     vec3 flat_ = normalize(vec3(d.x, max(d.y * 0.4, 0.0) + 0.03, d.z));
