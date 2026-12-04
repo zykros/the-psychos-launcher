@@ -196,7 +196,8 @@ public final class Guild {
             }
             if (!fits.isEmpty()) {
                 Quest q = fits.get(random.nextInt(fits.size()));
-                q.rival = q.rank <= 4 && random.nextDouble() < rivalChance;   // nobody else is queueing up for the calamities
+                // Nobody else is queueing up for the calamities, and the first notice is always left for a newcomer.
+                q.rival = random.nextDouble() < rivalChance && q.rank <= 4 && band != bands[0];
                 offers.add(q);
             }
         }

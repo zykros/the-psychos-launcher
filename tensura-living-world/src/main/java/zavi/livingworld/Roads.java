@@ -213,7 +213,7 @@ public final class Roads {
                     continue;
                 }
                 double ux = (x1 - x0) / len, uz = (z1 - z0) / len;
-                double sway = len > 160 ? Math.min(16, len / 14) * (0.6 + (salt % 40) / 100.0) : 0, wave = 150 + salt / 64 % 90;
+                double sway = len > 160 ? Math.min(12, len / 14) * (0.6 + (salt % 40) / 100.0) : 0, wave = 170 + salt / 64 % 90;   // (gentle enough that no step is over 1.4 blocks)
                 for (int s = points.isEmpty() ? 0 : 1; s <= (int) len; s++) {
                     double taper = Math.min(1, Math.min(s / 60.0, (len - s) / 60.0));
                     double off = sway * taper * (Math.sin(2 * Math.PI * s / wave) + 0.5 * Math.sin(2 * Math.PI * s / (wave * 2.7) + 1.3));
