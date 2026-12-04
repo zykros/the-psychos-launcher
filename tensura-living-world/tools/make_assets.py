@@ -248,6 +248,19 @@ for b in ('guild_board', 'war_drum'):
     put(A + 'blockstates/%s.json' % b, {'variants': {'': {'model': '%s:block/%s' % (NS, b)}}})
     put(A + 'models/item/%s.json' % b, {'parent': '%s:block/%s' % (NS, b)})
     put(D + 'loot_table/blocks/%s.json' % b, table('minecraft:block', (1, [entry(NS + ':' + b)])))
+# ---- the Labyrinth's four stones (1.6.0), and its dimension ----
+WAYS = {'labyrinth_gate': 'Labyrinth Gate', 'dungeon_door': 'Vault Door', 'labyrinth_descent': 'Way Down', 'labyrinth_return': 'Way Out'}
+for name in WAYS:
+    save(tile(name), A + 'textures/block/%s.png' % name)
+    put(A + 'models/block/%s.json' % name, {'parent': 'minecraft:block/cube_all', 'textures': {'all': '%s:block/%s' % (NS, name)}})
+    put(A + 'blockstates/%s.json' % name, {'variants': {'': {'model': '%s:block/%s' % (NS, name)}}})
+    put(A + 'models/item/%s.json' % name, {'parent': '%s:block/%s' % (NS, name)})
+put(D + 'dimension_type/labyrinth.json', {'ambient_light': 0.12, 'bed_works': True, 'coordinate_scale': 1.0, 'effects': 'minecraft:the_end', 'fixed_time': 18000, 'has_ceiling': False,
+                                         'has_raids': False, 'has_skylight': False, 'height': 256, 'infiniburn': '#minecraft:infiniburn_overworld', 'logical_height': 256, 'min_y': 0,
+                                         'monster_spawn_block_light_limit': 0, 'monster_spawn_light_level': 0, 'natural': False, 'piglin_safe': True, 'respawn_anchor_works': False, 'ultrawarm': False})
+put(D + 'dimension/labyrinth.json', {'type': NS + ':labyrinth', 'generator': {'type': 'minecraft:flat', 'settings': {'biome': 'minecraft:the_void', 'features': False, 'lakes': False, 'layers': []}}})
+# Tensura's own format (as its labyrinth.json): the air down there is as thick with magicules as in Tensura's labyrinth.
+put(D + 'level_magicule/labyrinth.json', {'modifiers': [{'mode': 'ADD', 'value': 29500.0}], 'regen_modifiers': [{'mode': 'MULTIPLY', 'value': 2.0}], 'world': NS + ':labyrinth'})
 # ---- the roads' own blocks (1.2.0): every picture is a Venice drawing at 64 pixels ----
 ROADS = {'trodden_road': 'Trodden Road', 'cobbled_road': 'Cobbled Road', 'flagstone_road': 'Flagstone Road', 'bridge_planks': 'Bridge Planks', 'bridge_rail': 'Bridge Rail',
          'road_post': 'Road Post', 'waylamp': 'Waylamp', 'milestone': 'Milestone'}
@@ -340,7 +353,8 @@ SUB = {'quest_take': 'A notice is taken', 'quest_done': 'A job is paid', 'rank_u
        'chief_charge': 'Chief charges', 'chief_dazed': 'Chief reels', 'chief_roar': 'Chief roars',
        'war_horn': 'War horn sounds', 'siege_cheer': 'Soldiers cheer', 'siege_fall': 'A gate falls',
        'saint_flash': 'A blade flashes', 'saint_parry': 'A blow is parried', 'hero_radiance': 'Light bursts', 'sovereign_orb': 'Dark magic gathers',
-       'sovereign_blink': 'Something moves unseen', 'legend_boon': 'A boon is given'}   # Sounds.EFFECTS
+       'sovereign_blink': 'Something moves unseen', 'legend_boon': 'A boon is given',
+       'labyrinth_descend': 'Someone goes deeper', 'labyrinth_return': 'Someone returns', 'labyrinth_cleared': 'A seal grinds open'}   # Sounds.EFFECTS
 VOICES = {'merchant': 'Merchant', 'farmer': 'Farmer', 'innkeeper': 'Innkeeper', 'guard': 'Guard', 'swordsman': 'Swordsman', 'mage': 'Mage', 'clerk': 'Guild clerk',
           'guildmaster': 'Guild master', 'goblin': 'Goblin', 'hobgoblin': 'Hobgoblin', 'oni_warrior': 'Warrior', 'oni_maiden': 'Maiden', 'oni_general': 'Lord commander',
           'orc_worker': 'Orc', 'lizardfolk': 'Lizardman', 'dwarf_smith': 'Dwarf', 'dwarf_guard': 'Dwarf guard', 'dwarf_king': 'Dwarf king', 'orc_chief': 'Horde chief',
@@ -357,7 +371,7 @@ for s, text in SUB.items():
     lang['subtitles.living_world.sfx.' + s] = text
 for v, text in VOICES.items():
     lang['subtitles.living_world.voice.' + v] = text + ' speaks'
-for name, title in ROADS.items():
+for name, title in list(ROADS.items()) + list(WAYS.items()):
     lang['block.living_world.' + name] = title
 for nation, title in STANDARDS.items():
     lang['block.living_world.standard_' + nation] = title
@@ -442,6 +456,9 @@ PLACES = (  # kind, name, biomes, spacing, separation, salt, keep clear of (set,
     ('cathedral', 'solenne_cathedral', COLD, 48, 24, 88120307, ('stormwood_capital', 16)),
     ('grove', 'evergrove', DEEP, 44, 22, 88120308, ('stormwood_capital', 12)),
     ('den', 'fangmarch_den', DRY, 44, 22, 88120309, ('brightmoor_town', 12)),
+    # 1.6.0: the ways down. Gates are few; dungeon mouths are many.
+    ('gate', 'labyrinth_gate', sorted(set(GRASS + FOREST + OPEN + COLD + DRY)), 36, 14, 88120310, ('brightmoor_town', 6)),
+    ('dungeon', 'dungeon_ruin', sorted(set(GRASS + FOREST + OPEN + COLD + DRY + DEEP)), 22, 9, 88120311, ('labyrinth_gate', 6)),
 )
 for kind, name, biomes, spacing, separation, salt, clear in PLACES:
     put(D + 'tags/worldgen/biome/has_structure/%s.json' % name, {'values': biomes})

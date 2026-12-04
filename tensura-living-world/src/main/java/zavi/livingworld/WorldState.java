@@ -58,6 +58,8 @@ public class WorldState extends PersistentState {
     /** Monster territories by their cell, and the cells found to hold none. */
     public final Map<Long, Ecology.Territory> territories = new java.util.LinkedHashMap<>();
     public final java.util.Set<Long> barren = new java.util.HashSet<>();
+    /** The Labyrinth and the dungeons: who has been how deep, and what state each floor is in. */
+    public final Labyrinth.Data labyrinth = new Labyrinth.Data();
     /** Which roads cross each chunk (worked out from the roads, not kept). */
     final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<List<Roads.Road>> roadChunks = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     int lastId;
@@ -390,6 +392,7 @@ public class WorldState extends PersistentState {
         War.read(s, nbt.getCompound("war"));
         Legends.read(s, nbt.getCompound("legends"));
         Ecology.read(s, nbt.getCompound("ecology"));
+        Labyrinth.read(s, nbt.getCompound("labyrinth"));
         return s;
     }
 
@@ -426,6 +429,7 @@ public class WorldState extends PersistentState {
         nbt.put("war", War.write(this));
         nbt.put("legends", Legends.write(this));
         nbt.put("ecology", Ecology.write(this));
+        nbt.put("labyrinth", Labyrinth.write(this));
         return nbt;
     }
 }

@@ -218,6 +218,10 @@ EFFECTS.update({
     'sovereign_orb': ('dark magic gathering with a low ominous hum, then a heavy imploding burst', 1.8),
     'sovereign_blink': ('a short dark teleport, a sucking whoosh and a soft thump', 0.7),
     'legend_boon': ('a gentle magical blessing bestowed, soft rising chimes and a warm shimmer', 2.2),
+    # The Labyrinth (1.6.0).
+    'labyrinth_descend': ('stepping through a magic portal down into a deep stone dungeon: a low whoosh falling in pitch, then a heavy stone echo', 2.0),
+    'labyrinth_return': ('a warm magical teleport upward into daylight: a bright rising shimmer and a soft chime', 1.8),
+    'labyrinth_cleared': ('a great stone seal grinding open in a vast hall, followed by a deep triumphant gong', 3.0),
 })
 
 def main():

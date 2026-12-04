@@ -39,6 +39,33 @@ public final class Blocks2 {
         }
     }
 
+    /** The Labyrinth's four stones: 0 a gate in the Overworld, 1 a dungeon's door, 2 a floor's way on, 3 a floor's way out. Right-click one. */
+    public static class Way extends Block {
+        private final int what;
+
+        public Way(Settings settings, int what) {
+            super(settings);
+            this.what = what;
+        }
+
+        @Override
+        protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+            if (player instanceof ServerPlayerEntity sp) {
+                boolean inside = Labyrinth.inside(sp);
+                if (what == 0 && !inside) {
+                    Labyrinth.gate(sp);
+                } else if (what == 1 && !inside) {
+                    Labyrinth.door(sp, pos);
+                } else if (what == 2 && inside) {
+                    Labyrinth.descend(sp, pos);
+                } else if (what == 3 && inside) {
+                    Labyrinth.leave(sp, "You step out of the Labyrinth.");
+                }
+            }
+            return ActionResult.success(world.isClient);
+        }
+    }
+
     /** A guild board: right-click it to join, to see the day's work, and to be paid (see Guild). */
     public static class GuildBoard extends Block {
         public GuildBoard(Settings settings) {

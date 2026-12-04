@@ -28,6 +28,7 @@ import zavi.livingworld.Faction;
 import zavi.livingworld.War;
 import zavi.livingworld.FolkEntity;
 import zavi.livingworld.Guild;
+import zavi.livingworld.Labyrinth;
 import zavi.livingworld.Legends;
 import zavi.livingworld.LivingWorld;
 import zavi.livingworld.RaiderEntity;
@@ -1000,6 +1001,184 @@ public class WorldTests implements FabricGameTest {
             }
             ctx.complete();
         });
+    }
+
+    /** Whether somebody could walk from a floor's way in to its way on (the stone itself is touched from beside it). */
+    private static boolean walkable(ServerWorld lab, Labyrinth.Spec spec, BlockPos[] found) {
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        queue.add(spec.arrival());
+        seen.add(spec.arrival());
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.poll();
+            for (net.minecraft.util.math.Direction d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                BlockPos n = p.offset(d);
+                if (lab.getBlockState(n).isOf(LivingWorld.LABYRINTH_DESCENT)) {
+                    found[0] = n;
+                    return true;
+                }
+                if (seen.size() < 20000 && lab.getBlockState(n).isAir() && lab.getBlockState(n.up()).isAir() && seen.add(n)) {
+                    queue.add(n);
+                }
+            }
+        }
+        return false;
+    }
+
+    // The Labyrinth: its own dimension, floors that are mazes one can walk through, creatures as strong as the floor is deep, a warden's
+    // hall every tenth floor whose way on is sealed until the warden is dead, floors built afresh, vaults, and all of it kept.
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void labyrinthHasAHundredFloors(TestContext ctx) {
+        ServerWorld world = ctx.getWorld();
+        MinecraftServer server = world.getServer();
+        ServerWorld lab = world;   // (the test server has no dimensions but the plain game's: the floors are built in its overworld, high in the air)
+        WorldState state = WorldState.of(server);
+        Labyrinth.Data data = state.labyrinth;
+        int[] floors = {1, 10, 55, 100};
+        for (int f : floors) {   // creatures only live where the world is awake
+            Labyrinth.Spec spec = Labyrinth.floor(f);
+            for (int cx = spec.ox() >> 4; cx <= (spec.ox() + spec.size()) >> 4; cx++) {
+                for (int cz = spec.oz() >> 4; cz <= (spec.oz() + spec.size()) >> 4; cz++) {
+                    lab.setChunkForced(cx, cz, true);
+                }
+            }
+        }
+        ctx.runAtTick(10, () -> named(() -> {
+            Labyrinth.pretend(world.getRegistryKey());
+            try {
+                // What is where.
+                check(!Labyrinth.floor(9).boss() && Labyrinth.floor(10).boss() && !Labyrinth.floor(10).last() && Labyrinth.floor(100).boss() && Labyrinth.floor(100).last(), "the wardens' halls are every tenth floor");
+                check(Labyrinth.floor(1).cells() == 7 && Labyrinth.floor(55).cells() == 11 && Labyrinth.floor(90).cells() == 13 && Labyrinth.floor(10).size() == Labyrinth.HALL, "floors do not grow with depth");
+                for (int f : floors) {
+                    Labyrinth.Spec at = Labyrinth.at(data, Labyrinth.floor(f).arrival());
+                    check(at != null && at.index() == f && at.lane() == 0, "floor " + f + " is not found from where one arrives on it");
+                }
+                check(Labyrinth.at(data, new BlockPos(0, 64, 0)) == null && Labyrinth.at(data, new BlockPos(101 * 1024, 64, 0)) == null, "there is a floor 0 or 101");
+                Labyrinth.Run run = new Labyrinth.Run();
+                check(Labyrinth.mayStart(run, 1) && !Labyrinth.mayStart(run, 11) && !Labyrinth.mayStart(run, 5), "a newcomer may start anywhere but the top");
+                run.checkpoint = 20;
+                check(Labyrinth.mayStart(run, 11) && Labyrinth.mayStart(run, 21) && !Labyrinth.mayStart(run, 31) && !Labyrinth.mayStart(run, 12), "a checkpoint opens the wrong floors");
+                // A maze floor: closed all round, a way out where one arrives, a way on that can be walked to, creatures and chests.
+                for (int f : new int[]{1, 55}) {
+                    Labyrinth.Spec spec = Labyrinth.floor(f);
+                    Labyrinth.build(lab, data, spec);
+                    BlockPos a = spec.arrival();
+                    check(lab.getBlockState(a).isAir() && lab.getBlockState(a.up()).isAir() && !lab.getBlockState(a.down()).isAir(), "floor " + f + ": nowhere to stand on arriving");
+                    check(lab.getBlockState(new BlockPos(spec.ox() + 1, 64, spec.oz() + 1)).isOf(LivingWorld.LABYRINTH_RETURN), "floor " + f + ": no way out where one arrives");
+                    for (int i = 0; i < spec.size(); i++) {
+                        for (int y = 64; y < 69; y++) {
+                            check(!lab.getBlockState(new BlockPos(spec.ox() + i, y, spec.oz())).isAir() && !lab.getBlockState(new BlockPos(spec.ox(), y, spec.oz() + i)).isAir()
+                                    && !lab.getBlockState(new BlockPos(spec.ox() + i, y, spec.oz() + spec.size() - 1)).isAir() && !lab.getBlockState(new BlockPos(spec.ox() + spec.size() - 1, y, spec.oz() + i)).isAir(),
+                                    "floor " + f + " has a hole in its outer wall");
+                        }
+                        check(!lab.getBlockState(new BlockPos(spec.ox() + i, 69, spec.oz() + i)).isAir(), "floor " + f + " has no roof");
+                    }
+                    BlockPos[] way = new BlockPos[1];
+                    check(walkable(lab, spec, way), "floor " + f + ": the way on cannot be walked to");
+                    check(Math.abs(way[0].getX() - a.getX()) + Math.abs(way[0].getZ() - a.getZ()) >= 8, "floor " + f + ": the way on is beside the way in");
+                    check(!Labyrinth.SPAWNED.isEmpty(), "floor " + f + " is empty of creatures");
+                    int chests = 0;
+                    for (BlockPos p : BlockPos.iterate(spec.ox(), 64, spec.oz(), spec.ox() + spec.size(), 64, spec.oz() + spec.size())) {
+                        if (lab.getBlockState(p).isOf(Blocks.CHEST)) {
+                            chests++;
+                            check(lab.getBlockEntity(p) instanceof net.minecraft.block.entity.ChestBlockEntity c && !c.isEmpty(), "floor " + f + ": an empty chest");
+                        }
+                    }
+                    check(chests == Labyrinth.chests, "floor " + f + ": " + chests + " chests stand where " + Labyrinth.chests + " were put");
+                    for (MobEntity m : Labyrinth.SPAWNED) {
+                        check(m.isAlive() && m.getCommandTags().contains("lw_floor") && m.getCommandTags().contains("lw_d" + f) && lab.getBlockState(m.getBlockPos()).isAir()
+                                && Labyrinth.at(data, m.getBlockPos()).index() == f, "floor " + f + ": a creature is not where or what it should be");
+                        MobEntity plain = (MobEntity) m.getType().create(lab);
+                        check(Math.abs(m.getMaxHealth() - plain.getMaxHealth() * (1 + f * 0.04)) < 0.01, "floor " + f + ": a creature's health is " + m.getMaxHealth() + ", its kind's " + plain.getMaxHealth());
+                    }
+                    // The same floor built again is the same floor; built afresh, the old creatures are gone.
+                    java.util.List<MobEntity> before = new java.util.ArrayList<>(Labyrinth.SPAWNED);
+                    data.floors.get(spec.key()).epoch++;
+                    Labyrinth.build(lab, data, spec);
+                    check(before.stream().allMatch(net.minecraft.entity.Entity::isRemoved), "floor " + f + ": creatures of the old floor walk the new");
+                    check(Labyrinth.SPAWNED.stream().allMatch(m -> m.getCommandTags().contains("lw_e" + data.floors.get(spec.key()).epoch)), "floor " + f + ": the new creatures are not marked as the new floor's");
+                    BlockPos[] again = new BlockPos[1];
+                    check(walkable(lab, spec, again), "floor " + f + " built afresh cannot be walked");
+                }
+                // A straggler from a floor since rebuilt is not let back in.
+                MobEntity stray = EntityType.ZOMBIE.create(lab);
+                stray.refreshPositionAndAngles(Labyrinth.floor(1).arrival(), 0, 0);
+                stray.addCommandTag("lw_floor");
+                stray.addCommandTag("lw_e0");
+                Labyrinth.loaded(stray, lab);
+                check(stray.isRemoved(), "a creature of an older floor was let back in");
+                // A warden's hall: sealed while the warden lives, open and paid when it is dead.
+                Labyrinth.Spec tenth = Labyrinth.floor(10);
+                Labyrinth.build(lab, data, tenth);
+                check(Labyrinth.SPAWNED.size() == 1 && Labyrinth.SPAWNED.get(0).getCommandTags().contains("lw_warden") && Labyrinth.SPAWNED.get(0).getCustomName().getString().contains("Tenth"), "the tenth floor has no warden");
+                MobEntity warden = Labyrinth.SPAWNED.get(0), plain = (MobEntity) warden.getType().create(lab);
+                check(Math.abs(warden.getMaxHealth() - plain.getMaxHealth() * 3.6) < 0.01, "the warden's health is " + warden.getMaxHealth() + ", its kind's " + plain.getMaxHealth());
+                check(Labyrinth.guarded(lab, tenth) && !data.floors.get(tenth.key()).cleared, "the tenth floor is not guarded");
+                BlockPos hoard = new BlockPos(tenth.ox() + 16, 64, tenth.oz() + 16);
+                check(lab.getBlockState(new BlockPos(tenth.ox() + 16, 64, tenth.oz() + 1)).isOf(LivingWorld.LABYRINTH_DESCENT) && lab.getBlockState(hoard).isAir(), "the hall has no way on, or its hoard lies out already");
+                warden.damage(lab.getDamageSources().genericKill(), 99999);
+                check(!Labyrinth.guarded(lab, tenth) && data.floors.get(tenth.key()).cleared, "the warden's death opened nothing");
+                check(lab.getBlockEntity(hoard) instanceof net.minecraft.block.entity.ChestBlockEntity c && !c.isEmpty(), "the warden left no hoard");
+                // The last hall has three, and all three must fall.
+                Labyrinth.Spec last = Labyrinth.floor(100);
+                Labyrinth.build(lab, data, last);
+                check(Labyrinth.SPAWNED.size() == 3, "the hundredth floor should have three wardens: " + Labyrinth.SPAWNED.size());
+                java.util.List<MobEntity> three = new java.util.ArrayList<>(Labyrinth.SPAWNED);
+                three.get(0).damage(lab.getDamageSources().genericKill(), 99999);
+                three.get(1).damage(lab.getDamageSources().genericKill(), 99999);
+                check(Labyrinth.guarded(lab, last) && !data.floors.get(last.key()).cleared, "the last hall opened with a warden still alive");
+                three.get(2).damage(lab.getDamageSources().genericKill(), 99999);
+                check(data.floors.get(last.key()).cleared, "the last hall did not open");
+                // A vault: three floors of its own, the third its keeper's.
+                Labyrinth.Door door = new Labyrinth.Door();
+                door.lane = 4321;
+                door.level = 16;
+                door.name = "The Test Vault";
+                data.doors.put(77L, door);
+                Labyrinth.Spec v1 = Labyrinth.dungeon(door, 1), v3 = Labyrinth.dungeon(door, 3);
+                check(!v1.boss() && v1.depth() == 18 && v3.boss() && v3.last() && v3.depth() == 22 && Labyrinth.at(data, v3.arrival()).lane() == 4321 && Labyrinth.at(data, v1.arrival()).index() == 1, "a vault's floors are wrong");
+                check(Labyrinth.at(data, new BlockPos(1024, 64, 999 * 1024)) == null, "a floor where there is no vault");
+                // Kept with the world.
+                Labyrinth.Run mine = new Labyrinth.Run();
+                mine.deepest = 37;
+                mine.checkpoint = 30;
+                mine.back = new BlockPos(5, 70, -9).asLong();
+                mine.backWorld = "minecraft:overworld";
+                UUID id = UUID.randomUUID();
+                data.runs.put(id, mine);
+                data.record = Math.max(data.record, 37);
+                WorldState again = WorldState.readForTest(state.writeNbt(new NbtCompound(), server.getRegistryManager()), server.getRegistryManager());
+                Labyrinth.Run back = again.labyrinth.runs.get(id);
+                check(back != null && back.deepest == 37 && back.checkpoint == 30 && back.back == mine.back && back.backWorld.equals("minecraft:overworld"), "a player's place in the Labyrinth was not kept");
+                check(again.labyrinth.doors.get(77L) != null && again.labyrinth.doors.get(77L).lane == 4321 && again.labyrinth.doors.get(77L).level == 16 && again.labyrinth.record == data.record
+                        && again.labyrinth.floors.get(last.key()).cleared && again.labyrinth.floors.get(Labyrinth.floor(1).key()).epoch == data.floors.get(Labyrinth.floor(1).key()).epoch, "the Labyrinth was not kept with the world");
+                data.runs.remove(id);
+                data.doors.remove(77L);
+                // In the Overworld: the gate's shrine and a vault's ruin, each with its stone, and every stone has its picture.
+                BlockPos here = ctx.getAbsolutePos(new BlockPos(4, 1, 4));
+                Worldgen.raise(world, "gate", here.getX(), here.getY(), here.getZ());
+                check(world.getBlockState(here.up()).isOf(LivingWorld.LABYRINTH_GATE), "the shrine has no gate");
+                Worldgen.raise(world, "dungeon", here.getX(), here.getY(), here.getZ());
+                check(world.getBlockState(here.north(2)).isOf(LivingWorld.DUNGEON_DOOR), "the ruin has no door");
+                for (String name : new String[]{"labyrinth_gate", "dungeon_door", "labyrinth_descent", "labyrinth_return"}) {
+                    check(LivingWorld.class.getResource("/assets/living_world/textures/block/" + name + ".png") != null, name + " has no picture");
+                }
+            } finally {
+                Labyrinth.pretend(null);
+                for (int f : floors) {
+                    Labyrinth.Spec spec = Labyrinth.floor(f);
+                    for (net.minecraft.entity.Entity e : lab.getEntitiesByClass(net.minecraft.entity.Entity.class, spec.box(), e -> true)) {
+                        e.discard();
+                    }
+                    for (int cx = spec.ox() >> 4; cx <= (spec.ox() + spec.size()) >> 4; cx++) {
+                        for (int cz = spec.oz() >> 4; cz <= (spec.oz() + spec.size()) >> 4; cz++) {
+                            lab.setChunkForced(cx, cz, false);
+                        }
+                    }
+                }
+            }
+            ctx.complete();
+        }));
     }
 
     // The legends: one of each, kept by the world, never slain, each with a test to set and a boon to give once.

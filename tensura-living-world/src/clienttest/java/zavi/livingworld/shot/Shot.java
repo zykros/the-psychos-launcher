@@ -87,6 +87,23 @@ public class Shot implements ClientModInitializer {
         client.options.pauseOnLostFocus = false;
         client.options.hudHidden = true;
         if (client.world == null || client.player == null || client.getServer() == null) {
+            if (client.currentScreen != null && ticks % 60 == 0) {   // a question before the world opens (a new dimension makes the game ask once): say what it is, and say yes
+                StringBuilder buttons = new StringBuilder();
+                net.minecraft.client.gui.widget.ButtonWidget yes = null;
+                for (net.minecraft.client.gui.Element e : client.currentScreen.children()) {
+                    if (e instanceof net.minecraft.client.gui.widget.ButtonWidget b) {
+                        String label = b.getMessage().getString();
+                        buttons.append(" [").append(label).append("]");
+                        if (yes == null && (label.contains("know what") || label.contains("Proceed") || label.equals("Yes") || label.contains("Continue"))) {
+                            yes = b;
+                        }
+                    }
+                }
+                LivingWorld.LOG.info("[shot] before the world: screen {} \"{}\" with buttons{}", client.currentScreen.getClass().getSimpleName(), client.currentScreen.getTitle().getString(), buttons);
+                if (yes != null) {
+                    yes.onPress();
+                }
+            }
             if (ticks > 20 * 240) {
                 client.scheduleStop();
             }
@@ -109,6 +126,10 @@ public class Shot implements ClientModInitializer {
             return;
         }
         if (inWorld < 40 || busy || --wait > 0) {
+            return;
+        }
+        if ("labyrinth".equals(System.getenv("SHOT"))) {
+            labyrinth(client, server);
             return;
         }
         if ("people".equals(System.getenv("SHOT")) && site < SITES.size()) {
@@ -646,6 +667,111 @@ public class Shot implements ClientModInitializer {
         ServerWorld world = server.getOverworld();
         int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, t.x, t.gateZ() + 6);
         player(server).teleport(world, t.x + aside + 0.5, y + up, t.gateZ() + out + 0.5, yaw(-aside, -out), pitch);
+    }
+
+    private int labStep;
+    private BlockPos labAt;
+
+    /** SHOT=labyrinth: down into the real dimension (floors 1, 25 and 35, then the tenth floor's warden and its hoard), out again, a gate's shrine, a vault's ruin, and into the vault. */
+    private void labyrinth(MinecraftClient client, MinecraftServer server) {
+        ServerWorld over = server.getOverworld();
+        int[] maze = {1, 25, 35};
+        switch (labStep) {
+            case 0, 2, 4 -> {
+                int floor = maze[labStep / 2];
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    p.changeGameMode(GameMode.CREATIVE);
+                    boolean ok = zavi.livingworld.Labyrinth.enter(p, zavi.livingworld.Labyrinth.floor(floor));
+                    LivingWorld.LOG.info("[shot] floor {}: entered {}, now in {} at {}; {} creatures and {} chests on it; walls of {}", floor, ok, p.getWorld().getRegistryKey().getValue(), p.getBlockPos().toShortString(),
+                            zavi.livingworld.Labyrinth.SPAWNED.size(), zavi.livingworld.Labyrinth.chests, zavi.livingworld.Labyrinth.stone(floor)[0].getBlock());
+                });
+                wait = 70;
+                labStep++;
+            }
+            case 1, 3, 5 -> {
+                picture(client, "labyrinth-floor-" + maze[labStep / 2]);
+                labStep++;
+            }
+            case 6 -> {
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    zavi.livingworld.Labyrinth.enter(p, zavi.livingworld.Labyrinth.floor(10));
+                    p.teleport((ServerWorld) p.getWorld(), p.getX(), p.getY() + 3, p.getZ(), 180f, 12f);
+                    p.getAbilities().flying = true;
+                    p.sendAbilitiesUpdate();
+                });
+                wait = 70;
+                labStep++;
+            }
+            case 7 -> {
+                picture(client, "labyrinth-warden");
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    for (net.minecraft.entity.mob.MobEntity m : ((ServerWorld) p.getWorld()).getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, zavi.livingworld.Labyrinth.floor(10).box(), e -> e.getCommandTags().contains("lw_warden"))) {
+                        LivingWorld.LOG.info("[shot] the warden: {} called {}, health {}", net.minecraft.registry.Registries.ENTITY_TYPE.getId(m.getType()), m.getName().getString(), m.getMaxHealth());
+                        boolean hit = m.damage(p.getDamageSources().playerAttack(p), 99999);
+                        LivingWorld.LOG.info("[shot] struck: {}, alive {}", hit, m.isAlive());
+                    }
+                });
+                wait = 40;
+                labStep++;
+            }
+            case 8 -> {
+                picture(client, "labyrinth-hoard");
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    zavi.livingworld.Labyrinth.Run run = zavi.livingworld.Labyrinth.run(zavi.livingworld.WorldState.of(server).labyrinth, p);
+                    LivingWorld.LOG.info("[shot] after the warden: checkpoint {}, deepest {}, may start at 11: {}", run.checkpoint, run.deepest, zavi.livingworld.Labyrinth.mayStart(run, 11));
+                    zavi.livingworld.Labyrinth.leave(p, "");
+                    LivingWorld.LOG.info("[shot] left: now in {} at {}", p.getWorld().getRegistryKey().getValue(), p.getBlockPos().toShortString());
+                });
+                wait = 60;
+                labStep++;
+            }
+            case 9, 11 -> {
+                boolean gate = labStep == 9;
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    int x = p.getBlockX() + (gate ? 0 : 24), z = p.getBlockZ() + 14;
+                    for (int cx = (x >> 4) - 2; cx <= (x >> 4) + 2; cx++) {
+                        for (int cz = (z >> 4) - 2; cz <= (z >> 4) + 2; cz++) {
+                            over.getChunk(cx, cz);
+                        }
+                    }
+                    int y = over.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    zavi.livingworld.Worldgen.raise(over, gate ? "gate" : "dungeon", x, y, z);
+                    labAt = new BlockPos(x, y, z);
+                    p.teleport(over, x + 0.5, y + 4.5, z + (gate ? -11.5 : 11.5), gate ? 0f : 180f, 16f);
+                    p.getAbilities().flying = true;
+                    p.sendAbilitiesUpdate();
+                });
+                wait = 80;
+                labStep++;
+            }
+            case 10, 12 -> {
+                picture(client, labStep == 10 ? "labyrinth-gate" : "labyrinth-ruin");
+                if (labStep == 10) {
+                    server.execute(() -> player(server).teleport(over, labAt.getX() + 0.5, labAt.getY(), labAt.getZ() - 14.0, 0f, 0f));
+                    wait = 10;
+                }
+                labStep++;
+            }
+            case 13 -> {
+                server.execute(() -> {
+                    ServerPlayerEntity p = player(server);
+                    zavi.livingworld.Labyrinth.door(p, labAt.north(2));
+                    LivingWorld.LOG.info("[shot] through the vault's door: now in {} at {}; {} creatures", p.getWorld().getRegistryKey().getValue(), p.getBlockPos().toShortString(), zavi.livingworld.Labyrinth.SPAWNED.size());
+                });
+                wait = 70;
+                labStep++;
+            }
+            case 14 -> {
+                picture(client, "labyrinth-vault");
+                labStep++;
+            }
+            default -> client.scheduleStop();
+        }
     }
 
     private void picture(MinecraftClient client, String name) {

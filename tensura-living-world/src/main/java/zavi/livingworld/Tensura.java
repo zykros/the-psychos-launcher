@@ -520,6 +520,9 @@ public final class Tensura {
             "greater_daemon", "horned_rabbit", "hound_dog", "knight_spider", "lesser_daemon", "lizardman", "metal_slime", "orc", "orc_disaster", "orc_lord", "pegasus", "slime",
             "tempest_serpent", "unicorn", "winged_cat", "cattledeer", "hover_lizard"};
 
+    /** Tensura's labyrinth stone, of which the Labyrinth's floors are built. */
+    static final String[] BLOCKS = {"labyrinth_bricks", "labyrinth_stone", "dark_labyrinth_bricks", "dark_labyrinth_stone", "cream_labyrinth_bricks", "cream_labyrinth_stone"};
+
     /**
      * Said once in the log when a server starts beside Tensura: whether everything this mod asks of it is there.
      * A Tensura update that renames something shows up here as a name, instead of as a shop quietly selling iron.
@@ -537,6 +540,11 @@ public final class Tensura {
         for (String id : CREATURES) {
             if (!Registries.ENTITY_TYPE.containsId(Identifier.of("tensura", id))) {
                 missing.add("creature " + id);
+            }
+        }
+        for (String id : BLOCKS) {
+            if (!Registries.BLOCK.containsId(Identifier.of("tensura", id))) {
+                missing.add("block " + id);
             }
         }
         try {
@@ -572,7 +580,7 @@ public final class Tensura {
         } catch (ReflectiveOperationException | LinkageError e) {
             missing.add("skills (" + e + ")");
         }
-        return missing.isEmpty() ? "Tensura check: all " + ITEMS.length + " items, " + CREATURES.length + " creatures, EP, races, magicules, aura and skills found"
+        return missing.isEmpty() ? "Tensura check: all " + ITEMS.length + " items, " + CREATURES.length + " creatures, " + BLOCKS.length + " labyrinth blocks, EP, races, magicules, aura and skills found"
                 : "Tensura check: NOT FOUND in this Tensura (the plain game's stand-in is used instead): " + String.join(", ", missing);
     }
 }

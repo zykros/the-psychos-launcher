@@ -49,6 +49,9 @@ public class Settings {
     public int legendsReturnDays = 10;
     /** Monster territories: whether there are any, the share of the world's cells that hold one, the days a pack takes to grow a stage, and the days an empty ground waits for a new leader. */
     public boolean territories = true;
+    /** The Labyrinth: the game days a floor must stand empty before it is built afresh (0: never), and whether a player who would die down there is thrown out alive instead. */
+    public int labyrinthResetDays = 3;
+    public boolean labyrinthSparesLives = true;
     public double territoryChance = 0.4;
     public int territoryGrowDays = 8;
     public int territoryReturnDays = 6;
@@ -108,6 +111,7 @@ public class Settings {
             s.siegeDays = Math.max(1, Math.min(50, s.siegeDays));
             s.legendsReturnDays = Math.max(0, Math.min(1000, s.legendsReturnDays));
             s.territoryChance = Math.max(0, Math.min(1, s.territoryChance));
+            s.labyrinthResetDays = Math.max(0, Math.min(1000, s.labyrinthResetDays));
             s.territoryGrowDays = Math.max(0, Math.min(1000, s.territoryGrowDays));
             s.territoryReturnDays = Math.max(1, Math.min(1000, s.territoryReturnDays));
             Files.createDirectories(p.getParent());

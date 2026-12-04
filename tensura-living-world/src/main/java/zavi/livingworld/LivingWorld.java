@@ -50,6 +50,7 @@ public class LivingWorld implements ModInitializer {
     public static EntityType<FolkEntity> FOLK, SOLDIER, LEADER, LEGEND;
     public static EntityType<RaiderEntity> GRUNT, BRUTE, SHAMAN, CHIEF;
     public static Block GUILD_BOARD, WAR_DRUM;
+    public static Block LABYRINTH_GATE, DUNGEON_DOOR, LABYRINTH_DESCENT, LABYRINTH_RETURN;
     /** What the roads are made of (see Roads). Walking is a little faster on the three road surfaces. */
     /** Each nation's standard, by its place among the nations (the Horde has none). */
     public static final Block[] STANDARDS = new Block[Faction.values().length];
@@ -96,6 +97,10 @@ public class LivingWorld implements ModInitializer {
 
         GUILD_BOARD = block("guild_board", new Blocks2.GuildBoard(AbstractBlock.Settings.create().mapColor(MapColor.OAK_TAN).strength(2.5f, 6.0f).sounds(BlockSoundGroup.WOOD).burnable()));
         WAR_DRUM = block("war_drum", new Blocks2.WarDrum(AbstractBlock.Settings.create().mapColor(MapColor.SPRUCE_BROWN).strength(6.0f, 6.0f).sounds(BlockSoundGroup.WOOD).ticksRandomly()));
+        LABYRINTH_GATE = block("labyrinth_gate", new Blocks2.Way(AbstractBlock.Settings.create().mapColor(MapColor.CYAN).strength(-1.0f, 3600000.0f).luminance(s -> 10).sounds(BlockSoundGroup.STONE), 0));
+        DUNGEON_DOOR = block("dungeon_door", new Blocks2.Way(AbstractBlock.Settings.create().mapColor(MapColor.STONE_GRAY).strength(-1.0f, 3600000.0f).luminance(s -> 6).sounds(BlockSoundGroup.STONE), 1));
+        LABYRINTH_DESCENT = block("labyrinth_descent", new Blocks2.Way(AbstractBlock.Settings.create().mapColor(MapColor.PURPLE).strength(-1.0f, 3600000.0f).luminance(s -> 12).sounds(BlockSoundGroup.STONE), 2));
+        LABYRINTH_RETURN = block("labyrinth_return", new Blocks2.Way(AbstractBlock.Settings.create().mapColor(MapColor.GOLD).strength(-1.0f, 3600000.0f).luminance(s -> 12).sounds(BlockSoundGroup.STONE), 3));
         TRODDEN_ROAD = block("trodden_road", new Block(AbstractBlock.Settings.create().mapColor(MapColor.DIRT_BROWN).strength(0.8f).sounds(BlockSoundGroup.GRAVEL).velocityMultiplier(1.08f)));
         COBBLED_ROAD = block("cobbled_road", new Block(AbstractBlock.Settings.create().mapColor(MapColor.STONE_GRAY).strength(2.0f, 6.0f).requiresTool().sounds(BlockSoundGroup.STONE).velocityMultiplier(1.08f)));
         FLAGSTONE_ROAD = block("flagstone_road", new Block(AbstractBlock.Settings.create().mapColor(MapColor.PALE_YELLOW).strength(1.2f, 4.0f).requiresTool().sounds(BlockSoundGroup.STONE).velocityMultiplier(1.08f)));
@@ -129,6 +134,8 @@ public class LivingWorld implements ModInitializer {
                 .displayName(Text.translatable("itemGroup.living_world")).entries((context, entries) -> {
                     entries.add(GUILD_TAG);
                     entries.add(GUILD_BOARD.asItem());
+                    entries.add(LABYRINTH_GATE.asItem());
+                    entries.add(DUNGEON_DOOR.asItem());
                     entries.add(WAR_DRUM.asItem());
                     for (Block road : new Block[]{TRODDEN_ROAD, COBBLED_ROAD, FLAGSTONE_ROAD, BRIDGE_PLANKS, BRIDGE_RAIL, ROAD_POST, WAYLAMP, MILESTONE}) {
                         entries.add(road.asItem());
@@ -152,6 +159,12 @@ public class LivingWorld implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DEATH.register(Legends::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(Ecology::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(Ecology::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Labyrinth::tick);
+        ServerLivingEntityEvents.AFTER_DEATH.register(Labyrinth::onDeath);
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> Labyrinth.allowDeath(entity));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register(Labyrinth::loaded);
+        // Nobody digs through the Labyrinth's walls.
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, be) -> world.getRegistryKey() != Labyrinth.WORLD || player.isCreative());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> Roads.loaded(world, chunk.getPos()));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Travel.loaded(entity));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> LOG.info(Tensura.report()));

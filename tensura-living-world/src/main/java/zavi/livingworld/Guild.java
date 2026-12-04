@@ -515,7 +515,41 @@ public final class Guild {
         return 1;
     }
 
+    /** Whether one of the Labyrinth's gates stands within a few steps of a player. */
+    private static boolean atGate(ServerPlayerEntity player) {
+        for (BlockPos p : BlockPos.iterateOutwards(player.getBlockPos(), 6, 4, 6)) {
+            if (player.getWorld().getBlockState(p).isOf(LivingWorld.LABYRINTH_GATE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(CommandManager.literal("labyrinth")
+                .executes(c -> {
+                    Labyrinth.status(c.getSource().getPlayerOrThrow());
+                    return 1;
+                })
+                // What a gate's buttons run: only at a gate, and only from a floor the player may start at. Whoever runs the server may go anywhere.
+                .then(CommandManager.literal("enter").then(CommandManager.argument("floor", IntegerArgumentType.integer(1, Labyrinth.FLOORS)).executes(c -> {
+                    ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                    int floor = IntegerArgumentType.getInteger(c, "floor");
+                    boolean op = c.getSource().hasPermissionLevel(2);
+                    if (!op && (Labyrinth.inside(p) || !atGate(p))) {
+                        p.sendMessage(Text.literal("Stand at a Labyrinth Gate to go down.").formatted(Formatting.RED), false);
+                        return 0;
+                    }
+                    if (!op && !Labyrinth.mayStart(Labyrinth.run(WorldState.of(p.getServer()).labyrinth, p), floor)) {
+                        p.sendMessage(Text.literal("You may start from floor 1, or from below a warden's hall you have seen cleared.").formatted(Formatting.RED), false);
+                        return 0;
+                    }
+                    return Labyrinth.enter(p, Labyrinth.floor(floor)) ? 1 : 0;
+                })))
+                .then(CommandManager.literal("leave").requires(s -> s.hasPermissionLevel(2)).executes(c -> {
+                    Labyrinth.leave(c.getSource().getPlayerOrThrow(), "You are taken out of the Labyrinth.");
+                    return 1;
+                }))));
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(CommandManager.literal("guild")
                 .executes(c -> {
                     status(c.getSource().getPlayerOrThrow());

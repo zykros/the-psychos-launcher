@@ -688,5 +688,23 @@
     "sounds": [
       "living_world:sfx/legend_boon"
     ]
+  },
+  "sfx.labyrinth_descend": {
+    "subtitle": "subtitles.living_world.sfx.labyrinth_descend",
+    "sounds": [
+      "living_world:sfx/labyrinth_descend"
+    ]
+  },
+  "sfx.labyrinth_return": {
+    "subtitle": "subtitles.living_world.sfx.labyrinth_return",
+    "sounds": [
+      "living_world:sfx/labyrinth_return"
+    ]
+  },
+  "sfx.labyrinth_cleared": {
+    "subtitle": "subtitles.living_world.sfx.labyrinth_cleared",
+    "sounds": [
+      "living_world:sfx/labyrinth_cleared"
+    ]
   }
 }

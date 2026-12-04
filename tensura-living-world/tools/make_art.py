@@ -92,6 +92,11 @@ BLOCKS = {
     'bridge_planks': 'the deck of a wooden bridge seen from directly above: four broad weathered dark brown planks running left to right, with visible grain, a few knots, and a row of small dark iron nail heads near each end',
     'milestone': 'the face of a carved grey stone road marker: a smooth weathered granite slab with a simple border groove, a carved compass star in the middle and a short carved arrow under it, a little lichen at the bottom',
     'waylamp': 'one side panel of a roadside lantern: a warm glowing amber paper pane with a soft bright centre, held in a dark iron frame with a cross bar, the whole panel filling the picture',
+    # The labyrinth of 1.6.0.
+    'labyrinth_gate': 'the face of an ancient magical gate stone: dark blue-grey carved stone with a large glowing cyan spiral maze emblem in the middle, ringed by small glowing runes, thin gold inlay lines in the corners, mysterious and inviting',
+    'labyrinth_descent': 'a magical stairway seal seen from directly above: dark stone tiles with a glowing violet and blue swirling portal circle in the middle, concentric rings of light and a small downward-pointing arrow rune, sparks of light',
+    'labyrinth_return': 'a magical return stone: pale cream carved stone with a glowing warm golden sun emblem in the middle and a small upward-pointing arrow rune, soft golden light in the grooves, calm and safe looking',
+    'dungeon_door': 'the face of an ancient sealed vault door: heavy weathered grey-green stone slabs bound with corroded bronze bands, a round bronze lock plate in the middle with a faint glowing green keyhole rune, moss in the cracks',
     'road_post': 'dark stained timber: the side of a squared wooden post, vertical wood grain in deep brown, with two thin black iron bands across it',
 }
 
