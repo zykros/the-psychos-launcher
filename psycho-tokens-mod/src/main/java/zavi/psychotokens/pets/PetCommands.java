@@ -29,6 +29,16 @@ public final class PetCommands {
                     PetStorageHandler.open(ctx.getSource().getPlayerOrThrow(), 0);
                     return 1;
                 }))
+                .then(CommandManager.literal("recall").requires(s -> s.hasPermissionLevel(2))
+                        .then(CommandManager.argument("player", EntityArgumentType.player()).executes(ctx -> {
+                            ServerPlayerEntity p = EntityArgumentType.getPlayer(ctx, "player");
+                            if (!PetGraves.recall(p)) {
+                                ctx.getSource().sendError(Text.literal(p.getName().getString() + "'s pet is not waiting at a grave."));
+                                return 0;
+                            }
+                            ctx.getSource().sendFeedback(() -> Text.literal("Brought " + p.getName().getString() + "'s pet back from the grave and unlocked their pet storage."), true);
+                            return 1;
+                        })))
                 .then(CommandManager.literal("away").executes(ctx -> choose(ctx.getSource().getPlayerOrThrow(), "")))
                 .then(CommandManager.literal("choose").then(CommandManager.argument("pet", StringArgumentType.word())
                         .suggests((ctx, builder) -> {
@@ -59,6 +69,10 @@ public final class PetCommands {
 
     private static int choose(ServerPlayerEntity player, String which) {
         PetBag.Of bag = PetBag.of(player);
+        if (bag.waiting()) {
+            PetGraves.remind(player);
+            return 0;
+        }
         Pets.Pet pet = Pets.byId(which.toLowerCase(java.util.Locale.ROOT));
         if (!which.isEmpty() && (pet == null || !bag.owned.containsKey(pet.id()))) {
             player.sendMessage(Text.literal("You do not have a pet called that.").formatted(Formatting.RED), false);
@@ -123,6 +137,9 @@ public final class PetCommands {
     static void chatSummary(ServerPlayerEntity player) {
         PetBag.Of bag = PetBag.of(player);
         player.sendMessage(Text.literal("Psycho Pets: you have " + bag.owned.size() + " of " + Pets.all().size() + ". Storage level " + bag.level + " (" + bag.capacity() + " slots).").formatted(Formatting.LIGHT_PURPLE), false);
+        if (bag.waiting()) {
+            PetGraves.remind(player);
+        }
         player.sendMessage(Text.literal("/psychotokens pets pull, pull ten, choose <pet>, away, storage").formatted(Formatting.GRAY), false);
     }
 }

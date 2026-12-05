@@ -119,6 +119,8 @@ public class Config {
     public boolean petsFetchItems = true;
     /** Whether pets call out when a monster comes near. */
     public boolean petsWarnOfMonsters = true;
+    /** Whether a player's pet stays behind at their grave when they die, with the pet storage locked until they go back and click it. */
+    public boolean petGraves = true;
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
     /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */

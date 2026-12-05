@@ -53,6 +53,10 @@ public class Shot implements ClientModInitializer {
             gacha(client, server);
             return;
         }
+        if ("grave".equals(System.getenv("SHOT"))) {
+            grave(client, server);
+            return;
+        }
         if ("pets".equals(System.getenv("SHOT"))) {
             pets(client, server);
             return;
@@ -131,6 +135,87 @@ public class Shot implements ClientModInitializer {
     }
 
     private static final String[] PARADE = {"petanko", "solmane", "dumplo", "breezle", "berribop", "waffin", "lunamoth", "puddlepip"};
+
+    /**
+     * SHOT=grave: the pet grave. The player has a pet out and things in the pet storage, is
+     * killed for real, comes back, walks to the waiting pet and clicks it. A "[shot]" line in the
+     * log says what the server thinks at each step.
+     */
+    private void grave(MinecraftClient client, MinecraftServer server) {
+        java.util.function.Consumer<String> say = step -> server.execute(() -> {
+            ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+            var bag = zavi.psychotokens.pets.PetBag.of(player);
+            var shown = zavi.psychotokens.pets.PetGraves.shownFor(player);
+            System.out.println("[shot] " + step + ": waiting " + bag.waiting() + (bag.waiting() ? " " + zavi.psychotokens.pets.PetGraves.where(bag) + " settled " + bag.waitSettled : "")
+                    + ", pet out " + (zavi.psychotokens.pets.PetCompanions.petOf(player) != null) + ", grave shown " + (shown != null) + ", storage slot 0 " + bag.storage.get(0)
+                    + ", window " + player.currentScreenHandler.getClass().getSimpleName() + ", player at " + player.getBlockPos() + " alive " + player.isAlive());
+        });
+        switch (inWorld) {
+            case 20 -> server.execute(() -> {
+                setUp(server);
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                var bag = zavi.psychotokens.pets.PetBag.of(player);
+                zavi.psychotokens.pets.PetGraves.recall(player);
+                bag.owned.put("petanko", 1);
+                bag.active = "petanko";
+                bag.storage.set(0, new ItemStack(Items.DIAMOND, 12));
+                player.setSpawnPoint(server.getOverworld().getRegistryKey(), floor.add(-20, 1, -20), 0f, true, false);
+                player.teleport(server.getOverworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 8.5, 180f, 20f);
+                zavi.psychotokens.pets.PetCompanions.refresh(player);
+            });
+            case 40 -> client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            case 80 -> {
+                picture(client, "grave-1-before");
+                say.accept("before");
+            }
+            case 85 -> server.execute(() -> server.getPlayerManager().getPlayerList().get(0).kill());
+            case 100 -> {
+                say.accept("dead");
+                client.player.requestRespawn();
+            }
+            case 130 -> {
+                say.accept("respawned, far away");
+                server.execute(() -> zavi.psychotokens.pets.PetStorageHandler.open(server.getPlayerManager().getPlayerList().get(0), 0)); // must stay shut
+                say.accept("tried the storage");
+            }
+            case 150 -> server.execute(() -> { // walks back to where they died
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                var bag = zavi.psychotokens.pets.PetBag.of(player);
+                player.teleport(server.getOverworld(), bag.waitX, floor.getY() + 1, bag.waitZ + 3.2, 180f, 22f);
+            });
+            case 160 -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+            case 210 -> {
+                picture(client, "grave-2-waiting");
+                say.accept("back at the grave");
+            }
+            case 215 -> server.execute(() -> {
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                var bag = zavi.psychotokens.pets.PetBag.of(player);
+                player.teleport(server.getOverworld(), bag.waitX, floor.getY() + 1, bag.waitZ + 1.6, 180f, 38f);
+            });
+            case 250 -> picture(client, "grave-3-close");
+            case 255 -> { // the real click: what the game sends when the crosshair is on the pet
+                if (client.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult hit) {
+                    System.out.println("[shot] the crosshair is on " + hit.getEntity().getType());
+                    client.interactionManager.interactEntity(client.player, hit.getEntity(), net.minecraft.util.Hand.MAIN_HAND);
+                } else {
+                    System.out.println("[shot] the crosshair is on nothing; clicking through the server instead");
+                    server.execute(() -> {
+                        ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                        var shown = zavi.psychotokens.pets.PetGraves.shownFor(player);
+                        zavi.psychotokens.pets.PetCompanions.touched(player, shown[1], false);
+                    });
+                }
+            }
+            case 262 -> client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            case 300 -> {
+                picture(client, "grave-4-together-again");
+                say.accept("after the click");
+            }
+            case 320 -> client.scheduleStop();
+            default -> {}
+        }
+    }
 
     /**
      * SHOT=pets: the player is given every pet and walks along with one after another at their

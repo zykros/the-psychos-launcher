@@ -85,6 +85,7 @@ public class PsychoTokens implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayerEntity sp) {
                 Deaths.record(sp);
+                zavi.psychotokens.pets.PetGraves.onDeath(sp);
             }
         });
 
@@ -109,6 +110,9 @@ public class PsychoTokens implements ModInitializer {
         // Psycho Pets: the screen's messages, the pet at each player's side, and clicking on it.
         zavi.psychotokens.pets.PetNet.register();
         ServerTickEvents.END_SERVER_TICK.register(zavi.psychotokens.pets.PetCompanions::tick);
+        // Back from the dead, or back on the server: told where the pet is waiting.
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> zavi.psychotokens.pets.PetGraves.remind(now));
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> zavi.psychotokens.pets.PetGraves.remind(handler.player)));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(zavi.psychotokens.pets.PetCompanions::stopAll);
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
                 !world.isClient() && hand == net.minecraft.util.Hand.MAIN_HAND && player instanceof ServerPlayerEntity sp

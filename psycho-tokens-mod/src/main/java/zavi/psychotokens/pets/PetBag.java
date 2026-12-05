@@ -37,6 +37,16 @@ public final class PetBag extends PersistentState {
         public int progress;      // towards the next
         public int sinceBest;     // pulls since a legendary or better (the pity count)
         public final List<ItemStack> storage = new ArrayList<>(); // always TOP_LEVEL * SLOTS_A_LEVEL long
+        // The pet grave: after a death the pet waits there and the storage is locked (see PetGraves).
+        public String waitWorld = "";  // the dimension it waits in; "" when it is not waiting
+        public double waitX, waitY, waitZ;
+        public String waitPet = "", waitOwner = "";
+        public long waitSince;         // the world's time at the death
+        public boolean waitSettled;    // whether its place beside the grave has been found yet
+
+        public boolean waiting() {
+            return !waitWorld.isEmpty();
+        }
 
         Of() {
             for (int i = 0; i < TOP_LEVEL * SLOTS_A_LEVEL; i++) {
@@ -118,6 +128,11 @@ public final class PetBag extends PersistentState {
         return bag.players.computeIfAbsent(player.getUuid(), k -> new Of());
     }
 
+    /** Everybody's, by player (for the pet graves, which also stand while their owner is away). */
+    public static Map<UUID, Of> everyone(MinecraftServer server) {
+        return in(server).players;
+    }
+
     /** Call after changing anything, so it is saved. */
     public static void changed(ServerPlayerEntity player) {
         in(player.getServer()).markDirty();
@@ -154,6 +169,18 @@ public final class PetBag extends PersistentState {
                 }
             }
             p.put("storage", items);
+            if (of.waiting()) {
+                NbtCompound w = new NbtCompound();
+                w.putString("world", of.waitWorld);
+                w.putDouble("x", of.waitX);
+                w.putDouble("y", of.waitY);
+                w.putDouble("z", of.waitZ);
+                w.putString("pet", of.waitPet);
+                w.putString("owner", of.waitOwner);
+                w.putLong("since", of.waitSince);
+                w.putBoolean("settled", of.waitSettled);
+                p.put("waiting", w);
+            }
             all.put(id.toString(), p);
         });
         nbt.put("players", all);
@@ -191,6 +218,17 @@ public final class PetBag extends PersistentState {
                     // An item from a mod that has since been removed cannot be read back: it is dropped, not a crash.
                     ItemStack.fromNbt(registries, slot.getCompound("item")).ifPresent(stack -> of.storage.set(at, stack));
                 }
+            }
+            if (p.contains("waiting", NbtElement.COMPOUND_TYPE)) {
+                NbtCompound w = p.getCompound("waiting");
+                of.waitWorld = w.getString("world");
+                of.waitX = w.getDouble("x");
+                of.waitY = w.getDouble("y");
+                of.waitZ = w.getDouble("z");
+                of.waitPet = w.getString("pet");
+                of.waitOwner = w.getString("owner");
+                of.waitSince = w.getLong("since");
+                of.waitSettled = w.getBoolean("settled");
             }
             bag.players.put(id, of);
         }

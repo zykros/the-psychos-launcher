@@ -180,6 +180,10 @@ public class PetStorageHandler extends ScreenHandler {
 
     public static void open(ServerPlayerEntity player, int page) {
         PetBag.Of bag = PetBag.of(player);
+        if (bag.waiting()) { // the pet is at the grave, and the storage with it
+            PetGraves.remind(player);
+            return;
+        }
         int pages = Math.max(1, (bag.capacity() + STORE - 1) / STORE);
         int at = Math.max(0, Math.min(pages - 1, page));
         player.openHandledScreen(new SimpleNamedScreenHandlerFactory((syncId, inventory, p) -> new PetStorageHandler(syncId, inventory, player, at),
@@ -249,6 +253,6 @@ public class PetStorageHandler extends ScreenHandler {
 
     @Override
     public boolean canUse(PlayerEntity player) {
-        return true;
+        return !bag.waiting(); // shut the moment its owner dies
     }
 }

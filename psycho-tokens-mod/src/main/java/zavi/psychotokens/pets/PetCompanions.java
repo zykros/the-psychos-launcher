@@ -118,7 +118,8 @@ public final class PetCompanions {
 
     /** Brings out, changes or puts away a player's pet to match what they have chosen. */
     public static void refresh(ServerPlayerEntity player) {
-        Pets.Pet wanted = player.isRemoved() || player.isSpectator() ? null : Pets.byId(PetBag.of(player).active);
+        PetBag.Of bag = PetBag.of(player);
+        Pets.Pet wanted = player.isRemoved() || player.isSpectator() || bag.waiting() ? null : Pets.byId(bag.active); // a pet waiting at a grave is not out
         Companion have = out.get(player.getUuid());
         if (have != null && (have.pet != wanted || have.player != player || have.world != player.getServerWorld())) {
             clear(have);
@@ -133,6 +134,7 @@ public final class PetCompanions {
     }
 
     public static void tick(MinecraftServer server) {
+        PetGraves.tick(server);
         if (server.getTicks() % 20 == 0) { // who is here, and with which pet
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
                 refresh(player);
@@ -287,6 +289,9 @@ public final class PetCompanions {
 
     /** A player clicked a pet: its owner opens the storage (or, sneaking, the pets screen); anyone else just makes it happy. */
     public static boolean touched(ServerPlayerEntity by, Entity entity, boolean attack) {
+        if (PetGraves.touched(by, entity)) {
+            return true;
+        }
         ServerPlayerEntity owner = ownerOfTouch(entity);
         if (owner == null) {
             return false;
@@ -311,17 +316,7 @@ public final class PetCompanions {
         float size = c.pet.rarity().size;
         if (c.body == null || c.body.isRemoved()) {
             c.shown = c.state;
-            c.body = Portals.display(c.world, EntityType.ITEM_DISPLAY, c.pos, nbt -> {
-                nbt.put("item", c.pet.icon(c.state).encode(c.world.getRegistryManager()));
-                nbt.putString("item_display", "fixed");
-                nbt.putString("billboard", "center"); // always full face to whoever is looking, even from above
-                nbt.putInt("teleport_duration", 3);
-                nbt.putFloat("shadow_radius", size * 0.45f); // a soft shadow under it, so so small a thing sits on the ground
-                nbt.putFloat("shadow_strength", 0.7f);
-                NbtCompound t = Portals.scale(size);
-                t.put("translation", floats(0, size / 2, 0)); // its feet, not its middle, are where it stands
-                nbt.put("transformation", t);
-            });
+            c.body = picture(c.world, c.pet, c.state, c.pos);
         }
         c.body.setPosition(c.pos.x, c.pos.y, c.pos.z);
         if (c.shown != c.state) {
@@ -335,14 +330,36 @@ public final class PetCompanions {
             c.touch = null;
         } else {
             if (c.touch == null || c.touch.isRemoved()) {
-                c.touch = Portals.display(c.world, EntityType.INTERACTION, c.pos, nbt -> {
-                    nbt.putFloat("width", Math.max(0.6f, size * 1.1f));  // bigger than so tiny a pet, or it could hardly be clicked
-                    nbt.putFloat("height", Math.max(0.6f, size * 1.2f));
-                    nbt.putBoolean("response", true);
-                });
+                c.touch = touchBox(c.world, c.pet, c.pos);
             }
             c.touch.setPosition(c.pos.x, c.pos.y, c.pos.z);
         }
+    }
+
+    /** A pet's picture in the world. */
+    static Entity picture(ServerWorld world, Pets.Pet pet, int state, Vec3d at) {
+        float size = pet.rarity().size;
+        return Portals.display(world, EntityType.ITEM_DISPLAY, at, nbt -> {
+            nbt.put("item", pet.icon(state).encode(world.getRegistryManager()));
+            nbt.putString("item_display", "fixed");
+            nbt.putString("billboard", "center"); // always full face to whoever is looking, even from above
+            nbt.putInt("teleport_duration", 3);
+            nbt.putFloat("shadow_radius", size * 0.45f); // a soft shadow under it, so so small a thing sits on the ground
+            nbt.putFloat("shadow_strength", 0.7f);
+            NbtCompound t = Portals.scale(size);
+            t.put("translation", floats(0, size / 2, 0)); // its feet, not its middle, are where it stands
+            nbt.put("transformation", t);
+        });
+    }
+
+    /** The unseen box around a pet that takes the clicks. */
+    static Entity touchBox(ServerWorld world, Pets.Pet pet, Vec3d at) {
+        float size = pet.rarity().size;
+        return Portals.display(world, EntityType.INTERACTION, at, nbt -> {
+            nbt.putFloat("width", Math.max(0.6f, size * 1.1f));  // bigger than so tiny a pet, or it could hardly be clicked
+            nbt.putFloat("height", Math.max(0.6f, size * 1.2f));
+            nbt.putBoolean("response", true);
+        });
     }
 
     private static net.minecraft.nbt.NbtList floats(float... values) {
@@ -371,6 +388,7 @@ public final class PetCompanions {
 
     /** Puts every pet away (the server is stopping, or a test is tidying up). They come back out by themselves. */
     public static void stopAll(MinecraftServer server) {
+        PetGraves.stopAll();
         for (Companion c : out.values()) {
             clear(c);
         }

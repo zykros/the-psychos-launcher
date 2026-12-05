@@ -1209,7 +1209,8 @@ public class PsychoTokensTests implements FabricGameTest {
         ctx.waitAndRun(45, () -> named(() -> {
             check(Pet.at(p).distanceTo(p.getPos()) < 4, "the pet should have caught up, it is " + Pet.at(p).distanceTo(p.getPos()) + " away");
             // Something lying near the player, and room in the storage: it goes and fetches it.
-            ItemEntity dropped = new ItemEntity(world, p.getX() + 4, here.getY(), p.getZ() + 3, new ItemStack(Items.GOLD_INGOT, 7), 0, 0, 0);
+            // (Towards this test's own ground: a neighbouring test that finishes sweeps its own plot clean, items and all.)
+            ItemEntity dropped = new ItemEntity(world, p.getX() - 4, here.getY(), p.getZ() + 3, new ItemStack(Items.GOLD_INGOT, 7), 0, 0, 0);
             dropped.setPickupDelay(0);
             world.spawnEntity(dropped);
         }));
@@ -1219,7 +1220,7 @@ public class PsychoTokensTests implements FabricGameTest {
             check(left.isEmpty(), "and it is no longer on the ground");
             // With fetching turned off, things are left where they lie.
             bag.pickup = false;
-            ItemEntity left2 = new ItemEntity(world, p.getX() + 3, here.getY(), p.getZ() - 3, new ItemStack(Items.IRON_INGOT, 2), 0, 0, 0);
+            ItemEntity left2 = new ItemEntity(world, p.getX() - 3, here.getY(), p.getZ() - 3, new ItemStack(Items.IRON_INGOT, 2), 0, 0, 0);
             left2.setPickupDelay(0);
             world.spawnEntity(left2);
         }));
@@ -1229,7 +1230,7 @@ public class PsychoTokensTests implements FabricGameTest {
             still.forEach(net.minecraft.entity.Entity::discard);
             // A monster comes near: the pet calls out, and its touch box gets out of the way of the fight.
             ZombieEntity zombie = EntityType.ZOMBIE.create(world);
-            zombie.refreshPositionAndAngles(p.getX() + 3, here.getY(), p.getZ(), 0, 0);
+            zombie.refreshPositionAndAngles(p.getX() - 3, here.getY(), p.getZ(), 0, 0);
             zombie.setAiDisabled(true);
             world.spawnEntity(zombie);
             mine.add(zombie);
@@ -1252,6 +1253,88 @@ public class PsychoTokensTests implements FabricGameTest {
             check(zavi.psychotokens.pets.PetCompanions.petOf(p) == null, "put away");
             long left = mine.stream().filter(e -> !(e instanceof ZombieEntity) && e != null && !e.isRemoved()).count();
             check(left == 0, "nothing of the pets should be left in the world: " + left);
+            zavi.psychotokens.pets.PetBag.clear(p);
+            ctx.complete();
+        }));
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void aPetWaitsAtTheGrave(TestContext ctx) {
+        named(() -> {
+        var world = ctx.getWorld();
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c1"), "Mourned"));
+        ServerPlayerEntity stranger = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c2"), "Passerby"));
+        BlockPos here = ctx.getAbsolutePos(new BlockPos(2, 0, 2)); // on the world's own ground
+        BlockPos grave = ctx.getAbsolutePos(new BlockPos(5, 0, 5));
+        p.teleport(world, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        zavi.psychotokens.pets.PetBag.clear(p);
+        zavi.psychotokens.pets.PetBag.clear(stranger);
+        var bag = zavi.psychotokens.pets.PetBag.of(p);
+
+        // Somebody with no pets: dying changes nothing.
+        zavi.psychotokens.pets.PetGraves.onDeath(p);
+        check(!bag.waiting(), "without a pet there is nothing to leave behind");
+
+        bag.owned.put("acornip", 1);
+        bag.active = "acornip";
+        bag.storage.set(0, new ItemStack(Items.DIAMOND, 5));
+        zavi.psychotokens.pets.PetCompanions.refresh(p);
+        check(zavi.psychotokens.pets.PetCompanions.petOf(p) != null, "the pet is out");
+        var followed = zavi.psychotokens.pets.PetCompanions.bodyOf(p);
+
+        zavi.psychotokens.pets.PetGraves.onDeath(p);
+        check(bag.waiting() && bag.waitPet.equals("acornip"), "after a death the pet waits");
+        check(zavi.psychotokens.pets.PetCompanions.petOf(p) == null && (followed == null || followed.isRemoved()), "and no longer follows");
+        check(bag.storage.get(0).isOf(Items.DIAMOND) && bag.storage.get(0).getCount() == 5, "the storage keeps what was in it");
+        var saved = zavi.psychotokens.pets.PetBag.afterRestart(p);
+        check(saved.waiting() && saved.waitPet.equals("acornip") && saved.waitOwner.equals("Mourned") && Math.abs(saved.waitX - bag.waitX) < 0.001
+                && saved.storage.get(0).getCount() == 5, "a restart keeps the pet waiting and the storage whole");
+        check(zavi.psychotokens.pets.PetGraves.locked(bag).contains("Acornip") || zavi.psychotokens.pets.PetGraves.locked(bag).contains("waiting"), "the player is told where it waits");
+        // Choosing another pet or putting it away is not a way round it.
+        zavi.psychotokens.pets.PetCompanions.refresh(p);
+        check(zavi.psychotokens.pets.PetCompanions.petOf(p) == null, "a waiting pet does not come out again by itself");
+        // Dying again before fetching it leaves it at the first grave.
+        double firstX = bag.waitX;
+        p.teleport(world, here.getX() + 3.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        zavi.psychotokens.pets.PetGraves.onDeath(p);
+        check(bag.waitX == firstX, "a second death does not move the waiting pet");
+
+        ctx.waitAndRun(50, () -> named(() -> {
+            // The graves mod has made a grave a little way off: the pet is found beside it.
+            String real = zavi.psychotokens.pets.PetGraves.graveManager;
+            if (FakeGraveManager.INSTANCE == null) {
+                FakeGraveManager.INSTANCE = new FakeGraveManager();
+            }
+            FakeGraveManager.INSTANCE.add(p.getUuid(), world.getRegistryKey().getValue(), grave, false);
+            zavi.psychotokens.pets.PetGraves.graveManager = FakeGraveManager.class.getName();
+            zavi.psychotokens.pets.PetGraves.step(p);
+            zavi.psychotokens.pets.PetGraves.graveManager = real;
+            var shown = zavi.psychotokens.pets.PetGraves.shownFor(p);
+            check(shown != null && shown[0].getType() == EntityType.ITEM_DISPLAY && shown[1].getType() == EntityType.INTERACTION && shown[2].getType() == EntityType.TEXT_DISPLAY,
+                    "the waiting pet is a picture, a touch box and a sign");
+            double off = Math.sqrt(shown[0].squaredDistanceTo(grave.getX() + 0.5, shown[0].getY(), grave.getZ() + 0.5));
+            check(bag.waitSettled && off > 0.9 && off < 3 && Math.abs(shown[0].getY() - grave.getY()) < 0.01, "beside the grave, not on it: " + off + " away at height " + shown[0].getY());
+            var picture = ((net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) shown[0]).getStackReference(0).get();
+            check(zavi.psychotokens.pets.Pets.of(picture) == zavi.psychotokens.pets.Pets.byId("acornip") && zavi.psychotokens.pets.Pets.stateOf(picture) == zavi.psychotokens.pets.Pets.ASLEEP,
+                    "it is the pet that was out, asleep");
+            // A stranger's click does nothing for them.
+            check(zavi.psychotokens.pets.PetCompanions.touched(stranger, shown[1], false) && bag.waiting() && !shown[0].isRemoved(), "a stranger cannot take somebody's waiting pet");
+            check(zavi.psychotokens.pets.PetCompanions.touched(stranger, shown[1], true) && bag.waiting(), "nor by hitting it");
+            // Its owner's click: the pet follows again and the storage is open, with everything in it.
+            check(zavi.psychotokens.pets.PetCompanions.touched(p, shown[1], false), "the owner's click is taken");
+            check(!bag.waiting() && shown[0].isRemoved() && shown[1].isRemoved() && shown[2].isRemoved() && zavi.psychotokens.pets.PetGraves.shownFor(p) == null,
+                    "the owner's click ends the wait and clears the grave");
+            check(zavi.psychotokens.pets.PetCompanions.petOf(p) == zavi.psychotokens.pets.Pets.byId("acornip"), "and the pet is back at their side");
+            check(bag.storage.get(0).isOf(Items.DIAMOND) && bag.storage.get(0).getCount() == 5, "with the storage as it was left");
+            check(!zavi.psychotokens.pets.PetBag.afterRestart(p).waiting(), "and that is saved");
+            // An operator's recall, for a pet that cannot be reached; and with no pet out, the first owned keeps watch.
+            check(!zavi.psychotokens.pets.PetGraves.recall(p), "there is nothing to recall when no pet waits");
+            bag.active = "";
+            zavi.psychotokens.pets.PetCompanions.refresh(p);
+            zavi.psychotokens.pets.PetGraves.onDeath(p);
+            check(bag.waiting() && bag.waitPet.equals("acornip"), "with no pet out the storage is locked all the same");
+            check(zavi.psychotokens.pets.PetGraves.recall(p) && !bag.waiting(), "a recall unlocks it");
             zavi.psychotokens.pets.PetBag.clear(p);
             ctx.complete();
         }));

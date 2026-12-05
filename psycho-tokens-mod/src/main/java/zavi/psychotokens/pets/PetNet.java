@@ -85,6 +85,10 @@ public final class PetNet {
             }
             case CHOOSE -> {
                 String which = ask.which() == null ? "" : ask.which();
+                if (bag.waiting()) {
+                    tell(player, false, null, PetGraves.locked(bag));
+                    return;
+                }
                 if (which.isEmpty() || (bag.owned.containsKey(which) && Pets.byId(which) != null)) {
                     bag.active = which;
                     PetBag.changed(player);
@@ -97,7 +101,13 @@ public final class PetNet {
                 PetBag.changed(player);
                 tell(player, false, null, null);
             }
-            case STORAGE -> PetStorageHandler.open(player, 0);
+            case STORAGE -> {
+                if (bag.waiting()) {
+                    tell(player, false, null, PetGraves.locked(bag));
+                } else {
+                    PetStorageHandler.open(player, 0);
+                }
+            }
             default -> {}
         }
     }
@@ -120,6 +130,7 @@ public final class PetNet {
         o.addProperty("needed", bag.needed());
         o.addProperty("capacity", bag.capacity());
         o.addProperty("used", bag.used());
+        o.addProperty("waiting", bag.waiting() ? PetGraves.where(bag) : "");
         o.addProperty("pity", PetGacha.PITY - bag.sinceBest);
         zavi.psychotokens.Config c = PsychoTokens.config();
         JsonArray odds = new JsonArray(); // common, rare, epic, legendary, mythic

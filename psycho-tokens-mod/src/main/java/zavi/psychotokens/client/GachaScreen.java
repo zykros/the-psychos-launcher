@@ -401,6 +401,11 @@ public class GachaScreen extends Screen {
         float filled = PetClient.needed <= 0 ? 1 : MathHelper.clamp(PetClient.progress / (float) PetClient.needed, 0, 1);
         ctx.fill(x - 1, y - 1, x + w + 1, y + 9, 0xCC1B1030);
         ctx.fillGradient(x, y, x + (int) (w * filled), y + 8, 0xFFFFC83D, 0xFFE0782D);
+        if (!PetClient.waiting.isEmpty()) { // the pet is at the grave and the storage is shut
+            ctx.fillGradient(x, y, x + w, y + 8, 0xFF7A2D3D, 0xFF4A1B30);
+            ctx.drawCenteredTextWithShadow(textRenderer, "Storage locked · your pet waits at your grave", x + w / 2, y, 0xFFFFB0B0);
+            return;
+        }
         String text = "Storage Lv " + PetClient.level + " · " + PetClient.capacity + " slots" + (PetClient.needed <= 0 ? " · MAX" : " · next " + PetClient.progress + "/" + PetClient.needed);
         ctx.drawCenteredTextWithShadow(textRenderer, text, x + w / 2, y, 0xFFFFFFFF);
     }

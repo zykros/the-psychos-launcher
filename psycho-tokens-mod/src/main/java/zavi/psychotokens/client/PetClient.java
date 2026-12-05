@@ -23,7 +23,7 @@ public final class PetClient {
     public record Pulled(Pets.Pet pet, boolean isNew, int gain) {}
 
     public static int tokens, capsules, price = 5, level = 1, progress, needed = 1, capacity = 9, used, pity = 90;
-    public static String active = "";
+    public static String active = "", waiting = ""; // waiting: where the pet waits at a grave, or ""
     public static boolean pickup = true;
     public static final Map<String, Integer> owned = new HashMap<>();
     public static final double[] odds = {0.7, 0.23, 0.06, 0.009, 0.001};
@@ -58,6 +58,7 @@ public final class PetClient {
         capacity = o.get("capacity").getAsInt();
         used = o.get("used").getAsInt();
         pity = o.get("pity").getAsInt();
+        waiting = o.has("waiting") ? o.get("waiting").getAsString() : "";
         owned.clear();
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("owned").entrySet()) {
             owned.put(e.getKey(), e.getValue().getAsInt());
