@@ -76,6 +76,9 @@ public class ShopHandler extends MenuHandler {
         if (warp != null) {
             return Warp.create(warp, Math.min(offer.count, 64)); // the mod's own item, not one the game has an id for
         }
+        if (zavi.psychotokens.pets.PetGacha.SHOP_ID.equals(offer.item == null ? "" : offer.item.trim())) {
+            return zavi.psychotokens.pets.PetGacha.capsule(Math.min(offer.count, 64));
+        }
         if (DeathNote.SHOP_ID.equals(offer.item == null ? "" : offer.item.trim())) {
             return DeathNote.create(1); // one name per note
         }

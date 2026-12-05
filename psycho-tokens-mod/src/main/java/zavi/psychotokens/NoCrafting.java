@@ -13,7 +13,8 @@ public final class NoCrafting {
     private NoCrafting() {}
 
     public static boolean blocks(ItemStack stack) {
-        return Tokens.isToken(stack) || Warp.isWarp(stack) || DeathNote.isNote(stack);
+        return Tokens.isToken(stack) || Warp.isWarp(stack) || DeathNote.isNote(stack)
+                || zavi.psychotokens.pets.PetGacha.isCapsule(stack) || zavi.psychotokens.pets.Pets.of(stack) != null;
     }
 
     public static boolean blocks(RecipeInput input) {

@@ -1,0 +1,802 @@
+[
+ {
+  "id": "acornip",
+  "name": "Acornip",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "squeak",
+  "model": 8001
+ },
+ {
+  "id": "mossling",
+  "name": "Mossling",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "squeak",
+  "model": 8002
+ },
+ {
+  "id": "puffshroom",
+  "name": "Puffshroom",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "bubble",
+  "model": 8003
+ },
+ {
+  "id": "leafkit",
+  "name": "Leafkit",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "mew",
+  "model": 8004
+ },
+ {
+  "id": "barkbun",
+  "name": "Barkbun",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "squeak",
+  "model": 8005
+ },
+ {
+  "id": "twigglet",
+  "name": "Twigglet",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "chirp",
+  "model": 8006
+ },
+ {
+  "id": "pinecub",
+  "name": "Pinecub",
+  "rarity": "common",
+  "moves": "roll",
+  "voice": "yip",
+  "model": 8007
+ },
+ {
+  "id": "fernfrill",
+  "name": "Fernfrill",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "chirp",
+  "model": 8008
+ },
+ {
+  "id": "dewdrip",
+  "name": "Dewdrip",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "bubble",
+  "model": 8009
+ },
+ {
+  "id": "nutmeg",
+  "name": "Nutmeg",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "squeak",
+  "model": 8010
+ },
+ {
+  "id": "dumplo",
+  "name": "Dumplo",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "bubble",
+  "model": 8011
+ },
+ {
+  "id": "puddibun",
+  "name": "Puddibun",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "bubble",
+  "model": 8012
+ },
+ {
+  "id": "waffin",
+  "name": "Waffin",
+  "rarity": "common",
+  "moves": "wiggle",
+  "voice": "bubble",
+  "model": 8013
+ },
+ {
+  "id": "mochimo",
+  "name": "Mochimo",
+  "rarity": "common",
+  "moves": "roll",
+  "voice": "squeak",
+  "model": 8014
+ },
+ {
+  "id": "toastie",
+  "name": "Toastie",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8015
+ },
+ {
+  "id": "berribop",
+  "name": "Berribop",
+  "rarity": "common",
+  "moves": "roll",
+  "voice": "squeak",
+  "model": 8016
+ },
+ {
+  "id": "riceling",
+  "name": "Riceling",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "squeak",
+  "model": 8017
+ },
+ {
+  "id": "bobalot",
+  "name": "Bobalot",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "bubble",
+  "model": 8018
+ },
+ {
+  "id": "swirlbun",
+  "name": "Swirlbun",
+  "rarity": "common",
+  "moves": "wiggle",
+  "voice": "bubble",
+  "model": 8019
+ },
+ {
+  "id": "macashell",
+  "name": "Macashell",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "chirp",
+  "model": 8020
+ },
+ {
+  "id": "peapod",
+  "name": "Peapod",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "squeak",
+  "model": 8021
+ },
+ {
+  "id": "popkern",
+  "name": "Popkern",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "chirp",
+  "model": 8022
+ },
+ {
+  "id": "cloudlet",
+  "name": "Cloudlet",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "mew",
+  "model": 8023
+ },
+ {
+  "id": "drizzlet",
+  "name": "Drizzlet",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "bubble",
+  "model": 8024
+ },
+ {
+  "id": "breezle",
+  "name": "Breezle",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "chirp",
+  "model": 8025
+ },
+ {
+  "id": "sunnip",
+  "name": "Sunnip",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8026
+ },
+ {
+  "id": "fogfluff",
+  "name": "Fogfluff",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "mew",
+  "model": 8027
+ },
+ {
+  "id": "puddlepip",
+  "name": "Puddlepip",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "chirp",
+  "model": 8028
+ },
+ {
+  "id": "gustbun",
+  "name": "Gustbun",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "squeak",
+  "model": 8029
+ },
+ {
+  "id": "bubblet",
+  "name": "Bubblet",
+  "rarity": "common",
+  "moves": "roll",
+  "voice": "bubble",
+  "model": 8030
+ },
+ {
+  "id": "shellby",
+  "name": "Shellby",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "chirp",
+  "model": 8031
+ },
+ {
+  "id": "coralpup",
+  "name": "Coralpup",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8032
+ },
+ {
+  "id": "jellibow",
+  "name": "Jellibow",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "bubble",
+  "model": 8033
+ },
+ {
+  "id": "pebblefin",
+  "name": "Pebblefin",
+  "rarity": "common",
+  "moves": "wiggle",
+  "voice": "bubble",
+  "model": 8034
+ },
+ {
+  "id": "starfluff",
+  "name": "Starfluff",
+  "rarity": "common",
+  "moves": "roll",
+  "voice": "squeak",
+  "model": 8035
+ },
+ {
+  "id": "kelpkit",
+  "name": "Kelpkit",
+  "rarity": "common",
+  "moves": "wiggle",
+  "voice": "mew",
+  "model": 8036
+ },
+ {
+  "id": "pebblit",
+  "name": "Pebblit",
+  "rarity": "common",
+  "moves": "roll",
+  "voice": "squeak",
+  "model": 8037
+ },
+ {
+  "id": "geodeling",
+  "name": "Geodeling",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "chime",
+  "model": 8038
+ },
+ {
+  "id": "cinderpup",
+  "name": "Cinderpup",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8039
+ },
+ {
+  "id": "candlekin",
+  "name": "Candlekin",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "chime",
+  "model": 8040
+ },
+ {
+  "id": "kettlecub",
+  "name": "Kettlecub",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "bubble",
+  "model": 8041
+ },
+ {
+  "id": "snowbean",
+  "name": "Snowbean",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "chirp",
+  "model": 8042
+ },
+ {
+  "id": "frostkit",
+  "name": "Frostkit",
+  "rarity": "common",
+  "moves": "hop",
+  "voice": "mew",
+  "model": 8043
+ },
+ {
+  "id": "mittenmole",
+  "name": "Mittenmole",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "squeak",
+  "model": 8044
+ },
+ {
+  "id": "batlet",
+  "name": "Batlet",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "squeak",
+  "model": 8045
+ },
+ {
+  "id": "mothpuff",
+  "name": "Mothpuff",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "chirp",
+  "model": 8046
+ },
+ {
+  "id": "sheetling",
+  "name": "Sheetling",
+  "rarity": "common",
+  "moves": "float",
+  "voice": "chime",
+  "model": 8047
+ },
+ {
+  "id": "buttonbug",
+  "name": "Buttonbug",
+  "rarity": "common",
+  "moves": "waddle",
+  "voice": "chirp",
+  "model": 8048
+ },
+ {
+  "id": "knitkit",
+  "name": "Knitkit",
+  "rarity": "common",
+  "moves": "roll",
+  "voice": "mew",
+  "model": 8049
+ },
+ {
+  "id": "inkling",
+  "name": "Inkblot",
+  "rarity": "common",
+  "moves": "wiggle",
+  "voice": "bubble",
+  "model": 8050
+ },
+ {
+  "id": "lanternfox",
+  "name": "Lanternfox",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8051
+ },
+ {
+  "id": "bloomdeer",
+  "name": "Bloomdeer",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "chime",
+  "model": 8052
+ },
+ {
+  "id": "honeybear",
+  "name": "Honeybumble",
+  "rarity": "rare",
+  "moves": "float",
+  "voice": "bubble",
+  "model": 8053
+ },
+ {
+  "id": "mapleowl",
+  "name": "Mapleowl",
+  "rarity": "rare",
+  "moves": "float",
+  "voice": "chirp",
+  "model": 8054
+ },
+ {
+  "id": "cocoacat",
+  "name": "Cocoacat",
+  "rarity": "rare",
+  "moves": "waddle",
+  "voice": "mew",
+  "model": 8055
+ },
+ {
+  "id": "sushipup",
+  "name": "Sushipup",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8056
+ },
+ {
+  "id": "parfaitpig",
+  "name": "Parfaitpig",
+  "rarity": "rare",
+  "moves": "waddle",
+  "voice": "bubble",
+  "model": 8057
+ },
+ {
+  "id": "candyfloss",
+  "name": "Flossheep",
+  "rarity": "rare",
+  "moves": "float",
+  "voice": "mew",
+  "model": 8058
+ },
+ {
+  "id": "thunderpip",
+  "name": "Thunderpip",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "chirp",
+  "model": 8059
+ },
+ {
+  "id": "rainbowkoi",
+  "name": "Prismkoi",
+  "rarity": "rare",
+  "moves": "wiggle",
+  "voice": "bubble",
+  "model": 8060
+ },
+ {
+  "id": "auroracub",
+  "name": "Auroracub",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8061
+ },
+ {
+  "id": "moonbun",
+  "name": "Moonbun",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "chime",
+  "model": 8062
+ },
+ {
+  "id": "pearlpup",
+  "name": "Pearlotter",
+  "rarity": "rare",
+  "moves": "wiggle",
+  "voice": "bubble",
+  "model": 8063
+ },
+ {
+  "id": "reefdrake",
+  "name": "Reefdrake",
+  "rarity": "rare",
+  "moves": "wiggle",
+  "voice": "chirp",
+  "model": 8064
+ },
+ {
+  "id": "puffwhale",
+  "name": "Puffwhale",
+  "rarity": "rare",
+  "moves": "float",
+  "voice": "bubble",
+  "model": 8065
+ },
+ {
+  "id": "gemtoise",
+  "name": "Gemtoise",
+  "rarity": "rare",
+  "moves": "waddle",
+  "voice": "chime",
+  "model": 8066
+ },
+ {
+  "id": "lavapaw",
+  "name": "Lavapaw",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "mew",
+  "model": 8067
+ },
+ {
+  "id": "glacierpup",
+  "name": "Glacierpup",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8068
+ },
+ {
+  "id": "snowlantern",
+  "name": "Snowlight",
+  "rarity": "rare",
+  "moves": "waddle",
+  "voice": "chime",
+  "model": 8069
+ },
+ {
+  "id": "starhamster",
+  "name": "Cometot",
+  "rarity": "rare",
+  "moves": "roll",
+  "voice": "squeak",
+  "model": 8070
+ },
+ {
+  "id": "nightkit",
+  "name": "Nightkit",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "mew",
+  "model": 8071
+ },
+ {
+  "id": "pumpkit",
+  "name": "Pumpkit",
+  "rarity": "rare",
+  "moves": "roll",
+  "voice": "mew",
+  "model": 8072
+ },
+ {
+  "id": "bookworm",
+  "name": "Pagewyrm",
+  "rarity": "rare",
+  "moves": "wiggle",
+  "voice": "chirp",
+  "model": 8073
+ },
+ {
+  "id": "origami",
+  "name": "Oricrane",
+  "rarity": "rare",
+  "moves": "float",
+  "voice": "chirp",
+  "model": 8074
+ },
+ {
+  "id": "teapotmouse",
+  "name": "Teamouse",
+  "rarity": "rare",
+  "moves": "waddle",
+  "voice": "squeak",
+  "model": 8075
+ },
+ {
+  "id": "musicbox",
+  "name": "Chimebird",
+  "rarity": "rare",
+  "moves": "hop",
+  "voice": "chime",
+  "model": 8076
+ },
+ {
+  "id": "plushdragon",
+  "name": "Patchdrake",
+  "rarity": "rare",
+  "moves": "waddle",
+  "voice": "squeak",
+  "model": 8077
+ },
+ {
+  "id": "cactuscat",
+  "name": "Cactabby",
+  "rarity": "rare",
+  "moves": "waddle",
+  "voice": "mew",
+  "model": 8078
+ },
+ {
+  "id": "melonturtle",
+  "name": "Melontle",
+  "rarity": "rare",
+  "moves": "waddle",
+  "voice": "bubble",
+  "model": 8079
+ },
+ {
+  "id": "bubblegum",
+  "name": "Gumdrop",
+  "rarity": "rare",
+  "moves": "roll",
+  "voice": "bubble",
+  "model": 8080
+ },
+ {
+  "id": "aurorafox",
+  "name": "Aurorafox",
+  "rarity": "epic",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8081
+ },
+ {
+  "id": "crystalstag",
+  "name": "Crystag",
+  "rarity": "epic",
+  "moves": "hop",
+  "voice": "chime",
+  "model": 8082
+ },
+ {
+  "id": "stormtanuki",
+  "name": "Stormuki",
+  "rarity": "epic",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8083
+ },
+ {
+  "id": "lanternwhale",
+  "name": "Lumiwhale",
+  "rarity": "epic",
+  "moves": "float",
+  "voice": "bubble",
+  "model": 8084
+ },
+ {
+  "id": "clockowl",
+  "name": "Clockowl",
+  "rarity": "epic",
+  "moves": "float",
+  "voice": "chime",
+  "model": 8085
+ },
+ {
+  "id": "galaxyjelly",
+  "name": "Nebulajel",
+  "rarity": "epic",
+  "moves": "float",
+  "voice": "chime",
+  "model": 8086
+ },
+ {
+  "id": "phoenixchick",
+  "name": "Emberwing",
+  "rarity": "epic",
+  "moves": "float",
+  "voice": "chirp",
+  "model": 8087
+ },
+ {
+  "id": "kirinfoal",
+  "name": "Kirifoal",
+  "rarity": "epic",
+  "moves": "hop",
+  "voice": "chime",
+  "model": 8088
+ },
+ {
+  "id": "blossomdragon",
+  "name": "Sakuryu",
+  "rarity": "epic",
+  "moves": "wiggle",
+  "voice": "chirp",
+  "model": 8089
+ },
+ {
+  "id": "thunderram",
+  "name": "Voltram",
+  "rarity": "epic",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8090
+ },
+ {
+  "id": "shadowpup",
+  "name": "Umbrapup",
+  "rarity": "epic",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8091
+ },
+ {
+  "id": "balletmouse",
+  "name": "Tutumouse",
+  "rarity": "epic",
+  "moves": "hop",
+  "voice": "chime",
+  "model": 8092
+ },
+ {
+  "id": "koidragon",
+  "name": "Koiryu",
+  "rarity": "epic",
+  "moves": "wiggle",
+  "voice": "bubble",
+  "model": 8093
+ },
+ {
+  "id": "icequeenbun",
+  "name": "Glacibun",
+  "rarity": "epic",
+  "moves": "hop",
+  "voice": "chime",
+  "model": 8094
+ },
+ {
+  "id": "prismpanda",
+  "name": "Prismanda",
+  "rarity": "epic",
+  "moves": "roll",
+  "voice": "squeak",
+  "model": 8095
+ },
+ {
+  "id": "solmane",
+  "name": "Solmane",
+  "rarity": "legendary",
+  "moves": "hop",
+  "voice": "yip",
+  "model": 8096
+ },
+ {
+  "id": "lunamoth",
+  "name": "Lunamoth",
+  "rarity": "legendary",
+  "moves": "float",
+  "voice": "chime",
+  "model": 8097
+ },
+ {
+  "id": "tidewyrm",
+  "name": "Tidewyrm",
+  "rarity": "legendary",
+  "moves": "wiggle",
+  "voice": "bubble",
+  "model": 8098
+ },
+ {
+  "id": "stargriff",
+  "name": "Stargriff",
+  "rarity": "legendary",
+  "moves": "float",
+  "voice": "chirp",
+  "model": 8099
+ },
+ {
+  "id": "petanko",
+  "name": "Petanko",
+  "rarity": "mythic",
+  "moves": "flutter",
+  "voice": "mew",
+  "model": 8100
+ }
+]

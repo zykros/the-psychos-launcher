@@ -1,0 +1,4 @@
+{
+  "parent": "psychotokens:item/pet_card",
+  "textures": { "pet": "psychotokens:item/pet/moonbun" }
+}

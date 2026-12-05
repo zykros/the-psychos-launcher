@@ -44,11 +44,19 @@ public class Shot implements ClientModInitializer {
             }
             return;
         }
-        if (client.currentScreen != null) {
+        if (client.currentScreen != null && !(client.currentScreen instanceof zavi.psychotokens.client.GachaScreen)) {
             client.setScreen(null);
         }
         inWorld++;
         MinecraftServer server = client.getServer();
+        if ("gacha".equals(System.getenv("SHOT"))) {
+            gacha(client, server);
+            return;
+        }
+        if ("pets".equals(System.getenv("SHOT"))) {
+            pets(client, server);
+            return;
+        }
         if ("timer".equals(System.getenv("SHOT"))) {
             timer(client, server);
             return;
@@ -82,6 +90,99 @@ public class Shot implements ClientModInitializer {
             case 580 -> picture(client, "portal-close");
             case 590 -> client.scheduleStop();
             default -> {}
+        }
+    }
+
+    /**
+     * SHOT=gacha: the pet screen. The player is given tokens, opens the screen, pulls ten (through
+     * the server, as a click would), and the reveal is photographed as it plays; then a Legendary
+     * and the Mythic card are shown, and the collection.
+     */
+    private void gacha(MinecraftClient client, MinecraftServer server) {
+        var screen = client.currentScreen instanceof zavi.psychotokens.client.GachaScreen g ? g : null;
+        switch (inWorld) {
+            case 20 -> server.execute(() -> {
+                setUp(server);
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                player.getInventory().clear();
+                zavi.psychotokens.Tokens.give(player, 120);
+                player.getInventory().offerOrDrop(zavi.psychotokens.pets.PetGacha.capsule(3));
+            });
+            case 50 -> zavi.psychotokens.client.PetClient.ask(zavi.psychotokens.pets.PetNet.OPEN, "");
+            case 100 -> picture(client, "gacha-1-main");
+            case 104 -> zavi.psychotokens.client.PetClient.ask(zavi.psychotokens.pets.PetNet.PULL_TEN, "");
+            case 124 -> picture(client, "gacha-2-shaking");
+            case 150 -> picture(client, "gacha-3-card");
+            case 185 -> picture(client, "gacha-4-card");
+            case 190 -> screen.keyPressed(32, 0, 0);
+            case 210 -> picture(client, "gacha-5-ten-together");
+            case 214 -> screen.mouseClicked(2, 2, 0);
+            case 220 -> screen.reveal(java.util.List.of(new zavi.psychotokens.client.PetClient.Pulled(zavi.psychotokens.pets.Pets.byId("solmane"), true, 0)));
+            case 272 -> picture(client, "gacha-6-legendary");
+            case 276 -> screen.mouseClicked(2, 2, 0);
+            case 280 -> screen.reveal(java.util.List.of(new zavi.psychotokens.client.PetClient.Pulled(zavi.psychotokens.pets.Pets.byId("petanko"), true, 0)));
+            case 332 -> picture(client, "gacha-7-mythic");
+            case 336 -> screen.mouseClicked(2, 2, 0);
+            case 340 -> screen.showCollection(true);
+            case 370 -> picture(client, "gacha-8-collection");
+            case 380 -> client.scheduleStop();
+            default -> {}
+        }
+    }
+
+    private static final String[] PARADE = {"petanko", "solmane", "dumplo", "breezle", "berribop", "waffin", "lunamoth", "puddlepip"};
+
+    /**
+     * SHOT=pets: the player is given every pet and walks along with one after another at their
+     * side, so each way of moving is seen; then one is petted, and a zombie is stood nearby.
+     */
+    private void pets(MinecraftClient client, MinecraftServer server) {
+        if (inWorld == 20) {
+            server.execute(() -> {
+                setUp(server);
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                var bag = zavi.psychotokens.pets.PetBag.of(player);
+                zavi.psychotokens.pets.Pets.all().forEach(pet -> bag.owned.put(pet.id(), 1));
+                player.teleport(server.getOverworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 10.5, -90f, 30f);
+            });
+        } else if (inWorld == 40) {
+            client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+        } else if (inWorld >= 60 && inWorld < 60 + PARADE.length * 60) {
+            int n = (inWorld - 60) / 60, at = (inWorld - 60) % 60;
+            server.execute(() -> {
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                if (at == 0) {
+                    zavi.psychotokens.pets.PetBag.of(player).active = PARADE[n];
+                    zavi.psychotokens.pets.PetCompanions.refresh(player);
+                } else if (at > 8 && at <= 34) { // walking east, the pet keeping up
+                    player.teleport(server.getOverworld(), player.getX() + 0.13, player.getY(), player.getZ(), -90f, 30f);
+                } else if (at > 34) {            // and back west
+                    player.teleport(server.getOverworld(), player.getX() - 0.13, player.getY(), player.getZ(), 90f, 30f);
+                }
+            });
+            if (at == 26 || at == 52) {
+                picture(client, String.format("pet-%d-%s-%s", n, PARADE[n], at == 26 ? "a" : "b"));
+            }
+        } else if (inWorld == 60 + PARADE.length * 60 + 30) {
+            picture(client, "pet-standing");
+            server.execute(() -> {
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                zavi.psychotokens.pets.PetCompanions.touched(player, zavi.psychotokens.pets.PetCompanions.bodyOf(player), true);
+            });
+        } else if (inWorld == 60 + PARADE.length * 60 + 44) {
+            picture(client, "pet-happy");
+        } else if (inWorld == 60 + PARADE.length * 60 + 80) {
+            server.execute(() -> {
+                ServerPlayerEntity player = server.getPlayerManager().getPlayerList().get(0);
+                var zombie = net.minecraft.entity.EntityType.ZOMBIE.create(server.getOverworld());
+                zombie.refreshPositionAndAngles(player.getX() + 4, player.getY(), player.getZ() - 5, 0, 0);
+                zombie.setAiDisabled(true);
+                server.getOverworld().spawnEntity(zombie);
+            });
+        } else if (inWorld == 60 + PARADE.length * 60 + 130) {
+            picture(client, "pet-alert");
+        } else if (inWorld == 60 + PARADE.length * 60 + 140) {
+            client.scheduleStop();
         }
     }
 

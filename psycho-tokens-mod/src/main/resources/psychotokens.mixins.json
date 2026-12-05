@@ -3,5 +3,6 @@
   "package": "zavi.psychotokens.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["IngredientMixin", "LivingEntityMixin", "RecipeManagerMixin"],
+  "client": ["client.ItemDisplayRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }
