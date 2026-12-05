@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "psycho_living_armor:living_armor",
+    "psycho_living_armor:enchanted_armor",
+    "psycho_living_armor:dread_armor",
+    "psycho_living_armor:arcane_armor_lord",
+    "psycho_living_armor:sovereign_armor",
+    "psycho_living_armor:abyssal_armor_sovereign",
+    "psycho_living_armor:celestial_armor_sovereign"
+  ]
+}

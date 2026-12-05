@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_living_armor_test",
+  "version": "1.0.0",
+  "name": "Psycho Tensura Living Armor tests",
+  "environment": "*",
+  "entrypoints": { "fabric-gametest": ["zavi.livingarmor.test.ArmorTests"] },
+  "depends": { "psycho_living_armor": "*", "fabric-api": "*" }
+}

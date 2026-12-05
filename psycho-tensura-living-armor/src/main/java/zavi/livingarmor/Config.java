@@ -1,0 +1,215 @@
+package zavi.livingarmor;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Every number of the mod, kept in config/psycho_living_armor.json. A
+ * setting a newer version adds is written into an existing file the next
+ * time it is read, so it can be seen and changed.
+ */
+public class Config {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static Config current;
+
+    public int configVersion = 1;
+
+    /** Whether the Living Armor has been put on Tensura's race selection lists (done once). */
+    public boolean addedToRaceList = false;
+
+    // ---- the stages ----
+
+    /** One stage of the race. */
+    public static class StageNumbers {
+        /** The body Tensura gives the stage: aura and magicules when it is reached, and what is added to an ordinary player's 20 health. */
+        public double minAura, maxAura, minMagicule, maxMagicule, health, spiritualHealth, attack, speed, knockbackResistance;
+        /** Base EP (greatest aura plus greatest magicules) needed to become this stage. */
+        public double evolveEP;
+        /** How many constructs it may keep at once, and its command capacity. */
+        public int constructs;
+        public double capacity;
+        /** How far its orders reach, in blocks. */
+        public double commandRange;
+        /** The percentage of every blow on its wearer that it takes on itself. */
+        public double interceptPercent;
+        /** What being worn costs: this percentage of its greatest magicules every second. */
+        public double attachUpkeepPercent;
+        /** The percentage of its worn armor's protection that its spirit adds on top. */
+        public double attunePercent;
+        /** Speed lost for every armor point worn, in percent (a heavy vessel is slow for a young spirit). */
+        public double weightPercent;
+        /** Without any armor: blows are this many times as hard, and this percentage of its greatest spiritual health seeps away every second. */
+        public double exposedDamage, exposedDrainPercent;
+        /** Magicule regeneration, as a multiplier added to Tensura's own (0.5 is half as much again). */
+        public double magiculeRegeneration;
+        /** The chance, in percent, that a blow costs its worn armor no durability. */
+        public double durabilitySavedPercent;
+
+        StageNumbers body(double minAura, double maxAura, double minMagicule, double maxMagicule, double health, double spiritual, double attack, double speed, double knockback) {
+            this.minAura = minAura; this.maxAura = maxAura; this.minMagicule = minMagicule; this.maxMagicule = maxMagicule;
+            this.health = health; this.spiritualHealth = spiritual; this.attack = attack; this.speed = speed; this.knockbackResistance = knockback;
+            return this;
+        }
+
+        StageNumbers legion(double ep, int constructs, double capacity, double range) {
+            this.evolveEP = ep; this.constructs = constructs; this.capacity = capacity; this.commandRange = range;
+            return this;
+        }
+
+        StageNumbers worn(double intercept, double upkeep) {
+            this.interceptPercent = intercept; this.attachUpkeepPercent = upkeep;
+            return this;
+        }
+
+        StageNumbers vessel(double attune, double weight, double exposedDamage, double exposedDrain, double regeneration, double durabilitySaved) {
+            this.attunePercent = attune; this.weightPercent = weight; this.exposedDamage = exposedDamage; this.exposedDrainPercent = exposedDrain;
+            this.magiculeRegeneration = regeneration; this.durabilitySavedPercent = durabilitySaved;
+            return this;
+        }
+    }
+
+    public Map<String, StageNumbers> stages = defaultStages();
+
+    private static Map<String, StageNumbers> defaultStages() {
+        Map<String, StageNumbers> s = new LinkedHashMap<>();
+        s.put("living_armor", new StageNumbers().body(400, 600, 900, 1200, 0, 20, 0, -0.01, 0.1)
+                .legion(0, 1, 2, 16).worn(15, 0.5).vessel(10, 1.2, 2.0, 2.0, 0, 0));
+        s.put("enchanted_armor", new StageNumbers().body(6000, 6000, 14000, 14000, 10, 40, 1, -0.005, 0.2)
+                .legion(20000, 3, 6, 24).worn(20, 0.4).vessel(15, 0.8, 1.75, 1.0, 0.25, 15));
+        s.put("dread_armor", new StageNumbers().body(40000, 40000, 100000, 100000, 30, 100, 3, 0, 0.3)
+                .legion(140000, 6, 15, 32).worn(25, 0.33).vessel(20, 0.4, 1.5, 0, 0.4, 25));
+        s.put("arcane_armor_lord", new StageNumbers().body(120000, 120000, 280000, 280000, 60, 240, 5, 0.005, 0.4)
+                .legion(400000, 12, 32, 48).worn(30, 0.28).vessel(25, 0, 1.25, 0, 0.6, 35));
+        s.put("sovereign_armor", new StageNumbers().body(250000, 250000, 550000, 550000, 100, 500, 8, 0.01, 0.5)
+                .legion(800000, 24, 72, 64).worn(35, 0.25).vessel(30, 0, 1.1, 0, 0.8, 45));
+        s.put("abyssal_armor_sovereign", new StageNumbers().body(1000000, 1000000, 1000000, 1000000, 160, 900, 16, 0.02, 0.5)
+                .legion(0, 24, 84, 72).worn(35, 0.25).vessel(30, 0, 1.0, 0, 1.0, 50));
+        s.put("celestial_armor_sovereign", new StageNumbers().body(1000000, 1000000, 1000000, 1000000, 200, 1100, 10, 0.01, 0.6)
+                .legion(0, 24, 76, 72).worn(45, 0.2).vessel(35, 0, 1.0, 0, 1.0, 55));
+        return s;
+    }
+
+    /** What the evolutions ask for besides EP. */
+    public static class Evolving {
+        /** Enchanted Armor: damage dealt with its own hands, damage taken for others who were under half health, and constructs raised plus foes they felled. */
+        public double enchantedDamageDealt = 400, enchantedProtected = 40, enchantedCommanded = 5;
+        /** Dread Armor: foes of at least a third of its own EP felled by it or its constructs, everything its constructs have felled, and enchanted armor pieces given up in the ritual. */
+        public double dreadStrongKills = 5, dreadConstructKills = 60, dreadRitualPieces = 4;
+        /** A foe counts as strong from this share of the spirit's own EP. */
+        public double strongFoeShare = 0.33;
+        /** Arcane Armor Lord: felled by its constructs, and damage taken in a wearer's place. */
+        public double lordConstructKills = 250, lordIntercepted = 1500;
+        /** Sovereign Armor: Tensura's bosses beaten, and constructs raised to veteran standing. */
+        public int sovereignBosses = 3;
+        public double sovereignVeterans = 3;
+    }
+
+    public Evolving evolving = new Evolving();
+
+    // ---- the Armor Vessel ----
+
+    /** Item ids of the armor a new Living Armor is given to live in (head, chest, legs, feet). Empty for none. */
+    public List<String> starterArmor = List.of("minecraft:chainmail_helmet", "minecraft:chainmail_chestplate", "minecraft:chainmail_leggings", "minecraft:chainmail_boots");
+    /** A first-stage spirit that comes back from death with no armor at all is given the starter armor again, at most once in this many minutes (0: never). */
+    public double starterArmorAgainMinutes = 20;
+    /** For every piece of the four that is missing: blows are this much harder, in percent. */
+    public double missingPieceDamagePercent = 10;
+    /** A worn piece under this percentage of its durability counts as half a piece for the spirit's own bonus. */
+    public double wornOutBelowPercent = 25;
+    /** After respawning, a spirit without armor is spared the seeping for this many seconds. */
+    public double exposedGraceSeconds = 120;
+
+    // ---- reading and writing ----
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("psycho_living_armor.json");
+    }
+
+    public static synchronized Config get() {
+        if (current == null) {
+            current = read();
+        }
+        return current;
+    }
+
+    /** For tests: a fresh set of defaults that is not written anywhere. */
+    public static synchronized Config defaults() {
+        return new Config();
+    }
+
+    private static Config read() {
+        Path file = file();
+        Config config = new Config();
+        if (Files.exists(file)) {
+            try {
+                Config read = GSON.fromJson(Files.readString(file), Config.class);
+                if (read != null) {
+                    config = read;
+                }
+            } catch (Exception e) {
+                LivingArmor.LOG.error("Could not read {}; using the defaults and leaving the file alone.", file, e);
+                config.tidy();
+                return config;
+            }
+        }
+        config.tidy();
+        write(config);
+        return config;
+    }
+
+    /** Fills in what a file lacks and keeps numbers within sense. */
+    void tidy() {
+        Map<String, StageNumbers> all = defaultStages();
+        if (stages == null) {
+            stages = all;
+        }
+        for (Map.Entry<String, StageNumbers> e : all.entrySet()) {
+            stages.putIfAbsent(e.getKey(), e.getValue());
+        }
+        for (StageNumbers n : stages.values()) {
+            n.constructs = (int) clamp(n.constructs, 0, 64);
+            n.capacity = clamp(n.capacity, 0, 1000);
+            n.interceptPercent = clamp(n.interceptPercent, 0, 90);
+            n.attachUpkeepPercent = clamp(n.attachUpkeepPercent, 0, 100);
+            n.exposedDamage = clamp(n.exposedDamage, 1, 10);
+            n.exposedDrainPercent = clamp(n.exposedDrainPercent, 0, 100);
+            n.commandRange = clamp(n.commandRange, 4, 256);
+            n.durabilitySavedPercent = clamp(n.durabilitySavedPercent, 0, 95);
+        }
+        if (evolving == null) {
+            evolving = new Evolving();
+        }
+        if (starterArmor == null) {
+            starterArmor = List.of();
+        }
+        missingPieceDamagePercent = clamp(missingPieceDamagePercent, 0, 100);
+        Tidy.rest(this);
+    }
+
+    static double clamp(double value, double low, double high) {
+        return Double.isNaN(value) ? low : Math.max(low, Math.min(high, value));
+    }
+
+    public static synchronized void save() {
+        if (current != null) {
+            write(current);
+        }
+    }
+
+    private static void write(Config config) {
+        try {
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), GSON.toJson(config));
+        } catch (IOException e) {
+            LivingArmor.LOG.error("Could not write {}", file(), e);
+        }
+    }
+}

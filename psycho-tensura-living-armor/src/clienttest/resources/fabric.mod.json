@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_living_armor_shot",
+  "version": "1.0.0",
+  "name": "Psycho Tensura Living Armor pictures",
+  "description": "Not shipped. Starts a game and saves pictures of the mod's things.",
+  "environment": "client",
+  "entrypoints": { "client": ["zavi.livingarmor.shot.Shot"] },
+  "depends": { "psycho_living_armor": "*" }
+}

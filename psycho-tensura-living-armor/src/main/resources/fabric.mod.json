@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "psycho_living_armor",
+  "version": "${version}",
+  "name": "Psycho Tensura Living Armor",
+  "description": "For Tensura: Reincarnated: the Living Armor, a spirit whose body is the armor it wears. It can be worn by a willing player, raises armor of its own into soldiers and commands them as a legion. Needed on the server and by every player.",
+  "authors": ["Zavi"],
+  "license": "All rights reserved",
+  "icon": "assets/psycho_living_armor/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["zavi.livingarmor.LivingArmor"],
+    "client": ["zavi.livingarmor.LateStart", "zavi.livingarmor.client.LivingArmorClient"],
+    "server": ["zavi.livingarmor.LateStart"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "tensura": "*"
+  }
+}
