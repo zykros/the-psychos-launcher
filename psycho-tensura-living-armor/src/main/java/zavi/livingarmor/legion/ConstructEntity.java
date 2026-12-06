@@ -464,6 +464,7 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
         if (!level().isClientSide && !isRemoved()) {
             ((ServerLevel) level()).sendParticles(ParticleTypes.SOUL, getX(), getY() + 1, getZ(), 24, 0.3, 0.6, 0.3, 0.04);
             ((ServerLevel) level()).sendParticles(ParticleTypes.POOF, getX(), getY() + 1, getZ(), 12, 0.3, 0.6, 0.3, 0.02);
+            zavi.livingarmor.Sounds.at(this, "dissolve", 1f, 0.9f + random.nextFloat() * 0.2f);
             remove(RemovalReason.KILLED);
         }
     }

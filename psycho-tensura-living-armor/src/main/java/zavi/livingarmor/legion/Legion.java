@@ -156,6 +156,7 @@ public final class Legion {
         c.z = at.z;
         state(server).add(c);
         embody((ServerLevel) player.level(), c, at, stage);
+        zavi.livingarmor.Sounds.at(player.level(), at, "raise", 1f, 1f);
         Deeds.add(player, Deeds.COMMANDED, 1);
         player.inventoryMenu.broadcastChanges();
         return Raised.OK;
@@ -447,6 +448,10 @@ public final class Legion {
                 continue;
             }
             c.served++;
+            if (body.getHealth() < body.getMaxHealth() * 0.3f && owner.level().getGameTime() / 20 % 2 == 0 && body.level() instanceof ServerLevel smoky) {
+                // a badly damaged construct shows it: its spirit leaks
+                smoky.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, body.getX(), body.getY() + 1.1, body.getZ(), 2, 0.2, 0.3, 0.2, 0.01);
+            }
             Stats stats = Stats.of(c, stage);
             upkeep += Economy.upkeep(greatest, stage.numbers().capacity, stats) * Bonus.upkeep(owner, stats);
         }

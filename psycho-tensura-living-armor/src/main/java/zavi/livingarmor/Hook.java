@@ -47,15 +47,20 @@ public final class Hook {
     }
 
     private static int failures;
+    /** How long the mod's own work has taken, and over how many ticks: read by the speed test. */
+    public static long spent, ticks;
 
     private static void tick(net.minecraft.server.MinecraftServer server) {
         if (failures > 20) {
             return;
         }
+        long began = System.nanoTime();
         try {
             Vessel.tick(server);
             Late.tick(server);
             zavi.livingarmor.skill.ArmorSkills.tick(server);
+            spent += System.nanoTime() - began;
+            ticks++;
         } catch (RuntimeException e) {
             if (++failures > 20) {
                 LivingArmor.LOG.error("Psycho Tensura Living Armor keeps failing and has switched its own ticking off.", e);

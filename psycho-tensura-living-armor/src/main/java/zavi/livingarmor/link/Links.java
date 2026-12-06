@@ -287,7 +287,7 @@ public final class Links {
         if (wearer instanceof ServerPlayer player) {
             player.displayClientMessage(Component.translatable("psycho_living_armor.worn.on_you_wear", armor.getDisplayName()).withStyle(ChatFormatting.AQUA), false);
         }
-        wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 1f, 0.8f);
+        wearer.level().playSound(null, wearer.blockPosition(), zavi.livingarmor.Sounds.of("possess"), SoundSource.PLAYERS, 1f, 0.8f);
         tell(link);
         return null;
     }
@@ -314,7 +314,7 @@ public final class Links {
         if (wearer instanceof ServerPlayer player) {
             player.displayClientMessage(Component.translatable("psycho_living_armor.worn.on_you_wear", Legion.name(c)).withStyle(ChatFormatting.AQUA), false);
         }
-        wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 1f, 0.9f);
+        wearer.level().playSound(null, wearer.blockPosition(), zavi.livingarmor.Sounds.of("possess"), SoundSource.PLAYERS, 0.8f, 1.25f);
         tell(link);
         Net.legion(server.getPlayerList().getPlayer(c.owner), false);
         return null;
@@ -434,7 +434,7 @@ public final class Links {
             Net.send(player, WornState.NONE);
         }
         if (!wearer.isRemoved()) {
-            wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 1f, 0.6f);
+            wearer.level().playSound(null, wearer.blockPosition(), zavi.livingarmor.Sounds.of("release"), SoundSource.PLAYERS, 1f, 1f);
         }
     }
 
@@ -687,7 +687,7 @@ public final class Links {
                 link.barrierUntil = now + (long) (n.barrierSeconds * 20);
                 link.ready[art] = now + (long) (n.barrierCooldown * 20);
                 mark(wearer, BARRIER_MARK, true);
-                wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 1.6f);
+                wearer.level().playSound(null, wearer.blockPosition(), zavi.livingarmor.Sounds.of("barrier"), SoundSource.PLAYERS, 0.9f, 1f);
             }
             case TRANSFER -> {
                 double room = T.maxMagicule(wearer) - T.magicule(wearer);
@@ -706,7 +706,7 @@ public final class Links {
                 }
                 link.guardUntil = now + (long) (n.guardSeconds * 20);
                 link.ready[art] = now + (long) (n.guardCooldown * 20);
-                wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 0.7f);
+                wearer.level().playSound(null, wearer.blockPosition(), zavi.livingarmor.Sounds.of("guard"), SoundSource.PLAYERS, 1f, 1f);
             }
             default -> {
                 List<LivingEntity> foes = foes(link);

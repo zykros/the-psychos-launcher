@@ -37,6 +37,20 @@ public final class Orders {
         }
     }
 
+    /** An order reaching a construct is seen: a thin thread of spirit from the owner to it, for a moment. A few specks each, and none for one far off. */
+    private static void thread(LivingEntity owner, Construct c) {
+        ConstructEntity body = Legion.body(c.id);
+        if (body == null || !(owner.level() instanceof net.minecraft.server.level.ServerLevel level) || body.level() != level || body.distanceToSqr(owner) > 40 * 40) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 from = owner.position().add(0, owner.getBbHeight() * 0.7, 0), to = body.position().add(0, body.getBbHeight() * 0.7, 0);
+        int specks = (int) Math.max(3, Math.min(10, from.distanceTo(to) / 1.5));
+        for (int i = 1; i <= specks; i++) {
+            net.minecraft.world.phys.Vec3 at = from.lerp(to, (double) i / (specks + 1));
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+    }
+
     /** How an order went: how many it was meant for, how many took it, and a reason if none did. */
     public record Answer(int meant, int obeyed, String why) {
         public Component say(Command command) {
@@ -93,11 +107,13 @@ public final class Orders {
             String refused = one(owner, stage, c, command, target, spot, number, now);
             if (refused == null) {
                 obeyed++;
+                thread(owner, c);
             } else {
                 why = refused;
             }
         }
         if (obeyed > 0) {
+            zavi.livingarmor.Sounds.at(owner, command == Command.RECALL ? "recall" : "command", command == Command.RECALL ? 0.9f : 0.45f, 1f);
             state.setDirty();
             for (Construct c : meant) {
                 ConstructEntity body = Legion.body(c.id);

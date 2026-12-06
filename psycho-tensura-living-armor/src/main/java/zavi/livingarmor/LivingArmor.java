@@ -22,6 +22,7 @@ public class LivingArmor implements ModInitializer {
     @Override
     public void onInitialize() {
         Config.get();
+        Sounds.register();
         Early.register();
     }
 }

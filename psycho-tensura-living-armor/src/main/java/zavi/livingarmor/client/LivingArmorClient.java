@@ -49,6 +49,9 @@ public class LivingArmorClient implements ClientModInitializer {
             if (renderer.getModel() instanceof net.minecraft.client.model.HumanoidModel<?> && !(renderer instanceof ConstructRenderer)) {
                 helper.register(new WornLayer(renderer, context.getModelSet()));
             }
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer players) {
+                helper.register(new SpiritLayer(players));
+            }
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.Open.TYPE, (payload, context) -> context.client().execute(() -> {
             if (context.client().player == null || context.client().screen != null) {

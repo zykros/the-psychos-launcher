@@ -434,4 +434,58 @@ public class UltimateTests implements FabricGameTest {
         zombie.discard();
         ctx.succeed();
     }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void soundsAndPictures(GameTestHelper ctx) throws java.io.IOException {
+        String listing;
+        try (var in = UltimateTests.class.getResourceAsStream("/assets/psycho_living_armor/sounds.json")) {
+            check(in != null, "sounds.json is in the mod");
+            listing = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        for (String name : zavi.livingarmor.Sounds.NAMES) {
+            check(UltimateTests.class.getResource("/assets/psycho_living_armor/sounds/" + name + ".ogg") != null, "the recording of " + name + " is in the mod");
+            check(listing.contains("\"" + name + "\""), name + " is named in sounds.json");
+            check(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.containsKey(zavi.livingarmor.LivingArmor.id(name)), name + " is a sound the game knows");
+        }
+        for (String key : List.of(ArmorSkills.VESSEL, ArmorSkills.POSSESSION, ArmorSkills.ANIMATION, ArmorSkills.COMMAND, ArmorSkills.RECALL, ArmorSkills.DOMAIN, "armorer",
+                Ultimates.HEPHAESTUS, Ultimates.AEGIS)) {
+            check(UltimateTests.class.getResource("/assets/psycho_living_armor/textures/skill/" + key + ".png") != null, "the picture of " + key + " is in the mod");
+        }
+        check(UltimateTests.class.getResource("/assets/psycho_living_armor/icon.png") != null, "the mod has its icon");
+        ctx.succeed();
+    }
+
+    /** A whole legion at once: 24 constructs with enemies about, and what the mod's own work each tick costs. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "legion24", timeoutTicks = 400)
+    public void twentyFour(GameTestHelper ctx) {
+        ServerPlayer p = OrderTests.owner(ctx, "Twentyfour", 77, Stage.SOVEREIGN, 400000, 900000);
+        net.minecraft.server.MinecraftServer server = p.getServer();
+        for (int i = 0; i < 24; i++) {
+            OrderTests.raise(p, Kit.IRON, i % 2 == 0 ? Items.IRON_SWORD : null);
+        }
+        check(Legion.serving(server, p.getUUID()) == 24, "a Sovereign Armor keeps 24 constructs: " + Legion.serving(server, p.getUUID()));
+        for (int i = 0; i < 6; i++) {
+            Zombie z = EntityType.ZOMBIE.create(ctx.getLevel());
+            z.setPos(p.getX() + 3 + i, p.getY(), p.getZ() + 3);
+            ctx.getLevel().addFreshEntity(z);
+        }
+        ctx.runAfterDelay(40, () -> {
+            zavi.livingarmor.Hook.spent = 0;
+            zavi.livingarmor.Hook.ticks = 0;
+        });
+        ctx.runAfterDelay(240, () -> {
+            int bodies = 0;
+            for (var c : Legion.state(server).of(p.getUUID())) {
+                if (Legion.body(c.id) != null) {
+                    bodies++;
+                }
+            }
+            double each = zavi.livingarmor.Hook.spent / 1.0e6 / Math.max(1, zavi.livingarmor.Hook.ticks);
+            zavi.livingarmor.LivingArmor.LOG.info("[perf] 24 constructs ({} in the world): the mod's own work is {} ms a tick; the server's average tick is {} ms",
+                    bodies, String.format("%.3f", each), String.format("%.2f", server.getAverageTickTimeNanos() / 1.0e6));
+            check(bodies >= 20, "the legion stands in the world: " + bodies);
+            check(each < 5.0, "the mod's own work for 24 constructs stays well inside a tick: " + each + " ms");
+            ctx.succeed();
+        });
+    }
 }

@@ -101,7 +101,7 @@ public final class Domain {
             return "no_magicules";
         }
         FIELDS.put(owner.getUUID(), new Field(level, owner.position(), level.getGameTime() + (long) (n.seconds * 20), stage, T.existence(owner).getSpiritualHealth()));
-        level.playSound(null, owner.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 0.5f, 1.3f);
+        level.playSound(null, owner.blockPosition(), zavi.livingarmor.Sounds.of("domain"), SoundSource.PLAYERS, 1.5f, 1f);
         Ultimates.ring(level, owner.position(), n.radius, stage != Stage.ABYSSAL);
         return null;
     }
@@ -117,7 +117,7 @@ public final class Domain {
                 pace(body, 0);
             }
         }
-        field.level.playSound(null, BlockPos.containing(field.middle), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1f, 0.6f);
+        field.level.playSound(null, BlockPos.containing(field.middle), zavi.livingarmor.Sounds.of("domain_fall"), SoundSource.PLAYERS, 1.5f, 1f);
         if (Legion.owner(server, owner) instanceof Player player) {
             player.displayClientMessage(Component.translatable("psycho_living_armor.domain.ended." + why).withStyle(ChatFormatting.LIGHT_PURPLE), false);
         }

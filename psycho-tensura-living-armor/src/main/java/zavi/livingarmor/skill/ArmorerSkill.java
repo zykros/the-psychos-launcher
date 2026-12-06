@@ -203,7 +203,7 @@ public class ArmorerSkill extends Skill {
         body.sync();
         if (body.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ENCHANT, body.getX(), body.getY() + 1.2, body.getZ(), 30, 0.4, 0.6, 0.4, 0.5);
-            level.playSound(null, body.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
+            level.playSound(null, body.blockPosition(), zavi.livingarmor.Sounds.of("imbue"), SoundSource.PLAYERS, 0.9f, 1f);
         }
         return true;
     }
@@ -263,7 +263,7 @@ public class ArmorerSkill extends Skill {
             owner.inventoryMenu.broadcastChanges();
             if (target.level() instanceof ServerLevel level) {
                 level.sendParticles(ParticleTypes.WAX_OFF, target.getX(), target.getY() + 1, target.getZ(), 16, 0.4, 0.6, 0.4, 0.2);
-                level.playSound(null, target.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5f, 1.5f);
+                level.playSound(null, target.blockPosition(), zavi.livingarmor.Sounds.of("forge"), SoundSource.PLAYERS, 0.8f, 1f);
             }
         }
         return mended;

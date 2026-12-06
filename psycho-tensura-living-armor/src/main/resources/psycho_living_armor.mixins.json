@@ -3,6 +3,6 @@
   "package": "zavi.livingarmor.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["TensuraSkillMixin"],
-  "client": ["CameraMixin"],
+  "client": ["CameraMixin", "PlayerRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -72,6 +72,8 @@ public class Shot implements ClientModInitializer {
         MinecraftServer server = client.getSingleplayerServer();
         if ("worn".equals(System.getenv("SHOT"))) {
             worn(client, server);
+        } else if ("look".equals(System.getenv("SHOT"))) {
+            look(client, server);
         } else {
             legion(client, server);
         }
@@ -189,6 +191,91 @@ public class Shot implements ClientModInitializer {
     private static final Item[] NETHERITE = {Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS};
     private static final Item[] GOLD = {Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS};
     private static final Item[] LEATHER = {Items.LEATHER_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.IRON_LEGGINGS, Items.LEATHER_BOOTS};
+
+    /** How a Living Armor player looks (an empty suit, a bare spirit), a Sovereign's Domain, and the choice between the two Ultimate Skills. */
+    private void look(Minecraft client, MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        if (client.screen != null && inWorld < 290) {
+            client.setScreen(null);
+        }
+        client.options.hideGui = inWorld < 290;
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 60 -> server.execute(() -> {
+                player.setGameMode(GameType.SURVIVAL);
+                player.teleportTo(server.overworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0f, 4f);
+                become(player, Stage.SOVEREIGN);
+                wear(player, NETHERITE);
+                player.closeContainer();
+            });
+            case 70 -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            case 120 -> picture(client, "look-1-a-sovereign-in-netherite-nobody-inside");
+            case 125 -> server.execute(() -> {
+                become(player, Stage.LIVING);
+                wear(player, LEATHER);
+                player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            });
+            case 165 -> picture(client, "look-2-a-first-stage-armor-without-a-helmet");
+            case 170 -> server.execute(() -> {
+                become(player, Stage.LORD);
+                for (EquipmentSlot slot : EquipmentSlot.values()) {
+                    player.setItemSlot(slot, ItemStack.EMPTY);
+                }
+            });
+            case 210 -> picture(client, "look-3-an-armor-lord-as-a-bare-spirit");
+            case 215 -> server.execute(() -> {
+                become(player, Stage.ABYSSAL);
+                wear(player, DIAMOND);
+                raise(player, IRON, Items.IRON_SWORD, null);
+                raise(player, NETHERITE, Items.NETHERITE_SWORD, Items.SHIELD);
+                List<Construct> mine = Legion.state(server).of(player.getUUID());
+                for (int i = 0; i < mine.size(); i++) {
+                    Orders.give(player, List.of(mine.get(i).id), Orders.Command.HOLD, null, floor.offset(-2 + i * 4, 1, -4), 0);
+                    ConstructEntity body = Legion.body(mine.get(i).id);
+                    if (body != null) {
+                        body.teleportTo(floor.getX() - 2 + i * 4 + 0.5, floor.getY() + 1, floor.getZ() - 3.5);
+                    }
+                }
+                husk(server, floor.getX() + 0.5, floor.getY() + 1, floor.getZ() - 7.5, true);
+                player.teleportTo(server.overworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 180f, 18f);
+                LivingArmor.LOG.info("[shot] domain raised: {}, magicules {}", zavi.livingarmor.skill.Domain.raise(player), Math.round(T.magicule(player)));
+            });
+            case 220 -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            case 262 -> picture(client, "look-4-an-abyssal-domain");
+            case 265 -> server.execute(() -> {
+                var skills = io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(player);
+                var armorer = zavi.livingarmor.skill.ArmorSkills.ARMORER.get();
+                if (skills.getSkill(armorer).isEmpty()) {
+                    io.github.manasmods.tensura.ability.SkillHelper.learnSkill(player, armorer);
+                }
+                skills.getSkill(armorer).ifPresent(instance -> {
+                    instance.setMastery(armorer.getMaxMastery());
+                    instance.markDirty();
+                });
+                LivingArmor.LOG.info("[shot] may ascend: {}; domain still stands: {}, magicules {}", zavi.livingarmor.skill.Ultimates.cannotAscend(player),
+                        zavi.livingarmor.skill.Domain.of(player.getUUID()) != null, Math.round(T.magicule(player)));
+                player.closeContainer();
+            });
+            case 285 -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            case 295 -> client.setScreen(new zavi.livingarmor.client.AscendScreen());
+            case 315 -> picture(client, "look-5-the-choice");
+            case 320 -> clickButton(client, "Choose");
+            case 335 -> picture(client, "look-6-the-choice-press-again");
+            case 340 -> clickButton(client, "Press again");
+            case 365 -> {
+                server.execute(() -> LivingArmor.LOG.info("[shot] chosen: {}; skills: {}", zavi.livingarmor.skill.Ultimates.chosen(player),
+                        io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(player).getLearnedSkills().stream()
+                                .map(instance -> String.valueOf(instance.getSkill().getRegistryName())).filter(name -> name.startsWith("psycho_living_armor")).toList()));
+                picture(client, "look-7-after-the-choice");
+            }
+            case 370 -> client.getWindow().setWindowed(640, 480);
+            case 390 -> client.setScreen(new zavi.livingarmor.client.AscendScreen());
+            case 410 -> picture(client, "look-8-the-choice-small-window");
+            case 420 -> client.stop();
+            default -> {
+            }
+        }
+    }
 
     private void legion(Minecraft client, MinecraftServer server) {
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);
@@ -396,7 +483,7 @@ public class Shot implements ClientModInitializer {
             return;
         }
         for (var child : client.screen.children()) {
-            if (child instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals(label)) {
+            if (child instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().startsWith(label)) {
                 client.screen.mouseClicked(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0, 0);
                 return;
             }

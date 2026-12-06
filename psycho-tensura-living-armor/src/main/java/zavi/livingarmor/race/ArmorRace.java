@@ -200,6 +200,7 @@ public class ArmorRace extends DefaultRace {
         super.onRaceSet(instance, entity);
         if (entity instanceof ServerPlayer player) {
             Vessel.arrived(player, stage);
+            zavi.livingarmor.Sounds.at(player, "evolve", 1f, 1f);
         }
     }
 

@@ -120,8 +120,10 @@ ICONS = {
 }
 
 if __name__ == '__main__':
+    # a plain sign for any skill that has no drawing yet (tools/make_art.py draws them, and its pictures are the ones kept)
     for name, (colour, draw) in ICONS.items():
-        icon(name, colour, draw)
+        if not os.path.exists(os.path.join('tools', 'art', name + '.png')):
+            icon(name, colour, draw)
     for i, (name, (core, eye)) in enumerate(SPIRITS.items()):
         spirit(name, core, eye, 7 + i)
         shell(name.replace('spirit_', 'worn_'), core, eye, 3 + i)

@@ -1,0 +1,116 @@
+{
+  "raise": {
+    "subtitle": "subtitles.psycho_living_armor.raise",
+    "sounds": [
+      "psycho_living_armor:raise"
+    ]
+  },
+  "dissolve": {
+    "subtitle": "subtitles.psycho_living_armor.dissolve",
+    "sounds": [
+      "psycho_living_armor:dissolve"
+    ]
+  },
+  "possess": {
+    "subtitle": "subtitles.psycho_living_armor.possess",
+    "sounds": [
+      "psycho_living_armor:possess"
+    ]
+  },
+  "release": {
+    "subtitle": "subtitles.psycho_living_armor.release",
+    "sounds": [
+      "psycho_living_armor:release"
+    ]
+  },
+  "barrier": {
+    "subtitle": "subtitles.psycho_living_armor.barrier",
+    "sounds": [
+      "psycho_living_armor:barrier"
+    ]
+  },
+  "guard": {
+    "subtitle": "subtitles.psycho_living_armor.guard",
+    "sounds": [
+      "psycho_living_armor:guard"
+    ]
+  },
+  "command": {
+    "subtitle": "subtitles.psycho_living_armor.command",
+    "sounds": [
+      "psycho_living_armor:command"
+    ]
+  },
+  "recall": {
+    "subtitle": "subtitles.psycho_living_armor.recall",
+    "sounds": [
+      "psycho_living_armor:recall"
+    ]
+  },
+  "rite": {
+    "subtitle": "subtitles.psycho_living_armor.rite",
+    "sounds": [
+      "psycho_living_armor:rite"
+    ]
+  },
+  "forge": {
+    "subtitle": "subtitles.psycho_living_armor.forge",
+    "sounds": [
+      "psycho_living_armor:forge"
+    ]
+  },
+  "imbue": {
+    "subtitle": "subtitles.psycho_living_armor.imbue",
+    "sounds": [
+      "psycho_living_armor:imbue"
+    ]
+  },
+  "perception": {
+    "subtitle": "subtitles.psycho_living_armor.perception",
+    "sounds": [
+      "psycho_living_armor:perception"
+    ]
+  },
+  "absolute_guard": {
+    "subtitle": "subtitles.psycho_living_armor.absolute_guard",
+    "sounds": [
+      "psycho_living_armor:absolute_guard"
+    ]
+  },
+  "sanctuary": {
+    "subtitle": "subtitles.psycho_living_armor.sanctuary",
+    "sounds": [
+      "psycho_living_armor:sanctuary"
+    ]
+  },
+  "intervention": {
+    "subtitle": "subtitles.psycho_living_armor.intervention",
+    "sounds": [
+      "psycho_living_armor:intervention"
+    ]
+  },
+  "domain": {
+    "subtitle": "subtitles.psycho_living_armor.domain",
+    "sounds": [
+      "psycho_living_armor:domain"
+    ]
+  },
+  "domain_fall": {
+    "subtitle": "subtitles.psycho_living_armor.domain_fall",
+    "sounds": [
+      "psycho_living_armor:domain_fall"
+    ]
+  },
+  "ascend": {
+    "subtitle": "subtitles.psycho_living_armor.ascend",
+    "sounds": [
+      "psycho_living_armor:ascend"
+    ]
+  },
+  "evolve": {
+    "subtitle": "subtitles.psycho_living_armor.evolve",
+    "sounds": [
+      "psycho_living_armor:evolve"
+    ]
+  }
+}

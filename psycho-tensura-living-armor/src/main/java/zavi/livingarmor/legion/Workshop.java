@@ -286,6 +286,7 @@ public final class Workshop {
         }
         if (action != MEND) {
             zavi.livingarmor.race.Deeds.add(owner, zavi.livingarmor.race.Deeds.FORGED, 1);
+            zavi.livingarmor.Sounds.at(owner, "forge", 0.8f, 1f);
         }
         Legion.state(owner.getServer()).setDirty();
         owner.inventoryMenu.broadcastChanges();

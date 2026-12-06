@@ -141,7 +141,7 @@ public final class Ultimates {
         }
         if (entity instanceof ServerPlayer player) {
             player.sendSystemMessage(Component.translatable("psycho_living_armor.ascend.done", Component.translatable("psycho_living_armor.skill." + which)).withStyle(ChatFormatting.GOLD));
-            player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
+            player.playNotifySound(zavi.livingarmor.Sounds.of("ascend"), SoundSource.PLAYERS, 1f, 1f);
         }
         return null;
     }
@@ -224,7 +224,7 @@ public final class Ultimates {
             for (MutableComponent line : lines) {
                 player.sendSystemMessage(Component.literal(" ").append(line).withStyle(ChatFormatting.GRAY));
             }
-            player.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.4f);
+            player.playNotifySound(zavi.livingarmor.Sounds.of("perception"), SoundSource.PLAYERS, 1f, 1f);
         }
         return true;
     }
@@ -243,7 +243,7 @@ public final class Ultimates {
         GUARDS.put(guarded.getUUID(), new Guard(owner.getUUID(), guarded.level().getGameTime() + (long) (n.guardSeconds * 20)));
         if (guarded.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.END_ROD, guarded.getX(), guarded.getY() + 1, guarded.getZ(), 40, 0.5, 0.8, 0.5, 0.05);
-            level.playSound(null, guarded.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1f, 1.3f);
+            level.playSound(null, guarded.blockPosition(), zavi.livingarmor.Sounds.of("absolute_guard"), SoundSource.PLAYERS, 1f, 1f);
         }
         return true;
     }
@@ -268,7 +268,7 @@ public final class Ultimates {
         }
         FIELDS.removeIf(field -> field.owner.equals(owner.getUUID()));
         FIELDS.add(new Field(owner.getUUID(), level, at.position(), level.getGameTime() + (long) (n.sanctuarySeconds * 20)));
-        level.playSound(null, at.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1f, 0.8f);
+        level.playSound(null, at.blockPosition(), zavi.livingarmor.Sounds.of("sanctuary"), SoundSource.PLAYERS, 1f, 1f);
         ring(level, at.position(), n.sanctuaryRadius, true);
         return true;
     }
@@ -351,7 +351,7 @@ public final class Ultimates {
         LivingEntity wearer = link.wearer;
         if (wearer.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, wearer.getX(), wearer.getY() + 1, wearer.getZ(), 50, 0.4, 0.8, 0.4, 0.3);
-            level.playSound(null, wearer.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
+            level.playSound(null, wearer.blockPosition(), zavi.livingarmor.Sounds.of("intervention"), SoundSource.PLAYERS, 1f, 1f);
         }
         Component say = Component.translatable("psycho_living_armor.aegis.intervened", armor.getDisplayName()).withStyle(ChatFormatting.GOLD);
         armor.displayClientMessage(say, false);

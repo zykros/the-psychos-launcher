@@ -60,7 +60,7 @@ public final class Ritual {
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.2, player.getZ(), 60, 0.4, 0.6, 0.4, 0.8);
             level.sendParticles(ParticleTypes.SOUL, player.getX(), player.getY() + 1, player.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
-            level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1f, 0.6f);
+            level.playSound(null, player.blockPosition(), zavi.livingarmor.Sounds.of("rite"), SoundSource.PLAYERS, 1f, 0.6f);
         }
         return null;
     }
