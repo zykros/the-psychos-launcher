@@ -207,6 +207,22 @@ public class Config {
 
     public Legion legion = new Legion();
 
+    /** The workshop: repairing, re-equipping and mending a construct. */
+    public static class Forge {
+        /** How near its owner an active construct must be to be worked on (a dormant one is always at hand), and how long after it last fought. */
+        public double reach = 8, afterFightSeconds = 10;
+        /** One piece of an item's own repair material (iron for iron, as on an anvil) restores this share of its durability; an item with no such material is repaired by giving up another of the same item, which restores what that one had left and this much more. */
+        public double repairPercentPerMaterial = 25, sameItemBonusPercent = 12;
+        /** And the magicules a repair takes: this many for each point of durability restored, more by this share for each enchantment level on the piece. */
+        public double repairMagiculePerPoint = 0.5, repairMorePerEnchantLevel = 0.1;
+        /** Giving a construct a new piece (the old one is destroyed) costs this share of what raising it with the new set would, or the whole difference if the new set is dearer than all that was paid before. */
+        public double replaceCostShare = 0.25;
+        /** Mending a construct's body costs this many magicules for each point of health, more with its owner's stage as its health is. */
+        public double mendMagiculePerHealth = 3;
+    }
+
+    public Forge forge = new Forge();
+
     // ---- the Armor Vessel ----
 
     /** A Living Armor whose vessel is not bare gets this percentage of its greatest magicules back each second, on top of what Tensura gives everyone (which is a few a second however great one is). Not while it is worn by someone. */

@@ -117,6 +117,22 @@ public final class Net {
         }
     }
 
+    /** Player to server: work on a construct (see Workshop): repair the piece in a place, put the stack of a pack slot in a place, or mend its body. */
+    public record Forge(java.util.UUID id, int action, int place, int slot) implements CustomPacketPayload {
+        public static final Type<Forge> TYPE = new Type<>(LivingArmor.id("forge"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Forge> CODEC = StreamCodec.of((buf, f) -> {
+            buf.writeUUID(f.id);
+            buf.writeVarInt(f.action);
+            buf.writeVarInt(f.place + 1);
+            buf.writeVarInt(f.slot + 1);
+        }, buf -> new Forge(buf.readUUID(), buf.readVarInt(), buf.readVarInt() - 1, buf.readVarInt() - 1));
+
+        @Override
+        public Type<Forge> type() {
+            return TYPE;
+        }
+    }
+
     /** Who has a legion screen open. */
     public static final java.util.Set<java.util.UUID> WATCHING = new java.util.HashSet<>();
 
@@ -206,6 +222,14 @@ public final class Net {
             if (why != null && !why.equals("not_worn")) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("psycho_living_armor.worn.cannot." + why), true);
             }
+        }));
+        PayloadTypeRegistry.playC2S().register(Forge.TYPE, Forge.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Forge.TYPE, (payload, context) -> context.server().execute(() -> {
+            ServerPlayer player = context.player();
+            String why = zavi.livingarmor.legion.Workshop.forge(player, payload.id(), payload.action(), payload.place(), payload.slot());
+            player.displayClientMessage(why == null ? net.minecraft.network.chat.Component.translatable("psycho_living_armor.forge.done." + payload.action())
+                    : net.minecraft.network.chat.Component.translatable("psycho_living_armor.forge.cannot." + why).withStyle(net.minecraft.ChatFormatting.RED), true);
+            legion(player, true);
         }));
         PayloadTypeRegistry.playC2S().register(Raise.TYPE, Raise.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Raise.TYPE, (payload, context) -> context.server().execute(() -> {

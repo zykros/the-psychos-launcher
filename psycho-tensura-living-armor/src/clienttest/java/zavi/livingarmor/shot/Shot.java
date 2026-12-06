@@ -267,6 +267,9 @@ public class Shot implements ClientModInitializer {
             case 490 -> {
                 client.setScreen(null);
                 server.execute(() -> {
+                    // a window the server still thinks is open (Tensura's, from joining) would swallow every change to the pack
+                    LivingArmor.LOG.info("[shot] the server's open window is the pack: {}", player.containerMenu == player.inventoryMenu);
+                    player.closeContainer();
                     give(player, DIAMOND, Items.DIAMOND_SWORD, Items.SHIELD);
                     player.getInventory().setItem(3, new ItemStack(Items.IRON_HELMET));
                     player.getInventory().setItem(20, new ItemStack(Items.BREAD, 12));
@@ -297,7 +300,61 @@ public class Shot implements ClientModInitializer {
             case 730 -> picture(client, "screen-8-legion-small-window");
             case 740 -> client.setScreen(new RaiseScreen());
             case 760 -> picture(client, "screen-9-raise-small-window");
-            case 780 -> client.stop();
+            case 770 -> {
+                client.setScreen(null);
+                client.getWindow().setWindowed(960, 600);
+                server.execute(() -> {
+                    // something to work on: a worn chestplate, a hurt body, iron to mend with and a better helmet to give
+                    java.util.List<Construct> mine = Legion.state(server).of(player.getUUID());
+                    Construct c = mine.get(0);
+                    for (Construct one : mine) {
+                        if (one.gear[1].is(Items.IRON_CHESTPLATE)) {
+                            c = one;
+                        }
+                    }
+                    forged = c.id;
+                    c.lastFight = 0;
+                    c.proficiency = Math.max(c.proficiency, 320);
+                    zavi.livingarmor.legion.ConstructEntity body = Legion.body(c.id);
+                    if (body != null) {
+                        body.teleportTo(player.getX() + 2, player.getY(), player.getZ());
+                        net.minecraft.world.item.ItemStack chest = body.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+                        chest.setDamageValue(chest.getMaxDamage() * 7 / 10);
+                        body.setHealth(body.getMaxHealth() * 0.4f);
+                    }
+                    player.getInventory().clearContent();
+                    player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 6));
+                    player.getInventory().setItem(10, new ItemStack(Items.DIAMOND, 4));
+                    player.getInventory().setItem(11, new ItemStack(Items.NETHERITE_HELMET));
+                    player.getInventory().setItem(12, new ItemStack(Items.DIAMOND_AXE));
+                    T.existence(player).setMagicule(T.maxMagicule(player) * 0.8);
+                    T.existence(player).markDirty();
+                    LivingArmor.LOG.info("[shot] before the workshop: {}", describe(server, player));
+                });
+            }
+            case 800 -> client.setScreen(new zavi.livingarmor.client.WorkshopScreen(forged));
+            case 830 -> {
+                clickAt(client, 20 + 9, 18 + 9);   // the chestplate
+                picture(client, "workshop-1-a-worn-chestplate");
+            }
+            case 835 -> clickButton(client, "Repair");
+            case 850 -> clickButton(client, "Mend body");
+            case 870 -> {
+                picture(client, "workshop-2-repaired-and-mended");
+                server.execute(() -> LivingArmor.LOG.info("[shot] after repair and mending: {} ingots {}", describe(server, player), player.getInventory().getItem(9).getCount()));
+            }
+            case 875 -> clickPack(client, 11);
+            case 890 -> picture(client, "workshop-3-a-new-helmet-offered");
+            case 895 -> clickButton(client, "Replace");
+            case 905 -> picture(client, "workshop-4-confirm");
+            case 910 -> clickButton(client, "Confirm");
+            case 940 -> {
+                picture(client, "workshop-5-the-new-helmet-on");
+                server.execute(() -> LivingArmor.LOG.info("[shot] after the new helmet: {} pack slot 11 {}", describe(server, player), player.getInventory().getItem(11)));
+            }
+            case 945 -> client.getWindow().setWindowed(640, 480);
+            case 975 -> picture(client, "workshop-6-small-window");
+            case 990 -> client.stop();
             default -> {
             }
         }
@@ -318,6 +375,20 @@ public class Shot implements ClientModInitializer {
             int w = Math.min(screen.width - 8, 420), h = Math.min(screen.height - 8, 236);
             screen.mouseClicked((screen.width - w) / 2.0 + 30, (screen.height - h) / 2.0 + 34 + row * 22 + 8, 0);
         }
+    }
+
+    private static java.util.UUID forged;
+
+    /** Clicks a spot of the workshop screen, counted from its panel's corner. */
+    private static void clickAt(Minecraft client, int x, int y) {
+        if (client.screen != null) {
+            client.screen.mouseClicked((client.screen.width - 252) / 2.0 + x, Math.max(2, (client.screen.height - 222) / 2.0) + y, 0);
+        }
+    }
+
+    /** Clicks a slot of the pack as the workshop screen draws it. */
+    private static void clickPack(Minecraft client, int slot) {
+        clickAt(client, 8 + (slot % 9) * 18 + 9, (slot < 9 ? 222 - 26 : 222 - 86 + (slot / 9 - 1) * 18) + 9);
     }
 
     private static void clickButton(Minecraft client, String label) {

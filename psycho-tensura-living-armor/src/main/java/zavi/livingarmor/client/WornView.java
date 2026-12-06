@@ -133,7 +133,8 @@ public final class WornView {
     }
 
     /** 1234, 12k, 1.2M: short enough for a bar. */
-    static String brief(float value) {
+    static String brief(double number) {
+        float value = (float) number;
         float a = Math.abs(value);
         return a >= 1.0e6f ? RaiseScreen.one(value / 1.0e6f) + "M" : a >= 10000 ? Math.round(value / 1000) + "k" : RaiseScreen.whole(value);
     }

@@ -32,7 +32,7 @@ public record Sync(int stage, int serving, int most, float used, float capacity,
     public record Entry(UUID id, String name, int life, int move, int stance, int role, int squad, boolean held, float health, float maxHealth, float reserve,
                         float maxReserve, ItemStack[] gear, float ep, float cost, float upkeep, long kills, float proficiency, int rank, int entityId, int x,
                         int y, int z, String dimension, String target, int wakeIn, String wearer, boolean hears, String spell, long served, float intercepted,
-                        float blow, float armor) {
+                        float blow, float armor, float invested) {
         public Construct.Life lifeOf() {
             return Construct.Life.values()[Math.min(life, Construct.Life.values().length - 1)];
         }
@@ -103,6 +103,7 @@ public record Sync(int stage, int serving, int most, float used, float capacity,
             buf.writeFloat(e.intercepted);
             buf.writeFloat(e.blow);
             buf.writeFloat(e.armor);
+            buf.writeFloat(e.invested);
         }
     }
 
@@ -130,7 +131,7 @@ public record Sync(int stage, int serving, int most, float used, float capacity,
             entries.add(new Entry(id, name, life, move, stance, role, squad, held, health, maxHealth, reserve, maxReserve, gear, buf.readFloat(), buf.readFloat(),
                     buf.readFloat(), buf.readVarLong(), buf.readFloat(), buf.readByte(), buf.readVarInt() - 1, buf.readInt(), buf.readInt(), buf.readInt(),
                     buf.readUtf(128), buf.readUtf(96), buf.readVarInt(), buf.readUtf(64), buf.readBoolean(), buf.readUtf(64), buf.readVarLong(), buf.readFloat(),
-                    buf.readFloat(), buf.readFloat()));
+                    buf.readFloat(), buf.readFloat(), buf.readFloat()));
         }
         return new Sync(stage, serving, most, used, capacity, upkeep, formation, formations, squads, entries);
     }
@@ -176,7 +177,7 @@ public record Sync(int stage, int serving, int most, float used, float capacity,
                     (float) (c.health < 0 ? s.health() : c.health), (float) s.health(), (float) c.reserve, (float) s.reserve(), gear, (float) s.ep(), (float) s.capacity(),
                     costs, c.kills, (float) c.proficiency, c.rank(), body == null ? -1 : body.getId(), (int) Math.floor(c.x), (int) Math.floor(c.y),
                     (int) Math.floor(c.z), c.dimension.location().toString(), target, c.wakeAt == 0 ? 0 : (int) Math.max(1, (c.wakeAt - now + 19) / 20), wearer,
-                    stage != null && Orders.hears(owner, stage, c), c.spell, c.served, (float) c.intercepted, (float) s.blow(), (float) s.armor()));
+                    stage != null && Orders.hears(owner, stage, c), c.spell, c.served, (float) c.intercepted, (float) s.blow(), (float) s.armor(), (float) c.invested));
         }
         int formation = zavi.livingarmor.legion.Formations.number(state.formation(owner.getUUID()));
         return new Sync(reckon.ordinal(), Legion.serving(server, owner.getUUID()), stage == null ? 0 : Legion.most(owner, stage),
