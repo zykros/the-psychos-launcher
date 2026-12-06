@@ -114,6 +114,44 @@ public class Config {
 
     public Evolving evolving = new Evolving();
 
+    // ---- the legion: constructs raised from armor ----
+
+    /** Every number of the animated armor. A construct's "strength" is read from its equipment: armor points, twice its toughness, ten times its knockback resistance, one and a half times its weapon's damage, and something for each enchantment level, a shield and Tensura gear EP. */
+    public static class Legion {
+        /** What an enchantment level, a shield, and each tenfold of Tensura gear EP add to a construct's strength. */
+        public double strengthPerEnchantLevel = 0.75, strengthForShield = 3, strengthPerGearEPTenfold = 4;
+        /** Health: this much, plus this much for each point of strength; then scaled by how whole the armor is (from wornShare of it when nearly broken, to all of it when new) and by the owner's stage. */
+        public double healthBase = 10, healthPerStrength = 1.2, wornShare = 0.6;
+        /** Each stage of the owner past the first adds this share to a construct's health, and this many points to its bare-handed blow. */
+        public double healthPerStage = 0.12, damagePerStage = 0.5;
+        /** A construct's bare-handed blow, and its walking speed before the weight of its armor (each armor point slows it by weightPerArmorPoint, at most heaviestWeight). */
+        public double bareDamage = 2, speed = 0.30, weightPerArmorPoint = 0.002, heaviestWeight = 0.06;
+        /** Estimated EP: this much for each point of strength, more by this share for each stage of the owner, plus this share of the gear's own Tensura EP. */
+        public double epPerStrength = 45, epPerStage = 0.25, gearEPShare = 0.5;
+        /** Command capacity: a construct costs one point for each this-much strength (to the nearest half), never under the least. */
+        public double strengthPerCapacityPoint = 20, leastCapacity = 0.5;
+        /** Magicules: to raise one, for each point of strength; to keep one, a second, for each point of capacity it costs; and the reserve it is given to spend itself (a base and for each point of strength). */
+        public double createPerStrength = 25, upkeepPerCapacityPoint = 1.5, reserveBase = 200, reservePerStrength = 20;
+        /** How far a construct sees foes, how far it follows behind, and how far from its post it will chase one. */
+        public double sight = 20, followFrom = 6, followTo = 3, leash = 24;
+        /** A following construct further than this from its owner is brought to their side (as a tamed wolf is). */
+        public double bringCloserBeyond = 40;
+        /** Constructs fade from the world this long after their owner leaves the game, and are back when the owner is. */
+        public double ownerAwaySeconds = 60;
+        /** May a construct ever be set on a player? Only on its owner's word, and only where the server allows fighting between players. */
+        public boolean mayAttackPlayers = true;
+        /** A construct whose reserve is empty strikes this much weaker. */
+        public double emptyReserveDamage = 0.6;
+        /** An owner who cannot pay the upkeep: each construct pays this many times its upkeep from its own reserve instead, and one with an empty reserve falls dormant after this many seconds. */
+        public double starvedReserveTimes = 4, starvedDormantSeconds = 30;
+        /** Dormancy: no sooner than this long after a construct last fought, this long to wake one, and what waking costs as a share of what raising it did. */
+        public double dormantCombatLockSeconds = 15, wakeSeconds = 5, wakeCostShare = 0.25;
+        /** How many dormant constructs may be kept, as a multiple of the stage's active limit. */
+        public double dormantPerActive = 2;
+    }
+
+    public Legion legion = new Legion();
+
     // ---- the Armor Vessel ----
 
     /** Item ids of the armor a new Living Armor is given to live in (head, chest, legs, feet). Empty for none. */
@@ -134,10 +172,37 @@ public class Config {
     }
 
     public static synchronized Config get() {
+        if (remote != null) {
+            return remote;
+        }
         if (current == null) {
             current = read();
         }
         return current;
+    }
+
+    /** In a player's game joined to someone else's server: that server's numbers, so that what the screens estimate is what the server will do. Null to forget them. */
+    private static Config remote;
+
+    public static synchronized void fromServer(String json) {
+        if (json == null) {
+            remote = null;
+            return;
+        }
+        try {
+            Config read = GSON.fromJson(json, Config.class);
+            if (read != null) {
+                read.tidy();
+                remote = read;
+            }
+        } catch (RuntimeException e) {
+            remote = null;
+        }
+    }
+
+    /** This server's numbers, to send to the players' games. */
+    public static synchronized String forPlayers() {
+        return GSON.toJson(get());
     }
 
     /** For tests: a fresh set of defaults that is not written anywhere. */
@@ -183,6 +248,9 @@ public class Config {
             n.exposedDrainPercent = clamp(n.exposedDrainPercent, 0, 100);
             n.commandRange = clamp(n.commandRange, 4, 256);
             n.durabilitySavedPercent = clamp(n.durabilitySavedPercent, 0, 95);
+        }
+        if (legion == null) {
+            legion = new Legion();
         }
         if (evolving == null) {
             evolving = new Evolving();
