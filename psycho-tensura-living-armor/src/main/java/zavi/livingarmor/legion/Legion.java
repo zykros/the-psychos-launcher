@@ -96,6 +96,15 @@ public final class Legion {
         return stage.numbers().capacity + Bonus.capacity(owner, stage);
     }
 
+    /** The owner of constructs by id, if they are here: a player in the game, or a stand-in in a test. */
+    public static LivingEntity owner(MinecraftServer server, UUID id) {
+        LivingEntity owner = server == null || id == null ? null : server.getPlayerList().getPlayer(id);
+        if (owner == null && id != null && STAND_INS.containsKey(id) && !STAND_INS.get(id).isRemoved()) {
+            owner = STAND_INS.get(id);
+        }
+        return owner;
+    }
+
     /**
      * Raises a construct from six inventory slots the player's game named:
      * helmet, chestplate, leggings, boots, then weapon and off hand (-1 for

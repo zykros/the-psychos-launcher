@@ -161,9 +161,14 @@ public class Config {
         public double constructInterceptPercent = 15, constructReservePercent = 0.25, constructReservePerDamage = 2, constructReach = 12;
         /** A worn construct leaves its wearer of its own accord under this percentage of its health when its stance is defensive, and under this when passive. An aggressive one stays to the end, and is destroyed with all it wore. */
         public double defensiveLeavesBelowPercent = 25, passiveLeavesBelowPercent = 50;
+        /** Tensura skills a worn armor may use from inside its wearer: every skill of these kinds (resistance, intrinsic, common, extra, unique, ultimate), plus those named by id, minus those named in the last list. The mod's own skills can always be used. Unique and Ultimate Skills are left out unless the host adds them. */
+        public java.util.List<String> skillTypesWhileWorn = new java.util.ArrayList<>(java.util.List.of("intrinsic", "common", "extra"));
+        public java.util.List<String> skillsWhileWorn = new java.util.ArrayList<>();
+        public java.util.List<String> skillsNeverWhileWorn = new java.util.ArrayList<>();
     }
 
     public Worn worn = new Worn();
+
 
     /** Every number of the animated armor. A construct's "strength" is read from its equipment: armor points, twice its toughness, ten times its knockback resistance, one and a half times its weapon's damage, and something for each enchantment level, a shield and Tensura gear EP. */
     public static class Legion {
@@ -222,6 +227,31 @@ public class Config {
     }
 
     public Forge forge = new Forge();
+
+    /** The Unique Skill Armorer. */
+    public static class Armorer {
+        /** It is learnt by a Living Armor of at least this stage (0 the first, 1 Enchanted Armor...) that has repaired or re-equipped this often and has this many commands to its name (constructs raised, and foes they felled). */
+        public int needStageTier = 1;
+        public double needForged = 8, needCommanded = 25;
+        /** Mastered, its standing gifts and the length of an imbuement are this many times greater. */
+        public double masteredTimes = 1.5;
+        /** How far its arts reach, and how long before Imbuement or Repair can be used again. */
+        public double reach = 12, cooldownSeconds = 5;
+        /** Spiritual Imbuement: costs this share of the owner's greatest magicules on top of what fills the construct's reserve; for this long, blows on the construct land this much lighter. */
+        public double imbuePercent = 3, imbueSeconds = 60, imbueDamageTimes = 0.8;
+        /** Spiritual Repair: a piece of repair material goes this many times as far as in the workshop. */
+        public double repairGoesFurther = 2;
+        /** Parallel Command: this many more constructs, and this share more command capacity. */
+        public double parallelConstructs = 1, parallelCapacityPercent = 10;
+        /** Armor Manipulation: this share more command range, and a young spirit's armor weighs on it this much (1: as ever). */
+        public double manipulationRangePercent = 25, manipulationWeightTimes = 0.5;
+        /** Shared Armament: a wearer gets this many times as much from the armor's enchantments. */
+        public double armamentTimes = 1.5;
+        /** Tactical Network: a construct with no foe of its own takes up one that a fellow within this many blocks is fighting. */
+        public double networkRange = 32;
+    }
+
+    public Armorer armorer = new Armorer();
 
     // ---- the Armor Vessel ----
 

@@ -83,7 +83,39 @@ SPIRITS = {
     'spirit_celestial': ((255, 250, 220), (190, 235, 255)),
 }
 
+def icon(name, colour, draw):
+    """A skill's picture for Tensura's skill screen: a plain sign on a dark plate, until the drawn ones of the art pass replace them."""
+    from PIL import ImageDraw
+    size = 64
+    im = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((2, 2, size - 3, size - 3), 10, fill=(24, 18, 44, 255), outline=colour + (255,), width=3)
+    draw(d, colour + (255,))
+    os.makedirs(os.path.join(OUT, 'skill'), exist_ok=True)
+    im.save(os.path.join(OUT, 'skill', name + '.png'))
+
+
+def _suit(d, c):
+    d.polygon([(22, 16), (42, 16), (48, 26), (42, 32), (42, 50), (22, 50), (22, 32), (16, 26)], outline=c, width=3)
+    d.line((32, 20, 32, 46), fill=c, width=2)
+
+
+ICONS = {
+    'armor_vessel': ((170, 180, 220), _suit),
+    'symbiotic_possession': ((120, 220, 255), lambda d, c: (d.ellipse((24, 10, 40, 26), outline=c, width=3), d.arc((12, 26, 52, 70), 180, 360, fill=c, width=3),
+                                                            d.arc((18, 32, 46, 64), 180, 360, fill=(255, 255, 255, 255), width=2))),
+    'armor_animation': ((190, 150, 255), lambda d, c: (_suit(d, c), d.line((10, 52, 20, 42), fill=(255, 255, 255, 255), width=2),
+                                                       d.line((54, 12, 46, 20), fill=(255, 255, 255, 255), width=2), d.line((50, 50, 44, 44), fill=(255, 255, 255, 255), width=2))),
+    'legion_command': ((255, 200, 110), lambda d, c: (d.polygon([(32, 10), (38, 26), (54, 26), (41, 36), (46, 52), (32, 42), (18, 52), (23, 36), (10, 26), (26, 26)], outline=c, width=3),)),
+    'emergency_recall': ((255, 120, 120), lambda d, c: (d.arc((14, 14, 50, 50), 30, 330, fill=c, width=4), d.polygon([(44, 12), (54, 22), (40, 26)], fill=c),
+                                                        d.ellipse((28, 28, 36, 36), fill=c))),
+    'armorer': ((255, 215, 120), lambda d, c: (d.rectangle((14, 38, 50, 46), outline=c, width=3), d.polygon([(20, 38), (44, 38), (40, 30), (24, 30)], outline=c, width=3),
+                                               d.line((40, 12, 26, 26), fill=c, width=4), d.rectangle((38, 8, 50, 18), outline=c, width=3))),
+}
+
 if __name__ == '__main__':
+    for name, (colour, draw) in ICONS.items():
+        icon(name, colour, draw)
     for i, (name, (core, eye)) in enumerate(SPIRITS.items()):
         spirit(name, core, eye, 7 + i)
         shell(name.replace('spirit_', 'worn_'), core, eye, 3 + i)

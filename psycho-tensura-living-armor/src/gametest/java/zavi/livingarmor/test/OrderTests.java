@@ -41,9 +41,14 @@ public class OrderTests implements FabricGameTest {
     }
 
     static Construct raise(ServerPlayer p, net.minecraft.world.item.Item[] suit, net.minecraft.world.item.Item weapon) {
+        List<Construct> had = List.copyOf(Legion.state(p.getServer()).of(p.getUUID()));
         check(Legion.raise(p, pack(p, suit, weapon, null)) == Legion.Raised.OK, "raised");
-        List<Construct> mine = Legion.state(p.getServer()).of(p.getUUID());
-        return mine.get(mine.size() - 1);
+        for (Construct one : Legion.state(p.getServer()).of(p.getUUID())) {
+            if (!had.contains(one)) {
+                return one;
+            }
+        }
+        throw new net.minecraft.gametest.framework.GameTestAssertException("the new construct is not in the legion");
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

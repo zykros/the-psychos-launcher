@@ -68,6 +68,8 @@ public final class Construct {
     public double intercepted, dealt, proficiency;
     /** Game times: when it last fought, when it fell dormant, when a waking one will be awake (0: not waking), since when its reserve has been empty. */
     public long lastFight, dormantSince, wakeAt, emptySince;
+    /** Until when an Armorer's imbuement steadies it. */
+    public long imbuedUntil;
     /** What raising it cost, which waking and repairs are priced by. */
     public double invested;
 
@@ -159,6 +161,7 @@ public final class Construct {
         tag.putLong("dormantSince", dormantSince);
         tag.putLong("wakeAt", wakeAt);
         tag.putLong("emptySince", emptySince);
+        tag.putLong("imbuedUntil", imbuedUntil);
         tag.putDouble("invested", invested);
         return tag;
     }
@@ -217,6 +220,7 @@ public final class Construct {
         c.dormantSince = tag.getLong("dormantSince");
         c.wakeAt = tag.getLong("wakeAt");
         c.emptySince = tag.getLong("emptySince");
+        c.imbuedUntil = tag.getLong("imbuedUntil");
         c.invested = tag.getDouble("invested");
         return c;
     }

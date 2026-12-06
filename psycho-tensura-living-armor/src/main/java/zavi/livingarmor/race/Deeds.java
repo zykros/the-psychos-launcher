@@ -30,6 +30,8 @@ public final class Deeds {
     public static final String RITUAL = "ritual";
     /** Constructs of its that have reached veteran standing. */
     public static final String VETERANS = "veterans";
+    /** Repairs and new pieces done for its constructs, and field repairs. */
+    public static final String FORGED = "forged";
     /** Seconds spent worn. */
     public static final String WORN = "wornSeconds";
 

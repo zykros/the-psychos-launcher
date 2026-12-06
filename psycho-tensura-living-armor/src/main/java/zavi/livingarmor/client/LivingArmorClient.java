@@ -50,6 +50,18 @@ public class LivingArmorClient implements ClientModInitializer {
                 helper.register(new WornLayer(renderer, context.getModelSet()));
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(Net.Open.TYPE, (payload, context) -> context.client().execute(() -> {
+            if (context.client().player == null || context.client().screen != null) {
+                return;
+            }
+            switch (payload.screen()) {
+                case Net.Open.RAISE -> context.client().setScreen(new RaiseScreen());
+                case Net.Open.ORDERS -> context.client().setScreen(new RadialScreen(-1));
+                case Net.Open.LEGION -> context.client().setScreen(new LegionScreen());
+                default -> {
+                }
+            }
+        }));
         ClientPlayNetworking.registerGlobalReceiver(zavi.livingarmor.net.Sync.TYPE, (payload, context) -> context.client().execute(() -> LegionView.heard(payload)));
         ClientPlayNetworking.registerGlobalReceiver(Net.Settings.TYPE, (payload, context) -> context.client().execute(() -> {
             // a game that is its own server already has these numbers, and must go on writing to its own file

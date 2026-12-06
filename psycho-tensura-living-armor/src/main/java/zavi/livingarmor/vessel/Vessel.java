@@ -119,7 +119,7 @@ public final class Vessel {
         set(player, Attributes.ARMOR, ARMOR, state.armor() * state.effective() * n.attunePercent / 100.0, AttributeModifier.Operation.ADD_VALUE);
         set(player, Attributes.ARMOR_TOUGHNESS, TOUGHNESS, state.toughness() * state.effective() * n.attunePercent / 100.0, AttributeModifier.Operation.ADD_VALUE);
         boolean roams = state.exposed() && stage.atLeast(Stage.LORD);
-        double speed = roams ? 0.3 : -Math.min(0.6, state.armor() * n.weightPercent / 100.0);
+        double speed = roams ? 0.3 : -Math.min(0.6, state.armor() * n.weightPercent / 100.0 * zavi.livingarmor.legion.Bonus.weight(player));
         set(player, Attributes.MOVEMENT_SPEED, SPEED, speed, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         AttributeInstance marks = player.getAttribute(Attributes.ARMOR);
         if (marks != null) {

@@ -542,6 +542,8 @@ public final class Links {
             points = (stats.armor() + 2 * stats.toughness()) * (0.5 + 0.5 * stats.condition());
             enchants = stats.enchants();
         }
+        LivingEntity spirit = link.armor != null ? link.armor : Legion.owner(link.wearer.getServer(), link.construct.owner);
+        enchants *= zavi.livingarmor.legion.Bonus.armament(spirit);
         return Math.min(n.protectCapPercent, points * n.protectPercentPerPoint + enchants * n.protectPercentPerEnchantLevel) / 100.0;
     }
 

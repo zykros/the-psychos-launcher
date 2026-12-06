@@ -133,6 +133,18 @@ public final class Net {
         }
     }
 
+    /** Server to player: open one of the mod's screens (a skill was pressed in a Tensura slot). */
+    public record Open(int screen) implements CustomPacketPayload {
+        public static final int RAISE = 0, ORDERS = 1, LEGION = 2;
+        public static final Type<Open> TYPE = new Type<>(LivingArmor.id("open"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.of((buf, o) -> buf.writeVarInt(o.screen), buf -> new Open(buf.readVarInt()));
+
+        @Override
+        public Type<Open> type() {
+            return TYPE;
+        }
+    }
+
     /** Who has a legion screen open. */
     public static final java.util.Set<java.util.UUID> WATCHING = new java.util.HashSet<>();
 
@@ -164,6 +176,7 @@ public final class Net {
     public static void register() {
         PayloadTypeRegistry.playS2C().register(Settings.TYPE, Settings.CODEC);
         PayloadTypeRegistry.playS2C().register(Sync.TYPE, Sync.CODEC);
+        PayloadTypeRegistry.playS2C().register(Open.TYPE, Open.CODEC);
         PayloadTypeRegistry.playC2S().register(Order.TYPE, Order.CODEC);
         PayloadTypeRegistry.playC2S().register(Name.TYPE, Name.CODEC);
         PayloadTypeRegistry.playC2S().register(Watch.TYPE, Watch.CODEC);
@@ -183,7 +196,13 @@ public final class Net {
                 spot = null;
             }
             zavi.livingarmor.legion.Orders.Answer answer = zavi.livingarmor.legion.Orders.give(player, payload.ids(), command, target, spot, payload.number());
-            player.displayClientMessage(answer.say(command), true);
+            if (command == zavi.livingarmor.legion.Orders.Command.FORMATION && answer.obeyed() > 0) {
+                int formation = zavi.livingarmor.legion.Formations.number(Legion.state(context.server()).formation(player.getUUID()));
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("psycho_living_armor.formation.now",
+                        net.minecraft.network.chat.Component.translatable("psycho_living_armor.formation." + formation)), true);
+            } else {
+                player.displayClientMessage(answer.say(command), true);
+            }
             legion(player, true);
         }));
         ServerPlayNetworking.registerGlobalReceiver(Name.TYPE, (payload, context) -> context.server().execute(() -> {

@@ -30,6 +30,7 @@ public final class Hook {
             LivingArmor.LOG.error("Tensura's settings are not loaded yet, so Psycho Tensura Living Armor adds nothing. This version of Tensura starts differently from 2.0.1.3.");
             return;
         }
+        zavi.livingarmor.skill.ArmorSkills.init();
         Races.init();
         Late.register();
         EntityEvents.LIVING_HURT.register((entity, source, amount) -> {
@@ -54,6 +55,7 @@ public final class Hook {
         try {
             Vessel.tick(server);
             Late.tick(server);
+            zavi.livingarmor.skill.ArmorSkills.tick(server);
         } catch (RuntimeException e) {
             if (++failures > 20) {
                 LivingArmor.LOG.error("Psycho Tensura Living Armor keeps failing and has switched its own ticking off.", e);

@@ -104,6 +104,11 @@ public final class Workshop {
 
     /** Works out a repair from what the pack holds. Null if the piece is whole, cannot wear, or there is nothing to repair it with. Changes nothing. */
     public static Repair repair(Inventory pack, ItemStack piece) {
+        return repair(pack, piece, 1);
+    }
+
+    /** The same, with material going "further" times as far (Armorer's field repair). */
+    public static Repair repair(Inventory pack, ItemStack piece, double further) {
         if (piece.isEmpty() || !piece.isDamageableItem() || piece.getDamageValue() <= 0) {
             return null;
         }
@@ -115,7 +120,7 @@ public final class Workshop {
             ItemStack stack = pack.getItem(i);
             if (!stack.isEmpty() && piece.getItem().isValidRepairItem(piece, stack)) {
                 slot = i;
-                restored = (int) Math.ceil(most * n.repairPercentPerMaterial / 100.0);
+                restored = (int) Math.ceil(most * n.repairPercentPerMaterial / 100.0 * further);
             }
         }
         for (int i = 0; i < 36 && slot < 0; i++) {
@@ -278,6 +283,9 @@ public final class Workshop {
             body.restat();
             body.store();
             body.sync();
+        }
+        if (action != MEND) {
+            zavi.livingarmor.race.Deeds.add(owner, zavi.livingarmor.race.Deeds.FORGED, 1);
         }
         Legion.state(owner.getServer()).setDirty();
         owner.inventoryMenu.broadcastChanges();

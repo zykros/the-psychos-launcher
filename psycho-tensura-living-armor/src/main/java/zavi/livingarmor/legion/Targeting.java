@@ -149,6 +149,25 @@ public final class Targeting {
                 best = one;
             }
         }
+        if (best == null && Bonus.network(construct.getOwner())) {
+            // the Tactical Network: with no foe of its own, it takes up one a fellow nearby is fighting
+            double reach = Config.get().armorer.networkRange;
+            for (ConstructEntity fellow : Legion.BODIES.values()) {
+                LivingEntity theirs = fellow.getTarget();
+                if (fellow == construct || theirs == null || !construct.sameOwner(fellow) || fellow.level() != construct.level() || fellow.distanceToSqr(construct) > reach * reach
+                        || theirs.getUUID().equals(avoid) || !may(construct, theirs, false)) {
+                    continue;
+                }
+                if (post != null && theirs.position().distanceToSqr(post) > leash * leash) {
+                    continue;
+                }
+                double score = construct.distanceToSqr(theirs);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = theirs;
+                }
+            }
+        }
         return best;
     }
 }
