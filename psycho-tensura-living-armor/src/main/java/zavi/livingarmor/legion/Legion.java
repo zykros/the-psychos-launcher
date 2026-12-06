@@ -36,7 +36,7 @@ import java.util.UUID;
  */
 public final class Legion {
     /** The bodies now in the world, by construct id. */
-    private static final Map<UUID, ConstructEntity> BODIES = new HashMap<>();
+    static final Map<UUID, ConstructEntity> BODIES = new HashMap<>();
     /** When each owner left the game (server ticks), for those who have. */
     private static final Map<UUID, Long> LEFT = new HashMap<>();
 
@@ -266,8 +266,11 @@ public final class Legion {
     }
 
     /** A construct has struck a foe for this much. */
-    static void struck(ConstructEntity body, LivingEntity foe, double harm) {
+    public static void struck(ConstructEntity body, LivingEntity foe, double harm) {
         Construct c = body.record;
+        if (c == null) {
+            return;
+        }
         c.dealt += harm;
         c.proficiency += harm * 0.05;
         if (!foe.isAlive()) {

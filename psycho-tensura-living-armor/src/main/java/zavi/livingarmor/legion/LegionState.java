@@ -26,6 +26,8 @@ public final class LegionState extends SavedData {
     private final Map<UUID, Map<Integer, String>> squads = new LinkedHashMap<>();
     /** Each owner's formation, by name. */
     private final Map<UUID, String> formations = new LinkedHashMap<>();
+    /** Where each owner stood when they called their formation (the middle of a circle). */
+    private final Map<UUID, net.minecraft.core.BlockPos> formationsAt = new LinkedHashMap<>();
 
     private static final Factory<LegionState> FACTORY = new Factory<>(LegionState::new, LegionState::load, null);
 
@@ -72,6 +74,14 @@ public final class LegionState extends SavedData {
         return formations.getOrDefault(owner, "");
     }
 
+    public net.minecraft.core.BlockPos formationAt(UUID owner) {
+        return formationsAt.get(owner);
+    }
+
+    public void formationAt(UUID owner, net.minecraft.core.BlockPos at) {
+        formationsAt.put(owner, at.immutable());
+    }
+
     public void formation(UUID owner, String name) {
         formations.put(owner, name);
         setDirty();
@@ -91,6 +101,9 @@ public final class LegionState extends SavedData {
             CompoundTag one = new CompoundTag();
             one.putUUID("owner", owner);
             one.putString("formation", formation(owner));
+            if (formationsAt.get(owner) != null) {
+                one.putLong("formationAt", formationsAt.get(owner).asLong());
+            }
             CompoundTag names = new CompoundTag();
             squads(owner).forEach((number, name) -> names.putString(String.valueOf(number), name));
             one.put("squads", names);
@@ -117,6 +130,9 @@ public final class LegionState extends SavedData {
             }
             UUID owner = one.getUUID("owner");
             state.formations.put(owner, one.getString("formation"));
+            if (one.contains("formationAt")) {
+                state.formationsAt.put(owner, net.minecraft.core.BlockPos.of(one.getLong("formationAt")));
+            }
             CompoundTag names = one.getCompound("squads");
             for (String key : names.getAllKeys()) {
                 try {

@@ -66,6 +66,12 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
     private long avoidUntil;
     /** A spot given by a formation, in place of trailing behind; null for none. */
     public Vec3 formed;
+    /** How far from that spot its formation lets it chase; 0 for as far as ever. */
+    public double formedLeash;
+    /** A formation spot it could not get to: it takes none until this game time. */
+    public long noFormationUntil;
+    private int unreached;
+    long nextShot, nextSpell, nextTaunt, nextAlert;
     /** While set, it is not struck or pushed and is drawn fading: it is leaving the world as a spirit. */
     private boolean fading;
 
@@ -94,6 +100,7 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new Ranged());
         goalSelector.addGoal(2, new Strike());
         goalSelector.addGoal(3, new Station());
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8f));
@@ -243,8 +250,14 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
     /** How far from its post it will chase a foe. */
     public double leash() {
         double leash = Config.get().legion.leash;
+        if (record != null && record.role == Construct.Role.DUELIST) {
+            leash *= Config.get().roles.duelistLeashTimes;
+        }
         if (record != null && (record.move == Construct.Move.HOLD || record.move == Construct.Move.GUARD)) {
-            return Math.min(leash, record.radius + 8);
+            return Math.min(leash, record.radius + (record.role == Construct.Role.SENTINEL ? 4 : 8));
+        }
+        if (formed != null && formedLeash > 0) {
+            return Math.min(leash, formedLeash);
         }
         return leash;
     }
@@ -277,11 +290,13 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
         if (record == null) {
             return;
         }
-        if ((tickCount + getId()) % 10 == 0) {
+        // a veteran is quicker on the uptake
+        if ((tickCount + getId()) % Math.max(5, 10 - record.rank()) == 0) {
             think();
         }
         if ((tickCount + getId()) % 20 == 0) {
             second();
+            RoleMind.second(this);
         }
     }
 
@@ -337,6 +352,7 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
             LivingEntity better = Targeting.pick(this, post, avoid);
             if (better != null && (target == null || Targeting.threat(this, better))) {
                 setTarget(better);
+                RoleMind.tookUp(this, better);
             }
         }
     }
@@ -374,6 +390,12 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
     public boolean hurt(DamageSource source, float amount) {
         if (fading || source.getEntity() != null && sameSide(source.getEntity())) {
             return false;
+        }
+        if (!level().isClientSide && record != null) {
+            if (RoleMind.turned(this, source, amount)) {
+                return false;
+            }
+            amount = RoleMind.eased(this, amount);
         }
         boolean hurt = super.hurt(source, amount);
         if (hurt && record != null && !level().isClientSide) {
@@ -520,7 +542,7 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
         }
 
         private boolean allowed() {
-            return record != null && record.stance != Construct.Stance.PASSIVE && record.move != Construct.Move.RETREAT && !record.held;
+            return record != null && record.stance != Construct.Stance.PASSIVE && record.move != Construct.Move.RETREAT && !record.held && !RoleMind.ranged(ConstructEntity.this);
         }
 
         @Override
@@ -531,6 +553,63 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
         @Override
         public boolean canContinueToUse() {
             return allowed() && super.canContinueToUse();
+        }
+    }
+
+    /** Fights from a distance: with a bow or crossbow in its hand, or a Spellbound with its bolt. */
+    private final class Ranged extends Goal {
+        private int again;
+
+        Ranged() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = getTarget();
+            return record != null && target != null && target.isAlive() && record.stance != Construct.Stance.PASSIVE && record.move != Construct.Move.RETREAT && !record.held
+                    && RoleMind.ranged(ConstructEntity.this);
+        }
+
+        @Override
+        public void stop() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = getTarget();
+            if (target == null) {
+                return;
+            }
+            getLookControl().setLookAt(target, 30f, 30f);
+            double far = distanceTo(target), reach = RoleMind.reach(ConstructEntity.this);
+            boolean sees = getSensing().hasLineOfSight(target);
+            if (--again <= 0) {
+                again = 10;
+                double keep = Config.get().roles.bowKeepFrom;
+                if (far < keep) {
+                    // too near: back away, never off a cliff or out of its leash
+                    Vec3 away = position().subtract(target.position()).multiply(1, 0, 1);
+                    Vec3 to = away.lengthSqr() < 1.0e-4 ? null : Formations.ground(level(), position().add(away.normalize().scale(6)), getY());
+                    Vec3 post = post();
+                    if (to != null && (post == null || to.distanceToSqr(post) < leash() * leash())) {
+                        getNavigation().moveTo(to.x, to.y, to.z, 1.2);
+                    }
+                } else if (far > reach * 0.85 || !sees) {
+                    getNavigation().moveTo(target, 1.1);
+                } else {
+                    getNavigation().stop();
+                }
+            }
+            if (sees && far <= reach) {
+                RoleMind.loose(ConstructEntity.this, target);
+            }
         }
     }
 
@@ -633,7 +712,16 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
             }
             if (goal != null) {
                 double far = position().distanceToSqr(goal);
-                getNavigation().moveTo(goal.x, goal.y, goal.z, far > 144 ? 1.35 : 1.0);
+                boolean going = getNavigation().moveTo(goal.x, goal.y, goal.z, far > 144 ? 1.35 : 1.0);
+                if (formed != null && goal == formed) {
+                    // a place in the formation that cannot be got to is given up for a while, never stood staring at
+                    unreached = going ? 0 : unreached + 1;
+                    if (unreached >= 3) {
+                        unreached = 0;
+                        formed = null;
+                        noFormationUntil = level().getGameTime() + 200;
+                    }
+                }
             }
         }
     }

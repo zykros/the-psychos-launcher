@@ -221,5 +221,17 @@
   "psycho_living_armor.worn.art.3": "Warn",
   "psycho_living_armor.worn.art.4": "Leave",
   "psycho_living_armor.worn.hud.leave": "Sneak, or 5, to step out",
-  "key.psycho_living_armor.possess": "Offer yourself as armor (look at a player)"
+  "key.psycho_living_armor.possess": "Offer yourself as armor (look at a player)",
+  "psycho_living_armor.sentinel": "%s has sighted %s at %s %s %s.",
+  "psycho_living_armor.formation.0": "None",
+  "psycho_living_armor.formation.1": "Escort",
+  "psycho_living_armor.formation.2": "Circle",
+  "psycho_living_armor.formation.3": "Skirmish",
+  "psycho_living_armor.formation.4": "Shield Wall",
+  "psycho_living_armor.formation.5": "Wedge",
+  "psycho_living_armor.formation.6": "Battle Line",
+  "psycho_living_armor.spell.bolt": "Bolt",
+  "psycho_living_armor.spell.ward": "Ward",
+  "psycho_living_armor.spell.mend": "Mend",
+  "psycho_living_armor.order.spell": "Spell"
 }

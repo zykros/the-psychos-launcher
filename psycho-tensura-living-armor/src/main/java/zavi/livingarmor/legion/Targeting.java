@@ -118,7 +118,9 @@ public final class Targeting {
             return null;
         }
         Config.Legion n = Config.get().legion;
-        double sight = n.sight, leash = construct.leash();
+        double sight = n.sight + record.rank() * Config.get().roles.rankSight + (record.role == Construct.Role.MARKSMAN ? 6 : 0), leash = construct.leash();
+        // a Guardian looks to what is nearest its charge, not nearest itself
+        LivingEntity charge = record.role == Construct.Role.GUARDIAN ? (construct.ward() != null ? construct.ward() : construct.getOwner()) : null;
         AABB box = construct.getBoundingBox().inflate(sight, sight / 2, sight);
         List<LivingEntity> near = construct.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != construct && e.isAlive());
         LivingEntity best = null;
@@ -141,7 +143,7 @@ public final class Targeting {
             if (!threat && !construct.getSensing().hasLineOfSight(one)) {
                 continue;
             }
-            double score = construct.distanceToSqr(one) - (threat ? 10000 : 0);
+            double score = (charge != null ? charge.distanceToSqr(one) : construct.distanceToSqr(one)) - (threat ? 10000 : 0);
             if (score < bestScore) {
                 bestScore = score;
                 best = one;

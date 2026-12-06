@@ -59,6 +59,7 @@ public class LegionTests implements FabricGameTest {
             }
             state.remove(c.id);
         }
+        state.formation(p.getUUID(), "none");
     }
 
     /** Better armor is a stronger construct, and a dearer one, read from the items and not from a list of materials. */

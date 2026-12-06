@@ -116,6 +116,29 @@ public class Config {
 
     // ---- the legion: constructs raised from armor ----
 
+    /** What the constructs' roles do, and what a veteran gains. */
+    public static class RoleNumbers {
+        /** Guardian: takes this percentage of a blow on its owner, whoever it guards, or a fellow construct within this many blocks. */
+        public double guardianRange = 4, guardianTakesPercent = 30;
+        /** A construct with a shield stops a blow from the front whole this often, in percent; a Guardian this often. */
+        public double shieldBlockPercent = 25, guardianShieldBlockPercent = 60;
+        /** Vanguard: every few seconds it draws onto itself whatever within this many blocks is after its owner or its fellows. */
+        public double vanguardTauntRange = 8, vanguardTauntSeconds = 3;
+        /** Duelist: slips this percentage of blows struck at it by hand, and chases this many times as far. */
+        public double duelistEvadePercent = 25, duelistLeashTimes = 1.5;
+        /** A construct with a bow or crossbow: shoots from up to this far, this often (seconds), and backs away from a foe nearer than this. A Marksman's own figures follow. */
+        public double bowRange = 14, bowSeconds = 2.5, bowKeepFrom = 5, bowSpread = 8;
+        public double marksmanRange = 22, marksmanSeconds = 1.4, marksmanSpread = 1.5, marksmanDamageTimes = 1.3;
+        /** Spellbound: a spell every this many seconds, within this many blocks, each paid from its own reserve. The bolt's damage grows by a quarter for each stage of the owner. */
+        public double spellSeconds = 3, spellRange = 14, boltDamage = 6, boltReserve = 15, wardReserve = 25, wardSeconds = 8, mendReserve = 30, mendPercent = 15;
+        /** Sentinel: at its post it takes this many times a blow, and tells its owner of foes no more often than this many seconds. */
+        public double sentinelPostDamage = 0.8, sentinelAlertSeconds = 30;
+        /** A veteran, for each of its five ranks: sees this many blocks further, and gains this many points on each chance above. (It also thinks a little faster, lives a little longer and costs a little less to keep.) */
+        public double rankSight = 1, rankChancePercent = 2;
+    }
+
+    public RoleNumbers roles = new RoleNumbers();
+
     /** Every number of being worn: a Living Armor on a willing player, or one of its constructs on one. */
     public static class Worn {
         /** How near the two must be for the asking, in blocks, and how long the asked has to answer, in seconds. */
@@ -286,6 +309,9 @@ public class Config {
         }
         if (worn == null) {
             worn = new Worn();
+        }
+        if (roles == null) {
+            roles = new RoleNumbers();
         }
         if (legion == null) {
             legion = new Legion();

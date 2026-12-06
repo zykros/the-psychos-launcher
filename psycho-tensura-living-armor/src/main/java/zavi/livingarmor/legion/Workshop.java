@@ -44,6 +44,23 @@ public final class Workshop {
         return null;
     }
 
+    /** The spells a Spellbound Armor can be given. */
+    public static final String[] SPELLS = {"bolt", "ward", "mend"};
+
+    /** Gives a Spellbound Armor its spell by number, or the next one for -1. Null if done, else why not. */
+    static String spell(Construct c, int number) {
+        if (c.role != Construct.Role.SPELLBOUND) {
+            return "locked";
+        }
+        int now = java.util.Arrays.asList(SPELLS).indexOf(c.spell);
+        int next = number < 0 ? (Math.max(0, now) + 1) % SPELLS.length : number;
+        if (next >= SPELLS.length) {
+            return "nothing";
+        }
+        c.spell = SPELLS[next];
+        return null;
+    }
+
     /** Gives a construct magicules for its reserve: "percent" of what it lacks, from its owner's own. */
     static String fill(LivingEntity owner, Stage stage, Construct c, int percent) {
         double most = Stats.of(c, stage).reserve();

@@ -30,7 +30,7 @@ public final class Orders {
 
     public enum Command {
         FOLLOW, HOLD, GUARD, ASSIST, RETREAT, RECALL, AGGRESSIVE, DEFENSIVE, PASSIVE, FOCUS, CLEAR_FOCUS, RESERVE, FORWARD, REST, WAKE, RELEASE, SQUAD, FORMATION, ROLE,
-        ATTACH, DETACH, GIVE_RESERVE;
+        ATTACH, DETACH, GIVE_RESERVE, SPELL;
 
         public static Command of(int number) {
             return number < 0 || number >= values().length ? null : values()[number];
@@ -160,6 +160,9 @@ public final class Orders {
             }
             case GIVE_RESERVE -> {
                 return Workshop.fill(owner, stage, c, number);
+            }
+            case SPELL -> {
+                return Workshop.spell(c, number);
             }
             default -> {
             }
