@@ -95,6 +95,28 @@ public final class Net {
         }
     }
 
+    /** Player to server: I offer myself as armor to that player. */
+    public record Ask(int entity) implements CustomPacketPayload {
+        public static final Type<Ask> TYPE = new Type<>(LivingArmor.id("ask"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Ask> CODEC = StreamCodec.of((buf, a) -> buf.writeVarInt(a.entity), buf -> new Ask(buf.readVarInt()));
+
+        @Override
+        public Type<Ask> type() {
+            return TYPE;
+        }
+    }
+
+    /** Player to server: while worn, one of my arts (see Links); from a wearer, only "take it off". */
+    public record Act(int art) implements CustomPacketPayload {
+        public static final Type<Act> TYPE = new Type<>(LivingArmor.id("act"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Act> CODEC = StreamCodec.of((buf, a) -> buf.writeVarInt(a.art), buf -> new Act(buf.readVarInt()));
+
+        @Override
+        public Type<Act> type() {
+            return TYPE;
+        }
+    }
+
     /** Who has a legion screen open. */
     public static final java.util.Set<java.util.UUID> WATCHING = new java.util.HashSet<>();
 
@@ -163,6 +185,26 @@ public final class Net {
                 legion(context.player(), true);
             } else {
                 WATCHING.remove(context.player().getUUID());
+            }
+        }));
+        PayloadTypeRegistry.playS2C().register(zavi.livingarmor.link.WornState.TYPE, zavi.livingarmor.link.WornState.CODEC);
+        PayloadTypeRegistry.playC2S().register(Ask.TYPE, Ask.CODEC);
+        PayloadTypeRegistry.playC2S().register(Act.TYPE, Act.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Ask.TYPE, (payload, context) -> context.server().execute(() -> {
+            ServerPlayer player = context.player();
+            net.minecraft.world.entity.Entity target = player.level().getEntity(payload.entity());
+            String why = zavi.livingarmor.link.Links.ask(player, target);
+            player.displayClientMessage(why == null ? net.minecraft.network.chat.Component.translatable("psycho_living_armor.worn.asked", target.getDisplayName())
+                    : net.minecraft.network.chat.Component.translatable("psycho_living_armor.worn.cannot." + why), true);
+        }));
+        ServerPlayNetworking.registerGlobalReceiver(Act.TYPE, (payload, context) -> context.server().execute(() -> {
+            ServerPlayer player = context.player();
+            if (payload.art() == zavi.livingarmor.link.Links.LEAVE && zavi.livingarmor.link.Links.takeOff(player, zavi.livingarmor.link.Links.End.WEARER_LEFT)) {
+                return;
+            }
+            String why = zavi.livingarmor.link.Links.act(player, payload.art());
+            if (why != null && !why.equals("not_worn")) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("psycho_living_armor.worn.cannot." + why), true);
             }
         }));
         PayloadTypeRegistry.playC2S().register(Raise.TYPE, Raise.CODEC);

@@ -18,7 +18,7 @@ import zavi.livingarmor.net.Net;
 /** The part of the mod that only a player's game has: what is drawn, the screens and the keys. */
 public class LivingArmorClient implements ClientModInitializer {
     public static final String KEYS = "key.categories.psycho_living_armor";
-    public static KeyMapping RAISE, LEGION, RADIAL, SELECT, SELECT_ALL, FOCUS, STANCE, HOLD, FOLLOW, RETREAT, RECALL, ATTACH, DETACH, FORMATION;
+    public static KeyMapping RAISE, LEGION, RADIAL, SELECT, SELECT_ALL, FOCUS, STANCE, HOLD, FOLLOW, RETREAT, RECALL, ATTACH, DETACH, FORMATION, POSSESS;
 
     private static KeyMapping key(String name, int key) {
         return KeyBindingHelper.registerKeyBinding(new KeyMapping("key.psycho_living_armor." + name, key, KEYS));
@@ -41,6 +41,15 @@ public class LivingArmorClient implements ClientModInitializer {
         ATTACH = key("attach", GLFW.GLFW_KEY_UNKNOWN);
         DETACH = key("detach", GLFW.GLFW_KEY_UNKNOWN);
         FORMATION = key("formation", GLFW.GLFW_KEY_UNKNOWN);
+        POSSESS = key("possess", GLFW.GLFW_KEY_K);
+        ClientPlayNetworking.registerGlobalReceiver(zavi.livingarmor.link.WornState.TYPE, (payload, context) -> context.client().execute(() -> WornView.heard(payload)));
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(WornView::draw);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(WornView::tick);
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+            if (renderer.getModel() instanceof net.minecraft.client.model.HumanoidModel<?> && !(renderer instanceof ConstructRenderer)) {
+                helper.register(new WornLayer(renderer, context.getModelSet()));
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(zavi.livingarmor.net.Sync.TYPE, (payload, context) -> context.client().execute(() -> LegionView.heard(payload)));
         ClientPlayNetworking.registerGlobalReceiver(Net.Settings.TYPE, (payload, context) -> context.client().execute(() -> {
             // a game that is its own server already has these numbers, and must go on writing to its own file
@@ -51,6 +60,7 @@ public class LivingArmorClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             Config.fromServer(null);
             LegionView.forget();
+            WornView.forget();
         });
         ClientTickEvents.END_CLIENT_TICK.register(LivingArmorClient::tick);
     }
@@ -81,8 +91,23 @@ public class LivingArmorClient implements ClientModInitializer {
         while (SELECT_ALL.consumeClick()) {
             LegionView.selectAll();
         }
+        while (DETACH.consumeClick()) {
+            if (WornView.worn() || WornView.wearing()) {
+                WornView.act(zavi.livingarmor.link.Links.LEAVE);
+            } else if (armor) {
+                LegionView.order(Orders.Command.DETACH, null, null, 0);
+            }
+        }
         if (!armor) {
             return;
+        }
+        while (POSSESS.consumeClick()) {
+            net.minecraft.world.entity.Entity pointed = LegionView.pointedEntity(8);
+            if (pointed == null) {
+                game.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("psycho_living_armor.worn.cannot.not_player"), true);
+            } else if (ClientPlayNetworking.canSend(Net.Ask.TYPE)) {
+                ClientPlayNetworking.send(new Net.Ask(pointed.getId()));
+            }
         }
         while (FOCUS.consumeClick()) {
             LegionView.order(Orders.Command.FOCUS, LegionView.pointedEntity(48), null, 0);
@@ -104,9 +129,6 @@ public class LivingArmorClient implements ClientModInitializer {
         }
         while (ATTACH.consumeClick()) {
             LegionView.order(Orders.Command.ATTACH, LegionView.pointedEntity(48), null, 0);
-        }
-        while (DETACH.consumeClick()) {
-            LegionView.order(Orders.Command.DETACH, null, null, 0);
         }
         while (FORMATION.consumeClick()) {
             LegionView.order(Orders.Command.FORMATION, null, null, -1);

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "zavi.livingarmor.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": ["CameraMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -36,6 +36,42 @@ def spirit(name, core, eye, seed):
     img.save(f'{OUT}/entity/{name}.png')
 
 
+def shell(name, core, edge, seed):
+    """The armor seen on a wearer, in the game's 64x32 armor layout: every
+    plate a faint wash with a bright rim, and a few runes."""
+    r = random.Random(seed)
+    img = Image.new('RGBA', (64, 32), (0, 0, 0, 0))
+    px = img.load()
+    # (x, y, w, h) of every face of the head, body, arm and leg boxes
+    faces = []
+    def box(u, v, w, h, d):
+        faces.extend([(u + d, v, w, d), (u + d + w, v, w, d), (u, v + d, d, h), (u + d, v + d, w, h), (u + d + w, v + d, d, h), (u + d + w + d, v + d, w, h)])
+    box(0, 0, 8, 8, 8)
+    box(16, 16, 8, 12, 4)
+    box(40, 16, 4, 12, 4)
+    box(0, 16, 4, 12, 4)
+    for (fx, fy, fw, fh) in faces:
+        for y in range(fy, fy + fh):
+            for x in range(fx, fx + fw):
+                rim = x in (fx, fx + fw - 1) or y in (fy, fy + fh - 1)
+                wisp = 0.5 + 0.5 * math.sin(x * 1.1 + y * 0.7 + seed)
+                if rim:
+                    px[x, y] = edge + (120,)
+                else:
+                    k = 0.6 + 0.4 * wisp
+                    px[x, y] = (int(core[0] * k), int(core[1] * k), int(core[2] * k), int(22 + 30 * wisp))
+        # a rune or two on the bigger plates
+        if fw >= 8 and fh >= 8:
+            for _ in range(3):
+                x, y = r.randint(fx + 2, fx + fw - 3), r.randint(fy + 2, fy + fh - 3)
+                for (dx, dy) in ((0, 0), (0, 1), (1, 0), (0, -1)):
+                    px[x + dx, y + dy] = edge + (200,)
+    # the eyes: front of the head, x 8..15, y 8..15
+    for ex in (9, 10, 13, 14):
+        px[ex, 11] = (255, 255, 255, 255)
+    img.save(f'{OUT}/entity/{name}.png')
+
+
 # one for each stage of the owner: the spirit's colour tells whose legion it is of
 SPIRITS = {
     'spirit_living': ((120, 170, 255), (200, 230, 255)),
@@ -50,4 +86,6 @@ SPIRITS = {
 if __name__ == '__main__':
     for i, (name, (core, eye)) in enumerate(SPIRITS.items()):
         spirit(name, core, eye, 7 + i)
-    print('painted', len(SPIRITS), 'spirits')
+        shell(name.replace('spirit_', 'worn_'), core, eye, 3 + i)
+    shell('worn_construct', (150, 160, 190), (215, 225, 245), 11)
+    print('painted', len(SPIRITS), 'spirits and', len(SPIRITS) + 1, 'shells')

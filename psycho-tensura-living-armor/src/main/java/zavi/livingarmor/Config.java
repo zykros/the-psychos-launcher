@@ -116,6 +116,32 @@ public class Config {
 
     // ---- the legion: constructs raised from armor ----
 
+    /** Every number of being worn: a Living Armor on a willing player, or one of its constructs on one. */
+    public static class Worn {
+        /** How near the two must be for the asking, in blocks, and how long the asked has to answer, in seconds. */
+        public double range = 6, offerSeconds = 30;
+        /** A Living Armor falls off its wearer when its health is under this percentage of its greatest (it is never killed by what it takes for them), and cannot be worn again for this many seconds. */
+        public double breakBelowPercent = 15, brokenRestSeconds = 30;
+        /** Every point of damage it takes for its wearer costs this percentage of its greatest magicules, and this many points of its own health. */
+        public double interceptCostPercent = 0.02, interceptedHurtsTimes = 1.0;
+        /** What is left of a blow is then lessened: by this percentage for each point of the armor's own protection (armor plus twice toughness), by this for each enchantment level on it (from the Enchanted Armor on), and never by more than the cap. This is instead of adding armor points to the wearer. */
+        public double protectPercentPerPoint = 0.5, protectPercentPerEnchantLevel = 0.3, protectCapPercent = 30;
+        /** Barrier: stops damage up to this percentage of the armor's greatest health, for this long, at this percentage of its greatest magicules, and then cannot be raised for this many seconds. */
+        public double barrierPercentOfHealth = 60, barrierSeconds = 8, barrierCostPercent = 6, barrierCooldown = 30;
+        /** Magicule Transfer: this percentage of the armor's greatest magicules to the wearer at a time. */
+        public double transferPercent = 5, transferCooldown = 2;
+        /** Emergency Guard: for this long the armor takes this percentage of every blow. */
+        public double guardInterceptPercent = 80, guardSeconds = 4, guardCostPercent = 8, guardCooldown = 45;
+        /** Threat Warning: foes within this many blocks of the wearer are shown to them. */
+        public double warnRange = 16, warnCostPercent = 1, warnCooldown = 10;
+        /** A worn construct: takes this percentage of every blow; spends this percentage of its full reserve each second and this many magicules of it for each point of damage taken; and must be within this many blocks of whoever is to wear it. */
+        public double constructInterceptPercent = 15, constructReservePercent = 0.25, constructReservePerDamage = 2, constructReach = 12;
+        /** A worn construct leaves its wearer of its own accord under this percentage of its health when its stance is defensive, and under this when passive. An aggressive one stays to the end, and is destroyed with all it wore. */
+        public double defensiveLeavesBelowPercent = 25, passiveLeavesBelowPercent = 50;
+    }
+
+    public Worn worn = new Worn();
+
     /** Every number of the animated armor. A construct's "strength" is read from its equipment: armor points, twice its toughness, ten times its knockback resistance, one and a half times its weapon's damage, and something for each enchantment level, a shield and Tensura gear EP. */
     public static class Legion {
         /** What an enchantment level, a shield, and each tenfold of Tensura gear EP add to a construct's strength. */
@@ -257,6 +283,9 @@ public class Config {
             n.exposedDrainPercent = clamp(n.exposedDrainPercent, 0, 100);
             n.commandRange = clamp(n.commandRange, 4, 256);
             n.durabilitySavedPercent = clamp(n.durabilitySavedPercent, 0, 95);
+        }
+        if (worn == null) {
+            worn = new Worn();
         }
         if (legion == null) {
             legion = new Legion();

@@ -74,31 +74,51 @@ public final class LegionView {
 
     // ---- pointing ----
 
+    /** Where this game is looking from and along: the view itself, so that it is also right from behind one's own back or from around a wearer. */
+    private static Vec3[] sight(double reach) {
+        Minecraft game = Minecraft.getInstance();
+        net.minecraft.client.Camera view = game.gameRenderer.getMainCamera();
+        if (game.level == null || game.getCameraEntity() == null || !view.isInitialized()) {
+            return null;
+        }
+        Vec3 from = view.getPosition(), look = new Vec3(view.getLookVector());
+        Vec3 to = from.add(look.scale(reach));
+        HitResult block = game.level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, game.getCameraEntity()));
+        return new Vec3[]{from, block.getType() == HitResult.Type.MISS ? to : block.getLocation(), look};
+    }
+
     /** The creature the player is looking at, up to this far; null for none. */
     public static Entity pointedEntity(double reach) {
         Minecraft game = Minecraft.getInstance();
-        Entity eye = game.getCameraEntity();
-        if (eye == null || game.level == null) {
+        Vec3[] sight = sight(reach);
+        if (sight == null) {
             return null;
         }
-        Vec3 from = eye.getEyePosition(1f), look = eye.getViewVector(1f), to = from.add(look.scale(reach));
-        HitResult block = eye.pick(reach, 1f, false);
-        if (block.getType() != HitResult.Type.MISS) {
-            to = block.getLocation();
-        }
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(eye, from, to, eye.getBoundingBox().expandTowards(look.scale(reach)).inflate(1),
-                e -> !e.isSpectator() && e.isPickable() && e != game.player, from.distanceToSqr(to));
+        Entity eye = game.getCameraEntity();
+        // from around a wearer, the wearer is in the way of everything: look past them
+        boolean past = WornView.worn();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(game.level, eye, sight[0], sight[1], new net.minecraft.world.phys.AABB(sight[0], sight[1]).inflate(1),
+                e -> !e.isSpectator() && e.isPickable() && e != game.player && !(past && e == eye), 0.3f);
         return hit == null ? null : hit.getEntity();
     }
 
     /** The block space the player is looking at (the one above a floor, beside a wall), up to this far; null for none. */
     public static BlockPos pointedSpot(double reach) {
-        Entity eye = Minecraft.getInstance().getCameraEntity();
-        if (eye == null) {
+        Minecraft game = Minecraft.getInstance();
+        Vec3[] sight = sight(reach);
+        if (sight == null) {
             return null;
         }
-        HitResult hit = eye.pick(reach, 1f, false);
+        HitResult hit = game.level.clip(new net.minecraft.world.level.ClipContext(sight[0], sight[0].add(sight[2].scale(reach)), net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, game.getCameraEntity()));
         return hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK ? block.getBlockPos().relative(block.getDirection()) : null;
+    }
+
+    /** Whom this game's player is with: themselves, or while worn, their wearer (the game leaves a worn player's own figure where it was). */
+    static Entity about(Minecraft game) {
+        Entity eye = game.getCameraEntity();
+        return eye != null && WornView.worn() ? eye : game.player;
     }
 
     // ---- orders ----
@@ -122,8 +142,8 @@ public final class LegionView {
         ConstructEntity chosen = pointedEntity(48) instanceof ConstructEntity pointed && game.player.getUUID().equals(pointed.getOwnerUUID()) ? pointed : null;
         if (chosen == null) {
             double best = Double.MAX_VALUE;
-            for (ConstructEntity one : game.level.getEntitiesOfClass(ConstructEntity.class, game.player.getBoundingBox().inflate(48))) {
-                double far = one.distanceToSqr(game.player);
+            for (ConstructEntity one : game.level.getEntitiesOfClass(ConstructEntity.class, about(game).getBoundingBox().inflate(48))) {
+                double far = one.distanceToSqr(about(game));
                 if (game.player.getUUID().equals(one.getOwnerUUID()) && !SELECTED.contains(one.getUUID()) && far < best) {
                     best = far;
                     chosen = one;

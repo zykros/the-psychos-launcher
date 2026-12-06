@@ -193,6 +193,11 @@ public final class Construct {
         c.focus = tag.hasUUID("focus") ? tag.getUUID("focus") : null;
         c.ward = tag.hasUUID("ward") ? tag.getUUID("ward") : null;
         c.wearer = tag.hasUUID("wearer") ? tag.getUUID("wearer") : null;
+        if (c.life == Life.ATTACHED) {
+            // no wearing outlasts the server: one that was worn when it stopped is simply itself again
+            c.life = Life.ACTIVE;
+            c.wearer = null;
+        }
         ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
         c.dimension = dimension == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, dimension);
         c.x = tag.getDouble("x");

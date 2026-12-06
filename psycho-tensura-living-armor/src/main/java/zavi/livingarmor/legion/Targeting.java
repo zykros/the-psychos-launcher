@@ -48,6 +48,10 @@ public final class Targeting {
         if (construct.record != null && target.getUUID().equals(construct.record.ward)) {
             return false;
         }
+        // whoever wears its owner, or one of its owner's constructs, is under its protection
+        if (zavi.livingarmor.link.Links.wears(owner, target)) {
+            return false;
+        }
         Player player = target instanceof Player p ? p : theirs != null && target.level().getPlayerByUUID(theirs) != null ? target.level().getPlayerByUUID(theirs) : null;
         if (player != null) {
             // a player, or a player's creature: only if ordered or if it is the one attacking, and only where players may fight
@@ -78,9 +82,14 @@ public final class Targeting {
     public static boolean threat(ConstructEntity construct, LivingEntity target) {
         LivingEntity master = construct.getOwner();
         LivingEntity ward = construct.ward();
+        // an owner that is being worn has its wearer's enemies for its own
+        LivingEntity worn = construct.getOwnerUUID() == null ? null : zavi.livingarmor.link.Links.wearerOf(construct.getOwnerUUID());
+        if (worn != null && struck(worn, target)) {
+            return true;
+        }
         if (target instanceof Mob mob) {
             LivingEntity after = mob.getTarget();
-            if (after != null && (after == construct || after == master || after == ward
+            if (after != null && (after == construct || after == master || after == ward || after == worn
                     || after instanceof ConstructEntity fellow && Objects.equals(fellow.getOwnerUUID(), construct.getOwnerUUID()))) {
                 return true;
             }

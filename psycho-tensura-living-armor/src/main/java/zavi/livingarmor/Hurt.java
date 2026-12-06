@@ -18,6 +18,7 @@ final class Hurt {
         if (entity.level().isClientSide || amount.get() == null || amount.get() <= 0) {
             return;
         }
+        zavi.livingarmor.link.Links.hurt(entity, source, amount);
         Vessel.hurt(entity, amount);
         // what a Living Armor deals with its own hands is counted towards its first evolution
         if (source.getEntity() instanceof net.minecraft.world.entity.player.Player striker && source.getDirectEntity() == striker && striker != entity && T.isArmor(striker)) {

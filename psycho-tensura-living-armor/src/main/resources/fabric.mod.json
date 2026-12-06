@@ -13,6 +13,7 @@
     "client": ["zavi.livingarmor.LateStart", "zavi.livingarmor.client.LivingArmorClient"],
     "server": ["zavi.livingarmor.LateStart"]
   },
+  "mixins": ["psycho_living_armor.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",

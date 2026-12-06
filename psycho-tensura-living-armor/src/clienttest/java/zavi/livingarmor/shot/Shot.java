@@ -70,7 +70,118 @@ public class Shot implements ClientModInitializer {
         }
         inWorld++;
         MinecraftServer server = client.getSingleplayerServer();
-        legion(client, server);
+        if ("worn".equals(System.getenv("SHOT"))) {
+            worn(client, server);
+        } else {
+            legion(client, server);
+        }
+    }
+
+    private net.minecraft.world.entity.LivingEntity wearer, second;
+
+    private static void press(int key) {
+        net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(key));
+    }
+
+    private static Mob husk(MinecraftServer server, double x, double y, double z, boolean foe) {
+        Mob husk = (foe ? EntityType.ZOMBIE : EntityType.HUSK).create(server.overworld());
+        husk.moveTo(x, y, z, 180, 0);
+        husk.setYHeadRot(180);
+        husk.setYBodyRot(180);
+        husk.setNoAi(true);
+        husk.setPersistenceRequired();
+        husk.setItemSlot(EquipmentSlot.HEAD, new ItemStack(foe ? Items.LEATHER_HELMET : Items.AIR));
+        server.overworld().addFreshEntity(husk);
+        return husk;
+    }
+
+    private void say(MinecraftServer server, ServerPlayer player, String when) {
+        server.execute(() -> {
+            zavi.livingarmor.link.Link link = zavi.livingarmor.link.Links.ofArmor(player.getUUID());
+            LivingArmor.LOG.info("[shot] {}: worn {}, mode {}, camera {}, health {}/{}, magicules {}, wearer health {}, barrier {}", when, link != null,
+                    player.gameMode.getGameModeForPlayer(), player.getCamera().getName().getString(), player.getHealth(), player.getMaxHealth(), Math.round(T.magicule(player)),
+                    wearer == null ? -1 : wearer.getHealth(), link == null ? 0 : link.barrier);
+        });
+    }
+
+    /** A Dread Armor worn by a husk (a stand-in for a player), its arts on the number keys, a construct worn by another, and stepping out. */
+    private void worn(Minecraft client, MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        if (client.screen != null && inWorld < 200) {
+            client.setScreen(null);
+        }
+        client.options.hideGui = false;
+        double x = floor == null ? 0 : floor.getX() + 0.5, y = floor == null ? 0 : floor.getY() + 1, z = floor == null ? 0 : floor.getZ() + 0.5;
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 60 -> server.execute(() -> {
+                player.setGameMode(GameType.SURVIVAL);
+                player.teleportTo(server.overworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0f, 6f);
+                become(player, Stage.DREAD);
+                wear(player, NETHERITE);
+                raise(player, IRON, Items.IRON_SWORD, null);
+                raise(player, DIAMOND, Items.DIAMOND_AXE, null);
+            });
+            case 100 -> server.execute(() -> {
+                wearer = husk(server, floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 3.5, false);
+                second = husk(server, floor.getX() + 3.5, floor.getY() + 1, floor.getZ() + 3.5, false);
+                LivingArmor.LOG.info("[shot] put on: {}", zavi.livingarmor.link.Links.attach(player, wearer));
+                Construct c = Legion.state(server).of(player.getUUID()).get(0);
+                ConstructEntity body = Legion.body(c.id);
+                if (body != null) {
+                    body.teleportTo(floor.getX() + 4.5, floor.getY() + 1, floor.getZ() + 4.5);
+                }
+                LivingArmor.LOG.info("[shot] construct put on: {}", zavi.livingarmor.link.Links.attach(server, c, second));
+            });
+            case 150 -> {
+                say(server, player, "worn");
+                picture(client, "worn-1-from-behind-the-wearer");
+            }
+            case 155 -> {
+                client.player.setYRot(160);
+                client.player.setXRot(12);
+            }
+            case 185 -> picture(client, "worn-2-turned-about-by-the-armor-s-own-mouse");
+            case 190 -> press(org.lwjgl.glfw.GLFW.GLFW_KEY_1);
+            case 205 -> {
+                say(server, player, "after key 1 (barrier)");
+                picture(client, "worn-3-barrier");
+            }
+            case 210 -> server.execute(() -> wearer.hurt(server.overworld().damageSources().generic(), 40f));
+            case 222 -> {
+                say(server, player, "after a blow of 40");
+                picture(client, "worn-4-a-blow");
+            }
+            case 240 -> server.execute(() -> {
+                husk(server, floor.getX() - 2.5, floor.getY() + 1, floor.getZ() + 6.5, true);
+                husk(server, floor.getX() + 1.5, floor.getY() + 1, floor.getZ() + 8.5, true);
+            });
+            case 250 -> press(org.lwjgl.glfw.GLFW.GLFW_KEY_3);
+            case 252 -> press(org.lwjgl.glfw.GLFW.GLFW_KEY_4);
+            case 275 -> {
+                say(server, player, "after keys 3 and 4 (guard, warn)");
+                picture(client, "worn-5-guard-and-warning");
+            }
+            case 280 -> press(org.lwjgl.glfw.GLFW.GLFW_KEY_7);
+            case 290 -> {
+                LivingArmor.LOG.info("[shot] after key 7: screen {}", client.screen);
+                client.getWindow().setWindowed(640, 480);
+            }
+            case 330 -> picture(client, "worn-6-small-window");
+            case 335 -> client.getWindow().setWindowed(960, 600);
+            case 360 -> client.options.keyShift.setDown(true);
+            case 372 -> client.options.keyShift.setDown(false);
+            case 400 -> {
+                say(server, player, "after sneaking");
+                picture(client, "worn-7-stepped-out");
+            }
+            case 410 -> zavi.livingarmor.client.WornView.heard(new zavi.livingarmor.link.WornState(zavi.livingarmor.link.WornState.WEARER, -1, "Old Faithful", true, 20, 20, 800, 1000,
+                    31, 46, 420, 650, 9, 1.4f, 12, 2, 0, 0, new int[4], 0.15f, 0.075f));
+            case 420 -> picture(client, "worn-8-the-wearer-s-plate-with-made-up-numbers");
+            case 440 -> client.stop();
+            default -> {
+            }
+        }
     }
 
     private static final Item[] IRON = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
