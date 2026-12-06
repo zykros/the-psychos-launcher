@@ -58,6 +58,7 @@ public class LivingArmorClient implements ClientModInitializer {
                 case Net.Open.RAISE -> context.client().setScreen(new RaiseScreen());
                 case Net.Open.ORDERS -> context.client().setScreen(new RadialScreen(-1));
                 case Net.Open.LEGION -> context.client().setScreen(new LegionScreen());
+                case Net.Open.ASCEND -> context.client().setScreen(new AscendScreen());
                 default -> {
                 }
             }

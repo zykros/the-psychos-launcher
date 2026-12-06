@@ -25,10 +25,20 @@ final class Hurt {
                 amount.set(0f);
                 return;
             }
+            net.minecraft.world.entity.LivingEntity master = construct.getOwner();
+            double strike = zavi.livingarmor.legion.Bonus.strike(master), soul = zavi.livingarmor.legion.Bonus.soul(master);
+            if (strike != 1) {
+                amount.set((float) (amount.get() * strike));
+            }
+            if (soul > 0 && entity.isAlive()) {
+                // the Abyssal legion's blows also cut at the soul; Tensura's own rules say what that does
+                io.github.manasmods.tensura.damage.TensuraDamageHelper.directSpiritualHurt(entity, construct, (float) (amount.get() * soul));
+            }
             if (source.getDirectEntity() != construct) {
                 zavi.livingarmor.legion.Legion.struck(construct, entity, Math.min(amount.get(), entity.getHealth()));
             }
         }
+        zavi.livingarmor.skill.Ultimates.hurt(entity, source, amount);
         zavi.livingarmor.legion.RoleMind.shield(entity, source, amount);
         zavi.livingarmor.link.Links.hurt(entity, source, amount);
         Vessel.hurt(entity, amount);

@@ -399,6 +399,7 @@ public class ConstructEntity extends PathfinderMob implements OwnableEntity {
             if (record.imbuedUntil > level().getGameTime()) {
                 amount *= (float) Config.get().armorer.imbueDamageTimes;
             }
+            amount *= (float) Bonus.ward(getOwner(), this);
         }
         boolean hurt = super.hurt(source, amount);
         if (hurt && record != null && !level().isClientSide) {

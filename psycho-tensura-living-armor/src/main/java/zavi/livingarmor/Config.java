@@ -255,6 +255,69 @@ public class Config {
 
     public Armorer armorer = new Armorer();
 
+    /** What the two awakened stages add, each in its own way. */
+    public static class Paths {
+        /** Abyssal Armor Sovereign: its constructs' blows are this many times as hard, and this percentage of each blow is dealt again as harm to the soul. */
+        public double abyssalStrikeTimes = 1.15, abyssalSoulPercent = 10;
+        /** Celestial Armor Sovereign: blows on its constructs are this many times as hard; worn, it takes one harmful effect off its wearer every so many seconds, for this percentage of its greatest magicules. */
+        public double celestialWardTimes = 0.85, purifySeconds = 10, purifyCostPercent = 1;
+    }
+
+    public Paths paths = new Paths();
+
+    /** The two Ultimate Skills. An awakened Living Armor that has mastered Armorer chooses one, once. */
+    public static class Ultimate {
+        /** Hephaestus, Spiritual Foundry: raising, repairs, new pieces, mending and field repair cost this many times as much. */
+        public double foundryTimes = 0.7;
+        /** Hephaestus, Divine Armament: a construct that takes this much command or more is kept for this many times the upkeep. */
+        public double armamentFromCapacity = 3, armamentUpkeepTimes = 0.7;
+        /** Hephaestus, Legion Authority: this percentage more command, and orders heard this percentage further. */
+        public double authorityCapacityPercent = 20, authorityRangePercent = 25;
+        /** Hephaestus, Sovereign Arsenal: this many more constructs may be kept asleep, and waking one costs and takes this many times as much. */
+        public int arsenalVessels = 4;
+        public double arsenalWakeTimes = 0.2;
+        /** Hephaestus, Shared Perception: for this percentage of magicules, what the constructs fight and what stands near them is told and outlined for this long. */
+        public double perceptionCostPercent = 2, perceptionSeconds = 10, perceptionNear = 12, perceptionCooldown = 20;
+        /** Aegis, Absolute Guard: for this long, this percentage of every blow on the one guarded is stopped; it costs this percentage of magicules to raise and this percentage for each point stopped, and ends when that cannot be paid. */
+        public double guardSeconds = 6, guardStopsPercent = 80, guardCostPercent = 12, guardCostPercentPerDamage = 0.15, guardCooldown = 90;
+        /** Aegis, Spiritual Sanctuary: a field this wide, for this long; blows on friends inside are this percentage lighter and they mend this much a second. */
+        public double sanctuaryRadius = 8, sanctuarySeconds = 15, sanctuaryCostPercent = 8, sanctuaryCostPercentPerSecond = 0.5, sanctuaryEasesPercent = 30, sanctuaryHealPerSecond = 1,
+                sanctuaryCooldown = 120;
+        /** Aegis, Life Link: a worn armor takes this many points more of each blow, for this many times the magicules. */
+        public double lifeLinkInterceptPoints = 10, lifeLinkCostTimes = 0.75;
+        /** Aegis, Energy Circulation: magicules given to a wearer arrive this many times over. */
+        public double circulationTimes = 1.5;
+        /** Aegis, Guardian Intervention: a blow that would kill the wearer is taken whole, for this percentage of the armor's health and of its greatest magicules; then not again for this long. */
+        public double interventionHealthPercent = 50, interventionCostPercent = 25, interventionCooldown = 300;
+        /** Aegis, Multi-Guardian Network: constructs worn by others take this many points more of each blow. */
+        public double guardiansInterceptPoints = 15;
+    }
+
+    public Ultimate ultimate = new Ultimate();
+
+    /** Sovereign's Domain. */
+    public static class Domain {
+        /** How wide (blocks from its middle), how long at most, what raising it costs (percentage of greatest magicules), what it costs each second, and how long before another. */
+        public double radius = 24, seconds = 60, costPercent = 10, costPercentPerSecond = 0.6, cooldown = 180;
+        /** Inside: constructs move this percentage faster, Guardians and Sentinels take this percentage less, and every construct's reserve fills by this percentage a second. */
+        public double speedPercent = 20, defendersEasePercent = 20, reservePercentPerSecond = 2;
+        /** It breaks when its owner loses this percentage of their greatest spiritual health within a second. */
+        public double breaksOnSoulLossPercent = 10;
+        /** The Abyssal domain slows foes inside (the level of Slowness, 0 for none); the Celestial one mends friends inside by this much a second. */
+        public int abyssalSlowness = 1;
+        public double celestialHealPerSecond = 0.5;
+    }
+
+    public Domain domain = new Domain();
+
+    /** The Legion Commander: it leads this many of its owner's nearest constructs within this reach, and they keep step this percentage faster. */
+    public static class Commander {
+        public double reach = 12, speedPercent = 10;
+        public int leads = 6;
+    }
+
+    public Commander commander = new Commander();
+
     // ---- the Armor Vessel ----
 
     /** A Living Armor whose vessel is not bare gets this percentage of its greatest magicules back each second, on top of what Tensura gives everyone (which is a few a second however great one is). Not while it is worn by someone. */

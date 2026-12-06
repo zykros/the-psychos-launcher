@@ -116,7 +116,12 @@ public final class Orders {
             return false;
         }
         double range = stage.numbers().commandRange + Bonus.range(owner);
-        return body.distanceToSqr(owner) <= range * range;
+        if (body.distanceToSqr(owner) <= range * range) {
+            return true;
+        }
+        // one that a Legion Commander leads hears whatever its Commander hears
+        ConstructEntity leader = Commanders.leader(c.id);
+        return leader != null && leader.level() == owner.level() && leader.distanceToSqr(owner) <= range * range;
     }
 
     /** Null if obeyed, else why not. */

@@ -239,7 +239,7 @@ public class ArmorerSkill extends Skill {
         for (EquipmentSlot slot : slots) {
             ItemStack piece = target.getItemBySlot(slot);
             Workshop.Repair plan = Workshop.repair(pack, piece, n.repairGoesFurther);
-            if (plan == null || !T.pay(owner, plan.magicules())) {
+            if (plan == null || !T.pay(owner, plan.magicules() * zavi.livingarmor.legion.Bonus.forge(owner))) {
                 continue;
             }
             pack.removeItem(plan.slot(), 1);
@@ -248,7 +248,7 @@ public class ArmorerSkill extends Skill {
         }
         if (body != null) {
             double cost = Workshop.mend(body.getHealth(), body.getMaxHealth(), stage);
-            if (body.getMaxHealth() - body.getHealth() >= 0.5f && T.pay(owner, cost)) {
+            if (body.getMaxHealth() - body.getHealth() >= 0.5f && T.pay(owner, cost * zavi.livingarmor.legion.Bonus.forge(owner))) {
                 body.setHealth(body.getMaxHealth());
                 mended++;
             }

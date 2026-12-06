@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "psycho_living_armor:armor_vessel",
+    "psycho_living_armor:symbiotic_possession",
+    "psycho_living_armor:armor_animation",
+    "psycho_living_armor:legion_command",
+    "psycho_living_armor:emergency_recall",
+    "psycho_living_armor:sovereigns_domain",
+    "psycho_living_armor:armorer",
+    "psycho_living_armor:hephaestus",
+    "psycho_living_armor:aegis"
+  ]
+}

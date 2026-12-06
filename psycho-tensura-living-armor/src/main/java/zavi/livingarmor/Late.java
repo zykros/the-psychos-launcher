@@ -37,6 +37,8 @@ final class Late {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             Links.stopped();
             Legion.stopped();
+            zavi.livingarmor.skill.Ultimates.forget();
+            zavi.livingarmor.skill.Domain.forget();
         });
     }
 

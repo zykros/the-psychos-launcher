@@ -36,7 +36,7 @@ import java.util.UUID;
  */
 public final class Legion {
     /** The bodies now in the world, by construct id. */
-    static final Map<UUID, ConstructEntity> BODIES = new HashMap<>();
+    public static final Map<UUID, ConstructEntity> BODIES = new HashMap<>();
     /** When each owner left the game (server ticks), for those who have. */
     private static final Map<UUID, Long> LEFT = new HashMap<>();
 
@@ -360,6 +360,7 @@ public final class Legion {
         BODIES.clear();
         LEFT.clear();
         COUNTED.clear();
+        Commanders.forget();
     }
 
     /** Once a second, for the whole server. */
@@ -446,9 +447,9 @@ public final class Legion {
                 continue;
             }
             c.served++;
-            upkeep += Economy.upkeep(greatest, stage.numbers().capacity, Stats.of(c, stage));
+            Stats stats = Stats.of(c, stage);
+            upkeep += Economy.upkeep(greatest, stage.numbers().capacity, stats) * Bonus.upkeep(owner, stats);
         }
-        upkeep *= Bonus.upkeep(owner);
         if (upkeep > 0) {
             double paid = T.take(owner, upkeep);
             if (paid + 1.0e-6 < upkeep) {
@@ -459,6 +460,7 @@ public final class Legion {
                 }
             }
         }
+        Commanders.second(owner, mine);
         Formations.second(owner, mine, stage);
         zavi.livingarmor.net.Net.legion(owner, false);
     }

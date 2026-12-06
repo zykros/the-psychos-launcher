@@ -505,6 +505,9 @@ public final class Links {
         RESTING.clear();
     }
 
+    /** Asked when a blow would kill the wearer of a Living Armor: may it be taken whole? Set by the skills. */
+    public static java.util.function.BiPredicate<Link, Float> lastStand;
+
     // ---- the blow ----
 
     /** The share of a blow this armor takes, from 0 to 1. */
@@ -519,9 +522,10 @@ public final class Links {
             if (now < link.guardUntil) {
                 percent = Math.max(percent, n.guardInterceptPercent);
             }
-            return Math.min(0.95, percent / 100.0);
+            return Math.min(0.95, (percent + zavi.livingarmor.legion.Bonus.intercept(link.armor)) / 100.0);
         }
-        return Math.min(0.95, n.constructInterceptPercent / 100.0);
+        LivingEntity owner = Legion.owner(link.wearer.getServer(), link.construct.owner);
+        return Math.min(0.95, (n.constructInterceptPercent + zavi.livingarmor.legion.Bonus.guardians(owner)) / 100.0);
     }
 
     /** By how much what is left of a blow is lessened, from 0 to the cap. */
@@ -574,7 +578,7 @@ public final class Links {
             ServerPlayer armor = link.armor;
             double floor = armor.getMaxHealth() * n.breakBelowPercent / 100.0;
             taken = Math.min(taken, Math.max(0, (armor.getHealth() - floor) / Math.max(0.01, n.interceptedHurtsTimes)));
-            double each = T.share(armor, n.interceptCostPercent);
+            double each = T.share(armor, n.interceptCostPercent) * zavi.livingarmor.legion.Bonus.interceptCost(armor);
             if (each > 0 && taken > 0) {
                 double paid = T.take(armor, taken * each);
                 taken = Math.min(taken, paid / each);
@@ -626,6 +630,10 @@ public final class Links {
         }
         left -= taken;
         left *= 1.0 - protection(link);
+        if (link.armor != null && link.ending == null && left >= entity.getHealth() && lastStand != null && lastStand.test(link, (float) left)) {
+            // Guardian Intervention: the armor takes the whole of a blow that would have killed
+            left = 0;
+        }
         link.lastBlow = whole;
         link.lastTaken = (float) taken;
         link.lastBlowAt = now;
@@ -688,7 +696,7 @@ public final class Links {
                     return room < 1 ? "full" : "no_magicules";
                 }
                 T.take(armor, give);
-                T.give(wearer, give);
+                T.give(wearer, give * zavi.livingarmor.legion.Bonus.transfer(armor));
                 link.ready[art] = now + (long) (n.transferCooldown * 20);
                 wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 1.2f);
             }
@@ -839,6 +847,17 @@ public final class Links {
                 return End.NO_MAGICULES;
             }
             Deeds.add(armor, Deeds.WORN, 1);
+            Config.Paths paths = Config.get().paths;
+            if (stage == Stage.CELESTIAL && paths.purifySeconds > 0 && (armor.level().getGameTime() - link.since) / 20 % Math.max(1, (long) paths.purifySeconds) == 0) {
+                // the Celestial armor cleanses its wearer: one harmful effect at a time, each paid for
+                for (MobEffectInstance effect : new java.util.ArrayList<>(link.wearer.getActiveEffects())) {
+                    if (effect.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL
+                            && T.pay(armor, T.share(armor, paths.purifyCostPercent))) {
+                        link.wearer.removeEffect(effect.getEffect());
+                        break;
+                    }
+                }
+            }
             return null;
         }
         Construct c = link.construct;

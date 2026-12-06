@@ -109,6 +109,12 @@ ICONS = {
     'legion_command': ((255, 200, 110), lambda d, c: (d.polygon([(32, 10), (38, 26), (54, 26), (41, 36), (46, 52), (32, 42), (18, 52), (23, 36), (10, 26), (26, 26)], outline=c, width=3),)),
     'emergency_recall': ((255, 120, 120), lambda d, c: (d.arc((14, 14, 50, 50), 30, 330, fill=c, width=4), d.polygon([(44, 12), (54, 22), (40, 26)], fill=c),
                                                         d.ellipse((28, 28, 36, 36), fill=c))),
+    'sovereigns_domain': ((200, 140, 255), lambda d, c: (d.ellipse((8, 8, 56, 56), outline=c, width=3), d.ellipse((20, 20, 44, 44), outline=(255, 255, 255, 255), width=2),
+                                                         d.polygon([(32, 24), (38, 36), (26, 36)], fill=c))),
+    'hephaestus': ((255, 170, 70), lambda d, c: (d.rectangle((12, 40, 52, 48), outline=c, width=3), d.polygon([(18, 40), (46, 40), (42, 32), (22, 32)], outline=c, width=3),
+                                                 d.polygon([(32, 6), (40, 22), (32, 28), (24, 22)], fill=(255, 240, 200, 255)), d.line((32, 50, 32, 58), fill=c, width=3))),
+    'aegis': ((120, 210, 255), lambda d, c: (d.polygon([(32, 6), (54, 14), (52, 36), (32, 58), (12, 36), (10, 14)], outline=c, width=3),
+                                             d.line((32, 16, 32, 46), fill=(255, 255, 255, 255), width=3), d.line((20, 26, 44, 26), fill=(255, 255, 255, 255), width=3))),
     'armorer': ((255, 215, 120), lambda d, c: (d.rectangle((14, 38, 50, 46), outline=c, width=3), d.polygon([(20, 38), (44, 38), (40, 30), (24, 30)], outline=c, width=3),
                                                d.line((40, 12, 26, 26), fill=c, width=4), d.rectangle((38, 8, 50, 18), outline=c, width=3))),
 }

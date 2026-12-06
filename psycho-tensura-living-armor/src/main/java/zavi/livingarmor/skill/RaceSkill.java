@@ -29,6 +29,7 @@ import java.util.List;
  * - Armor Animation: opens the screen that raises a construct.
  * - Command: opens the wheel of orders, or (its second mode) the legion's screen.
  * - Emergency Recall: calls every construct that can hear to its owner's side.
+ * - Sovereign's Domain: raises the domain where the Sovereign stands (see Domain).
  */
 public class RaceSkill extends Skill {
     private final String key;
@@ -135,6 +136,17 @@ public class RaceSkill extends Skill {
                     instance.setCoolDown(3, mode);
                     instance.markDirty();
                 }
+            }
+            case ArmorSkills.DOMAIN -> {
+                String why = Domain.raise(entity);
+                if (why != null) {
+                    say(entity, Component.translatable("psycho_living_armor.domain.cannot." + why).withStyle(ChatFormatting.RED));
+                    return;
+                }
+                say(entity, Component.translatable("psycho_living_armor.domain.raised").withStyle(ChatFormatting.LIGHT_PURPLE));
+                instance.addMasteryPoint(entity);
+                instance.setCoolDown((int) Math.max(1, Config.get().domain.cooldown), mode);
+                instance.markDirty();
             }
             default -> {
             }

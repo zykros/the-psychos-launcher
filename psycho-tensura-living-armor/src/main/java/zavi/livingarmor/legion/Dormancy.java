@@ -53,7 +53,7 @@ public final class Dormancy {
                     asleep++;
                 }
             }
-            if (asleep >= Math.ceil(Legion.most(owner, stage) * Config.get().legion.dormantPerActive)) {
+            if (asleep >= Math.ceil(Legion.most(owner, stage) * Config.get().legion.dormantPerActive) + Bonus.arsenal(owner)) {
                 return Answer.NO_ROOM;
             }
         }
@@ -91,11 +91,11 @@ public final class Dormancy {
         if (Legion.used(server, c.owner, stage) + wakingCapacity + Stats.of(c, stage).capacity() > Legion.capacity(owner, stage) + 1.0e-6) {
             return Answer.NO_CAPACITY;
         }
-        double cost = Math.max(1, c.invested * Config.get().legion.wakeCostShare);
+        double cost = Math.max(1, c.invested * Config.get().legion.wakeCostShare * Bonus.wake(owner));
         if (!T.pay(owner, cost)) {
             return Answer.NO_MAGICULES;
         }
-        c.wakeAt = owner.level().getGameTime() + (long) (Config.get().legion.wakeSeconds * 20);
+        c.wakeAt = owner.level().getGameTime() + (long) (Config.get().legion.wakeSeconds * 20 * Bonus.wake(owner));
         Legion.state(server).setDirty();
         return Answer.OK;
     }

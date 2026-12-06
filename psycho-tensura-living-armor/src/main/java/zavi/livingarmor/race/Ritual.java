@@ -124,6 +124,10 @@ public final class Ritual {
                             .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/livingarmor offer"))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("psycho_living_armor.progress.offer.hover")))));
         }
+        if (zavi.livingarmor.skill.Ultimates.cannotAscend(player) == null) {
+            player.sendSystemMessage(Component.translatable("psycho_living_armor.progress.ascend")
+                    .withStyle(style -> style.withColor(ChatFormatting.GOLD).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/livingarmor ascend"))));
+        }
         player.sendSystemMessage(Component.translatable("psycho_living_armor.progress.ep").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

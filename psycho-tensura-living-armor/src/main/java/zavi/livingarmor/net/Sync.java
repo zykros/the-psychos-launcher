@@ -169,7 +169,7 @@ public record Sync(int stage, int serving, int most, float used, float capacity,
             for (int i = 0; i < 6; i++) {
                 gear[i] = c.gear[i].copy();
             }
-            float costs = (float) zavi.livingarmor.legion.Economy.upkeep(T.maxMagicule(owner), reckon.numbers().capacity, s);
+            float costs = (float) (zavi.livingarmor.legion.Economy.upkeep(T.maxMagicule(owner), reckon.numbers().capacity, s) * zavi.livingarmor.legion.Bonus.upkeep(owner, s));
             if (c.life != Construct.Life.DORMANT) {
                 upkeep += costs;
             }

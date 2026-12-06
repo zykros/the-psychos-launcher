@@ -135,12 +135,23 @@ public final class Net {
 
     /** Server to player: open one of the mod's screens (a skill was pressed in a Tensura slot). */
     public record Open(int screen) implements CustomPacketPayload {
-        public static final int RAISE = 0, ORDERS = 1, LEGION = 2;
+        public static final int RAISE = 0, ORDERS = 1, LEGION = 2, ASCEND = 3;
         public static final Type<Open> TYPE = new Type<>(LivingArmor.id("open"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.of((buf, o) -> buf.writeVarInt(o.screen), buf -> new Open(buf.readVarInt()));
 
         @Override
         public Type<Open> type() {
+            return TYPE;
+        }
+    }
+
+    /** Player to server: "I choose this Ultimate Skill" (0 Hephaestus, 1 Aegis). The server checks that the choice is open. */
+    public record Ascend(int which) implements CustomPacketPayload {
+        public static final Type<Ascend> TYPE = new Type<>(LivingArmor.id("ascend"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Ascend> CODEC = StreamCodec.of((buf, o) -> buf.writeVarInt(o.which), buf -> new Ascend(buf.readVarInt()));
+
+        @Override
+        public Type<Ascend> type() {
             return TYPE;
         }
     }
@@ -178,6 +189,15 @@ public final class Net {
         PayloadTypeRegistry.playS2C().register(Sync.TYPE, Sync.CODEC);
         PayloadTypeRegistry.playS2C().register(Open.TYPE, Open.CODEC);
         PayloadTypeRegistry.playC2S().register(Order.TYPE, Order.CODEC);
+        PayloadTypeRegistry.playC2S().register(Ascend.TYPE, Ascend.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Ascend.TYPE, (payload, context) -> context.server().execute(() -> {
+            ServerPlayer player = context.player();
+            String why = zavi.livingarmor.skill.Ultimates.choose(player, payload.which() == 1 ? zavi.livingarmor.skill.Ultimates.AEGIS : zavi.livingarmor.skill.Ultimates.HEPHAESTUS);
+            if (why != null) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("psycho_living_armor.ascend.cannot." + why)
+                        .withStyle(net.minecraft.ChatFormatting.RED), false);
+            }
+        }));
         PayloadTypeRegistry.playC2S().register(Name.TYPE, Name.CODEC);
         PayloadTypeRegistry.playC2S().register(Watch.TYPE, Watch.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Order.TYPE, (payload, context) -> context.server().execute(() -> {

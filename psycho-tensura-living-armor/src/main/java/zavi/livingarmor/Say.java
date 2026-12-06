@@ -43,6 +43,26 @@ final class Say {
                             (long) zavi.livingarmor.race.Deeds.of(player, zavi.livingarmor.race.Deeds.RITUAL), (long) Math.ceil(Config.get().evolving.dreadRitualPieces)));
                     return 1;
                 }))
+                .then(Commands.literal("ascend").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    String why = zavi.livingarmor.skill.Ultimates.cannotAscend(player);
+                    if (why != null) {
+                        c.getSource().sendFailure(Component.translatable("psycho_living_armor.ascend.cannot." + why));
+                        return 0;
+                    }
+                    zavi.livingarmor.net.Net.send(player, new zavi.livingarmor.net.Net.Open(zavi.livingarmor.net.Net.Open.ASCEND));
+                    return 1;
+                }).then(Commands.literal("hephaestus").executes(c -> ascend(c.getSource(), zavi.livingarmor.skill.Ultimates.HEPHAESTUS)))
+                        .then(Commands.literal("aegis").executes(c -> ascend(c.getSource(), zavi.livingarmor.skill.Ultimates.AEGIS))))
+                .then(Commands.literal("domain").then(Commands.literal("end").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    if (zavi.livingarmor.skill.Domain.of(player.getUUID()) == null) {
+                        c.getSource().sendFailure(Component.translatable("psycho_living_armor.domain.cannot.none"));
+                        return 0;
+                    }
+                    zavi.livingarmor.skill.Domain.end(c.getSource().getServer(), player.getUUID(), "ended");
+                    return 1;
+                })))
                 .then(Commands.literal("dispel").requires(s -> s.hasPermission(2)).then(Commands.argument("player", EntityArgument.player()).executes(c -> {
                     ServerPlayer player = EntityArgument.getPlayer(c, "player");
                     boolean done = Links.takeOff(player, Links.End.DISPELLED);
@@ -56,6 +76,15 @@ final class Say {
                     }
                     return 1;
                 }))));
+    }
+
+    private static int ascend(CommandSourceStack source, String which) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String why = zavi.livingarmor.skill.Ultimates.choose(source.getPlayerOrException(), which);
+        if (why != null) {
+            source.sendFailure(Component.translatable("psycho_living_armor.ascend.cannot." + why));
+            return 0;
+        }
+        return 1;
     }
 
     private static int answer(CommandSourceStack source, boolean yes) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

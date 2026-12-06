@@ -44,8 +44,8 @@ import java.util.function.Predicate;
  */
 public final class ArmorSkills {
     public static final String VESSEL = "armor_vessel", POSSESSION = "symbiotic_possession", ANIMATION = "armor_animation", COMMAND = "legion_command",
-            RECALL = "emergency_recall";
-    private static final String[] RACE = {VESSEL, POSSESSION, ANIMATION, COMMAND, RECALL};
+            RECALL = "emergency_recall", DOMAIN = "sovereigns_domain";
+    private static final String[] RACE = {VESSEL, POSSESSION, ANIMATION, COMMAND, RECALL, DOMAIN};
     public static final Map<String, RegistrySupplier<RaceSkill>> BY_KEY = new LinkedHashMap<>();
     public static RegistrySupplier<ArmorerSkill> ARMORER;
     private static boolean broken;
@@ -57,6 +57,10 @@ public final class ArmorSkills {
             BY_KEY.put(key, SkillRegistry.SKILLS.register(LivingArmor.id(key), () -> new RaceSkill(key)));
         }
         ARMORER = SkillRegistry.SKILLS.register(LivingArmor.id("armorer"), ArmorerSkill::new);
+        for (String key : List.of(Ultimates.HEPHAESTUS, Ultimates.AEGIS)) {
+            Ultimates.BY_KEY.put(key, SkillRegistry.SKILLS.register(LivingArmor.id(key), () -> new UltimateSkill(key)));
+        }
+        Links.lastStand = Ultimates::intervene;
         Races.skills(ArmorSkills::bornWith);
         Bonus.source = new Powers();
     }
@@ -64,7 +68,7 @@ public final class ArmorSkills {
     private static List<ManasSkill> bornWith(Stage stage) {
         List<ManasSkill> skills = new ArrayList<>();
         for (String key : RACE) {
-            if (!key.equals(RECALL) || stage.atLeast(Stage.DREAD)) {
+            if (key.equals(DOMAIN) ? stage.atLeast(Stage.SOVEREIGN) : !key.equals(RECALL) || stage.atLeast(Stage.DREAD)) {
                 skills.add(BY_KEY.get(key).get());
             }
         }
@@ -89,12 +93,20 @@ public final class ArmorSkills {
     }
 
     public static void tick(MinecraftServer server) {
-        if (broken || server.getTickCount() % 60 != 7) {
+        if (broken) {
             return;
         }
         try {
+            if (server.getTickCount() % 20 == 3) {
+                Ultimates.second(server);
+                Domain.second(server);
+            }
+            if (server.getTickCount() % 60 != 7) {
+                return;
+            }
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 check(player);
+                Ultimates.notice(player);
             }
         } catch (RuntimeException | LinkageError e) {
             broken = true;

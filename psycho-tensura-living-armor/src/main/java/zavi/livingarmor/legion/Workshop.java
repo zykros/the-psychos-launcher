@@ -226,7 +226,7 @@ public final class Workshop {
                 if (plan == null) {
                     return "no_material";
                 }
-                if (!T.pay(owner, plan.magicules())) {
+                if (!T.pay(owner, plan.magicules() * Bonus.forge(owner))) {
                     return "no_magicules";
                 }
                 pack.removeItem(plan.slot(), 1);
@@ -242,7 +242,7 @@ public final class Workshop {
                 if (plan.why() != null) {
                     return plan.why();
                 }
-                if (!T.pay(owner, plan.magicules())) {
+                if (!T.pay(owner, plan.magicules() * Bonus.forge(owner))) {
                     return "no_magicules";
                 }
                 double part = c.health < 0 ? 1 : c.health / Math.max(1, Stats.of(c, stage).health());
@@ -252,7 +252,7 @@ public final class Workshop {
                 if (body != null) {
                     body.setItemSlot(Construct.SLOTS[place], with.copy());
                 }
-                c.invested += plan.magicules();
+                c.invested += plan.magicules() * Bonus.forge(owner);
                 c.reserve = Math.min(c.reserve, plan.after().reserve());
                 if (c.health >= 0) {
                     c.health = Math.max(1, Math.min(1, part) * plan.after().health());
@@ -267,7 +267,7 @@ public final class Workshop {
                 if (most - health < 0.5) {
                     return "whole";
                 }
-                if (!T.pay(owner, mend(health, most, stage))) {
+                if (!T.pay(owner, mend(health, most, stage) * Bonus.forge(owner))) {
                     return "no_magicules";
                 }
                 c.health = most;
