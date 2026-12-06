@@ -1,16 +1,17 @@
 # The Psychos: working notes
 
-Notes for whoever (or whichever Claude session) works on this repository next. Seven separate projects live here:
+Notes for whoever (or whichever Claude session) works on this repository next. Eight separate projects live here:
 
 - **The launcher** (repository root): a Windows program, written in Go.
 - **Psycho Tokens** (`psycho-tokens-mod/`): a Fabric mod for Minecraft 1.21.1, written in Java.
 - **Psycho Tensura Nether Overhaul** (`psycho-tensura-nether-overhaul/`): a second Fabric mod for 1.21.1, with its own section below.
-- **Tensura Skill Extras** (`tensura-skill-extras-mod/`): a Fabric add-on for Tensura: Reincarnated, with two skills only slimes have and the Living Armor race. See its section below.
+- **Tensura Skill Extras** (`tensura-skill-extras-mod/`): a Fabric add-on for Tensura: Reincarnated, with two skills only slimes have and possession battles. See its section below.
+- **Psycho Tensura Living Armor** (`psycho-tensura-living-armor/`): a Fabric add-on for Tensura: the Living Armor race, its constructs and legion. See its section below.
 - **Psycho Tensura Decor** (`psycho-tensura-decor/`): a Fabric mod of building and furniture blocks. See its section below.
 - **Tensura: Living World** (`tensura-living-world/`): a Fabric mod that puts nations, towns, people, a guild and orc war camps into the Overworld, on top of Tensura. See its section below.
 - **Psycho Tensura Shaders** (`psycho-tensura-shaders/`): an anime-look shader pack for Iris. Not a mod. See its section below.
 
-They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer jar of each of the five mods that the pack already has, by reading each one's `release/latest.json` on GitHub (the `ownMods` table in `psychotokens.go`; since launcher 0.32.0, before that only Psycho Tokens; Living World since 0.33.0). A new mod of the owner's needs a row in that table. A mod the pack does not have yet is not offered: it is first added by its direct link.
+They are independent. The mod works with any launcher version. The links: the launcher's Give dialog knows the mod's special items (see `items.go`), and Share → "Check for updates" offers a newer jar of each of the six mods that the pack already has, by reading each one's `release/latest.json` on GitHub (the `ownMods` table in `psychotokens.go`; since launcher 0.32.0, before that only Psycho Tokens; Living World since 0.33.0, Living Armor since 0.35.0). A new mod of the owner's needs a row in that table. A mod the pack does not have yet is not offered: it is first added by its direct link.
 
 The owner is Zavi (GitHub `zykros`). They are not a programmer: explain things in plain words, say what was and was not tested, and give download links.
 
@@ -37,7 +38,7 @@ Where things are:
 | `ui.html` | The whole interface |
 | `sync.go`, `pack.go`, `host.go` | Pack manifest, sharing, syncing |
 | `mods.go`, `modcheck.go`, `modlog.go` | Update/add/remove/restore mods; compatibility check; Discord mod list |
-| `psychotokens.go` | Offers new versions of the owner's own five mods in the Share tab's update check |
+| `psychotokens.go` | Offers new versions of the owner's own six mods in the Share tab's update check |
 | `modconfig.go` | Server tab → Mod settings: lists the server's `config` files by mod, edits them as a form or as text |
 | `modreload.go` | Mod settings → Reload: finds the running server's `<command> reload` commands from its answer to `help`, and runs them |
 | `server.go`, `keeper.go` | The Minecraft server and the helper process that keeps it alive through launcher updates |
@@ -183,7 +184,7 @@ Warping to players was removed in 1.3.0 at the owner's request (it annoyed playe
 
 ## Tensura Skill Extras (the add-on)
 
-See `tensura-skill-extras-mod/README.md` for what it does and its settings. Two skills, both `INTRINSIC` and for slimes only: **Energy Regeneration** (a toggle: a percentage of maximum aura and magicules back every second) and **Aura Pressure** (held: an aura that grows and slows everything alive inside it to a stop, paid for in aura).
+See `tensura-skill-extras-mod/README.md` for what it does and its settings. **Since 2.0.0 the Living Armor is no longer in this mod** (see "The Living Armor left in 2.0.0" below, and the Psycho Tensura Living Armor section); what remains is the slime skills and possession battles. Two skills, both `INTRINSIC` and for slimes only: **Energy Regeneration** (a toggle: a percentage of maximum aura and magicules back every second) and **Aura Pressure** (held: an aura that grows and slows everything alive inside it to a stop, paid for in aura).
 
 Unlike Psycho Tokens, **every player needs this jar**: Tensura's skill registry is synced to clients, and the aura's two pictures are real items of the mod.
 
@@ -196,7 +197,15 @@ Unlike Psycho Tokens, **every player needs this jar**: Tensura's skill registry 
 - `Config.configVersion` (2 since 1.1.0): a file without it is from 1.0.0 and has its pace settings dropped once so the new defaults apply. 1.0.0 put a modifier named `tensura_skill_extras:energy_regeneration` on Tensura's two regeneration-multiplier attributes; `second` removes any still on a player.
 - The pictures are made by `tools/make_aura.py` (needs ffmpeg). Since 1.2.0 the flame is cut from `tools/aura-source.mp4`, made with Venice AI at the owner's request (the environment has saved keys for `api.venice.ai` and `api.elevenlabs.io`; send any placeholder in the header, the proxy puts the real key in): a still from `nano-banana-pro` on pure black, then `wan-3-0-image-to-video` (5 seconds, 480p, no audio, about $0.33) with that still as both `image_url` and `end_image_url`, which is what makes it loop. Black is turned into transparency by brightness; colours are kept at full brightness with strength in alpha only, or faint flames come out dark by day. `AuraVisual.FLAME_WIDTH / FLAME_HEIGHT` must match the ratio the script prints. Venice's API description is at `https://api.venice.ai/api/v1/swagger.yaml`; `/video/quote` prices a video before it is made.
 
-### The Living Armor (1.3.0, the owner's idea)
+### The Living Armor left in 2.0.0
+
+The owner asked for the Living Armor to be a mod of its own, rebuilt from nothing, and chose "remove without converting" and "start clean". 2.0.0 took out the race, `ArmorLink`, the arts, the client layer, their pictures, sounds and settings (`configVersion` 5; old armor settings in a file are dropped when it is next written). **The two sections below (1.3.0 and 1.4.0) describe code that is gone**; they are kept for what was learnt (spectator-with-camera wearing, `AFTER_DAMAGE` not being the health lost, never the `eyes` render type), which the new mod was built on.
+
+- **ManasCore throws on loading a player whose saved race is not registered** (`ManasRaceInstance.fromNBT`, inside the entity's own load: on a server the player is thrown out at every join). Unknown *skills* are only logged and skipped. So `tensura/Retired` still registers the six old race ids as empty races, makes any player holding one a human (told in chat), lets one saved while worn out of spectator mode (the `tensura_skill_extras_worn_<mode>` tag), and takes the old id off Tensura's six race lists. **Do not delete `Retired` or drop this mod from the pack while an old Living Armor player might still return.** Tested beside the real Tensura with a stand-in player (set to the old race, saved form read back, checked); never with a real player's real save.
+- The duel sounds are still registered under `armor.` and live in `sounds/armor/` (renaming would only break resource packs).
+- The picture client's `SHOT=races` and `SHOT=armor` are gone; `SHOT=duel` and `SHOT=tensura` remain.
+
+### The Living Armor (1.3.0, the owner's idea; removed in 2.0.0)
 
 A race other players can wear, with five evolutions and five skills of its own; the README has what each does. What is where:
 
@@ -242,6 +251,38 @@ Build and test (from `tensura-skill-extras-mod/`): `gradle runGametest build --n
 Not yet confirmed by the owner on their server: the skills in the real pack with its other Tensura add-ons, the skill screen and key binding by a real player's hand, a second player joining a server, and the look with their resource packs.
 
 To release: bump `mod_version`, run `./release.sh`, update the README, commit and push to `main`. The launcher offers this mod's updates since 0.32.0 (Share → Check for updates), once the pack has it. The direct link: `https://github.com/zykros/the-psychos-launcher/raw/main/tensura-skill-extras-mod/release/tensura-skill-extras-X.Y.Z.jar`.
+
+## Psycho Tensura Living Armor (the race mod)
+
+`psycho-tensura-living-armor/` (mod id `psycho_living_armor`, package `zavi.livingarmor`, Mojang names, Tensura required), 1.0.0, built from a 24-section design the owner sent ("Do not assume undocumented APIs exist. Do not implement placeholder mechanics and present them as completed features."), all of it before any release, at the owner's choice. The README says what it does, **what of the design is not built**, and what was never tried. Every player needs the jar.
+
+Build and test from its folder: `gradle runGametest build --no-daemon -q --max-workers=1`, **with the real Tensura in `build/gametest/mods`** (the same six jars as Skill Extras); look for "the Living Armor and its seven stages are registered with Tensura" in the log, or the tests have tested nothing. Delete `build/gametest/config/psycho_living_armor.json` (and the clientshot one) after changing a default. Pictures: `runClientShot` as for Psycho Tokens, plain (the legion, its screens, the workshop), `SHOT=worn`, `SHOT=look`. Release: `./release.sh`, README, commit, push.
+
+Where things are:
+
+- `race/` (`ArmorRace`: one class, seven registered races told apart by `Stage`; `Races`; requirements; `Ritual`, the Rite of Steel; `Deeds`, the counters evolutions ask for). `Stage.numbers()` is that stage's block in the settings.
+- `vessel/Vessel`: worn armor is the body. Stage and "bare core" are zero-valued marker modifiers on the ARMOR attribute, which is how other players' games know to draw an empty suit (`mixin/PlayerRendererMixin` hides the body, `client/SpiritLayer` draws the spirit).
+- `link/Links`: being worn (a Living Armor player, or a construct, on a consenting wearer). The armor player is a spectator with the camera on the wearer; `mixin/CameraMixin` and `client/WornView` give the orbit view. **Blows are changed before they land** with ManasCore's `EntityEvents.LIVING_HURT` (`Hurt`), not healed back afterwards.
+- `legion/`: `Legion` and its saved state (the truth about every construct: the entity is only a body, never saved by the chunk, made from the record near its owner), `Construct`, `ConstructEntity`, `Orders` (it has an inner enum `Command`, which is why the commander class is `Commanders`), `Targeting`, `Workshop`, `Dormancy`, `Bonus` (the one place other parts hang their multipliers: `Bonus.Source`).
+- `skill/`: `RaceSkill` (the race skills by key, `ArmorSkills`), `ArmorerSkill`, `Powers` (every passive bonus), `Ultimates` and `UltimateSkill` (Hephaestus, Aegis), `Domain`.
+- `net/Net`: packets. **The client only sends requests (ids and choices); the server checks owner, range, capacity, cost and state for each.**
+- `T` is the Tensura access (existence, magicules, the race's memory tag); `Say` the `/livingarmor` command; `Hook`/`Late` the ticking (`Hook.spent`/`ticks` time the mod's own work for the speed test).
+- `tools/make_assets.py` (plain pictures), `make_art.py` (Venice: icon and nine skill icons; a drawing that exists is not redrawn), `make_sounds.py` (ElevenLabs: 19 sounds; `Sounds.NAMES` must match, a test checks).
+
+Learnt, and worth knowing before touching it:
+
+- **Tensura has no Ultimate Skills in 2.0.1.3**, only the `ULTIMATE` type; ours are the first, and the unique-to-ultimate step is our own (`Ultimates.cannotAscend`, `choose`, `client/AscendScreen`, `Net.Ascend`). A skill's kind is also decided by tags in `data/tensura/tags/manascore_skill/skills/*.json`.
+- Tensura refuses skills to spectators in `TensuraSkill.canInteractSkill`; `mixin/TensuraSkillMixin` lets a worn armor use the kinds named in the settings. A mixin into Tensura's own class has nothing in the refmap (its names are not remapped); that is right.
+- Soul harm is `TensuraDamageHelper.directSpiritualHurt(target, attacker, amount)`.
+- The awakened form follows Tensura's own awakening (`AWAKENING_EVENT`): demon lord → Abyssal, hero → Celestial.
+- Constructs are in Tensura's `ep_drop_excluded`, `soul_drop_excluded` and `no_max_ep_plunder` tags and not in `can_be_named`, so they cannot be farmed.
+- Tests: `Kit` and `OrderTests.owner/raise` make stand-in owners (`Legion.STAND_INS`); a FakePlayer is placed with `setPos`; set `c.lastFight = -100000` to be out of a fight; ask `Legion.body(id)` again rather than keeping an entity. The `twentyFour` test (its own batch) logs a `[perf]` line: 0.03 ms a tick for 24 constructs when written.
+- The picture client's `clickButton` matches a button by the start of its label.
+- It runs beside Tensura Skill Extras 2.0.0 (tried on the test server).
+
+Not built from the design (the README lists them): floating armor parts at late stages, formation marks on the ground, the first-person arm (still the player's skin), using any Tensura skill at all while worn. **Never tried**: two real players, a real server, the pack's other mods' armor, Sodium/Iris with the two client mixins, balance (every number is a first guess), and nobody has heard the sounds.
+
+The launcher offers this mod's updates since 0.35.0, once the pack has it. The direct link: `https://github.com/zykros/the-psychos-launcher/raw/main/psycho-tensura-living-armor/release/psycho-tensura-living-armor-X.Y.Z.jar`.
 
 ## Psycho Tensura Decor (the building mod)
 

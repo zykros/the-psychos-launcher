@@ -198,6 +198,7 @@ func TestOwnModsUpdate(t *testing.T) {
 		{"tensura-skill-extras-mod", "tensura_skill_extras", "tensura-skill-extras", "1.1.0", "1.2.0"},
 		{"psycho-tensura-decor", "psycho_decor", "psycho-tensura-decor", "1.2.0", "1.2.0"}, // already the newest
 		{"tensura-living-world", "living_world", "tensura-living-world", "1.0.0", "1.0.0"}, // likewise
+		{"psycho-tensura-living-armor", "psycho_living_armor", "psycho-tensura-living-armor", "1.0.0", "1.0.0"},
 	}
 	jars := map[string][]byte{}
 	for _, r := range rows {
