@@ -83,11 +83,13 @@ const (
 	psychoSummonID = "psychotokens:psycho_summon"
 	// Added by Psycho Tokens 1.7.0.
 	psychoNoteID = "psychotokens:psycho_death_note"
+	// Added by Psycho Tokens 1.11.0: one pull of the pet gacha.
+	psychoCapsuleID = "psychotokens:psycho_pet_capsule"
 )
 
 // psychoWarpGive maps each warp to the mod command that gives it.
 var psychoWarpGive = map[string]string{psychoWarpID: "givewarp", psychoDeathID: "givedeath", psychoHomeID: "givehome",
-	psychoPortalID: "giveportal", psychoSummonID: "givesummon", psychoNoteID: "givenote"}
+	psychoPortalID: "giveportal", psychoSummonID: "givesummon", psychoNoteID: "givenote", psychoCapsuleID: "givecapsule"}
 
 func itemsInZip(zr *zip.Reader) []GameItem {
 	for _, f := range zr.File {
@@ -106,6 +108,9 @@ func itemsInZip(zr *zip.Reader) []GameItem {
 				}
 				if has["zavi/psychotokens/DeathNote.class"] {
 					out = append(out, GameItem{ID: psychoNoteID, Name: "Psycho Death Note"})
+				}
+				if has["zavi/psychotokens/pets/PetGacha.class"] {
+					out = append(out, GameItem{ID: psychoCapsuleID, Name: "Psycho Pet Capsule"})
 				}
 			case has["zavi/psychotokens/Warp.class"]:
 				out = append(out, GameItem{ID: psychoWarpID, Name: "Psycho Warp"})

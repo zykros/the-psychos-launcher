@@ -349,15 +349,15 @@ public class PsychoTokensTests implements FabricGameTest {
         Config old = new Config();
         old.shop = new ArrayList<>();
         old.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
-        check(Config.upgradeForTest(old) && old.shop.size() == 5 && zavi.psychotokens.DeathNote.SHOP_ID.equals(old.shop.get(4).item) && old.shop.get(4).price == 3
+        check(Config.upgradeForTest(old) && old.shop.size() == 7 && zavi.psychotokens.DeathNote.SHOP_ID.equals(old.shop.get(4).item) && old.shop.get(4).price == 3
                         && DEATH.shopId().equals(old.shop.get(0).item) && old.shop.get(0).price == 1 && old.shop.get(0).count == 1
                         && HOME.shopId().equals(old.shop.get(1).item) && old.shop.get(1).price == 1
                         && Warp.Kind.SUMMON.shopId().equals(old.shop.get(2).item) && old.shop.get(2).price == 5
                         && Warp.Kind.PORTAL.shopId().equals(old.shop.get(3).item) && old.shop.get(3).price == 10,
                 "an old settings file should end up selling the four warps at their prices");
         old.shop.add(new Config.Offer("minecraft:emerald", 1, 1));
-        check(!Config.upgradeForTest(old) && old.shop.size() == 6, "and only once: offers added afterwards stay");
-        old.shop.remove(5);
+        check(!Config.upgradeForTest(old) && old.shop.size() == 8, "and only once: offers added afterwards stay");
+        old.shop.remove(7);
 
         // A 1.2.2 file: the single warp goes, the two new ones come, the host's own offers stay.
         Config last = new Config();
@@ -365,7 +365,7 @@ public class PsychoTokensTests implements FabricGameTest {
         last.shop = new ArrayList<>();
         last.shop.add(new Config.Offer(Warp.OLD_SHOP_ID, 1, 5));
         last.shop.add(new Config.Offer("minecraft:elytra", 1, 30));
-        check(Config.upgradeForTest(last) && last.shop.size() == 6 && DEATH.shopId().equals(last.shop.get(0).item)
+        check(Config.upgradeForTest(last) && last.shop.size() == 8 && DEATH.shopId().equals(last.shop.get(0).item)
                         && HOME.shopId().equals(last.shop.get(1).item) && Warp.Kind.SUMMON.shopId().equals(last.shop.get(2).item)
                         && Warp.Kind.PORTAL.shopId().equals(last.shop.get(3).item) && "minecraft:elytra".equals(last.shop.get(4).item),
                 "a 1.2.2 file should swap the warp for the new ones and keep the rest");
@@ -377,7 +377,7 @@ public class PsychoTokensTests implements FabricGameTest {
         recent.shop.add(new Config.Offer(DEATH.shopId(), 1, 3));
         recent.shop.add(new Config.Offer("minecraft:diamond", 4, 3));
         recent.shop.add(new Config.Offer(HOME.shopId(), 1, 2));
-        check(Config.upgradeForTest(recent) && recent.shop.size() == 6 && zavi.psychotokens.DeathNote.SHOP_ID.equals(recent.shop.get(5).item) && recent.shop.get(0).price == 3 && recent.shop.get(2).price == 2
+        check(Config.upgradeForTest(recent) && recent.shop.size() == 8 && zavi.psychotokens.DeathNote.SHOP_ID.equals(recent.shop.get(5).item) && recent.shop.get(0).price == 3 && recent.shop.get(2).price == 2
                         && Warp.Kind.SUMMON.shopId().equals(recent.shop.get(3).item) && recent.shop.get(3).price == 5
                         && Warp.Kind.PORTAL.shopId().equals(recent.shop.get(4).item) && recent.shop.get(4).price == 10,
                 "a 1.4 file should gain Psycho Summon for 5 and Psycho Portal for 10 after the warps it has");
@@ -401,8 +401,8 @@ public class PsychoTokensTests implements FabricGameTest {
                         && json.get("bossScalingDamage").getAsDouble() == 0.25 && json.get("bossScalingMost").getAsDouble() == 8,
                 "the boss scaling settings should be written in: " + written);
         // (That file is from 1.5: it also gains the Psycho Death Note, at the end of the shop.)
-        check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 5
-                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 10
+        check(json.get("dropChance").getAsDouble() == 1.0 && json.getAsJsonArray("shop").size() == 7
+                        && json.getAsJsonArray("shop").get(2).getAsJsonObject().get("price").getAsInt() == 7 && json.get("configVersion").getAsInt() == 11
                         && json.getAsJsonArray("shop").get(4).getAsJsonObject().get("item").getAsString().equals(zavi.psychotokens.DeathNote.SHOP_ID),
                 "the host's own values must be kept: " + written);
 
@@ -414,25 +414,25 @@ public class PsychoTokensTests implements FabricGameTest {
         var again = com.google.gson.JsonParser.parseString(relisted).getAsJsonObject();
         check(again.getAsJsonArray("alsoDropFrom").size() == 4 && again.getAsJsonArray("alsoDropFrom").get(1).getAsString().equals("IceAndFire:Deathworm")
                         && again.getAsJsonArray("bossMobs").size() == 10 && again.getAsJsonArray("bossMobs").get(0).getAsString().equals("tensura:orc_disaster")
-                        && again.get("configVersion").getAsInt() == 10,
+                        && again.get("configVersion").getAsInt() == 11,
                 "the host's entries stay and nothing is doubled: " + relisted);
         // A 1.6.0 file (version 6) whose host took a dragon off the list: hydra and gorgon are added, the dragon is not put back.
         String sixth = file.replace("\"configVersion\": 5,", "\"configVersion\": 6, \"alsoDropFrom\": [\"tensura\"], \"bossMobs\": [\"iceandfire:ice_dragon\"],");
         var seventh = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(sixth)).getAsJsonObject();
-        check(seventh.getAsJsonArray("bossMobs").size() == 7 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 10
-                        && seventh.getAsJsonArray("shop").size() == 5,
+        check(seventh.getAsJsonArray("bossMobs").size() == 7 && seventh.getAsJsonArray("alsoDropFrom").size() == 1 && seventh.get("configVersion").getAsInt() == 11
+                        && seventh.getAsJsonArray("shop").size() == 7,
                 "a 1.6.0 file should gain only the hydra, the gorgon and the four Bosses of Mass Destruction: " + seventh);
         // The owner's file today (version 8, mod 1.8.0): the four bosses are added, the shop is not touched.
-        String eighth = written.replace("\"configVersion\": 10", "\"configVersion\": 8").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace("\"bosses_of_mass_destruction:lich\",", "");
+        String eighth = written.replace("\"configVersion\": 11", "\"configVersion\": 8").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace("\"bosses_of_mass_destruction:lich\",", "");
         var ninth = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(eighth)).getAsJsonObject();
-        check(ninth.getAsJsonArray("bossMobs").size() == 9 && ninth.getAsJsonArray("shop").size() == 5 && ninth.get("configVersion").getAsInt() == 10,
+        check(ninth.getAsJsonArray("bossMobs").size() == 9 && ninth.getAsJsonArray("shop").size() == 7 && ninth.get("configVersion").getAsInt() == 11,
                 "a 1.8.0 file should gain the Bosses of Mass Destruction it lacks and nothing else: " + ninth);
         // The owner's file after 1.9.0 (version 9), with a boss taken off the list since: the wither joins
         // the bosses that grow, the boss taken off is not put back.
-        String nine = written.replace("\"configVersion\": 10", "\"configVersion\": 9").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace(",\n    \"minecraft:wither\"", "");
+        String nine = written.replace("\"configVersion\": 11", "\"configVersion\": 9").replace("\"bosses_of_mass_destruction:gauntlet\",", "").replace(",\n    \"minecraft:wither\"", "");
         check(!nine.contains("minecraft:wither"), "the test's own file should have no wither in it: " + nine);
         var tenth = com.google.gson.JsonParser.parseString(Config.rewrittenForTest(nine)).getAsJsonObject();
-        check(tenth.getAsJsonArray("bossMobs").size() == 8 && tenth.getAsJsonArray("scaledBosses").size() == 2 && tenth.get("configVersion").getAsInt() == 10,
+        check(tenth.getAsJsonArray("bossMobs").size() == 8 && tenth.getAsJsonArray("scaledBosses").size() == 2 && tenth.get("configVersion").getAsInt() == 11,
                 "a 1.9.0 file should gain only the wither among the bosses that grow: " + tenth);
         // A different chance where the settings name the dimension, the usual one everywhere else.
         Config where = new Config();
@@ -1010,6 +1010,332 @@ public class PsychoTokensTests implements FabricGameTest {
             check(left == 0, "and leave nothing behind: " + left);
             var tokens = world.getEntitiesByClass(ItemEntity.class, new Box(BlockPos.ofFloored(door[0])).expand(3), e -> Tokens.isToken(e.getStack()));
             check(tokens.isEmpty(), "no tokens are left for a player who walked off");
+            ctx.complete();
+        }));
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void thePetGachaAndItsStorage(TestContext ctx) {
+        named(() -> {
+        var world = ctx.getWorld();
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000b7"), "Collector"));
+        p.getInventory().clear();
+        zavi.psychotokens.pets.PetBag.clear(p);
+        var all = zavi.psychotokens.pets.Pets.all();
+
+        // The roster: a hundred pets, each its own picture, in the five kinds.
+        check(all.size() == 100, "there should be a hundred pets, there are " + all.size());
+        var models = new java.util.HashSet<Integer>();
+        var names = new java.util.HashSet<String>();
+        int[] kinds = new int[5];
+        for (var pet : all) {
+            models.add(pet.model());
+            names.add(pet.name());
+            kinds[pet.rarity().ordinal()]++;
+            check(zavi.psychotokens.pets.Pets.of(pet.icon(0)) == pet, pet.id() + " should be known from its item");
+            check(PsychoTokensTests.class.getResource("/assets/psychotokens/textures/item/pet/" + pet.id() + ".png") != null, pet.id() + " has no picture");
+            check(java.util.Set.of("hop", "waddle", "float", "roll", "wiggle", "flutter").contains(pet.moves()), pet.id() + " moves in an unknown way: " + pet.moves());
+            check(PsychoTokensTests.class.getResource("/assets/psychotokens/sounds/pet_" + pet.voice() + "_happy1.ogg") != null, pet.id() + " has no voice: " + pet.voice());
+        }
+        check(models.size() == 100 && names.size() == 100 && models.stream().allMatch(m -> m > 8000 && m <= 8100), "each pet needs its own name and picture number");
+        check(kinds[0] == 50 && kinds[1] == 30 && kinds[2] == 15 && kinds[3] == 4 && kinds[4] == 1, "50 common, 30 rare, 15 epic, 4 legendary, 1 mythic: " + java.util.Arrays.toString(kinds));
+        var flat = zavi.psychotokens.pets.Pets.byId("petanko");
+        check(flat != null && flat.rarity() == zavi.psychotokens.pets.Pets.Rarity.MYTHIC && flat.moves().equals("flutter"), "the flat cat is the one mythic pet");
+        check(zavi.psychotokens.pets.Pets.of(new ItemStack(Items.SLIME_BALL)) == null, "a plain slime ball is not a pet");
+
+        // The capsule: its own item, sold by the shop, no use in recipes.
+        ItemStack capsule = zavi.psychotokens.pets.PetGacha.capsule(1);
+        check(zavi.psychotokens.pets.PetGacha.isCapsule(capsule) && !zavi.psychotokens.pets.PetGacha.isCapsule(new ItemStack(Items.SLIME_BALL))
+                && zavi.psychotokens.pets.Pets.of(capsule) == null, "a capsule is a capsule, and not a pet or a slime ball");
+        check(zavi.psychotokens.NoCrafting.blocks(capsule) && zavi.psychotokens.NoCrafting.blocks(flat.icon(0)), "capsules and pets must not be ingredients");
+        Config shopFor = new Config();
+        shopFor.shop = new ArrayList<>();
+        shopFor.shop.add(new Config.Offer(zavi.psychotokens.pets.PetGacha.SHOP_ID, 1, 5));
+        shopFor.shop.add(new Config.Offer(zavi.psychotokens.pets.PetGacha.SHOP_ID, 10, 50));
+        Tokens.give(p, 60);
+        ShopHandler shop = new ShopHandler(1, p.getInventory(), shopFor);
+        shop.onSlotClick(0, 0, SlotActionType.PICKUP, p);
+        shop.onSlotClick(1, 0, SlotActionType.PICKUP, p);
+        check(Tokens.count(p) == 5 && zavi.psychotokens.pets.PetGacha.capsules(p) == 11, "the shop sells one capsule for 5 and ten for 50: "
+                + Tokens.count(p) + " tokens, " + zavi.psychotokens.pets.PetGacha.capsules(p) + " capsules");
+
+        // Paying: capsules first, then five tokens a pull; nothing is taken when it is not enough.
+        p.getInventory().clear();
+        check(!zavi.psychotokens.pets.PetGacha.pay(p, 1), "nothing to pay with");
+        Tokens.give(p, 12);
+        p.getInventory().offerOrDrop(zavi.psychotokens.pets.PetGacha.capsule(1));
+        check(!zavi.psychotokens.pets.PetGacha.pay(p, 10) && Tokens.count(p) == 12 && zavi.psychotokens.pets.PetGacha.capsules(p) == 1, "ten pulls cannot be afforded: nothing is taken");
+        check(zavi.psychotokens.pets.PetGacha.pay(p, 3) && Tokens.count(p) == 2 && zavi.psychotokens.pets.PetGacha.capsules(p) == 0, "three pulls: the capsule and ten tokens, left "
+                + Tokens.count(p) + " tokens");
+
+        // How rare: by the chances in the settings.
+        Config odds = new Config();
+        check(zavi.psychotokens.pets.PetGacha.rarityFor(0.0005, odds) == zavi.psychotokens.pets.Pets.Rarity.MYTHIC
+                && zavi.psychotokens.pets.PetGacha.rarityFor(0.005, odds) == zavi.psychotokens.pets.Pets.Rarity.LEGENDARY
+                && zavi.psychotokens.pets.PetGacha.rarityFor(0.05, odds) == zavi.psychotokens.pets.Pets.Rarity.EPIC
+                && zavi.psychotokens.pets.PetGacha.rarityFor(0.2, odds) == zavi.psychotokens.pets.Pets.Rarity.RARE
+                && zavi.psychotokens.pets.PetGacha.rarityFor(0.5, odds) == zavi.psychotokens.pets.Pets.Rarity.COMMON, "the chances should fall the way the settings say");
+
+        // Ten pulls with no luck at all still include one Rare; a single pull does not.
+        Config noLuck = new Config();
+        noLuck.petChanceRare = noLuck.petChanceEpic = noLuck.petChanceLegendary = noLuck.petChanceMythic = 0;
+        var bag = zavi.psychotokens.pets.PetBag.of(p);
+        var ten = zavi.psychotokens.pets.PetGacha.roll(p, 10, world.getRandom(), noLuck);
+        check(ten.size() == 10 && ten.stream().filter(x -> x.pet().rarity() == zavi.psychotokens.pets.Pets.Rarity.RARE).count() == 1
+                && ten.stream().filter(x -> x.pet().rarity() == zavi.psychotokens.pets.Pets.Rarity.COMMON).count() == 9, "ten unlucky pulls should be nine Common and one Rare");
+        check(zavi.psychotokens.pets.PetGacha.roll(p, 1, world.getRandom(), noLuck).get(0).pet().rarity() == zavi.psychotokens.pets.Pets.Rarity.COMMON, "one unlucky pull is Common");
+        check(!bag.active.isEmpty() && bag.owned.containsKey(bag.active), "the first pet pulled comes straight out");
+        // A long run without a Legendary ends in one.
+        bag.sinceBest = zavi.psychotokens.pets.PetGacha.PITY - 1;
+        check(zavi.psychotokens.pets.PetGacha.roll(p, 1, world.getRandom(), noLuck).get(0).pet().rarity() == zavi.psychotokens.pets.Pets.Rarity.LEGENDARY && bag.sinceBest == 0,
+                "the pull after a long dry run should be Legendary");
+
+        // Pulling a pet again grows the storage, each level needing more than the last, rarer pets counting for more.
+        zavi.psychotokens.pets.PetBag.clear(p);
+        var fresh = zavi.psychotokens.pets.PetBag.of(p);
+        var common = zavi.psychotokens.pets.Pets.byId("acornip");
+        check(zavi.psychotokens.pets.PetGacha.give(fresh, common).isNew() && fresh.level == 1 && fresh.capacity() == 9, "a first pet is new and the storage starts at nine slots");
+        check(!zavi.psychotokens.pets.PetGacha.give(fresh, common).isNew() && fresh.level == 2 && fresh.capacity() == 18 && fresh.needed() == 2, "one duplicate: level 2, and the next needs 2");
+        zavi.psychotokens.pets.PetGacha.give(fresh, common);
+        check(fresh.level == 2 && fresh.progress == 1, "one more is not enough for level 3");
+        zavi.psychotokens.pets.PetGacha.give(fresh, common);
+        check(fresh.level == 3 && fresh.needed() == 3 && fresh.owned.get("acornip") == 4, "a second more is: level 3");
+        zavi.psychotokens.pets.PetGacha.give(fresh, flat);
+        check(zavi.psychotokens.pets.PetGacha.give(fresh, flat).storageGain() == 16 && fresh.level == 6, "a second flat cat is worth 16: level " + fresh.level);
+        fresh.addProgress(100000);
+        check(fresh.level == zavi.psychotokens.pets.PetBag.TOP_LEVEL && fresh.capacity() == 270 && fresh.needed() == 0, "and it stops at level 30, 270 slots");
+
+        // The storage: only as many slots as the level gives, stacks topped up first, and all of it kept through a restart.
+        zavi.psychotokens.pets.PetBag.clear(p);
+        var small = zavi.psychotokens.pets.PetBag.of(p);
+        small.owned.put("acornip", 1);
+        small.active = "acornip";
+        check(small.store(new ItemStack(Items.COBBLESTONE, 64)) == 64 && small.store(new ItemStack(Items.COBBLESTONE, 10)) == 10 && small.used() == 2, "items go in");
+        check(small.store(new ItemStack(Items.COBBLESTONE, 60)) == 60 && small.used() == 3 && small.storage.get(1).getCount() == 64, "a part stack is topped up before a new slot is used");
+        for (int i = 0; i < 6; i++) {
+            small.store(new ItemStack(Items.DIAMOND_SWORD));
+        }
+        ItemStack over = new ItemStack(Items.DIAMOND_SWORD);
+        check(small.used() == 9 && small.store(over) == 0 && !over.isEmpty() && !small.hasRoomFor(over), "nine slots at level 1 and no more");
+        check(small.hasRoomFor(new ItemStack(Items.COBBLESTONE)), "but there is still room on the part stack of cobblestone");
+        zavi.psychotokens.pets.PetBag.changed(p);
+        var back = zavi.psychotokens.pets.PetBag.afterRestart(p);
+        check(back != null && back.active.equals("acornip") && back.owned.get("acornip") == 1 && back.level == 1 && back.storage.get(0).isOf(Items.COBBLESTONE)
+                && back.storage.get(0).getCount() == 64 && back.storage.get(8).isOf(Items.DIAMOND_SWORD), "pets and storage should survive a restart");
+
+        // The storage window: nine slots open, the rest locked; nothing comes out of a locked slot or a button, and nothing goes in.
+        p.getInventory().clear();
+        p.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, 5));
+        var window = new zavi.psychotokens.pets.PetStorageHandler(1, p.getInventory(), p, 0);
+        check(window.getSlot(0).getStack().isOf(Items.COBBLESTONE) && window.getSlot(9).getStack().isOf(Items.GRAY_STAINED_GLASS_PANE), "open slots show what is stored, the rest are locked");
+        for (SlotActionType type : SlotActionType.values()) {
+            for (int slot : new int[] {9, 30, 44, 45, 47, 49, 51, 53}) {
+                window.onSlotClick(slot, 0, type, p);
+            }
+        }
+        check(window.getCursorStack().isEmpty() && count(p, Items.GRAY_STAINED_GLASS_PANE) == 0 && count(p, Items.CHEST) == 0 && count(p, Items.HOPPER) == 0
+                && count(p, Items.ARROW) == 0, "locked slots and buttons cannot be taken");
+        check(small.pickup, "the fetching button was clicked twice among all that (a click and a shift-click), so fetching is back on");
+        window.onSlotClick(47, 0, SlotActionType.PICKUP, p);
+        check(!small.pickup, "one more click on the fetching button turns fetching off");
+        window.onSlotClick(47, 0, SlotActionType.PICKUP, p);
+        window.onSlotClick(0, 0, SlotActionType.QUICK_MOVE, p); // shift-click the cobblestone out
+        check(count(p, Items.COBBLESTONE) == 64 && small.storage.get(0).isEmpty(), "shift-click takes a stack out");
+        int emeraldSlot = -1;
+        for (int i = 54; i < window.slots.size(); i++) {
+            if (window.getSlot(i).getStack().isOf(Items.EMERALD)) {
+                emeraldSlot = i;
+            }
+        }
+        window.onSlotClick(emeraldSlot, 0, SlotActionType.QUICK_MOVE, p); // and the emeralds in
+        check(count(p, Items.EMERALD) == 0 && small.storage.get(0).isOf(Items.EMERALD) && small.storage.get(0).getCount() == 5, "shift-click puts a stack in, into an open slot");
+        check(small.storage.get(9).isEmpty() && small.storage.get(20).isEmpty(), "and never into a locked one");
+
+        p.getInventory().clear();
+        zavi.psychotokens.pets.PetBag.clear(p);
+        ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void aPetFollowsFetchesAndWarns(TestContext ctx) {
+        named(() -> {
+        var world = ctx.getWorld();
+        var Pet = new Object() { // (only to keep the lines below short)
+            int state(ServerPlayerEntity who) { return zavi.psychotokens.pets.PetCompanions.stateOf(who); }
+            net.minecraft.util.math.Vec3d at(ServerPlayerEntity who) { return zavi.psychotokens.pets.PetCompanions.positionOf(who); }
+        };
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000b8"), "Walker"));
+        ServerPlayerEntity stranger = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000b9"), "Stranger"));
+        BlockPos here = ctx.getAbsolutePos(new BlockPos(4, 0, 4)); // on the world's own ground
+        p.getInventory().clear();
+        p.teleport(world, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        zavi.psychotokens.pets.PetBag.clear(p);
+        var bag = zavi.psychotokens.pets.PetBag.of(p);
+        bag.owned.put("acornip", 1);
+        bag.owned.put("breezle", 1);
+
+        zavi.psychotokens.pets.PetCompanions.refresh(p);
+        check(zavi.psychotokens.pets.PetCompanions.petOf(p) == null, "no pet is out until one is chosen");
+        bag.active = "acornip";
+        zavi.psychotokens.pets.PetCompanions.refresh(p);
+        check(zavi.psychotokens.pets.PetCompanions.petOf(p) == zavi.psychotokens.pets.Pets.byId("acornip"), "the chosen pet comes out");
+        var mine = new java.util.HashSet<net.minecraft.entity.Entity>();
+
+        ctx.waitAndRun(5, () -> named(() -> {
+            var body = zavi.psychotokens.pets.PetCompanions.bodyOf(p);
+            var touch = zavi.psychotokens.pets.PetCompanions.touchOf(p);
+            check(body != null && !body.isRemoved() && body.getType() == EntityType.ITEM_DISPLAY && touch != null && touch.getType() == EntityType.INTERACTION,
+                    "the pet should be a picture in the world with a touch box around it");
+            mine.add(body);
+            mine.add(touch);
+            var shown = ((net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) body).getStackReference(0).get();
+            check(zavi.psychotokens.pets.Pets.of(shown) == zavi.psychotokens.pets.Pets.byId("acornip"), "showing the pet it is");
+            check(Pet.at(p).distanceTo(p.getPos()) < 4 && Pet.at(p).distanceTo(p.getPos()) > 0.5, "beside the player, not on top of them: " + Pet.at(p).distanceTo(p.getPos()));
+            check(Math.abs(Pet.at(p).y - here.getY()) < 0.01, "standing on the ground");
+            // Nothing in the world can hurt it or push it.
+            check(!body.damage(world.getDamageSources().generic(), 100f) && !touch.damage(world.getDamageSources().generic(), 100f) && !body.isRemoved(), "a pet cannot be hurt");
+            // Its owner pets it (a left click): it is happy. A stranger can too.
+            check(zavi.psychotokens.pets.PetCompanions.touched(p, touch, true) && Pet.state(p) == zavi.psychotokens.pets.Pets.HAPPY, "a pat makes it happy");
+            check(zavi.psychotokens.pets.PetCompanions.touched(stranger, touch, false) && stranger.currentScreenHandler == stranger.playerScreenHandler,
+                    "a stranger's click makes it happy too, and opens nothing");
+            check(!zavi.psychotokens.pets.PetCompanions.touched(p, p, false), "clicking something that is not a pet is none of its business");
+            // Its owner's right click is the way into the storage. (A simulated player cannot be shown a window, so only that the click is taken is checked.)
+            check(zavi.psychotokens.pets.PetCompanions.touched(p, touch, false), "its owner's click is taken");
+            // The player walks off: it follows.
+            p.teleport(world, here.getX() + 9.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        }));
+        ctx.waitAndRun(45, () -> named(() -> {
+            check(Pet.at(p).distanceTo(p.getPos()) < 4, "the pet should have caught up, it is " + Pet.at(p).distanceTo(p.getPos()) + " away");
+            // Something lying near the player, and room in the storage: it goes and fetches it.
+            // (Towards this test's own ground: a neighbouring test that finishes sweeps its own plot clean, items and all.)
+            ItemEntity dropped = new ItemEntity(world, p.getX() - 4, here.getY(), p.getZ() + 3, new ItemStack(Items.GOLD_INGOT, 7), 0, 0, 0);
+            dropped.setPickupDelay(0);
+            world.spawnEntity(dropped);
+        }));
+        ctx.waitAndRun(120, () -> named(() -> {
+            check(bag.storage.get(0).isOf(Items.GOLD_INGOT) && bag.storage.get(0).getCount() == 7, "the pet should have fetched the gold into the storage: " + bag.storage.get(0));
+            var left = world.getEntitiesByClass(ItemEntity.class, new Box(p.getBlockPos()).expand(8), e -> e.getStack().isOf(Items.GOLD_INGOT));
+            check(left.isEmpty(), "and it is no longer on the ground");
+            // With fetching turned off, things are left where they lie.
+            bag.pickup = false;
+            ItemEntity left2 = new ItemEntity(world, p.getX() - 3, here.getY(), p.getZ() - 3, new ItemStack(Items.IRON_INGOT, 2), 0, 0, 0);
+            left2.setPickupDelay(0);
+            world.spawnEntity(left2);
+        }));
+        ctx.waitAndRun(190, () -> named(() -> {
+            var still = world.getEntitiesByClass(ItemEntity.class, new Box(p.getBlockPos()).expand(8), e -> e.getStack().isOf(Items.IRON_INGOT));
+            check(still.size() == 1 && bag.used() == 1, "with fetching off the iron stays on the ground");
+            still.forEach(net.minecraft.entity.Entity::discard);
+            // A monster comes near: the pet calls out, and its touch box gets out of the way of the fight.
+            ZombieEntity zombie = EntityType.ZOMBIE.create(world);
+            zombie.refreshPositionAndAngles(p.getX() - 3, here.getY(), p.getZ(), 0, 0);
+            zombie.setAiDisabled(true);
+            world.spawnEntity(zombie);
+            mine.add(zombie);
+        }));
+        ctx.waitAndRun(225, () -> named(() -> {
+            check(Pet.state(p) == zavi.psychotokens.pets.Pets.ALERT || zavi.psychotokens.pets.PetCompanions.touchOf(p) == null, "the pet should have noticed the zombie");
+            check(zavi.psychotokens.pets.PetCompanions.touchOf(p) == null, "its touch box should be out of the way while a monster is close");
+            mine.stream().filter(e -> e instanceof ZombieEntity).forEach(net.minecraft.entity.Entity::discard);
+            // Another pet is chosen: the first goes, the second comes; this one floats.
+            bag.active = "breezle";
+            zavi.psychotokens.pets.PetCompanions.refresh(p);
+            check(zavi.psychotokens.pets.PetCompanions.petOf(p) == zavi.psychotokens.pets.Pets.byId("breezle"), "one pet at a time: the new one takes the old one's place");
+        }));
+        ctx.waitAndRun(260, () -> named(() -> {
+            check(Pet.at(p).y > here.getY() + 0.5, "a floating pet hovers off the ground: " + (Pet.at(p).y - here.getY()));
+            mine.add(zavi.psychotokens.pets.PetCompanions.bodyOf(p));
+            // Put away: nothing is left in the world.
+            bag.active = "";
+            zavi.psychotokens.pets.PetCompanions.refresh(p);
+            check(zavi.psychotokens.pets.PetCompanions.petOf(p) == null, "put away");
+            long left = mine.stream().filter(e -> !(e instanceof ZombieEntity) && e != null && !e.isRemoved()).count();
+            check(left == 0, "nothing of the pets should be left in the world: " + left);
+            zavi.psychotokens.pets.PetBag.clear(p);
+            ctx.complete();
+        }));
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void aPetWaitsAtTheGrave(TestContext ctx) {
+        named(() -> {
+        var world = ctx.getWorld();
+        ServerPlayerEntity p = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c1"), "Mourned"));
+        ServerPlayerEntity stranger = FakePlayer.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-0000000000c2"), "Passerby"));
+        BlockPos here = ctx.getAbsolutePos(new BlockPos(2, 0, 2)); // on the world's own ground
+        BlockPos grave = ctx.getAbsolutePos(new BlockPos(5, 0, 5));
+        p.teleport(world, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        zavi.psychotokens.pets.PetBag.clear(p);
+        zavi.psychotokens.pets.PetBag.clear(stranger);
+        var bag = zavi.psychotokens.pets.PetBag.of(p);
+
+        // Somebody with no pets: dying changes nothing.
+        zavi.psychotokens.pets.PetGraves.onDeath(p);
+        check(!bag.waiting(), "without a pet there is nothing to leave behind");
+
+        bag.owned.put("acornip", 1);
+        bag.active = "acornip";
+        bag.storage.set(0, new ItemStack(Items.DIAMOND, 5));
+        zavi.psychotokens.pets.PetCompanions.refresh(p);
+        check(zavi.psychotokens.pets.PetCompanions.petOf(p) != null, "the pet is out");
+        var followed = zavi.psychotokens.pets.PetCompanions.bodyOf(p);
+
+        zavi.psychotokens.pets.PetGraves.onDeath(p);
+        check(bag.waiting() && bag.waitPet.equals("acornip"), "after a death the pet waits");
+        check(zavi.psychotokens.pets.PetCompanions.petOf(p) == null && (followed == null || followed.isRemoved()), "and no longer follows");
+        check(bag.storage.get(0).isOf(Items.DIAMOND) && bag.storage.get(0).getCount() == 5, "the storage keeps what was in it");
+        var saved = zavi.psychotokens.pets.PetBag.afterRestart(p);
+        check(saved.waiting() && saved.waitPet.equals("acornip") && saved.waitOwner.equals("Mourned") && Math.abs(saved.waitX - bag.waitX) < 0.001
+                && saved.storage.get(0).getCount() == 5, "a restart keeps the pet waiting and the storage whole");
+        check(zavi.psychotokens.pets.PetGraves.locked(bag).contains("Acornip") || zavi.psychotokens.pets.PetGraves.locked(bag).contains("waiting"), "the player is told where it waits");
+        // Choosing another pet or putting it away is not a way round it.
+        zavi.psychotokens.pets.PetCompanions.refresh(p);
+        check(zavi.psychotokens.pets.PetCompanions.petOf(p) == null, "a waiting pet does not come out again by itself");
+        // Dying again before fetching it leaves it at the first grave.
+        double firstX = bag.waitX;
+        p.teleport(world, here.getX() + 3.5, here.getY(), here.getZ() + 0.5, 0, 0);
+        zavi.psychotokens.pets.PetGraves.onDeath(p);
+        check(bag.waitX == firstX, "a second death does not move the waiting pet");
+
+        ctx.waitAndRun(50, () -> named(() -> {
+            // The graves mod has made a grave a little way off: the pet is found beside it.
+            String real = zavi.psychotokens.pets.PetGraves.graveManager;
+            if (FakeGraveManager.INSTANCE == null) {
+                FakeGraveManager.INSTANCE = new FakeGraveManager();
+            }
+            FakeGraveManager.INSTANCE.add(p.getUuid(), world.getRegistryKey().getValue(), grave, false);
+            zavi.psychotokens.pets.PetGraves.graveManager = FakeGraveManager.class.getName();
+            zavi.psychotokens.pets.PetGraves.step(p);
+            zavi.psychotokens.pets.PetGraves.graveManager = real;
+            var shown = zavi.psychotokens.pets.PetGraves.shownFor(p);
+            check(shown != null && shown[0].getType() == EntityType.ITEM_DISPLAY && shown[1].getType() == EntityType.INTERACTION && shown[2].getType() == EntityType.TEXT_DISPLAY,
+                    "the waiting pet is a picture, a touch box and a sign");
+            double off = Math.sqrt(shown[0].squaredDistanceTo(grave.getX() + 0.5, shown[0].getY(), grave.getZ() + 0.5));
+            check(bag.waitSettled && off > 0.9 && off < 3 && Math.abs(shown[0].getY() - grave.getY()) < 0.01, "beside the grave, not on it: " + off + " away at height " + shown[0].getY());
+            var picture = ((net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) shown[0]).getStackReference(0).get();
+            check(zavi.psychotokens.pets.Pets.of(picture) == zavi.psychotokens.pets.Pets.byId("acornip") && zavi.psychotokens.pets.Pets.stateOf(picture) == zavi.psychotokens.pets.Pets.ASLEEP,
+                    "it is the pet that was out, asleep");
+            // A stranger's click does nothing for them.
+            check(zavi.psychotokens.pets.PetCompanions.touched(stranger, shown[1], false) && bag.waiting() && !shown[0].isRemoved(), "a stranger cannot take somebody's waiting pet");
+            check(zavi.psychotokens.pets.PetCompanions.touched(stranger, shown[1], true) && bag.waiting(), "nor by hitting it");
+            // Its owner's click: the pet follows again and the storage is open, with everything in it.
+            check(zavi.psychotokens.pets.PetCompanions.touched(p, shown[1], false), "the owner's click is taken");
+            check(!bag.waiting() && shown[0].isRemoved() && shown[1].isRemoved() && shown[2].isRemoved() && zavi.psychotokens.pets.PetGraves.shownFor(p) == null,
+                    "the owner's click ends the wait and clears the grave");
+            check(zavi.psychotokens.pets.PetCompanions.petOf(p) == zavi.psychotokens.pets.Pets.byId("acornip"), "and the pet is back at their side");
+            check(bag.storage.get(0).isOf(Items.DIAMOND) && bag.storage.get(0).getCount() == 5, "with the storage as it was left");
+            check(!zavi.psychotokens.pets.PetBag.afterRestart(p).waiting(), "and that is saved");
+            // An operator's recall, for a pet that cannot be reached; and with no pet out, the first owned keeps watch.
+            check(!zavi.psychotokens.pets.PetGraves.recall(p), "there is nothing to recall when no pet waits");
+            bag.active = "";
+            zavi.psychotokens.pets.PetCompanions.refresh(p);
+            zavi.psychotokens.pets.PetGraves.onDeath(p);
+            check(bag.waiting() && bag.waitPet.equals("acornip"), "with no pet out the storage is locked all the same");
+            check(zavi.psychotokens.pets.PetGraves.recall(p) && !bag.waiting(), "a recall unlocks it");
+            zavi.psychotokens.pets.PetBag.clear(p);
             ctx.complete();
         }));
         });

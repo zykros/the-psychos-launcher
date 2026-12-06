@@ -108,6 +108,19 @@ public class Config {
     /** Tokens the Psychos leave behind when a visit ends: a random number from the first to the second. Both 0 for none. */
     public int invasionTokensMin = 1;
     public int invasionTokensMax = 5;
+    /** What one pull of the pet gacha costs, in tokens (ten pulls cost ten times this). A Psycho Pet Capsule pays for one pull. */
+    public int gachaPrice = 5;
+    /** The chance (0 to 1) of each kind of pet from a pull; what is left over is the chance of a Common one. */
+    public double petChanceRare = 0.23;
+    public double petChanceEpic = 0.06;
+    public double petChanceLegendary = 0.009;
+    public double petChanceMythic = 0.001;
+    /** Whether pets fetch things lying near their player into the pet storage (each player can also turn it off for themselves). */
+    public boolean petsFetchItems = true;
+    /** Whether pets call out when a monster comes near. */
+    public boolean petsWarnOfMonsters = true;
+    /** Whether a player's pet stays behind at their grave when they die, with the pet storage locked until they go back and click it. */
+    public boolean petGraves = true;
     /** Whether the player is told in chat when a token drops for them. */
     public boolean announceDrops = true;
     /** How many death points are saved for each player (1 to 9); Psycho Death can warp to any of them. */
@@ -132,7 +145,8 @@ public class Config {
         c.shop.add(new Offer(Warp.Kind.SUMMON.shopId(), 1, 5));
         c.shop.add(new Offer(Warp.Kind.PORTAL.shopId(), 1, 10));
         c.shop.add(new Offer(DeathNote.SHOP_ID, 1, 3));
-        c.configVersion = 10;
+        capsulesOnSale(c);
+        c.configVersion = 11;
         return c;
     }
 
@@ -151,7 +165,7 @@ public class Config {
      * adds the wither to scaledBosses. What the host listed stays. Returns whether anything changed.
      */
     static boolean upgrade(Config c) {
-        if (c.configVersion >= 10) {
+        if (c.configVersion >= 11) {
             return false;
         }
         if (c.configVersion < 5) {
@@ -179,9 +193,23 @@ public class Config {
         if (c.scaledBosses == null) {
             c.scaledBosses = new ArrayList<>(List.of("bosses_of_mass_destruction"));
         }
-        addMissing(c.scaledBosses, List.of("minecraft:wither"));
-        c.configVersion = 10;
+        if (c.configVersion < 10) {
+            addMissing(c.scaledBosses, List.of("minecraft:wither"));
+        }
+        capsulesOnSale(c); // version 11 (1.11.0): Psycho Pet Capsules go on sale
+        c.configVersion = 11;
         return true;
+    }
+
+    /** One capsule for 5 and ten for 50, at the end of the shop, unless it sells capsules already. */
+    private static void capsulesOnSale(Config c) {
+        for (Offer o : c.shop) {
+            if (o != null && zavi.psychotokens.pets.PetGacha.SHOP_ID.equals(o.item == null ? "" : o.item.trim())) {
+                return;
+            }
+        }
+        c.shop.add(new Offer(zavi.psychotokens.pets.PetGacha.SHOP_ID, 1, 5));
+        c.shop.add(new Offer(zavi.psychotokens.pets.PetGacha.SHOP_ID, 10, 50));
     }
 
     private static void noteOnSale(Config c) {
@@ -249,6 +277,11 @@ public class Config {
         c.dropChance = Math.max(0, Math.min(1, c.dropChance));
         c.bossTokens = Math.max(0, Math.min(64, c.bossTokens));
         c.deathNoteKillChance = Math.max(0, Math.min(1, c.deathNoteKillChance));
+        c.gachaPrice = Math.max(0, Math.min(640, c.gachaPrice));
+        c.petChanceMythic = Math.max(0, Math.min(1, c.petChanceMythic));
+        c.petChanceLegendary = Math.max(0, Math.min(1 - c.petChanceMythic, c.petChanceLegendary));
+        c.petChanceEpic = Math.max(0, Math.min(1 - c.petChanceMythic - c.petChanceLegendary, c.petChanceEpic));
+        c.petChanceRare = Math.max(0, Math.min(1 - c.petChanceMythic - c.petChanceLegendary - c.petChanceEpic, c.petChanceRare));
         c.invasionEveryMinutes = Math.max(0, Math.min(100000, c.invasionEveryMinutes));
         c.invasionMinis = Math.max(1, Math.min(24, c.invasionMinis));
         c.invasionTokensMin = Math.max(0, Math.min(64, c.invasionTokensMin));

@@ -239,13 +239,13 @@ public final class Portals {
         }
     }
 
-    static net.minecraft.nbt.NbtElement face(ServerWorld world, int model) {
+    public static net.minecraft.nbt.NbtElement face(ServerWorld world, int model) {
         ItemStack face = new ItemStack(Items.ECHO_SHARD);
         face.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(model));
         return face.encode(world.getRegistryManager());
     }
 
-    static NbtCompound scale(float by) {
+    public static NbtCompound scale(float by) {
         NbtCompound t = new NbtCompound();
         t.put("translation", floats(0, 0, 0));
         t.put("left_rotation", floats(0, 0, 0, 1));
@@ -263,7 +263,7 @@ public final class Portals {
     }
 
     /** Stands a display entity of ours in the world: fully lit, tagged so one left behind by a restart is cleared away. */
-    static Entity display(ServerWorld world, EntityType<?> type, Vec3d at, java.util.function.Consumer<NbtCompound> settings) {
+    public static Entity display(ServerWorld world, EntityType<?> type, Vec3d at, java.util.function.Consumer<NbtCompound> settings) {
         Entity entity = type.create(world);
         entity.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
         NbtCompound nbt = entity.writeNbt(new NbtCompound());
@@ -320,7 +320,7 @@ public final class Portals {
     }
 
     /** Takes away a display entity made with display(). */
-    static void remove(Entity entity) {
+    public static void remove(Entity entity) {
         if (entity != null) {
             ours.remove(entity.getUuid());
             entity.discard();

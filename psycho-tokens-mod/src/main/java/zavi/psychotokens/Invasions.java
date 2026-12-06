@@ -33,9 +33,9 @@ import java.util.UUID;
  * closes, leaving a few tokens where it stood. Nothing is hurt, moved or
  * changed.
  *
- * Their voices are the game's witch, played very low for the big one's
- * cackle and very high for the little ones' giggles, so nobody needs any
- * sound files.
+ * Their voices (a deep cackle for the big one, giggles for the little
+ * ones) were made for the mod with ElevenLabs and are in the jar every
+ * player has (tools/make_sounds.py).
  *
  * All of it is display entities, as the portal's head is, so players need
  * nothing installed, and a leftover from a restart is cleared away.
@@ -190,7 +190,7 @@ public final class Invasions {
         visits.add(new Visit(player, door, count, Math.max(SHORTEST, Math.min(LONGEST, stay)), Math.max(0, Math.min(64, tokens))));
         // The big Psycho's arrival: a deep cackle over the hum of a portal.
         world.playSound(null, door.x, door.y, door.z, SoundEvents.BLOCK_PORTAL_TRIGGER, SoundCategory.NEUTRAL, 0.4f, 1.5f);
-        world.playSound(null, door.x, door.y, door.z, SoundEvents.ENTITY_WITCH_CELEBRATE, SoundCategory.NEUTRAL, 1.0f, 0.5f);
+        zavi.psychotokens.pets.PetCompanions.sound(world, door, "psycho.cackle", 1.0f, 1.0f);
         player.sendMessage(Text.literal("✦ The Psychos have come to visit.").formatted(Formatting.LIGHT_PURPLE), true);
         return true;
     }
@@ -282,7 +282,7 @@ public final class Invasions {
             });
             v.minis.add(new Mini(e, v.door, around(p, random), random.nextDouble() * 6));
             v.out++;
-            sound(v, v.door, SoundEvents.ENTITY_WITCH_AMBIENT, 0.45f, 1.75f + random.nextFloat() * 0.25f); // a tiny giggle
+            zavi.psychotokens.pets.PetCompanions.sound(v.world, v.door, "psycho.giggle", 0.5f, 0.9f + random.nextFloat() * 0.3f); // a tiny giggle
         }
 
         // Time to go home: when they have pottered long enough, or the player has gone.
@@ -312,8 +312,7 @@ public final class Invasions {
             }
         }
         if (!playerGone && t % 14 == 7 && !v.minis.isEmpty()) { // the little ones chatter as they go
-            sound(v, v.minis.get(random.nextInt(v.minis.size())).pos, random.nextBoolean() ? SoundEvents.ENTITY_WITCH_CELEBRATE : SoundEvents.ENTITY_WITCH_AMBIENT,
-                    0.4f, 1.8f + random.nextFloat() * 0.2f);
+            zavi.psychotokens.pets.PetCompanions.sound(v.world, v.minis.get(random.nextInt(v.minis.size())).pos, "psycho.giggle", 0.45f, 0.9f + random.nextFloat() * 0.3f);
         }
         return true;
     }
@@ -348,7 +347,7 @@ public final class Invasions {
     }
 
     /** The height of the ground at a spot, looking a few blocks up and down from a height; null if there is none. */
-    static Double ground(ServerWorld world, double x, double nearY, double z) {
+    public static Double ground(ServerWorld world, double x, double nearY, double z) {
         BlockPos.Mutable at = new BlockPos.Mutable();
         int base = (int) Math.floor(nearY + 0.01);
         for (int dy = 2; dy >= -4; dy--) {

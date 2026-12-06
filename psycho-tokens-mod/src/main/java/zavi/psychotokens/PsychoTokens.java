@@ -55,6 +55,17 @@ public class PsychoTokens implements ModInitializer {
         // a warp uses it (or, for Psycho Death, opens the list to choose from).
         UseItemCallback.EVENT.register((player, world, hand) -> {
             ItemStack held = player.getStackInHand(hand);
+            if (zavi.psychotokens.pets.PetGacha.isCapsule(held)) { // a pet capsule opens the pet gacha
+                if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
+                    if (zavi.psychotokens.pets.PetNet.hasScreen(sp)) {
+                        zavi.psychotokens.pets.PetNet.open(sp);
+                    } else if (!sp.getItemCooldownManager().isCoolingDown(held.getItem())) { // a game without the mod: one pull, read out in chat
+                        sp.getItemCooldownManager().set(held.getItem(), 20);
+                        zavi.psychotokens.pets.PetCommands.pullInChat(sp, 1);
+                    }
+                }
+                return TypedActionResult.success(held);
+            }
             boolean token = Tokens.isToken(held);
             Warp.Kind warp = Warp.kindOf(held);
             if (!token && warp == null) {
@@ -74,6 +85,7 @@ public class PsychoTokens implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayerEntity sp) {
                 Deaths.record(sp);
+                zavi.psychotokens.pets.PetGraves.onDeath(sp);
             }
         });
 
@@ -94,6 +106,20 @@ public class PsychoTokens implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Summons::tick);
         ServerTickEvents.END_SERVER_TICK.register(DeathNote::tick);
         ServerTickEvents.END_SERVER_TICK.register(Invasions::tick);
+
+        // Psycho Pets: the screen's messages, the pet at each player's side, and clicking on it.
+        zavi.psychotokens.pets.PetNet.register();
+        ServerTickEvents.END_SERVER_TICK.register(zavi.psychotokens.pets.PetCompanions::tick);
+        // Back from the dead, or back on the server: told where the pet is waiting.
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> zavi.psychotokens.pets.PetGraves.remind(now));
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> zavi.psychotokens.pets.PetGraves.remind(handler.player)));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(zavi.psychotokens.pets.PetCompanions::stopAll);
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
+                !world.isClient() && hand == net.minecraft.util.Hand.MAIN_HAND && player instanceof ServerPlayerEntity sp
+                        && zavi.psychotokens.pets.PetCompanions.touched(sp, entity, false) ? net.minecraft.util.ActionResult.SUCCESS : net.minecraft.util.ActionResult.PASS);
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
+                !world.isClient() && player instanceof ServerPlayerEntity sp
+                        && zavi.psychotokens.pets.PetCompanions.touched(sp, entity, true) ? net.minecraft.util.ActionResult.SUCCESS : net.minecraft.util.ActionResult.PASS);
 
         // Bosses named in the settings grow with the Tensura power of whoever fights them.
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> BossScaling.track(entity));
@@ -151,6 +177,8 @@ public class PsychoTokens implements ModInitializer {
                         .then(CommandManager.literal("no").executes(ctx -> Summons.answer(ctx.getSource().getPlayerOrThrow(), false) ? 1 : 0))
                         // The name from before there were two warps; older launchers still use it.
                         .then(giveWarp("givewarp", Warp.Kind.DEATH))
+                        .then(zavi.psychotokens.pets.PetCommands.pets())
+                        .then(zavi.psychotokens.pets.PetCommands.giveCapsule())
                         .then(CommandManager.literal("invade").requires(s -> s.hasPermissionLevel(2))
                                 .executes(ctx -> invade(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
                                 .then(CommandManager.argument("player", EntityArgumentType.player())

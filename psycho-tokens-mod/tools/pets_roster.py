@@ -1,0 +1,123 @@
+"""The hundred Psycho Pets: who they are. Read by make_pets.py, which has them drawn and writes
+pets.json for the mod. Every one is an original creature made up for this mod.
+
+Each line: id, name, rarity, how it moves, its voice, and what it looks like (the words the artist is given).
+  rarity: C common (50), R rare (30), E epic (15), L legendary (4), M mythic (1, the flat cat)
+  moves:  hop, waddle, float, roll, wiggle, flutter (only the flat cat: it ripples like a sheet)
+  voice:  squeak, chirp, mew, bubble, chime, yip
+"""
+PETS = [
+    # ---- common: the forest ----
+    ('acornip',   'Acornip',   'C', 'hop',    'squeak', 'a plump acorn with a little brown cap worn like a beret, tiny stubby legs and arms, rosy cheeks and a single green leaf scarf'),
+    ('mossling',  'Mossling',  'C', 'waddle', 'squeak', 'a round ball of soft green moss with two bright eyes peeking out and a tiny red mushroom growing on its head like a hat'),
+    ('puffshroom','Puffshroom','C', 'hop',    'bubble', 'a chubby mushroom with a spotted peach-pink cap, a cream stalk body with a sleepy smiling face and two tiny feet'),
+    ('leafkit',   'Leafkit',   'C', 'hop',    'mew',    'a small tabby kitten the colour of autumn, whose big fluffy tail is a red maple leaf, with leaf-tipped ears'),
+    ('barkbun',   'Barkbun',   'C', 'hop',    'squeak', 'a little brown bunny whose long ears are curls of birch bark, with a tuft of clover on its head and a white cotton tail'),
+    ('twigglet',  'Twigglet',  'C', 'hop',    'chirp',  'a tiny fawn with pale spots whose small antlers are budding twigs with pink blossoms on them'),
+    ('pinecub',   'Pinecub',   'C', 'roll',   'yip',    'a round bear cub covered in soft brown pinecone scales like a cosy coat, with a cream snout and tiny round ears'),
+    ('fernfrill', 'Fernfrill', 'C', 'waddle', 'chirp',  'a small pale green gecko with a frill of curled fern fronds around its neck and a curled fern tail'),
+    ('dewdrip',   'Dewdrip',   'C', 'float',  'bubble', 'a clear round water droplet spirit with a happy face, wearing a tiny clover leaf as an umbrella hat, a small sparkle inside it'),
+    ('nutmeg',    'Nutmeg',    'C', 'hop',    'squeak', 'a tiny chubby squirrel with enormous cheeks and a huge swirled tail shaped like a cinnamon swirl, holding a hazelnut'),
+    # ---- common: sweets and food ----
+    ('dumplo',    'Dumplo',    'C', 'waddle', 'bubble', 'a soft white steamed dumpling with pleats on top like a little topknot, a sleepy happy face, tiny arms and a wisp of steam'),
+    ('puddibun',  'Puddibun',  'C', 'hop',    'bubble', 'a wobbly caramel custard pudding with a glossy caramel top, long floppy rabbit ears and a cherry on its head'),
+    ('waffin',    'Waffin',    'C', 'wiggle', 'bubble', 'a golden fish-shaped waffle pastry come to life, with a waffle-grid pattern on its sides, round eyes and tiny fins'),
+    ('mochimo',   'Mochimo',   'C', 'roll',   'squeak', 'a round pink rice cake hamster dusted with white powder, soft and squishy, with tiny ears and a leaf wrapped around its tummy'),
+    ('toastie',   'Toastie',   'C', 'hop',    'yip',    'a puppy shaped like a thick slice of golden toast, with floppy crust-brown ears and a square pat of butter on its head'),
+    ('berribop',  'Berribop',  'C', 'roll',   'squeak', 'a tiny hedgehog whose back is a big red strawberry with seeds for spines and a green leafy collar'),
+    ('riceling',  'Riceling',  'C', 'waddle', 'squeak', 'a triangular rice ball panda: a white rice-ball body with black panda ears and eye patches and a strip of seaweed as a belt'),
+    ('bobalot',   'Bobalot',   'C', 'float',  'bubble', 'a pale pink axolotl with frilly gills whose see-through round belly is full of dark tapioca pearls like bubble tea'),
+    ('swirlbun',  'Swirlbun',  'C', 'wiggle', 'bubble', 'a happy snail whose shell is a glazed cinnamon bun with white icing, with two short eye stalks'),
+    ('macashell', 'Macashell', 'C', 'waddle', 'chirp',  'a baby turtle whose shell is a pastel mint-green macaron with cream filling showing between the halves'),
+    ('peapod',    'Peapod',    'C', 'hop',    'squeak', 'three tiny round green peas with faces riding together in an open pea pod that has little legs'),
+    ('popkern',   'Popkern',   'C', 'hop',    'chirp',  'a fluffy white popcorn chick with a yellow kernel beak and a puffy popped-corn crest'),
+    # ---- common: sky and weather ----
+    ('cloudlet',  'Cloudlet',  'C', 'float',  'mew',    'a tiny lamb whose wool is a puffy white cloud, with a pale blue face and little hooves'),
+    ('drizzlet',  'Drizzlet',  'C', 'hop',    'bubble', 'a small blue frog wearing a yellow raincoat hood, with a raindrop-shaped tail'),
+    ('breezle',   'Breezle',   'C', 'float',  'chirp',  'a small round bird shaped like a paper kite, diamond-shaped with a long ribbon tail tied with bows'),
+    ('sunnip',    'Sunnip',    'C', 'hop',    'yip',    'a lion cub whose mane is a ring of yellow sunflower petals, with a brown seed-patterned nose'),
+    ('fogfluff',  'Fogfluff',  'C', 'float',  'mew',    'a sleepy grey kitten made of soft mist, its paws and tail fading into curls of fog, wearing a tiny night cap'),
+    ('puddlepip', 'Puddlepip', 'C', 'waddle', 'chirp',  'a round yellow duckling wearing tiny red rain boots, with a lily pad on its head'),
+    ('gustbun',   'Gustbun',   'C', 'float',  'squeak', 'a white rabbit with ears like long windsocks striped pale blue, drifting on a little swirl of wind'),
+    # ---- common: the sea ----
+    ('bubblet',   'Bubblet',   'C', 'roll',   'bubble', 'a round baby seal pup, pale blue and glossy, balancing a soap bubble on its nose'),
+    ('shellby',   'Shellby',   'C', 'waddle', 'chirp',  'a small pink hermit crab living in a white teacup with a blue rim instead of a shell'),
+    ('coralpup',  'Coralpup',  'C', 'hop',    'yip',    'a puppy the colour of pink coral with branching coral for ears and a tail, and tiny bubbles around it'),
+    ('jellibow',  'Jellibow',  'C', 'float',  'bubble', 'a small lilac jellyfish with a rounded bell, a big ribbon bow on top and curly ribbon tentacles'),
+    ('pebblefin', 'Pebblefin', 'C', 'wiggle', 'bubble', 'a round goldfish the colour of smooth river pebbles, grey and speckled, with flowing see-through fins'),
+    ('starfluff', 'Starfluff', 'C', 'roll',   'squeak', 'a chubby peach-coloured starfish with five soft rounded arms, wearing a tiny sailor collar'),
+    ('kelpkit',   'Kelpkit',   'C', 'wiggle', 'mew',    'a sea otter pup wrapped in a strand of green kelp like a scarf, floating on its back holding a clam'),
+    # ---- common: stone, warmth and frost ----
+    ('pebblit',   'Pebblit',   'C', 'roll',   'squeak', 'a smooth round grey pebble with a calm smiling face, tiny feet and a tuft of green moss like hair'),
+    ('geodeling', 'Geodeling', 'C', 'waddle', 'chime',  'a creature like a cracked stone egg, with purple crystals glittering inside the crack, two eyes peeking out and tiny stone feet'),
+    ('cinderpup', 'Cinderpup', 'C', 'hop',    'yip',    'a small charcoal-black puppy with warm orange glowing cracks on its back and ember-orange paws and ear tips'),
+    ('candlekin', 'Candlekin', 'C', 'waddle', 'chime',  'a short cream candle with a round face, little wax-drip arms and a small friendly flame for a hairdo'),
+    ('kettlecub', 'Kettlecub', 'C', 'waddle', 'bubble', 'a bear cub shaped like a round copper teapot, with a spout for a nose, a lid for a hat and a wisp of steam'),
+    ('snowbean',  'Snowbean',  'C', 'hop',    'chirp',  'a tiny perfectly round white bird like a snowball, with a carrot-orange beak and a tiny knitted scarf'),
+    ('frostkit',  'Frostkit',  'C', 'hop',    'mew',    'a pale blue kitten with frosty white paws and snowflake patterns on its fur, and an icicle-tipped tail'),
+    ('mittenmole','Mittenmole','C', 'waddle', 'squeak', 'a small round mole wearing oversized red knitted mittens and a bobble hat'),
+    # ---- common: night, sparkle and odd things ----
+    ('batlet',    'Batlet',    'C', 'float',  'squeak', 'a round fluffy purple bat with a heart-shaped pink nose and small rounded wings'),
+    ('mothpuff',  'Mothpuff',  'C', 'float',  'chirp',  'a very fluffy cream-coloured moth with feathery antennae, big dark eyes and soft dusty wings'),
+    ('sheetling', 'Sheetling', 'C', 'float',  'chime',  'a tiny friendly bedsheet ghost with round eyes and a daisy chain crown'),
+    ('buttonbug', 'Buttonbug', 'C', 'waddle', 'chirp',  'a ladybird whose shell is a big red sewing button with four holes, with thread antennae'),
+    ('knitkit',   'Knitkit',   'C', 'roll',   'mew',    'a kitten made of soft pink knitted yarn, with a trailing strand of yarn for a tail and stitched button eyes'),
+    ('inkling',   'Inkblot',   'C', 'wiggle', 'bubble', 'a small round octopus the deep blue of ink, with stubby tentacles, wearing a tiny artist beret'),
+    # ---- rare ----
+    ('lanternfox','Lanternfox','R', 'hop',    'yip',    'a small cream and orange fox kit carrying a glowing paper lantern hung from the tip of its fluffy tail'),
+    ('bloomdeer', 'Bloomdeer', 'R', 'hop',    'chime',  'a white fawn whose antlers are branches in full cherry blossom, petals drifting around it'),
+    ('honeybear', 'Honeybumble','R','float',  'bubble', 'a round bear cub striped like a bumblebee, yellow and brown, with tiny see-through wings and a honey dipper'),
+    ('mapleowl',  'Mapleowl',  'R', 'float',  'chirp',  'a small round owl whose feathers are layered autumn leaves in red, orange and gold'),
+    ('cocoacat',  'Cocoacat',  'R', 'waddle', 'mew',    'a chocolate-brown cat sitting inside a mug of hot cocoa, with a marshmallow on its head and whipped cream collar'),
+    ('sushipup',  'Sushipup',  'R', 'hop',    'yip',    'a white puppy lying on its tummy like a piece of sushi with an orange salmon blanket on its back tied with a seaweed band'),
+    ('parfaitpig','Parfaitpig','R', 'waddle', 'bubble', 'a pink piglet sitting in a tall parfait glass with layers of fruit and cream, a wafer stick behind its ear'),
+    ('candyfloss','Flossheep', 'R', 'float',  'mew',    'a sheep whose wool is pink and blue candy floss on a paper cone, light and airy'),
+    ('thunderpip','Thunderpip','R', 'hop',    'chirp',  'a round storm-grey chick with a little dark cloud floating above its head and yellow zigzag tail feathers'),
+    ('rainbowkoi','Prismkoi',  'R', 'wiggle', 'bubble', 'a floating koi fish with scales shading through soft rainbow colours and long flowing veil fins'),
+    ('auroracub', 'Auroracub', 'R', 'hop',    'yip',    'a polar bear cub with a scarf of shimmering green and pink aurora light flowing from its neck'),
+    ('moonbun',   'Moonbun',   'R', 'hop',    'chime',  'a white rabbit with crescent-moon markings on its forehead, holding a tiny wooden mallet for pounding rice cakes'),
+    ('pearlpup',  'Pearlotter','R', 'wiggle', 'bubble', 'a silver-grey otter hugging a large shining pearl, with seashell ear ornaments'),
+    ('reefdrake', 'Reefdrake', 'R', 'wiggle', 'chirp',  'a tiny seahorse dragon in turquoise with coral-pink frills along its back and a curled tail'),
+    ('puffwhale', 'Puffwhale', 'R', 'float',  'bubble', 'a round baby whale, sky blue with a white belly, floating in the air and spouting a little heart of water'),
+    ('gemtoise',  'Gemtoise',  'R', 'waddle', 'chime',  'a small tortoise whose shell is made of faceted jewels in ruby, sapphire and emerald'),
+    ('lavapaw',   'Lavapaw',   'R', 'hop',    'mew',    'a black kitten with glowing orange stripes like cooling lava and a tail tip like a small ember'),
+    ('glacierpup','Glacierpup','R', 'hop',    'yip',    'a husky puppy made of clear pale blue ice with a frosted white ruff, sparkling'),
+    ('snowlantern','Snowlight','R', 'waddle', 'chime',  'a small snowman-shaped creature with a warm candle glowing inside its hollow tummy, twig arms and a tiny top hat'),
+    ('starhamster','Cometot',  'R', 'roll',   'squeak', 'a golden hamster curled into a ball with a sparkling comet tail of stardust trailing behind it'),
+    ('nightkit',  'Nightkit',  'R', 'hop',    'mew',    'a midnight-blue kitten whose fur is scattered with tiny glowing stars, with crescent-moon yellow eyes'),
+    ('pumpkit',   'Pumpkit',   'R', 'roll',   'mew',    'a black kitten peeking out of a carved orange pumpkin it wears like a shell, with a witch hat'),
+    ('bookworm',  'Pagewyrm',  'R', 'wiggle', 'chirp',  'a small green caterpillar wearing round glasses, peeking out of an open storybook it carries on its back'),
+    ('origami',   'Oricrane',  'R', 'float',  'chirp',  'a crane folded from patterned red and white origami paper, with crisp folds and a gentle face'),
+    ('teapotmouse','Teamouse', 'R', 'waddle', 'squeak', 'a tiny white mouse living in a floral porcelain teacup, holding a sugar cube'),
+    ('musicbox',  'Chimebird', 'R', 'hop',    'chime',  'a little songbird made of polished brass and enamel like a music box toy, with a wind-up key on its back and musical notes around it'),
+    ('plushdragon','Patchdrake','R','waddle', 'squeak', 'a chubby plush toy dragon sewn from colourful patchwork fabric with visible stitches and button eyes and tiny felt wings'),
+    ('cactuscat', 'Cactabby',  'R', 'waddle', 'mew',    'a round green cat-shaped cactus in a terracotta pot, with soft spines and a pink flower on one ear'),
+    ('melonturtle','Melontle', 'R', 'waddle', 'bubble', 'a turtle whose shell is a slice of watermelon, green rind and red flesh with black seeds'),
+    ('bubblegum', 'Gumdrop',   'R', 'roll',   'bubble', 'a round pink blob creature blowing a big bubblegum bubble, glossy and bouncy, with tiny feet'),
+    # ---- epic ----
+    ('aurorafox', 'Aurorafox', 'E', 'hop',    'yip',    'an elegant white fox with three long tails made of flowing aurora light in green, pink and violet, and a star on its forehead'),
+    ('crystalstag','Crystag',  'E', 'hop',    'chime',  'a small noble stag with a pale lavender coat and tall antlers of clear glowing crystal'),
+    ('stormtanuki','Stormuki', 'E', 'hop',    'yip',    'a round raccoon dog wearing a ring of small storm drums on its back, with a swirl of dark cloud and tiny lightning sparks'),
+    ('lanternwhale','Lumiwhale','E','float',  'bubble', 'a floating baby whale, deep blue with glowing star patterns, carrying a warm glowing lantern from a ribbon in its mouth'),
+    ('clockowl',  'Clockowl',  'E', 'float',  'chime',  'an owl of brass clockwork with a clock face on its chest, gear-patterned wings and wise round glass eyes'),
+    ('galaxyjelly','Nebulajel','E', 'float',  'chime',  'a jellyfish whose bell holds a swirling purple and blue galaxy full of stars, with glittering trailing tentacles'),
+    ('phoenixchick','Emberwing','E','float',  'chirp',  'a round fluffy baby phoenix chick in red and gold with long ribbon tail feathers tipped in gentle flame'),
+    ('kirinfoal', 'Kirifoal',  'E', 'hop',    'chime',  'a tiny mythical kirin foal with jade-green scales, a golden mane like flame, one small horn and cloud wisps at its hooves'),
+    ('blossomdragon','Sakuryu','E', 'wiggle', 'chirp',  'a small long eastern dragon, pale pink, with cherry blossoms growing along its back and whiskers like petals'),
+    ('thunderram','Voltram',   'E', 'hop',    'yip',    'a fluffy ram with storm-cloud grey wool and big curled horns that glow gold, with tiny sparks'),
+    ('shadowpup', 'Umbrapup',  'E', 'hop',    'yip',    'a puppy made of soft violet shadow with glowing star-shaped eyes and a wispy smoky tail'),
+    ('balletmouse','Tutumouse','E', 'hop',    'chime',  'a white mouse ballerina in a pink tutu standing on tiptoe on a tiny music box, with a ribbon'),
+    ('koidragon', 'Koiryu',    'E', 'wiggle', 'bubble', 'a koi fish becoming a dragon: orange and white scales, small golden horns, whiskers and a mane of water'),
+    ('icequeenbun','Glacibun', 'E', 'hop',    'chime',  'a regal white rabbit wearing a crown and cape of clear ice crystals, with snowflakes swirling round it'),
+    ('prismpanda','Prismanda', 'E', 'roll',   'squeak', 'a panda whose black patches are replaced by stained-glass panels in rainbow colours, glowing softly'),
+    # ---- legendary ----
+    ('solmane',   'Solmane',   'L', 'hop',    'yip',    'a majestic small lion cub of white and gold whose mane is the blazing sun itself, with rays of light, golden armour-like markings and bright amber eyes'),
+    ('lunamoth',  'Lunamoth',  'L', 'float',  'chime',  'a graceful giant silk moth, silver and pale blue, with wings shaped like crescent moons that glow, starlight dust falling from them'),
+    ('tidewyrm',  'Tidewyrm',  'L', 'wiggle', 'bubble', 'a hatchling sea serpent of deep teal and pearl white coiled around a great glowing pearl, with fins like flowing waves and a crown of coral'),
+    ('stargriff', 'Stargriff', 'L', 'float',  'chirp',  'a baby griffin with midnight-blue feathers full of stars, golden beak and talons, wings spread, a small constellation glowing on its chest'),
+    # ---- mythic: the flat cat ----
+    ('petanko',   'Petanko',   'M', 'flutter','mew',    'a completely flat cat, as thin as a sheet of felt, cream-coloured like a soft plush: a wide rounded head with two small pointed ears, two small lilac oval eyes set far apart, a small lilac oval nose with a short line down to a wide gentle curved smile, and two tiny stubby arms held together in front; plain and simple, no fur texture, no markings, seen flat from the front like a cut-out'),
+]
+assert len(PETS) == 100 and len({p[0] for p in PETS}) == 100 and len({p[1] for p in PETS}) == 100, (len(PETS), len({p[0] for p in PETS}))
+from collections import Counter
+assert Counter(p[2] for p in PETS) == {'C': 50, 'R': 30, 'E': 15, 'L': 4, 'M': 1}, Counter(p[2] for p in PETS)

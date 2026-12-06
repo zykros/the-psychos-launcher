@@ -12,5 +12,6 @@ public class PsychoTokensClient implements ClientModInitializer {
         // Tells the server this game draws the beam itself (see BeamPayload).
         ClientPlayNetworking.registerGlobalReceiver(BeamPayload.ID, (payload, context) -> {});
         WorldRenderEvents.AFTER_ENTITIES.register(BeamRenderer::render);
+        PetClient.register(); // the pet screen (its drawing of the pets is hooked in by a mixin)
     }
 }

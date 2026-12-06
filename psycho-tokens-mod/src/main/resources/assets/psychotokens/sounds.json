@@ -1,0 +1,138 @@
+{
+ "pet.squeak.happy": {
+  "sounds": [
+   "psychotokens:pet_squeak_happy1",
+   "psychotokens:pet_squeak_happy2"
+  ]
+ },
+ "pet.squeak.alert": {
+  "sounds": [
+   "psychotokens:pet_squeak_alert1"
+  ]
+ },
+ "pet.chirp.happy": {
+  "sounds": [
+   "psychotokens:pet_chirp_happy1",
+   "psychotokens:pet_chirp_happy2"
+  ]
+ },
+ "pet.chirp.alert": {
+  "sounds": [
+   "psychotokens:pet_chirp_alert1"
+  ]
+ },
+ "pet.mew.happy": {
+  "sounds": [
+   "psychotokens:pet_mew_happy1",
+   "psychotokens:pet_mew_happy2"
+  ]
+ },
+ "pet.mew.alert": {
+  "sounds": [
+   "psychotokens:pet_mew_alert1"
+  ]
+ },
+ "pet.bubble.happy": {
+  "sounds": [
+   "psychotokens:pet_bubble_happy1",
+   "psychotokens:pet_bubble_happy2"
+  ]
+ },
+ "pet.bubble.alert": {
+  "sounds": [
+   "psychotokens:pet_bubble_alert1"
+  ]
+ },
+ "pet.chime.happy": {
+  "sounds": [
+   "psychotokens:pet_chime_happy1",
+   "psychotokens:pet_chime_happy2"
+  ]
+ },
+ "pet.chime.alert": {
+  "sounds": [
+   "psychotokens:pet_chime_alert1"
+  ]
+ },
+ "pet.yip.happy": {
+  "sounds": [
+   "psychotokens:pet_yip_happy1",
+   "psychotokens:pet_yip_happy2"
+  ]
+ },
+ "pet.yip.alert": {
+  "sounds": [
+   "psychotokens:pet_yip_alert1"
+  ]
+ },
+ "pet.pickup": {
+  "sounds": [
+   "psychotokens:pet_pickup1",
+   "psychotokens:pet_pickup2"
+  ]
+ },
+ "pet.summon": {
+  "sounds": [
+   "psychotokens:pet_summon1"
+  ]
+ },
+ "pet.storage": {
+  "sounds": [
+   "psychotokens:pet_storage1"
+  ]
+ },
+ "gacha.open": {
+  "sounds": [
+   "psychotokens:gacha_open1"
+  ]
+ },
+ "gacha.click": {
+  "sounds": [
+   "psychotokens:gacha_click1"
+  ]
+ },
+ "gacha.shake": {
+  "sounds": [
+   "psychotokens:gacha_shake1"
+  ]
+ },
+ "gacha.common": {
+  "sounds": [
+   "psychotokens:gacha_common1"
+  ]
+ },
+ "gacha.rare": {
+  "sounds": [
+   "psychotokens:gacha_rare1"
+  ]
+ },
+ "gacha.epic": {
+  "sounds": [
+   "psychotokens:gacha_epic1"
+  ]
+ },
+ "gacha.legendary": {
+  "sounds": [
+   "psychotokens:gacha_legendary1"
+  ]
+ },
+ "gacha.card": {
+  "sounds": [
+   "psychotokens:gacha_card1"
+  ]
+ },
+ "psycho.cackle": {
+  "sounds": [
+   "psychotokens:psycho_cackle1",
+   "psychotokens:psycho_cackle2"
+  ]
+ },
+ "psycho.giggle": {
+  "sounds": [
+   "psychotokens:psycho_giggle1",
+   "psychotokens:psycho_giggle2",
+   "psychotokens:psycho_giggle3",
+   "psychotokens:psycho_giggle4"
+  ]
+ }
+}
