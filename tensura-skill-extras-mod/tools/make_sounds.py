@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Makes the mod's sounds: one for each of the Living Armor's arts, one for
-a combo and one for an empowered blow landing.
+"""Makes the mod's sounds: those of a possession battle, and its music.
 
     python3 tools/make_sounds.py           # make the ones that are missing
-    python3 tools/make_sounds.py combo     # make these again
+    python3 tools/make_sounds.py duel_fail     # make these again
 
 They are made by ElevenLabs' sound generator (the cloud environment adds
 the saved key to requests to api.elevenlabs.io) and turned into the game's
@@ -34,18 +33,10 @@ OUT = os.path.join(HERE, "..", "src", "main", "resources", "assets", "tensura_sk
 
 # name: (what to ask for, seconds)
 SOUNDS = {
-    "transfusion": ("a deep wet heartbeat pulse with a low magical hum, blood flowing, dark fantasy spell, short", 1.5),
-    "empower": ("a rising bright metallic power-up charge, energy gathering into a blade, anime sword skill, short", 1.2),
-    "bulwark": ("a heavy iron shield slamming into place with a deep resonant clang and a magical barrier hum, short", 1.4),
-    "aura_burst": ("a sudden explosive shockwave of magical energy bursting outward, deep whoosh and boom, anime aura release", 1.6),
-    "retribution": ("sharp metal spikes snapping out with a menacing crackling energy, short aggressive magical sting", 1.2),
-    "purge": ("a clean bright chime sweep, purifying holy magic washing away, sparkling, short", 1.4),
-    "combo": ("a triumphant powerful anime combo impact, layered metallic hit with a rising magical flourish, short", 1.5),
     "duel_strike": ("a sharp ghostly spirit slash with a dark magical whoosh and impact, anime soul attack, very short", 0.9),
     "duel_drain": ("an eerie draining suction of spirit energy being pulled away, dark magical siphon, short", 1.2),
     "duel_guard": ("a soft resonant magical barrier forming, a glassy shimmering shield tone, short", 1.0),
     "duel_fail": ("a spell fizzling out and being repelled, a dull magical thud and dissipating hiss, short", 1.0),
-    "empower_hit": ("a massive heavy sword impact with a burst of energy, crunchy anime critical hit, very short", 0.9),
 }
 
 # name: (what to ask for, thousandths of a second, seconds to loop after or None)

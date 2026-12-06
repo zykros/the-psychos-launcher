@@ -12,20 +12,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The mod's own sounds: one for each of the Living Armor's arts, one for
- * a combo and one for an empowered blow landing. The recordings are made
+ * The mod's own sounds: those of a possession battle and its music. (They
+ * are still named "armor." in the game, from when the Living Armor was
+ * part of this mod.) The recordings are made
  * by tools/make_sounds.py, whose list must match NAMES here (a test checks
  * that every file is there).
  */
 public final class Sounds {
-    public static final List<String> NAMES = List.of("transfusion", "empower", "bulwark", "aura_burst", "retribution", "purge", "combo", "empower_hit",
-            "duel_strike", "duel_drain", "duel_guard", "duel_fail", "duel_music", "duel_victory");
+    public static final List<String> NAMES = List.of("duel_strike", "duel_drain", "duel_guard", "duel_fail", "duel_music", "duel_victory");
     private static final Map<String, SoundEvent> ALL = new LinkedHashMap<>();
-    /** The sound of each art, by the art's name. */
-    public static final Map<String, SoundEvent> ART = new LinkedHashMap<>();
     /** The sounds of a possession battle, by name. */
     public static final Map<String, SoundEvent> DUEL = new LinkedHashMap<>();
-    public static SoundEvent COMBO, EMPOWER_HIT;
     /** A possession battle's theme, which loops, and the few notes of a win. Played by the fighter's own game. */
     public static SoundEvent DUEL_MUSIC, DUEL_VICTORY;
 
@@ -36,15 +33,10 @@ public final class Sounds {
             ResourceLocation id = SkillExtras.id("armor." + name);
             ALL.put(name, Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id)));
         }
-        COMBO = ALL.get("combo");
-        EMPOWER_HIT = ALL.get("empower_hit");
         DUEL_MUSIC = ALL.get("duel_music");
         DUEL_VICTORY = ALL.get("duel_victory");
-        for (String duel : NAMES.subList(8, 12)) {
+        for (String duel : NAMES.subList(0, 4)) {
             DUEL.put(duel, ALL.get(duel));
-        }
-        for (String art : NAMES.subList(0, 6)) {
-            ART.put(art, ALL.get(art));
         }
     }
 

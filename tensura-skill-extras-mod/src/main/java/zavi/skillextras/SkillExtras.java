@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Tensura Skill Extras: for Tensura: Reincarnated, two skills that only
- * slimes have and the Living Armor race. Everything that touches Tensura is in the "tensura" package and is
+ * slimes have, and possession battles. Everything that touches Tensura is in the "tensura" package and is
  * only loaded when Tensura is installed; the slowing (Pressure) and the
  * look of the aura (AuraVisual) are plain Minecraft, so they can be tested
  * without it.
@@ -39,20 +39,16 @@ public class SkillExtras implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Pressure.tick(server);
             AuraVisual.tick(server);
-            ArmorLink.tick(server);
             PossessionDuel.tick(server);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             Pressure.clear(server);
             AuraVisual.clear();
-            ArmorLink.clear(server);
             PossessionDuel.clear();
         });
         Sounds.register();
-        ArmorLink.register();
         DuelNet.register();
         PossessionDuel.register();
-        ArmorCommand.register();
         ServerEntityEvents.ENTITY_LOAD.register(AuraVisual::onLoad);
     }
 
