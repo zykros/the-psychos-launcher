@@ -247,4 +247,41 @@ public class SkillTests implements FabricGameTest {
         check(Legion.most(p, Stage.DREAD) == most && near(Legion.capacity(p, Stage.DREAD), capacity), "and without the skill there is none of it");
         ctx.succeed();
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void riteOfSteel(GameTestHelper ctx) {
+        ServerPlayer p = armor(ctx, "Rite", 71, 2, 2, Stage.LIVING);
+        var protection = ctx.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION);
+        ItemStack piece = new ItemStack(Items.IRON_HELMET);
+        piece.enchant(protection, 2);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, piece.copy());
+        check("too_young".equals(zavi.livingarmor.race.Ritual.offer(p)) && !p.getMainHandItem().isEmpty(), "the rite is not for a first-stage armor, and takes nothing from it");
+        become(p, Stage.ENCHANTED);
+        check("no_piece".equals(zavi.livingarmor.race.Ritual.offer(p)), "an empty hand gives nothing");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+        check("no_piece".equals(zavi.livingarmor.race.Ritual.offer(p)) && !p.getMainHandItem().isEmpty(), "a sword is no armor piece");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HELMET));
+        check("not_enchanted".equals(zavi.livingarmor.race.Ritual.offer(p)) && !p.getMainHandItem().isEmpty(), "plain armor is refused and kept");
+        int wanted = (int) Config.get().evolving.dreadRitualPieces;
+        ArmorRace dread = (ArmorRace) Races.of(Stage.DREAD);
+        var need = dread.getEvolutionRequirements(raceOf(p), p).keySet().stream().filter(r -> r instanceof Deeds.Need).reduce((a, b) -> b).orElseThrow();
+        for (int i = 1; i <= wanted; i++) {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, piece.copy());
+            check(zavi.livingarmor.race.Ritual.offer(p) == null && p.getMainHandItem().isEmpty(), "an enchanted piece is taken, for good");
+            check(Deeds.of(p, Deeds.RITUAL) == i && near(need.getProgress(raceOf(p), p), (float) i / wanted), "and counted towards Dread Armor: " + need.getProgress(raceOf(p), p));
+        }
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, piece.copy());
+        check("done".equals(zavi.livingarmor.race.Ritual.offer(p)) && !p.getMainHandItem().isEmpty(), "once complete, the rite takes no more");
+        var lines = zavi.livingarmor.race.Ritual.account(p);
+        check(lines.stream().anyMatch(l -> l.key().equals(Deeds.RITUAL) && l.done() == wanted && l.wanted() == wanted), "the account tells of the rite");
+        check(lines.stream().anyMatch(l -> l.key().equals("armorer." + Deeds.FORGED)), "and of what Armorer still asks");
+        for (var line : lines) {
+            String key = "psycho_living_armor.progress." + line.key();
+            check(!net.minecraft.network.chat.Component.translatable(key, 1, 2).getString().equals(key), "no words for " + key);
+        }
+        become(p, Stage.DREAD);
+        check("done".equals(zavi.livingarmor.race.Ritual.offer(p)), "a Dread Armor has no rite left to do");
+        ctx.succeed();
+    }
 }

@@ -10,7 +10,8 @@ import zavi.livingarmor.link.Links;
 
 /**
  * /livingarmor: the answers to being asked (the chat buttons run these),
- * taking off what one wears, and for operators, taking it off somebody.
+ * taking off what one wears, one's progress, the Rite of Steel, and for
+ * operators, taking it off somebody.
  */
 final class Say {
     private Say() {}
@@ -26,6 +27,21 @@ final class Say {
                     }
                     c.getSource().sendFailure(Component.translatable("psycho_living_armor.worn.cannot.not_worn"));
                     return 0;
+                }))
+                .then(Commands.literal("progress").executes(c -> {
+                    zavi.livingarmor.race.Ritual.tell(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("offer").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    String why = zavi.livingarmor.race.Ritual.offer(player);
+                    if (why != null) {
+                        c.getSource().sendFailure(Component.translatable("psycho_living_armor.rite.cannot." + why));
+                        return 0;
+                    }
+                    player.sendSystemMessage(Component.translatable("psycho_living_armor.rite.given",
+                            (long) zavi.livingarmor.race.Deeds.of(player, zavi.livingarmor.race.Deeds.RITUAL), (long) Math.ceil(Config.get().evolving.dreadRitualPieces)));
+                    return 1;
                 }))
                 .then(Commands.literal("dispel").requires(s -> s.hasPermission(2)).then(Commands.argument("player", EntityArgument.player()).executes(c -> {
                     ServerPlayer player = EntityArgument.getPlayer(c, "player");

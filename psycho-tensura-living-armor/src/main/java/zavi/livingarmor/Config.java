@@ -103,6 +103,8 @@ public class Config {
         public double enchantedDamageDealt = 400, enchantedProtected = 40, enchantedCommanded = 5;
         /** Dread Armor: foes of at least a third of its own EP felled by it or its constructs, everything its constructs have felled, and enchanted armor pieces given up in the ritual. */
         public double dreadStrongKills = 5, dreadConstructKills = 60, dreadRitualPieces = 4;
+        /** The rite only takes an armor piece whose enchantment levels add up to at least this. */
+        public int ritualEnchantLevels = 1;
         /** A foe counts as strong from this share of the spirit's own EP. */
         public double strongFoeShare = 0.33;
         /** Arcane Armor Lord: felled by its constructs, and damage taken in a wearer's place. */
