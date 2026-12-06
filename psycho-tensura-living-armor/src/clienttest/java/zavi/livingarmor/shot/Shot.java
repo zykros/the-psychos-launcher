@@ -1,10 +1,285 @@
 package zavi.livingarmor.shot;
 
+import io.github.manasmods.manascore.race.api.RaceAPI;
+import io.github.manasmods.tensura.util.EnergyHelper;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import zavi.livingarmor.LivingArmor;
+import zavi.livingarmor.Stage;
+import zavi.livingarmor.T;
+import zavi.livingarmor.client.LegionScreen;
+import zavi.livingarmor.client.LegionView;
+import zavi.livingarmor.client.RadialScreen;
+import zavi.livingarmor.client.RaiseScreen;
+import zavi.livingarmor.legion.Construct;
+import zavi.livingarmor.legion.ConstructEntity;
+import zavi.livingarmor.legion.Legion;
+import zavi.livingarmor.legion.Orders;
+import zavi.livingarmor.race.Races;
 
-/** Not shipped: starts a game and saves pictures (filled in as there are things to see). */
+import java.util.List;
+
+/**
+ * Not part of the mod that is shipped. "gradle runClientShot" (under
+ * xvfb-run where there is no screen) opens the world "shot" with the
+ * real Tensura beside the mod, makes the player a Living Armor and saves
+ * pictures into build/clientshot/screenshots. SHOT says which:
+ * "legion" (the default) raises constructs and shows them and the
+ * screens.
+ */
 public class Shot implements ClientModInitializer {
+    private int ticks, inWorld;
+    private BlockPos floor;
+
     @Override
     public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+    }
+
+    private void tick(Minecraft client) {
+        ticks++;
+        client.options.pauseOnLostFocus = false;
+        if (client.level == null || client.player == null || client.getSingleplayerServer() == null) {
+            // a world with a dimension Tensura adds asks "are you sure" once
+            if (client.screen != null && ticks % 40 == 0) {
+                for (var child : client.screen.children()) {
+                    if (child instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().contains("I know what")) {
+                        button.onPress();
+                    }
+                }
+            }
+            if (ticks > 20 * 240) {
+                client.stop();
+            }
+            return;
+        }
+        inWorld++;
+        MinecraftServer server = client.getSingleplayerServer();
+        legion(client, server);
+    }
+
+    private static final Item[] IRON = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
+    private static final Item[] DIAMOND = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
+    private static final Item[] NETHERITE = {Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS};
+    private static final Item[] GOLD = {Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS};
+    private static final Item[] LEATHER = {Items.LEATHER_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.IRON_LEGGINGS, Items.LEATHER_BOOTS};
+
+    private void legion(Minecraft client, MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        if (client.screen != null && inWorld < 200) {
+            client.setScreen(null);
+        }
+        client.options.hideGui = inWorld < 420;
+        switch (inWorld) {
+            case 20 -> server.execute(() -> setUp(server));
+            case 60 -> server.execute(() -> {
+                player.setGameMode(GameType.SURVIVAL);
+                player.teleportTo(server.overworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0f, 6f);
+                become(player, Stage.DREAD);
+                wear(player, IRON);
+            });
+            case 90 -> server.execute(() -> {
+                raise(player, IRON, Items.IRON_SWORD, null);
+                raise(player, DIAMOND, Items.DIAMOND_AXE, null);
+                raise(player, NETHERITE, Items.NETHERITE_SWORD, Items.SHIELD);
+                raise(player, GOLD, Items.BOW, null);
+                raise(player, LEATHER, null, null);
+                List<Construct> mine = Legion.state(server).of(player.getUUID());
+                for (int i = 0; i < mine.size(); i++) {
+                    Orders.give(player, List.of(mine.get(i).id), Orders.Command.HOLD, null, floor.offset(-4 + i * 2, 1, 5), 0);
+                    ConstructEntity body = Legion.body(mine.get(i).id);
+                    if (body != null) {
+                        body.teleportTo(floor.getX() - 4 + i * 2 + 0.5, floor.getY() + 1, floor.getZ() + 5.5);
+                    }
+                }
+                Orders.rename(player, mine.get(2).id, "Old Faithful");
+                LivingArmor.LOG.info("[shot] raised {}, magicules {}", mine.size(), T.magicule(player));
+            });
+            case 170 -> server.execute(() -> {
+                for (Construct c : Legion.state(server).of(player.getUUID())) {
+                    ConstructEntity body = Legion.body(c.id);
+                    if (body != null) {
+                        body.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+                        body.setYBodyRot(180);
+                        body.setYHeadRot(180);
+                        LivingArmor.LOG.info("[shot] {} at {} health {}/{}", c.id, body.position(), body.getHealth(), body.getMaxHealth());
+                    }
+                }
+            });
+            case 200 -> picture(client, "legion-1-five-constructs");
+            case 205 -> server.execute(() -> {
+                server.overworld().setDayTime(18000);
+                List<Construct> mine = Legion.state(server).of(player.getUUID());
+                LegionView.SELECTED.add(mine.get(1).id);
+                LegionView.SELECTED.add(mine.get(2).id);
+            });
+            case 260 -> picture(client, "legion-2-by-night-two-selected");
+            case 265 -> server.execute(() -> {
+                server.overworld().setDayTime(6000);
+                player.teleportTo(server.overworld(), floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 2.5, 0f, 4f);
+            });
+            case 320 -> picture(client, "legion-3-close");
+            case 330 -> server.execute(() -> {
+                // a foe for them, and the order to go for it
+                Mob husk = EntityType.HUSK.create(server.overworld());
+                husk.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 9.5, 180, 0);
+                husk.setPersistenceRequired();
+                server.overworld().addFreshEntity(husk);
+                Orders.give(player, List.of(), Orders.Command.FOLLOW, null, null, 0);
+            });
+            case 380 -> picture(client, "legion-4-fighting");
+            case 400 -> server.execute(() -> LivingArmor.LOG.info("[shot] after the fight: {}", describe(server, player)));
+            case 430 -> {
+                LegionView.SELECTED.clear();
+                client.setScreen(new LegionScreen());
+            }
+            case 470 -> {
+                clickList(client, 2);
+                picture(client, "screen-1-legion");
+            }
+            case 480 -> picture(client, "screen-2-legion-one-picked");
+            case 490 -> {
+                client.setScreen(null);
+                server.execute(() -> {
+                    give(player, DIAMOND, Items.DIAMOND_SWORD, Items.SHIELD);
+                    player.getInventory().setItem(3, new ItemStack(Items.IRON_HELMET));
+                    player.getInventory().setItem(20, new ItemStack(Items.BREAD, 12));
+                    LivingArmor.LOG.info("[shot] given: slot 9 {}, alive {}, mode {}", player.getInventory().getItem(9), player.isAlive(), player.gameMode.getGameModeForPlayer());
+                });
+            }
+            case 520 -> client.setScreen(new RaiseScreen());
+            case 540 -> {
+                LivingArmor.LOG.info("[shot] the game's own pack: slot 9 {}, slot 3 {}, player {}", client.player.getInventory().getItem(9), client.player.getInventory().getItem(3), client.player);
+                picture(client, "screen-3-raise-empty");
+            }
+            case 545 -> clickButton(client, "Best");
+            case 560 -> picture(client, "screen-4-raise-chosen");
+            case 565 -> clickButton(client, "Raise");
+            case 575 -> picture(client, "screen-5-raise-confirm");
+            case 580 -> clickButton(client, "Confirm");
+            case 620 -> {
+                picture(client, "screen-6-after-raising");
+                server.execute(() -> LivingArmor.LOG.info("[shot] after raising from the screen: {}", describe(server, player)));
+            }
+            case 630 -> client.setScreen(new RadialScreen(-1));
+            case 650 -> picture(client, "screen-7-radial");
+            case 660 -> {
+                client.setScreen(null);
+                client.getWindow().setWindowed(640, 480);
+            }
+            case 700 -> client.setScreen(new LegionScreen());
+            case 730 -> picture(client, "screen-8-legion-small-window");
+            case 740 -> client.setScreen(new RaiseScreen());
+            case 760 -> picture(client, "screen-9-raise-small-window");
+            case 780 -> client.stop();
+            default -> {
+            }
+        }
+    }
+
+    private static String describe(MinecraftServer server, ServerPlayer player) {
+        StringBuilder all = new StringBuilder();
+        for (Construct c : Legion.state(server).of(player.getUUID())) {
+            ConstructEntity body = Legion.body(c.id);
+            all.append(c.name.isEmpty() ? "construct" : c.name).append(" health ").append(Math.round(c.health)).append(" kills ").append(c.kills).append(body == null ? " (no body)" : "")
+                    .append(" wear ").append(c.gear[1].getDamageValue()).append("; ");
+        }
+        return all + "magicules " + Math.round(T.magicule(player));
+    }
+
+    private static void clickList(Minecraft client, int row) {
+        if (client.screen instanceof LegionScreen screen) {
+            int w = Math.min(screen.width - 8, 420), h = Math.min(screen.height - 8, 236);
+            screen.mouseClicked((screen.width - w) / 2.0 + 30, (screen.height - h) / 2.0 + 34 + row * 22 + 8, 0);
+        }
+    }
+
+    private static void clickButton(Minecraft client, String label) {
+        if (client.screen == null) {
+            return;
+        }
+        for (var child : client.screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals(label)) {
+                client.screen.mouseClicked(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0, 0);
+                return;
+            }
+        }
+        LivingArmor.LOG.info("[shot] no button '{}'", label);
+    }
+
+    static void become(ServerPlayer player, Stage stage) {
+        RaceAPI.getRaceFrom(player).setRace(Races.of(stage), false);
+        var n = stage.numbers();
+        EnergyHelper.setMaxAura(player, n.maxAura);
+        EnergyHelper.setMaxMagicule(player, n.maxMagicule);
+        T.existence(player).setAura(n.maxAura);
+        T.existence(player).setMagicule(n.maxMagicule);
+        T.existence(player).markDirty();
+        player.getInventory().clearContent();
+    }
+
+    static void wear(ServerPlayer player, Item[] suit) {
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (int i = 0; i < 4; i++) {
+            player.setItemSlot(slots[i], new ItemStack(suit[i]));
+        }
+    }
+
+    static void give(ServerPlayer player, Item[] suit, Item weapon, Item off) {
+        for (int i = 0; i < 4; i++) {
+            player.getInventory().setItem(9 + i, new ItemStack(suit[i]));
+        }
+        player.getInventory().setItem(13, weapon == null ? ItemStack.EMPTY : new ItemStack(weapon));
+        player.getInventory().setItem(14, off == null ? ItemStack.EMPTY : new ItemStack(off));
+    }
+
+    static void raise(ServerPlayer player, Item[] suit, Item weapon, Item off) {
+        give(player, suit, weapon, off);
+        Legion.Raised answer = Legion.raise(player, new int[]{9, 10, 11, 12, weapon == null ? -1 : 13, off == null ? -1 : 14});
+        if (answer != Legion.Raised.OK) {
+            LivingArmor.LOG.info("[shot] could not raise: {}", answer);
+        }
+    }
+
+    private void setUp(MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        ServerLevel world = server.overworld();
+        world.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+        world.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
+        world.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
+        world.setWeatherParameters(100000, 0, false, false);
+        world.setDayTime(6000);
+        player.setGameMode(GameType.CREATIVE);
+        floor = new BlockPos(player.getBlockX(), 120, player.getBlockZ());
+        for (int x = -40; x <= 40; x++) {
+            for (int z = -40; z <= 40; z++) {
+                world.setBlockAndUpdate(floor.offset(x, 0, z), ((x + z) & 1) == 0 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.MOSS_BLOCK.defaultBlockState());
+            }
+        }
+        for (var e : world.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(floor).inflate(60), e -> !(e instanceof ServerPlayer))) {
+            e.discard();
+        }
+        for (Construct c : List.copyOf(Legion.state(server).of(player.getUUID()))) {
+            Orders.release(server, c);
+        }
+    }
+
+    private void picture(Minecraft client, String name) {
+        Screenshot.grab(client.gameDirectory, name + ".png", client.getMainRenderTarget(), message -> {});
     }
 }

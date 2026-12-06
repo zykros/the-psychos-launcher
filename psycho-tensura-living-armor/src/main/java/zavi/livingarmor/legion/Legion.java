@@ -123,7 +123,7 @@ public final class Legion {
         if (used(server, player.getUUID(), stage) + stats.capacity() > capacity(player, stage) + 1.0e-6) {
             return Raised.NO_CAPACITY;
         }
-        double cost = stats.create() * Bonus.createCost(player);
+        double cost = Economy.create(T.maxMagicule(player), stage.numbers().capacity, stats) * Bonus.createCost(player);
         if (!T.canPay(player, cost)) {
             return Raised.NO_MAGICULES;
         }
@@ -322,6 +322,7 @@ public final class Legion {
 
     public static void left(ServerPlayer player) {
         LEFT.put(player.getUUID(), (long) player.getServer().getTickCount());
+        zavi.livingarmor.net.Net.WATCHING.remove(player.getUUID());
         for (Construct c : state(player.getServer()).of(player.getUUID())) {
             ConstructEntity body = body(c.id);
             if (body != null) {
@@ -406,7 +407,7 @@ public final class Legion {
         Config.Legion n = Config.get().legion;
         long now = owner.level().getGameTime();
         boolean present = owner.isAlive() && !(owner instanceof ServerPlayer player && player.isSpectator() && !Attached.is(player));
-        double upkeep = 0;
+        double upkeep = 0, greatest = T.maxMagicule(owner);
         for (Construct c : mine) {
             if (c.life == Construct.Life.DORMANT) {
                 Dormancy.second(owner, c, stage, now);
@@ -433,7 +434,7 @@ public final class Legion {
                 continue;
             }
             c.served++;
-            upkeep += Stats.of(c, stage).upkeep();
+            upkeep += Economy.upkeep(greatest, stage.numbers().capacity, Stats.of(c, stage));
         }
         upkeep *= Bonus.upkeep(owner);
         if (upkeep > 0) {
@@ -447,6 +448,7 @@ public final class Legion {
             }
         }
         Formations.second(owner, mine, stage);
+        zavi.livingarmor.net.Net.legion(owner, false);
     }
 
     private static boolean follows(Construct c) {
@@ -480,7 +482,7 @@ public final class Legion {
             if (c.life != Construct.Life.ACTIVE || body(c.id) == null) {
                 continue;
             }
-            double due = Stats.of(c, stage).upkeep() * unpaid * n.starvedReserveTimes;
+            double due = Economy.upkeep(T.maxMagicule(owner), stage.numbers().capacity, Stats.of(c, stage)) * unpaid * n.starvedReserveTimes;
             c.reserve = Math.max(0, c.reserve - due);
             if (c.reserve <= 0) {
                 if (c.emptySince == 0) {

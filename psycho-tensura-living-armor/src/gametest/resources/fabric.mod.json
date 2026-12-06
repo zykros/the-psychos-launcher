@@ -4,6 +4,6 @@
   "version": "1.0.0",
   "name": "Psycho Tensura Living Armor tests",
   "environment": "*",
-  "entrypoints": { "fabric-gametest": ["zavi.livingarmor.test.ArmorTests", "zavi.livingarmor.test.LegionTests"] },
+  "entrypoints": { "fabric-gametest": ["zavi.livingarmor.test.ArmorTests", "zavi.livingarmor.test.LegionTests", "zavi.livingarmor.test.OrderTests"] },
   "depends": { "psycho_living_armor": "*", "fabric-api": "*" }
 }

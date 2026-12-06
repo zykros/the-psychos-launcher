@@ -78,6 +78,12 @@ public class LegionTests implements FabricGameTest {
         check(iron.upkeep() < diamond.upkeep(), "and upkeep follows");
         check(netherite.speed() < leather.speed(), "heavy armor walks slower");
 
+        // prices are a share of the owner: filling a whole command costs the same part of oneself at every stage
+        double young = zavi.livingarmor.legion.Economy.upkeep(1200, 2, iron) / 1200, old = zavi.livingarmor.legion.Economy.upkeep(550000, 72, iron) * 72 / 550000;
+        check(young > 0.0005 && young < 0.002, "an iron construct costs a first-stage spirit about a thousandth of itself a second: " + young);
+        check(old > 0.0009 && old < 0.0013, "and seventy-two of them cost a Sovereign about as much of itself: " + old);
+        check(zavi.livingarmor.legion.Economy.create(550000, 72, netherite) > zavi.livingarmor.legion.Economy.create(550000, 72, iron) * 2.5, "a netherite construct is far dearer to raise than an iron one");
+
         // enchantments count for something; wear counts against
         ItemStack[] enchanted = gear(DIAMOND, Items.DIAMOND_SWORD, null);
         var protection = ctx.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(Enchantments.PROTECTION);
@@ -139,7 +145,9 @@ public class LegionTests implements FabricGameTest {
             check(p.getInventory().getItem(slot).isEmpty(), "the items have left the pack: slot " + slot);
         }
         check(p.getInventory().getItem(20).getCount() == 7 && p.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE), "nothing else has, least of all what it wears itself");
-        check(near(T.magicule(p), 1200 - expect.create()), "and the magicules are paid: " + T.magicule(p));
+        double price = zavi.livingarmor.legion.Economy.create(1200, 2, expect);
+        check(price > 200 && price < 400, "raising an armed iron construct, half its command, costs a first-stage spirit about a quarter of itself: " + price);
+        check(near(T.magicule(p), 1200 - price), "and the magicules are paid: " + T.magicule(p));
         List<Construct> mine = Legion.state(p.getServer()).of(p.getUUID());
         check(mine.size() == 1, "there is one record");
         Construct c = mine.get(0);

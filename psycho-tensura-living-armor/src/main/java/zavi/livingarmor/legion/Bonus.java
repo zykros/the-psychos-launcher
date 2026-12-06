@@ -21,6 +21,11 @@ public final class Bonus {
             return 1;
         }
 
+        /** Blocks added to the command range. */
+        default double range(LivingEntity owner) {
+            return 0;
+        }
+
         /** A multiplier on the upkeep. */
         default double upkeep(LivingEntity owner) {
             return 1;
@@ -39,6 +44,10 @@ public final class Bonus {
 
     static double createCost(LivingEntity owner) {
         return source.createCost(owner);
+    }
+
+    static double range(LivingEntity owner) {
+        return source.range(owner);
     }
 
     static double upkeep(LivingEntity owner) {

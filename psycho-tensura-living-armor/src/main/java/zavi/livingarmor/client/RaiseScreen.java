@@ -53,6 +53,7 @@ public class RaiseScreen extends Screen {
         raise = Button.builder(Component.translatable("psycho_living_armor.raise.button"), b -> press()).bounds(left() + W - 118, top() + H - 26, 110, 20).build();
         addRenderableWidget(raise);
         addRenderableWidget(Button.builder(Component.translatable("psycho_living_armor.raise.best"), b -> best()).bounds(left() + 8, top() + H - 26, 60, 20).build());
+        LegionView.watch(true);
     }
 
     private Inventory inventory() {
@@ -186,6 +187,12 @@ public class RaiseScreen extends Screen {
     }
 
     @Override
+    public void removed() {
+        LegionView.watch(false);
+        super.removed();
+    }
+
+    @Override
     public boolean isPauseScreen() {
         return false;
     }
@@ -230,8 +237,9 @@ public class RaiseScreen extends Screen {
             line(g, x, y + 10, "defense", whole(s.armor()) + " / " + whole(s.toughness()), TEXT);
             line(g, x, y + 20, "attack", one(s.blow()), TEXT);
             line(g, x, y + 30, "ep", whole(s.ep()), TEXT);
-            line(g, x, y + 44, "cost", whole(s.create()), have - s.create() >= 1 ? GOOD : BAD);
-            line(g, x, y + 54, "upkeep", one(s.upkeep()), TEXT);
+            double greatest = T.maxMagicule(game.player), create = zavi.livingarmor.legion.Economy.create(greatest, stage.numbers().capacity, s);
+            line(g, x, y + 44, "cost", whole(create), have - create >= 1 ? GOOD : BAD);
+            line(g, x, y + 54, "upkeep", one(zavi.livingarmor.legion.Economy.upkeep(greatest, stage.numbers().capacity, s)), TEXT);
             line(g, x, y + 64, "capacity", one(s.capacity()) + " / " + one(LegionView.free(stage)), s.capacity() <= LegionView.free(stage) + 1.0e-6 ? GOOD : BAD);
             if (LegionView.known && LegionView.serving >= LegionView.most) {
                 g.drawString(font, Component.translatable("psycho_living_armor.raise.too_many"), l + 8, t + 84, BAD);

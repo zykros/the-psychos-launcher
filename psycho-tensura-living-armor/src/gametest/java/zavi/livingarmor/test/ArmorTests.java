@@ -132,6 +132,10 @@ public class ArmorTests implements FabricGameTest {
         Vessel.apply(p, Stage.DREAD, true);
         check(near(e.getSpiritualHealth(), most), "a Dread Armor's does not seep at all");
         check(p.getAttribute(Attributes.ARMOR).getModifier(LivingArmor.id("vessel_bare")) != null, "and other games are told its core is bare");
+        energy(p, 600, 1200);
+        T.existence(p).setMagicule(100);
+        Vessel.apply(p, Stage.LIVING, true);
+        check(near(T.magicule(p), 100), "a bare spirit gathers nothing: " + T.magicule(p));
 
         wear(p, IRON);
         double plain = p.getAttributeValue(Attributes.ARMOR);
@@ -144,6 +148,13 @@ public class ArmorTests implements FabricGameTest {
                 "and 15 points of weight slow a first-stage spirit: " + p.getAttributeValue(Attributes.MOVEMENT_SPEED));
         check(near(Vessel.frailty(p, Stage.LIVING), 1.0), "whole, it takes blows as they come");
         check(p.getAttribute(Attributes.ARMOR).getModifier(LivingArmor.id("vessel_bare")) == null, "and is no longer marked bare");
+        energy(p, 600, 1200);
+        T.existence(p).setMagicule(100);
+        Vessel.apply(p, Stage.LIVING, true);
+        check(near(T.magicule(p), 100 + 1200 * Config.get().magiculeBackPercent / 100), "housed, it gathers a share of its greatest magicules back each second: " + T.magicule(p));
+        T.existence(p).setMagicule(1199.9);
+        Vessel.apply(p, Stage.LIVING, true);
+        check(T.magicule(p) <= 1200, "never past its greatest");
         check(p.getAttribute(Attributes.ARMOR).getModifier(Vessel.mark(Stage.LIVING)) != null, "it carries its stage's mark for other games to read");
 
         double slow = p.getAttributeValue(Attributes.MOVEMENT_SPEED);

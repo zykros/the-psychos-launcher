@@ -38,6 +38,73 @@ public final class Net {
         }
     }
 
+    /** Player to server: an order for these constructs (none named: all), with what was pointed at. */
+    public record Order(java.util.List<java.util.UUID> ids, int command, int entity, long spot, int number) implements CustomPacketPayload {
+        public static final Type<Order> TYPE = new Type<>(LivingArmor.id("order"));
+        public static final long NOWHERE = Long.MIN_VALUE;
+        public static final StreamCodec<RegistryFriendlyByteBuf, Order> CODEC = StreamCodec.of((buf, o) -> {
+            buf.writeVarInt(Math.min(o.ids.size(), 128));
+            for (int i = 0; i < o.ids.size() && i < 128; i++) {
+                buf.writeUUID(o.ids.get(i));
+            }
+            buf.writeVarInt(o.command);
+            buf.writeVarInt(o.entity + 1);
+            buf.writeLong(o.spot);
+            buf.writeVarInt(o.number);
+        }, buf -> {
+            int count = buf.readVarInt();
+            if (count < 0 || count > 128) {
+                throw new io.netty.handler.codec.DecoderException("too many constructs named");
+            }
+            java.util.List<java.util.UUID> ids = new java.util.ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                ids.add(buf.readUUID());
+            }
+            return new Order(ids, buf.readVarInt(), buf.readVarInt() - 1, buf.readLong(), buf.readVarInt());
+        });
+
+        @Override
+        public Type<Order> type() {
+            return TYPE;
+        }
+    }
+
+    /** Player to server: a name for a construct ("squad" 0) or for a squad. */
+    public record Name(java.util.UUID id, int squad, String name) implements CustomPacketPayload {
+        public static final Type<Name> TYPE = new Type<>(LivingArmor.id("name"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Name> CODEC = StreamCodec.of((buf, n) -> {
+            buf.writeUUID(n.id);
+            buf.writeVarInt(n.squad);
+            buf.writeUtf(n.name, 64);
+        }, buf -> new Name(buf.readUUID(), buf.readVarInt(), buf.readUtf(64)));
+
+        @Override
+        public Type<Name> type() {
+            return TYPE;
+        }
+    }
+
+    /** Player to server: a legion screen is open (send me my legion every second) or has shut. */
+    public record Watch(boolean open) implements CustomPacketPayload {
+        public static final Type<Watch> TYPE = new Type<>(LivingArmor.id("watch"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Watch> CODEC = StreamCodec.of((buf, w) -> buf.writeBoolean(w.open), buf -> new Watch(buf.readBoolean()));
+
+        @Override
+        public Type<Watch> type() {
+            return TYPE;
+        }
+    }
+
+    /** Who has a legion screen open. */
+    public static final java.util.Set<java.util.UUID> WATCHING = new java.util.HashSet<>();
+
+    /** Tells a player's game how their legion stands, if it is looking. */
+    public static void legion(net.minecraft.world.entity.LivingEntity owner, boolean always) {
+        if (owner instanceof ServerPlayer player && (always || WATCHING.contains(player.getUUID()))) {
+            send(player, Sync.of(player));
+        }
+    }
+
     /** Server to player, on joining: the server's settings, so the screens reckon with the same numbers. */
     public record Settings(String json) implements CustomPacketPayload {
         public static final Type<Settings> TYPE = new Type<>(LivingArmor.id("settings"));
@@ -58,11 +125,52 @@ public final class Net {
 
     public static void register() {
         PayloadTypeRegistry.playS2C().register(Settings.TYPE, Settings.CODEC);
+        PayloadTypeRegistry.playS2C().register(Sync.TYPE, Sync.CODEC);
+        PayloadTypeRegistry.playC2S().register(Order.TYPE, Order.CODEC);
+        PayloadTypeRegistry.playC2S().register(Name.TYPE, Name.CODEC);
+        PayloadTypeRegistry.playC2S().register(Watch.TYPE, Watch.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Order.TYPE, (payload, context) -> context.server().execute(() -> {
+            ServerPlayer player = context.player();
+            zavi.livingarmor.legion.Orders.Command command = zavi.livingarmor.legion.Orders.Command.of(payload.command());
+            if (command == null) {
+                return;
+            }
+            net.minecraft.world.entity.Entity target = payload.entity() < 0 ? null : player.level().getEntity(payload.entity());
+            // what is pointed at must be somewhere the player could be pointing
+            if (target != null && target.distanceToSqr(player) > 96 * 96) {
+                target = null;
+            }
+            net.minecraft.core.BlockPos spot = payload.spot() == Order.NOWHERE ? null : net.minecraft.core.BlockPos.of(payload.spot());
+            if (spot != null && (!player.level().isLoaded(spot) || spot.distSqr(player.blockPosition()) > 96 * 96)) {
+                spot = null;
+            }
+            zavi.livingarmor.legion.Orders.Answer answer = zavi.livingarmor.legion.Orders.give(player, payload.ids(), command, target, spot, payload.number());
+            player.displayClientMessage(answer.say(command), true);
+            legion(player, true);
+        }));
+        ServerPlayNetworking.registerGlobalReceiver(Name.TYPE, (payload, context) -> context.server().execute(() -> {
+            ServerPlayer player = context.player();
+            if (payload.squad() > 0) {
+                zavi.livingarmor.legion.Orders.nameSquad(player, payload.squad(), payload.name());
+            } else {
+                zavi.livingarmor.legion.Orders.rename(player, payload.id(), payload.name());
+            }
+            legion(player, true);
+        }));
+        ServerPlayNetworking.registerGlobalReceiver(Watch.TYPE, (payload, context) -> context.server().execute(() -> {
+            if (payload.open()) {
+                WATCHING.add(context.player().getUUID());
+                legion(context.player(), true);
+            } else {
+                WATCHING.remove(context.player().getUUID());
+            }
+        }));
         PayloadTypeRegistry.playC2S().register(Raise.TYPE, Raise.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Raise.TYPE, (payload, context) -> context.server().execute(() -> {
             ServerPlayer player = context.player();
             Legion.Raised answer = Legion.raise(player, payload.slots());
             player.displayClientMessage(answer.say(), true);
+            legion(player, true);
         }));
     }
 }

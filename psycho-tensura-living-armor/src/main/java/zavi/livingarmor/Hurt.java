@@ -19,5 +19,9 @@ final class Hurt {
             return;
         }
         Vessel.hurt(entity, amount);
+        // what a Living Armor deals with its own hands is counted towards its first evolution
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player striker && source.getDirectEntity() == striker && striker != entity && T.isArmor(striker)) {
+            zavi.livingarmor.race.Deeds.add(striker, zavi.livingarmor.race.Deeds.FOUGHT, Math.min(amount.get(), entity.getHealth()));
+        }
     }
 }

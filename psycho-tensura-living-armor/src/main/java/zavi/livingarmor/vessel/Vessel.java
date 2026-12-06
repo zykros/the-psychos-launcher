@@ -138,6 +138,10 @@ public final class Vessel {
                 marks.removeModifier(BARE);
             }
         }
+        if (second && !state.exposed() && !player.isSpectator() && player.isAlive()) {
+            // a housed spirit gathers itself: a share of its greatest magicules back each second
+            T.give(player, T.maxMagicule(player) * Config.get().magiculeBackPercent / 100.0);
+        }
         if (!second || !state.exposed() || player.isSpectator() || player.isCreative()) {
             return;
         }

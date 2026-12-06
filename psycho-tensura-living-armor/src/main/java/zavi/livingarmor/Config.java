@@ -130,8 +130,10 @@ public class Config {
         public double epPerStrength = 45, epPerStage = 0.25, gearEPShare = 0.5;
         /** Command capacity: a construct costs one point for each this-much strength (to the nearest half), never under the least. */
         public double strengthPerCapacityPoint = 20, leastCapacity = 0.5;
-        /** Magicules: to raise one, for each point of strength; to keep one, a second, for each point of capacity it costs; and the reserve it is given to spend itself (a base and for each point of strength). */
-        public double createPerStrength = 25, upkeepPerCapacityPoint = 1.5, reserveBase = 200, reservePerStrength = 20;
+        /** Magicules, the plain part: to raise one, for each point of strength; to keep one, a second, for each point of capacity it costs; and the reserve it is given to spend itself (a base and for each point of strength). */
+        public double createPerStrength = 2, upkeepPerCapacityPoint = 0.5, reserveBase = 200, reservePerStrength = 20;
+        /** Magicules, the part that is a share of the owner's own greatest: these percentages are what a legion filling the owner's whole command would cost, to raise and to keep each second; a construct pays by the part of the command it takes. Tensura gives back only a few magicules a second, so with the spirit's own recovery (magiculeBackPercent) about half a command can be kept for ever and a full one for about half an hour. */
+        public double createPercentOfMax = 40, upkeepPercentOfMax = 0.10;
         /** How far a construct sees foes, how far it follows behind, and how far from its post it will chase one. */
         public double sight = 20, followFrom = 6, followTo = 3, leash = 24;
         /** A following construct further than this from its owner is brought to their side (as a tamed wolf is). */
@@ -146,6 +148,10 @@ public class Config {
         public double starvedReserveTimes = 4, starvedDormantSeconds = 30;
         /** Dormancy: no sooner than this long after a construct last fought, this long to wake one, and what waking costs as a share of what raising it did. */
         public double dormantCombatLockSeconds = 15, wakeSeconds = 5, wakeCostShare = 0.25;
+        /** Emergency Recall costs, for each point of the construct's capacity: this much, plus this much a block; from another world it is priced as this many blocks. */
+        public double recallBase = 2, recallPerBlock = 0.1, recallOtherWorldBlocks = 400;
+        /** And the share of the owner's greatest magicules a recall costs, for a legion filling the whole command: this percentage, plus this much a block. */
+        public double recallPercentOfMax = 5, recallPercentPerBlock = 0.05;
         /** How many dormant constructs may be kept, as a multiple of the stage's active limit. */
         public double dormantPerActive = 2;
     }
@@ -153,6 +159,9 @@ public class Config {
     public Legion legion = new Legion();
 
     // ---- the Armor Vessel ----
+
+    /** A Living Armor whose vessel is not bare gets this percentage of its greatest magicules back each second, on top of what Tensura gives everyone (which is a few a second however great one is). Not while it is worn by someone. */
+    public double magiculeBackPercent = 0.05;
 
     /** Item ids of the armor a new Living Armor is given to live in (head, chest, legs, feet). Empty for none. */
     public List<String> starterArmor = List.of("minecraft:chainmail_helmet", "minecraft:chainmail_chestplate", "minecraft:chainmail_leggings", "minecraft:chainmail_boots");

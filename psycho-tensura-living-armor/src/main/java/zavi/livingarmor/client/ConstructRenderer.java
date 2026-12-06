@@ -44,6 +44,18 @@ public class ConstructRenderer extends HumanoidMobRenderer<ConstructEntity, Huma
         return RenderType.entityTranslucentEmissive(getTextureLocation(entity));
     }
 
+    /** A construct its owner has selected wears a small mark over its head, in that owner's game only. */
+    @Override
+    public void render(ConstructEntity entity, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        super.render(entity, yaw, partial, pose, buffers, light);
+        if (LegionView.SELECTED.contains(entity.getUUID())) {
+            pose.pushPose();
+            pose.translate(0, entity.hasCustomName() ? 0.28 : 0, 0);
+            renderNameTag(entity, net.minecraft.network.chat.Component.literal("\u25BC").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE), pose, buffers, light, partial);
+            pose.popPose();
+        }
+    }
+
     @Override
     protected boolean shouldShowName(ConstructEntity entity) {
         return entity.hasCustomName() && super.shouldShowName(entity);
